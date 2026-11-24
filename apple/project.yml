@@ -43,10 +43,18 @@ targets:
     type: application
     platform: macOS
     sources:
-      - path: macOS/Taskeni
-        excludes: ["*.entitlements"]
-      # The windows show the web app; only the shared intents come from the iPhone/iPad code.
+      # The native Mac app (docs/MAC_NATIVE.md), the engine and design system it shares with the
+      # iPhone/iPad app (Common), and the shared intents and motion tokens (Shared).
+      - path: macOSApp
+      - path: Common
       - path: Shared
+      - path: macOS/Taskeni/Resources
+      - path: App/Resources/TKIcons.json
+        buildPhase: resources
+      - path: App/Resources/Fonts
+        excludes: ["*.txt"]
+        buildPhase: resources
+      - path: App/Resources/Shared.xcassets
     dependencies:
       - package: TaskeniKit
       - package: Sparkle
@@ -61,11 +69,28 @@ targets:
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSHumanReadableCopyright: © Taskeni
         NSPrincipalClass: NSApplication
+        # Geist, copied flat into Contents/Resources.
+        ATSApplicationFontsPath: "."
+        # Intents, plus Handoff of the task and page in front (TaskView, MainWindow).
+        NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent, app.taskeni.task.view, app.taskeni.page.view]
         CFBundleURLTypes:
           - CFBundleURLName: app.taskeni.link
             CFBundleURLSchemes: [taskeni]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # A task being dragged or copied (`TaskDragItem`, macOSApp/Components/TaskTransfer.swift).
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: app.taskeni.task
+            UTTypeDescription: Taskeni Task
+            UTTypeConformsTo: [public.data]
+        # Services › New Taskeni Task: selected text in any app becomes a task (MacAppDelegate).
+        NSServices:
+          - NSMenuItem:
+              default: New Taskeni Task
+            NSMessage: newTaskFromSelection
+            NSPortName: Taskeni
+            NSSendTypes: [public.utf8-plain-text, NSStringPboardType]
+            NSRequiredContext: {}
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
         TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
         # Sparkle: the appcast is published by scripts/release-mac.sh; updates are EdDSA-signed
@@ -127,7 +152,12 @@ targets:
     sources:
       - path: iOS/Taskeni
         excludes: ["*.entitlements"]
-      - path: App
+      # The native iPhone/iPad app (rebuilt 2026-11, docs/IOS_REBUILD.md): shell and feature
+      # screens; the engine and design system it shares with the Mac app are in Common.
+      - path: iOSApp
+      - path: Common
+      # Fonts, colours and the web's icon set (shared with the extensions).
+      - path: App/Resources
       - path: iOS/Common
       - path: Shared
     dependencies:
@@ -157,7 +187,8 @@ targets:
             CFBundleURLSchemes: [taskeni]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent]
+        # Handoff (shared with the Mac app): a task or page open on another device continues here.
+        NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent, app.taskeni.task.view, app.taskeni.page.view]
         # Geist, the web app's typeface (SIL Open Font License, App/Resources/Fonts/Geist-OFL.txt).
         UIAppFonts: [Geist-Light.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf]
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
@@ -179,16 +210,20 @@ targets:
     sources:
       - path: iOS/TaskeniShare
         excludes: ["*.entitlements"]
-      - path: App/Design/Theme.swift
-      - path: App/Design/PlatformColors.swift
-      - path: App/Kit/TKIcon.swift
+      # The new design system (docs/IOS_REBUILD.md): palette, Geist, Lucide icons.
+      - path: Common/Design/Shared
       - path: App/Resources/TKIcons.json
+        buildPhase: resources
+      - path: App/Resources/Fonts
+        excludes: ["*.txt"]
         buildPhase: resources
     dependencies:
       - package: TaskeniKit
     info:
       path: iOS/TaskeniShare/Info.plist
       properties:
+        # Geist for task names (App/Resources/Fonts, SIL Open Font License).
+        UIAppFonts: [Geist-Light.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf]
         CFBundleDisplayName: Taskeni
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -217,10 +252,12 @@ targets:
       - path: iOS/TaskeniWidgets
         excludes: ["*.entitlements"]
       - path: iOS/Common
-      - path: App/Design/Theme.swift
-      - path: App/Design/PlatformColors.swift
-      - path: App/Kit/TKIcon.swift
+      # The new design system (docs/IOS_REBUILD.md): palette, Geist, Lucide icons.
+      - path: Common/Design/Shared
       - path: App/Resources/TKIcons.json
+        buildPhase: resources
+      - path: App/Resources/Fonts
+        excludes: ["*.txt"]
         buildPhase: resources
     dependencies:
       - package: TaskeniKit
@@ -229,6 +266,8 @@ targets:
     info:
       path: iOS/TaskeniWidgets/Info.plist
       properties:
+        # Geist for task names (App/Resources/Fonts, SIL Open Font License).
+        UIAppFonts: [Geist-Light.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf]
         CFBundleDisplayName: Taskeni
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -260,6 +299,19 @@ targets:
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Taskeni.app/Contents/MacOS/Taskeni"
         BUNDLE_LOADER: "$(TEST_HOST)"
         PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.mac.tests
+
+  Taskeni-macOSUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: MacUITests
+    dependencies:
+      - target: Taskeni-macOS
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Taskeni-macOS
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.mac.uitests
 
   Taskeni-iOSTests:
     type: bundle.unit-test
@@ -301,6 +353,7 @@ schemes:
       config: Debug
       targets:
         - Taskeni-macOSTests
+        - Taskeni-macOSUITests
         - package: TaskeniKit/TaskeniKitTests
     archive:
       config: Release

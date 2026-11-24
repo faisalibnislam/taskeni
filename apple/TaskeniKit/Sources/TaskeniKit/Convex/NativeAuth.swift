@@ -34,7 +34,32 @@ public actor NativeAuth {
     public struct WorkspaceChoice: Sendable, Equatable, Identifiable {
         public let id: String
         public let name: String
+
+        public init(id: String, name: String) {
+            self.id = id
+            self.name = name
+        }
     }
+
+    /// A pending invitation to someone else's workspace, read with the workspaces after signing in.
+    public struct InvitationChoice: Sendable, Equatable, Identifiable {
+        public let id: String
+        public let workspaceId: String
+        public let workspaceName: String
+        public let invitedBy: String?
+        public let role: String
+
+        public init(id: String, workspaceId: String, workspaceName: String, invitedBy: String?, role: String) {
+            self.id = id
+            self.workspaceId = workspaceId
+            self.workspaceName = workspaceName
+            self.invitedBy = invitedBy
+            self.role = role
+        }
+    }
+
+    /// Invitations waiting for the signed-in person (filled in with each `Stage.ready`).
+    public private(set) var invitations: [InvitationChoice] = []
 
     public nonisolated let cloudURL: URL
     private let server: ServerConfig
@@ -113,6 +138,22 @@ public actor NativeAuth {
         ]]], auth: token)
     }
 
+    /// Joins the workspace an invitation is for and returns that workspace's id.
+    public func acceptInvitation(_ id: String) async throws -> String {
+        guard let token = session?.token else { throw Failure.message("Sign in again.") }
+        let r = try await call("mutation", "account:acceptInvitation", ["invitationId": .string(id)], auth: token)
+        let ws = r["wsId"].string ?? invitations.first { $0.id == id }?.workspaceId ?? ""
+        invitations.removeAll { $0.id == id }
+        return ws
+    }
+
+    /// Turns an invitation down.
+    public func declineInvitation(_ id: String) async throws {
+        guard let token = session?.token else { throw Failure.message("Sign in again.") }
+        _ = try await call("mutation", "account:declineInvitation", ["invitationId": .string(id)], auth: token)
+        invitations.removeAll { $0.id == id }
+    }
+
     /// Links this device to a workspace and returns its device token (and the workspace's name).
     /// The sign-in session ends: the app runs on the device token from here on.
     public func link(workspace: String, deviceId: String, deviceName: String, platform: String) async throws -> (token: String, workspaceName: String) {
@@ -150,6 +191,12 @@ public actor NativeAuth {
             .filter { $0.value["invitedOnly"].bool != true }
             .map { WorkspaceChoice(id: $0.key, name: $0.value["name"].string ?? "Workspace") }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        invitations = b["myInvitations"].array.compactMap { inv in
+            guard let id = inv["id"].string, let ws = inv["wsId"].string, inv["status"].string ?? "pending" == "pending" else { return nil }
+            let by = inv["invitedBy"].string.flatMap { b["users"][$0]["name"].string }
+            return InvitationChoice(id: id, workspaceId: ws, workspaceName: b["workspaces"][ws]["name"].string ?? "Workspace",
+                                    invitedBy: by, role: inv["role"].string ?? "member")
+        }
         return .ready(workspaces: workspaces, current: b["currentWorkspaceId"].string,
                       onboarding: !b["onboarding"].isNull, name: me["name"].string ?? "")
     }

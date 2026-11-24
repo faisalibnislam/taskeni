@@ -732,13 +732,15 @@ private struct Parser {
         if date == today { return "Today" }
         if date == DayMath.addDays(today, 1) { return "Tomorrow" }
         let (y, m, d) = DayMath.parts(date)
+        guard (1...12).contains(m), Vocab.wdShort.indices.contains(DayMath.weekdayOf(date)) else { return date }
         let base = "\(Vocab.wdShort[DayMath.weekdayOf(date)]), \(Vocab.monthShort[m - 1]) \(d)"
         return y == DayMath.parts(today).0 ? base : "\(base), \(y)"
     }
 
     static func timeDisplay(_ time: String) -> String {
         let p = time.split(separator: ":").map { Int($0) ?? 0 }
-        let h = p[0], m = p.count > 1 ? p[1] : 0
+        guard let h = p.first else { return time }
+        let m = p.count > 1 ? p[1] : 0
         let h12 = h % 12 == 0 ? 12 : h % 12
         let suffix = h < 12 ? "AM" : "PM"
         return m == 0 ? "\(h12) \(suffix)" : "\(h12):\(DayMath.pad(m)) \(suffix)"

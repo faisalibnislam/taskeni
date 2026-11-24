@@ -21,8 +21,9 @@ struct OpenQuickAddIntent: AppIntent {
     }
 }
 
-/// The Live Activity's Stop button. Ends the activity right away and asks the web app to stop the
-/// timer. If the web view is suspended, the stop event is delivered when the app is next active.
+/// The Live Activity's Stop button. Runs in the app's process (a `LiveActivityIntent`): posts
+/// `.taskeniStopTimer`, which `TimerStopObserver` turns into a stop on the server (logging the
+/// time), and ends the activity right away.
 struct StopTimerIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Stop Timer"
     static let description = IntentDescription("Stops the Taskeni time-tracking timer.")

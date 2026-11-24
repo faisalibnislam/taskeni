@@ -1,89 +1,42 @@
 import XCTest
 
-/// A screenshot tour of every section, board view and common sheet, on the sample data
-/// (`--demo-data`), in portrait and landscape: the evidence for a layout review.
-///
-/// Opt-in, as it only takes pictures: run with `TEST_RUNNER_TASKENI_TOUR=1`.
+/// The screenshot tour: every screen on the sample data, saved as PNGs. Opt-in: run with
+/// `TEST_RUNNER_TASKENI_TOUR=<folder>` (and optionally `TEST_RUNNER_TASKENI_TOUR_MODE=light-default`,
+/// `TEST_RUNNER_TASKENI_TOUR_SECTIONS="home inbox"`). Set the simulator's appearance and text size
+/// with `xcrun simctl ui` first; `apple/scripts/ios-screenshot-tour.sh` does all of it.
+/// iPad screens are taken in landscape (the sidebar beside the page) and, for the main tabs, in
+/// portrait too (the top tab bar).
 @MainActor
 final class ScreenTourUITests: XCTestCase {
-    private var app: XCUIApplication!
-    private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    static let sections = ["home", "mytasks", "inbox", "search", "boards", "board", "board-list", "board-table", "board-calendar",
+                           "board-timeline", "boardsettings", "task", "quickadd", "keni", "team", "person", "reports", "activity",
+                           "analytics", "settings", "settings.profile", "settings.security", "settings.notifications",
+                           "settings.appearance", "settings.workspace", "settings.members", "settings.plan", "settings.integrations",
+                           "settings.developers", "settings.data", "settings.workspaceData", "settings.trash", "settings.importData"]
+    static let portraitOnPad = ["home", "mytasks", "inbox", "board", "task"]
 
-    override func setUpWithError() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.environment["TASKENI_TOUR"] == nil, "Set TEST_RUNNER_TASKENI_TOUR=1 for the screenshot tour.")
-        continueAfterFailure = true
-        app = XCUIApplication()
-    }
-
-    override func tearDown() {
-        XCUIDevice.shared.orientation = .portrait
-        super.tearDown()
-    }
-
-    func testSectionsPortrait() { sections(landscape: false) }
-    func testSectionsLandscape() { sections(landscape: true) }
-    func testBoardViews() { boardViews(landscape: false); boardViews(landscape: true) }
-    func testTaskSheets() { taskSheets(landscape: false); taskSheets(landscape: true) }
-    func testLargeText() {
-        for s in ["home", "inbox", "task", "board"] {
-            launch(s, landscape: false, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
-            snap("AX-L \(s)")
-        }
-    }
-
-    private func sections(landscape: Bool) {
-        var list = ["home", "mytasks", "inbox", "boards", "board", "task", "search", "activity", "reports", "team", "keni", "quickadd"]
-        list += pad ? ["settings", "members", "analytics"] : ["account", "searchsheet"]
-        for s in list {
-            launch(s, landscape: landscape)
-            snap("\(s) \(landscape ? "landscape" : "portrait")")
-            if s == "home" || s == "inbox" || s == "mytasks" {
-                app.swipeUp(velocity: .slow)
-                snap("\(s) \(landscape ? "landscape" : "portrait") scrolled")
+    func testTour() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let folder = env["TASKENI_TOUR"], !folder.isEmpty else { throw XCTSkip("Set TEST_RUNNER_TASKENI_TOUR=<folder> for the tour.") }
+        let mode = env["TASKENI_TOUR_MODE"] ?? "light-default"
+        let list = env["TASKENI_TOUR_SECTIONS"].flatMap { $0.isEmpty ? nil : $0.split(separator: " ").map(String.init) } ?? Self.sections
+        let device = UITest.isPad ? "ipad" : "iphone"
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        for section in list {
+            shoot(section, landscape: UITest.isPad, name: "\(folder)/\(section)-\(device)-\(mode).png")
+            if UITest.isPad, Self.portraitOnPad.contains(section) {
+                shoot(section, landscape: false, name: "\(folder)/\(section)-\(device)-portrait-\(mode).png")
             }
         }
+        XCUIDevice.shared.orientation = .portrait
     }
 
-    private func boardViews(landscape: Bool) {
-        launch("board", landscape: landscape)
-        for v in ["List", "Table", "Calendar", "Timeline"] {
-            let b = app.buttons[v].firstMatch
-            guard b.waitForExistence(timeout: 5) else { continue }
-            b.tap()
-            Thread.sleep(forTimeInterval: 1)
-            snap("board \(v) \(landscape ? "landscape" : "portrait")")
-        }
-        let filter = app.buttons["Filter"].firstMatch
-        if filter.waitForExistence(timeout: 3) { filter.tap(); Thread.sleep(forTimeInterval: 1); snap("board filters \(landscape ? "landscape" : "portrait")") }
-    }
-
-    private func taskSheets(landscape: Bool) {
-        let o = landscape ? "landscape" : "portrait"
-        for (id, name) in [("property.due date", "due"), ("property.priority", "priority"), ("property.labels", "labels"), ("property.assignees", "assignees")] {
-            launch("task", landscape: landscape)
-            let e = app.descendants(matching: .any)[id]
-            guard e.waitForExistence(timeout: 6) else { continue }
-            e.tap()
-            Thread.sleep(forTimeInterval: 1)
-            snap("task sheet \(name) \(o)")
-        }
-        launch("task", landscape: landscape)
-        let more = app.buttons["More"].firstMatch
-        if more.waitForExistence(timeout: 6) { more.tap(); Thread.sleep(forTimeInterval: 1); snap("task more \(o)") }
-    }
-
-    private func launch(_ section: String, landscape: Bool, extra: [String] = []) {
+    private func shoot(_ section: String, landscape: Bool, name: String) {
+        let app = UITest.launch(section, landscape: landscape)
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        // Let data, sheets and animations settle.
+        Thread.sleep(forTimeInterval: 3.5)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: name))
         app.terminate()
-        XCUIDevice.shared.orientation = landscape ? .landscapeLeft : .portrait
-        app.launchArguments = ["--demo-data", "--section", section] + extra
-        app.launch()
-        Thread.sleep(forTimeInterval: 2.5)
-    }
-
-    private func snap(_ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 }

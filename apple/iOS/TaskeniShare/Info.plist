@@ -46,5 +46,12 @@
 	<string>$(TASKENI_APP_GROUP)</string>
 	<key>TaskeniKeychainGroup</key>
 	<string>$(TASKENI_KEYCHAIN_GROUP)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Geist-Light.ttf</string>
+		<string>Geist-Regular.ttf</string>
+		<string>Geist-Medium.ttf</string>
+		<string>Geist-SemiBold.ttf</string>
+	</array>
 </dict>
 </plist>

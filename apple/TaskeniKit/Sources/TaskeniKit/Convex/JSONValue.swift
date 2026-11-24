@@ -43,7 +43,7 @@ public enum JSONValue: Codable, Hashable, Sendable {
 
     public var string: String? { if case .string(let s) = self { return s }; return nil }
     public var double: Double? { if case .number(let n) = self { return n }; return nil }
-    public var int: Int? { double.map { Int($0) } }
+    public var int: Int? { double.flatMap(\.safeInt) }
     public var bool: Bool? { if case .bool(let b) = self { return b }; return nil }
     public var array: [JSONValue] { if case .array(let a) = self { return a }; return [] }
     public var object: [String: JSONValue] { if case .object(let o) = self { return o }; return [:] }
@@ -79,4 +79,10 @@ extension JSONValue: ExpressibleByStringLiteral, ExpressibleByBooleanLiteral, Ex
 
 public extension JSONValue {
     static func from(_ s: String?) -> JSONValue { s.map { .string($0) } ?? .null }
+}
+
+extension JSONValue {
+    /// A list identity for a server row: its "id", or the whole row when it has none (rows
+    /// without ids would otherwise all share `nil` and collide in a SwiftUI list).
+    public var rowID: JSONValue { self["id"].string.map(JSONValue.string) ?? self }
 }

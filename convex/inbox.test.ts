@@ -128,7 +128,7 @@ describe("the apps' Inbox (convex/mobile.ts)", () => {
     await t.mutation(internal.mobile.setInboxFlag, { ...as(me.userId), ids: ["n1"], field: "bookmarked", value: true });
     expect((await note(t, "n1"))!.bookmarked).toBe(true);
     // Someone else's ids change nothing.
-    expect(await t.mutation(internal.mobile.setInboxFlag, { ...as(other.userId), ids: ["n1"], field: "read", value: false })).toEqual({ changed: 0 });
+    expect(await t.mutation(internal.mobile.setInboxFlag, { ...as(other.userId), ids: ["n1"], field: "read", value: false })).toEqual({ changed: 0, ids: [] });
 
     await t.run((ctx) => ctx.db.insert("comments", { cid: "c1", wsId: "ws_a", boardId: "b_a", taskId: "t1", authorId: other.userId, body: "Done?", createdAt: 1, editedAt: null, reactions: { agree: [other.userId] } }));
     expect(await t.mutation(internal.mobile.likeComment, { ...as(me.userId), comment: "c1" })).toEqual({ liked: true, likes: 1 });

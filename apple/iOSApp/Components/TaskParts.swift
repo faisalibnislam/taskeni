@@ -1,0 +1,190 @@
+import SwiftUI
+import TaskeniKit
+
+// The small parts tasks are drawn from: the completion button, due badge, priority flag, label
+// chips, board tile and Keni AI's mark. Rows, cards and pages combine these.
+
+/// The round completion button: an empty ring, or ink filled with a check. 44pt to tap.
+struct CompletionButton: View {
+    let done: Bool
+    var title: String = ""
+    var size: CGFloat = 24
+    let action: () -> Void
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    /// Counts this button's taps, so the haptic follows the person's action only: a live update,
+    /// a failed edit rolling back or an Undo changes `done` without a buzz.
+    @State private var taps = 0
+    @State private var tappedToDone = false
+
+    var body: some View {
+        Button {
+            tappedToDone = !done
+            taps += 1
+            action()
+        } label: {
+            let side = size * min(max(scale, 1), 1.6)
+            ZStack {
+                Circle().strokeBorder(done ? Color.clear : Palette.tertiary, lineWidth: 1.5)
+                if done {
+                    Circle().fill(Palette.accent)
+                    Image(lucide: "check", size: side * 0.62, weight: 2.6)
+                        .foregroundStyle(Palette.onAccent)
+                        .transition(reduce ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
+                }
+            }
+            .frame(width: side, height: side)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            .motion(Motion.snappy, value: done)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(done ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done"))
+        .accessibilityValue(title)
+        // One haptic per tap: success when it marks the task done, a light tick when it reopens it.
+        .sensoryFeedback(trigger: taps) { _, _ in tappedToDone ? .success : .selection }
+    }
+}
+
+/// How a due date reads and what colour it takes: overdue in danger, today in terracotta's
+/// text-safe partner (warning), soon and later in secondary.
+struct DueStatus {
+    enum Kind { case none, done, overdue, today, tomorrow, soon, later }
+    let kind: Kind
+    let text: String
+    /// A longer phrase for VoiceOver ("Overdue by 2 days").
+    let spoken: String
+
+    init(due: String?, time: String? = nil, done: Bool = false, today: String) {
+        guard let due else { kind = .none; text = ""; spoken = String(localized: "No due date"); return }
+        let label = DueText.label(due, today: today)
+        let withTime = DueText.time(time).map { "\(label), \($0)" } ?? label
+        let days = DueText.days(from: today, to: due) ?? 0
+        if done { kind = .done; text = withTime; spoken = String(localized: "Was due \(withTime)"); return }
+        switch days {
+        case ..<0:
+            kind = .overdue
+            text = withTime
+            spoken = String(localized: "Overdue, was due \(withTime)")
+        case 0: kind = .today; text = withTime; spoken = String(localized: "Due today\(time.flatMap(DueText.time).map { ", \($0)" } ?? "")")
+        case 1: kind = .tomorrow; text = withTime; spoken = String(localized: "Due tomorrow")
+        case 2...7: kind = .soon; text = withTime; spoken = String(localized: "Due \(withTime)")
+        default: kind = .later; text = withTime; spoken = String(localized: "Due \(withTime)")
+        }
+    }
+
+    var color: Color {
+        switch kind {
+        case .overdue: Palette.danger
+        case .today: Palette.warning
+        default: Palette.secondary
+        }
+    }
+}
+
+/// A due date with a calendar glyph, coloured by status.
+struct DueBadge: View {
+    let status: DueStatus
+    var font: Font = .footnote
+
+    var body: some View {
+        if status.kind != .none {
+            HStack(spacing: 3) {
+                Icon(status.kind == .overdue ? "triangle-alert" : "calendar", size: 13, relativeTo: .footnote)
+                Text(status.text)
+            }
+            .font(font)
+            .foregroundStyle(status.color)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(status.spoken)
+        }
+    }
+}
+
+/// A priority's glyph (chevrons up for urgent, up for high, a dash for medium, down for low), so
+/// the level reads without its colour. Hidden for "none".
+struct PriorityFlag: View {
+    let priority: String
+    var showsLabel = false
+
+    var body: some View {
+        if priority != "none", !priority.isEmpty {
+            let look = Palette.priority(priority)
+            HStack(spacing: 3) {
+                Icon(look.icon, size: 13, weight: 2.25, relativeTo: .footnote)
+                if showsLabel { Text(look.label) }
+            }
+            .font(.footnote)
+            .foregroundStyle(look.ink)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "\(look.label) priority"))
+        }
+    }
+}
+
+/// A label as a small capsule on its tone.
+struct LabelChip: View {
+    let name: String
+    var tone: String? = nil
+
+    var body: some View {
+        let t = tone.map(Tone.of) ?? Tone.hashed(name)
+        Text(name)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(t.ink)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(t.fill, in: Capsule())
+    }
+}
+
+/// A board's tile: its pastel with its Lucide icon in dark ink (the same in both modes), in a
+/// rounded square like an app icon.
+struct BoardTile: View {
+    let id: String
+    var icon: String? = nil
+    var color: String? = nil
+    var size: CGFloat = 28
+    /// Grows with Dynamic Type, up to 1.6 times.
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    var body: some View {
+        let name = Lucide.icon(icon ?? "") != nil ? icon! : "columns-3"
+        let size = self.size * min(max(scale, 1), 1.6)
+        Image(lucide: name, size: size * 0.6, weight: self.size < 24 ? 2 : 1.75)
+            .foregroundStyle(Palette.inkFixed)
+            .frame(width: size, height: size)
+            .background(Palette.board(color, id: id), in: RoundedRectangle(cornerRadius: size * 0.25, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Keni AI's mark (its own colours), for buttons and the assistant's header.
+struct KeniMark: View {
+    var size: CGFloat = 22
+    var body: some View {
+        Image(lucide: "keni-ai", size: size)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A small "2/5" with a checklist glyph.
+struct ProgressTag: View {
+    let done: Int
+    let total: Int
+    var icon = "list-checks"
+
+    var body: some View {
+        if total > 0 {
+            HStack(spacing: 3) {
+                Icon(icon, size: 13, relativeTo: .footnote)
+                Text("\(done)/\(total)").monospacedDigit()
+            }
+            .font(.footnote)
+            .foregroundStyle(done == total ? Palette.success : Palette.secondary)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "\(done) of \(total) done"))
+        }
+    }
+}

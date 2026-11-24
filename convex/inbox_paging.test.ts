@@ -3,7 +3,8 @@
 /*
  * The apps' Inbox in pages (convex/mobile.ts → notifications): `pageSize` rows after the cursor
  * `before`, with `next` for the page after; the unread count covers every row, and a request
- * without paging is the older apps' one-shot list.
+ * without paging is the older apps' one-shot list. Pages are read from the index down, not cut from
+ * the whole Inbox, and "Mark all read" reaches every unread row and says which ones it changed.
  */
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
@@ -40,6 +41,10 @@ async function setup(count: number) {
   return { t, args: { userId, tokenWs: "ws_a" } };
 }
 
+async function creationOf(t: Awaited<ReturnType<typeof setup>>["t"], cid: string) {
+  return (await t.run((ctx) => ctx.db.query("notifications").withIndex("by_cid", (q) => q.eq("cid", cid)).unique()))!._creationTime;
+}
+
 describe("the apps' Inbox in pages", () => {
   test("pages run newest first with no gaps or repeats, and stop with next null", async () => {
     const { t, args } = await setup(25);
@@ -65,6 +70,28 @@ describe("the apps' Inbox in pages", () => {
     expect(cursorOnly.items[0].id).toBe("n144");
     const big = await t.query(internal.mobile.notifications, { ...args, pageSize: 1000 });
     expect(big.items).toHaveLength(200);
+  });
+
+  test("a page reads only about its own rows, however long the Inbox is", async () => {
+    const { t, args } = await setup(900);
+    // The old code read the newest 600 notifications for every page; the first page now reads its
+    // own 10 (plus the other workspace's row in between), and a deep page starts at its cursor.
+    const first = await t.query(internal.mobile.notifications, { ...args, pageSize: 10 });
+    expect(first.items.map((i) => i.id)).toEqual(Array.from({ length: 10 }, (_, i) => `n${899 - i}`));
+    expect(first.unread).toBe(599); // the newest 600 unread rows, less the other workspace's
+    const deep = await t.query(internal.mobile.notifications, { ...args, pageSize: 5, before: await creationOf(t, "n100") });
+    expect(deep.items.map((i) => i.id)).toEqual(["n99", "n98", "n97", "n96", "n95"]);
+  });
+
+  test("mark all read reaches unread rows past the first pages and returns their ids for undo", async () => {
+    const { t, args } = await setup(30);
+    const res = await t.mutation(internal.mobile.setInboxFlag, { ...args, all: true, field: "read", value: true });
+    expect(res.changed).toBe(20); // 30 rows, every third already read
+    expect(new Set(res.ids)).toEqual(new Set(Array.from({ length: 30 }, (_, i) => i).filter((i) => i % 3 !== 0).map((i) => `n${i}`)));
+    expect((await t.query(internal.mobile.notifications, { ...args, pageSize: 5 })).unread).toBe(0);
+    // Undo: the same ids back to unread, loaded in the app or not.
+    await t.mutation(internal.mobile.setInboxFlag, { ...args, ids: res.ids, field: "read", value: false });
+    expect((await t.query(internal.mobile.notifications, { ...args, pageSize: 5 })).unread).toBe(20);
   });
 
   test("without paging it's the older apps' list: the first `limit` rows, 400 by default", async () => {
