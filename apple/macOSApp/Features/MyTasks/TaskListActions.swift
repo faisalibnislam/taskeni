@@ -80,14 +80,23 @@ enum TaskBulk {
         record(String(localized: "Change Priority"), toast: message, undo: undo, redo: redo)
     }
 
-    /// Asks, then moves the tasks to Trash (restorable for 30 days; Undo puts them back).
+    /// Moves the tasks to Trash (restorable for 30 days; Undo and the toast put them back). Like a
+    /// board, it asks first only for five or more tasks (HIG, alerts.md: no alert for an action
+    /// undo covers; a large batch is worth a second look).
     static func trash(_ tasks: [TaskSummary], router: Router?) {
         guard !tasks.isEmpty else { return }
+        guard tasks.count >= BoardModel.confirmDeleteAt else {
+            Task { @MainActor in
+                await TaskEngine.shared.ensureLoaded(maxAge: 60)
+                moveToTrash(tasks, router: router)
+            }
+            return
+        }
         let alert = NSAlert()
         alert.messageText = tasks.count == 1
             ? String(localized: "Move “\(tasks[0].title)” to Trash?")
-            : String(localized: "Move \(tasks.count) tasks to Trash?")
-        alert.informativeText = String(localized: "You can restore them from Workspace Settings › Trash for 30 days.")
+            : String(localized: "Move \(tasks.count) Tasks to Trash?")
+        alert.informativeText = String(localized: "You can undo this, or restore them from Workspace Settings › Trash for 30 days.")
         let button = alert.addButton(withTitle: String(localized: "Move to Trash"))
         button.hasDestructiveAction = true
         alert.addButton(withTitle: String(localized: "Cancel"))
@@ -174,7 +183,7 @@ struct TaskBulkMenu: View {
         }
         Divider()
         Button(role: .destructive) { TaskBulk.trash(tasks, router: router) } label: {
-            Label(String(localized: "Move \(n) Tasks to Trash…"), lucide: "trash")
+            Label(n >= BoardModel.confirmDeleteAt ? String(localized: "Move \(n) Tasks to Trash…") : String(localized: "Move \(n) Tasks to Trash"), lucide: "trash")
         }
     }
 }

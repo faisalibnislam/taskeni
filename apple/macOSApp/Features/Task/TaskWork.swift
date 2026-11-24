@@ -174,6 +174,7 @@ private struct TaskChecklistSection: View {
                 .accessibilityLabel(String(localized: "\(checklist.title) options"))
             }
         }
+        .debugModal(delay: 2) { if $0 == "task.checklistDelete", isLast { confirmDelete = true } }
         .confirmationDialog(String(localized: "Delete “\(checklist.title)”?"), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Checklist", role: .destructive) { engine.deleteChecklist(task, checklist.id) }
             Button("Cancel", role: .cancel) {}
@@ -417,6 +418,7 @@ struct TaskDependenciesSection: View {
                             .buttonStyle(.borderless)
                             .controlSize(.small)
                             .popover(isPresented: $adding, arrowEdge: .bottom) { TaskBlockerPicker(task: task) { adding = false } }
+                            .debugModal(delay: 2) { if $0 == "task.blocker" { adding = true } }
                             .accessibilityIdentifier("task.addBlocker")
                     }
                 }
@@ -436,7 +438,7 @@ private struct TaskBlockerPicker: View {
         let engine = TaskEngine.shared
         let all = engine.blockerCandidates(for: task).filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) || $0.key.localizedCaseInsensitiveContains(query) }
         VStack(alignment: .leading, spacing: 6) {
-            Text("Blocked By").font(.headline)
+            Text("Blocked By").font(.dialogHeading)
             TextField("Find a Task", text: $query).textFieldStyle(.roundedBorder).focused($focused)
             ScrollView {
                 VStack(spacing: 1) {

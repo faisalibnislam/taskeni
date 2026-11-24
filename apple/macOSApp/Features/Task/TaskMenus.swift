@@ -125,8 +125,11 @@ enum TaskDialogPresenter {
             .environment(router)
             .tint(Palette.accent)
         let controller = NSHostingController(rootView: content)
-        controller.sizingOptions = .preferredContentSize
+        // A fixed size from the content's fitting size. `.preferredContentSize` re-measured during
+        // the sheet's opening animation and AppKit aborted ("needs update constraints" loop).
+        controller.sizingOptions = []
         sheet.contentViewController = controller
+        sheet.setContentSize(controller.view.fittingSize)
         host.beginSheet(sheet)
     }
 
@@ -156,10 +159,9 @@ struct TaskDueSheet: View {
 
     var body: some View {
         let engine = TaskEngine.shared
-        TaskDatePopover(title: String(localized: "Due Date"), day: task.dueDate, time: task.dueTime, allowsTime: true, today: engine.today) { day, time in
-            if let now = engine.task(task.id) { engine.setDue(now, day: day, time: time) }
-        } close: { dismiss() }
-            .padding(6)
+        TaskDatePopover(title: String(localized: "Due Date for “\(task.title)”"), day: task.dueDate, time: task.dueTime, allowsTime: true, today: engine.today,
+                        save: { day, time in if let now = engine.task(task.id) { engine.setDue(now, day: day, time: time) } },
+                        close: { dismiss() }, sheet: true)
             .accessibilityIdentifier("task.dueSheet")
     }
 }
@@ -188,41 +190,26 @@ struct TaskBoardPickerSheet: View {
 
     var body: some View {
         let board = engine.board(boardId)
-        VStack(alignment: .leading, spacing: 0) {
-            Form {
-                Section {
-                    if mode == .moveOrCopy {
-                        Picker("Action", selection: $copy) {
-                            Text("Move").tag(false)
-                            Text("Copy").tag(true)
-                        }
-                        .pickerStyle(.segmented)
+        DialogSheet(title, subtitle: footer, size: .small) {
+            Section {
+                if mode == .moveOrCopy {
+                    Picker("Action", selection: $copy) {
+                        Text("Move").tag(false)
+                        Text("Copy").tag(true)
                     }
-                    Picker("Board", selection: $boardId) {
-                        ForEach(boards, id: \.id) { b in Text(b.name).tag(b.id) }
-                    }
-                    Picker("List", selection: $listId) {
-                        ForEach(board?.lists ?? []) { l in Text(l.name).tag(l.id) }
-                    }
-                    .disabled(board == nil)
-                } footer: {
-                    Text(footer).font(.subheadline).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
+                    .pickerStyle(.segmented)
                 }
+                Picker("Board", selection: $boardId) {
+                    ForEach(boards, id: \.id) { b in Text(b.name).tag(b.id) }
+                }
+                Picker("List", selection: $listId) {
+                    ForEach(board?.lists ?? []) { l in Text(l.name).tag(l.id) }
+                }
+                .disabled(board == nil)
             }
-            .formStyle(.grouped)
-            .scrollDisabled(true)
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel, action: dismiss).keyboardShortcut(.cancelAction)
-                Button(actionTitle) { run() }
-                    .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.prominent)
-                    .disabled(boardId.isEmpty || listId.isEmpty)
-            }
-            .padding([.horizontal, .bottom], 20)
+        } footer: {
+            DialogButtons(actionTitle, disabled: boardId.isEmpty || listId.isEmpty, identifier: "task.boardPicker.confirm", cancel: dismiss, run: run)
         }
-        .frame(width: 420)
-        .navigationTitle(title)
         .onAppear { if boardId.isEmpty, let first = boards.first { boardId = first.id } }
         .onChange(of: boardId) { _, id in listId = engine.board(id)?.lists.first?.id ?? "" }
         .onChange(of: copy) { _, _ in if !boards.contains(where: { $0.id == boardId }) { boardId = boards.first?.id ?? "" } }
@@ -263,28 +250,26 @@ struct TaskSnoozeSheet: View {
 
     var body: some View {
         let engine = TaskEngine.shared
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Snooze “\(task.title)”").font(.headline)
-            Text("It leaves your lists and boards until then, and comes back with a note in your Inbox.")
-                .font(.callout).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
-            HStack {
-                ForEach(SnoozePicks.picks(today: engine.today), id: \.date) { p in
-                    Button(p.label) { engine.snooze(task, until: p.date); dismiss() }
+        DialogSheet(String(localized: "Snooze “\(task.title)”"),
+                    subtitle: String(localized: "It leaves your lists and boards until then, and comes back with a note in your Inbox."), size: .small, form: false) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    ForEach(SnoozePicks.picks(today: engine.today), id: \.date) { p in
+                        Button(p.label) { engine.snooze(task, until: p.date); dismiss() }
+                    }
                 }
+                DatePicker("Until", selection: $date, in: Date().addingTimeInterval(86_400)..., displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
             }
-            DatePicker("Until", selection: $date, in: Date().addingTimeInterval(86_400)..., displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel, action: dismiss).keyboardShortcut(.cancelAction)
-                Button("Snooze") { engine.snooze(task, until: DueText.day(fromPicker: date)); dismiss() }
-                    .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.prominent)
+            .padding(.top, 4)
+        } footer: {
+            DialogButtons(String(localized: "Snooze"), identifier: "task.snooze.confirm", cancel: dismiss) {
+                engine.snooze(task, until: DueText.day(fromPicker: date))
+                dismiss()
             }
         }
-        .padding(20)
-        .frame(width: 360)
     }
 }
 

@@ -219,11 +219,22 @@ private struct ToastCapsule: View {
 
 /// The system's prominent button with the label in `Palette.onAccent`: the tint is ink (near-black
 /// in light mode, near-white in dark mode), so the system's white label would vanish in dark mode.
+/// Disabled, it keeps the system's dimmed label (an `onAccent` label vanished on the grey fill).
 struct ProminentButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Button(configuration)
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(Palette.onAccent)
+        ProminentBody(configuration: configuration)
+    }
+
+    private struct ProminentBody: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+        var body: some View {
+            if isEnabled {
+                Button(configuration).buttonStyle(.borderedProminent).foregroundStyle(Palette.onAccent)
+            } else {
+                Button(configuration).buttonStyle(.borderedProminent)
+            }
+        }
     }
 }
 

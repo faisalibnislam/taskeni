@@ -64,9 +64,9 @@ struct HomeTaskSetSheet: View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(set.title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                    Text(set.title).font(.dialogTitle).accessibilityAddTraits(.isHeader)
                     Text(summary(count: all.count, boards: boards, overdue: overdue, done: done))
-                        .font(.subheadline).foregroundStyle(Palette.secondary)
+                        .font(.callout).foregroundStyle(Palette.secondary)
                 }
                 Spacer()
                 if boards > 1 {
@@ -115,10 +115,10 @@ struct HomeTaskSetSheet: View {
                 Text("Click a task to show it beside the list; double-click to open it.")
                     .font(.subheadline).foregroundStyle(Palette.secondary)
                 Spacer()
-                Button("Done") { dismiss() }
-                    .keyboardShortcut(.defaultAction)
+                DialogDefaultButton(title: String(localized: "Done")) { dismiss() }
             }
-            .padding(16)
+            .padding(.horizontal, DialogMetrics.margin)
+            .padding(.vertical, 14)
         }
         .frame(minWidth: 520, idealWidth: 600, minHeight: 360, idealHeight: 520)
         .homeCardID("home.taskSet")

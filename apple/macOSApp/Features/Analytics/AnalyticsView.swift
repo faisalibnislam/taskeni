@@ -63,6 +63,15 @@ struct AnalyticsCards: View {
             }
         }
         .task(id: AccountStore.shared.wsId) { await model.load() }
+        .debugModal(delay: 2.5) { name in
+            guard let d = model.derived, let first = d.load.rows.first else { return }
+            switch name {
+            case "analytics.taskSet": show(first.person.name, first.open)
+            case "analytics.scorecard": scorecard = first
+            case "analytics.people": allPeople = true
+            default: break
+            }
+        }
         .sheet(item: $taskSet) { AnalyticsTaskListSheet(set: $0, today: model.derived?.a.today ?? AppState.shared.today) }
         .sheet(item: Binding(get: { scorecard.map(AnalyticsScorecardItem.init) }, set: { scorecard = $0?.load })) { item in
             if let d = model.derived { AnalyticsScorecardSheet(d: d, load: item.load) }
@@ -886,7 +895,7 @@ private struct AnalyticsPeopleSheet: View {
         let rows = d.load.rows.map(Row.init).filter { TeamFormat.matches(query, $0.name) }.sorted(using: sort)
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Everyone's Load").font(.title3.weight(.semibold))
+                Text("Everyone's Load").font(.dialogTitle).accessibilityAddTraits(.isHeader)
                 Spacer()
                 TextField("Find a person", text: $query).textFieldStyle(.roundedBorder).frame(width: 200)
             }
@@ -919,7 +928,7 @@ private struct AnalyticsPeopleSheet: View {
             HStack {
                 Text("Double-click a person for their scorecard.").font(.subheadline).foregroundStyle(Palette.secondary)
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                DialogDefaultButton(title: String(localized: "Done")) { dismiss() }
             }
         }
         .padding(20)
@@ -962,7 +971,7 @@ struct AnalyticsTaskListSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(set.title).font(.title3.weight(.semibold))
+                    Text(set.title).font(.dialogTitle).accessibilityAddTraits(.isHeader)
                     Text(set.tasks.count == 1 ? String(localized: "1 task") : String(localized: "\(set.tasks.count) tasks")).font(.subheadline).foregroundStyle(Palette.secondary)
                 }
                 Spacer()
@@ -1011,7 +1020,7 @@ struct AnalyticsTaskListSheet: View {
             HStack {
                 Text("Select a task to see it in the task panel; double-click to open it.").font(.subheadline).foregroundStyle(Palette.secondary)
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                DialogDefaultButton(title: String(localized: "Done")) { dismiss() }
             }
         }
         .padding(20)
@@ -1035,7 +1044,7 @@ struct AnalyticsScorecardSheet: View {
                     HStack(spacing: 12) {
                         Avatar(name: p.name, color: p.color, image: p.avatar, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(p.name).font(.title3.weight(.semibold))
+                            Text(p.name).font(.dialogTitle).accessibilityAddTraits(.isHeader)
                             Text("\(p.title ?? String(localized: "Member")) · last 30 days unless noted").font(.subheadline).foregroundStyle(Palette.secondary)
                         }
                         Spacer()
@@ -1092,7 +1101,7 @@ struct AnalyticsScorecardSheet: View {
             Divider()
             HStack {
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                DialogDefaultButton(title: String(localized: "Done")) { dismiss() }
             }
             .padding(12)
         }

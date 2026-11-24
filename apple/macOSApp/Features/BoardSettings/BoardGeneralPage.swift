@@ -33,6 +33,17 @@ struct BoardGeneralPage: View {
                     if old == .about { commitAbout() }
                 }
                 .onDisappear { commitName(); commitAbout() }
+                .debugModal(delay: 2) { name in
+                    switch name {
+                    case "bs.duplicate": duplicating = true
+                    case "bs.newCategory": newCategory = ""
+                    case "bs.colours": showColours = true
+                    case "bs.icons": showIcons = true
+                    case "bs.archiveBoard": confirmArchive = true
+                    case "bs.deleteBoard": confirmDelete = true
+                    default: break
+                    }
+                }
                 .sheet(isPresented: $duplicating) { BoardDuplicateSheet(board: b) }
                 .sheet(isPresented: Binding(get: { newCategory != nil }, set: { if !$0 { newCategory = nil } })) {
                     TextEntrySheet(title: String(localized: "New Category"),
@@ -326,38 +337,23 @@ struct BoardDuplicateSheet: View {
     private var model: BoardSettingsModel { .shared }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Form {
-                Section {
-                    TextField("Name", text: $name)
-                        .accessibilityIdentifier("boardsettings.duplicate.name")
-                    Toggle(isOn: $withTasks) {
-                        Text("Copy its tasks")
-                        Text("Open tasks with their checklists, labels and fields. Comments stay behind.")
-                    }
-                    .toggleStyle(TaskeniSwitchStyle())
-                } header: {
-                    Text("Duplicate \(board.name)")
-                } footer: {
-                    Text("Lists, labels, custom fields, templates and the guide come along. The copy gets its own colour.")
+        DialogSheet(String(localized: "Duplicate \(board.name)"),
+                    subtitle: String(localized: "Lists, labels, custom fields, templates and the guide come along. The copy gets its own colour.")) {
+            Section {
+                TextField("Name", text: $name)
+                    .accessibilityIdentifier("boardsettings.duplicate.name")
+                Toggle(isOn: $withTasks) {
+                    Text("Copy its tasks")
+                    Text("Open tasks with their checklists, labels and fields. Comments stay behind.")
                 }
+                .toggleStyle(TaskeniSwitchStyle())
             }
-            .formStyle(.grouped)
-            .scrollDisabled(true)
-            HStack {
+        } footer: {
+            DialogButtons(String(localized: "Duplicate"), disabled: name.trimmingCharacters(in: .whitespaces).isEmpty, working: working,
+                          identifier: "boardsettings.duplicate.confirm", cancel: { dismiss() }, run: duplicate) {
                 if let error { BoardSettingsErrorText(message: error) }
-                if working { ProgressView().controlSize(.small) }
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Duplicate", action: duplicate)
-                    .buttonStyle(.prominent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(working || name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            .padding([.horizontal, .bottom], 20)
         }
-        .frame(width: 460)
         .onAppear { name = String(localized: "\(board.name) (copy)") }
     }
 

@@ -204,7 +204,8 @@ struct TaskListPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Move To").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.secondary).padding(.horizontal, 8).padding(.bottom, 4)
+            Text("Move To").font(.subheadline).foregroundStyle(Palette.secondary).padding(.horizontal, 8).padding(.bottom, 4)
+                .accessibilityAddTraits(.isHeader)
             ForEach(board?.lists ?? []) { l in
                 Button {
                     TaskEngine.shared.move(task, toList: l.id)
@@ -359,23 +360,30 @@ struct TaskDatePopover: View {
     let today: String
     let save: (String?, String?) -> Void
     let close: () -> Void
+    /// Shown as a sheet (Task › Due Date › Pick a Date…): a sheet title, Cancel and Set.
+    var sheet = false
     @State private var date = Date()
     @State private var withTime = false
     @State private var clock = Date()
     @State private var touched = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.headline)
+        VStack(alignment: .leading, spacing: sheet ? 14 : 10) {
+            if sheet {
+                DialogHeader(title: title)
+            } else {
+                DialogPopoverTitle(title)
+            }
             HStack {
                 quick(String(localized: "Today"), today)
                 quick(String(localized: "Tomorrow"), DueText.add(1, to: today))
                 quick(String(localized: "Next Week"), DueText.nextWeek(from: today))
             }
-            .controlSize(.small)
+            .controlSize(sheet ? .regular : .small)
             DatePicker(title, selection: Binding(get: { date }, set: { date = $0; touched = true }), displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .labelsHidden()
+                .frame(maxWidth: .infinity)
             if allowsTime {
                 HStack {
                     Toggle("Time", isOn: Binding(get: { withTime }, set: { withTime = $0; touched = true }))
@@ -386,22 +394,25 @@ struct TaskDatePopover: View {
                     }
                 }
             }
-            HStack {
+            HStack(spacing: 8) {
                 if day != nil {
-                    Button("Clear", role: .destructive) {
+                    Button(sheet ? String(localized: "Remove Due Date") : String(localized: "Clear"), role: .destructive) {
                         save(nil, nil)
                         touched = false
                         close()
                     }
                 }
                 Spacer()
-                Button("Done") { commit(); close() }
-                    .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.prominent)
+                if sheet {
+                    Button("Cancel", role: .cancel) { touched = false; close() }
+                        .keyboardShortcut(.cancelAction)
+                }
+                DialogDefaultButton(title: sheet ? String(localized: "Set Due Date") : String(localized: "Done")) { commit(); close() }
             }
+            .padding(.top, sheet ? 4 : 0)
         }
-        .padding(14)
-        .frame(width: 280)
+        .padding(sheet ? DialogMetrics.margin : DialogMetrics.popoverPadding)
+        .frame(width: sheet ? DialogSize.small.width : 280)
         .onAppear {
             date = DueText.pickerDate(day) ?? DueText.pickerDate(today) ?? Date()
             if let time, let d = Self.clock(time) { clock = d; withTime = true } else { clock = Self.clock("09:00") ?? Date() }
@@ -447,7 +458,7 @@ struct TaskDurationPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.headline)
+            DialogPopoverTitle(title)
             Text(prompt).font(.callout).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
             TextField("1h 30m", text: $text)
                 .textFieldStyle(.roundedBorder)
@@ -456,14 +467,11 @@ struct TaskDurationPopover: View {
                 .accessibilityIdentifier("task.duration")
             HStack {
                 Spacer()
-                Button(action, action: commit)
-                    .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.prominent)
+                DialogDefaultButton(title: action, action: commit)
                     .disabled(!allowsEmpty && TimerStore.parse(text) == 0)
             }
         }
-        .padding(14)
-        .frame(width: 260)
+        .dialogPopover(width: 260)
         .onAppear { text = initial; focused = true }
     }
 

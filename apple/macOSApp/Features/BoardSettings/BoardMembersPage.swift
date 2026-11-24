@@ -115,6 +115,7 @@ struct BoardMembersPage: View {
                     }
                 }
             }
+            .debugModal(delay: 2) { if $0 == "bs.memberRemove" { removing = b.memberIds.compactMap { model.person($0) }.last } }
             .confirmationDialog(String(localized: "Remove \(removing?.name ?? "") from \(b.name)?"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                                 presenting: removing) { p in
                 Button("Remove", role: .destructive) { remove(p, from: b) }

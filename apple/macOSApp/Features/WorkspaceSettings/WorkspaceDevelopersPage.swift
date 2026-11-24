@@ -53,6 +53,18 @@ struct WorkspaceDevelopersPage: View {
             await SettingsLoader.load()
             await load()
         }
+        .debugModal(delay: 2) { name in
+            switch name {
+            case "workspace.agentKey": makingAgentKey = true
+            case "workspace.token": makingToken = true
+            case "workspace.addHook": addingHook = true
+            case "workspace.hook": if let h = hooks?["hooks"].array.first { openHook = HookRef(hook: h) }
+            case "workspace.confirm":
+                confirm = SettingsConfirm(title: String(localized: "Revoke CI Token?"), message: String(localized: "Anything using it stops working right away."),
+                                          action: String(localized: "Revoke Token")) { _ in }
+            default: break
+            }
+        }
         .sheet(isPresented: $makingAgentKey) { AgentKeySheet(mcpURL: mcpURL) { await load() } }
         .sheet(isPresented: $makingToken) { TokenSheet { await load() } }
         .sheet(isPresented: $addingHook) {
@@ -336,33 +348,24 @@ private struct AgentKeySheet: View {
     @State private var error: String?
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                if let made, let key = made["apiKey"].string {
-                    Section {
-                        SettingsCopyRow(label: String(localized: "API Key"), value: key)
-                        SettingsCopyRow(label: String(localized: "Claude Code"), value: "claude mcp add --transport http taskeni \(made["url"].string ?? mcpURL) --header \"Authorization: Bearer \(key)\"")
-                    } header: {
-                        Text("Agent API Key").font(.headline)
-                    } footer: {
-                        Text("Copy it now. It isn't shown again.").foregroundStyle(Palette.warning)
+        DialogSheet(made == nil ? String(localized: "New Agent API Key") : String(localized: "Agent API Key"),
+                    subtitle: made == nil ? String(localized: "For agents that can't sign in through a browser.") : String(localized: "Copy it now. It isn't shown again.")) {
+            if let made, let key = made["apiKey"].string {
+                Section {
+                    SettingsCopyRow(label: String(localized: "API Key"), value: key)
+                    SettingsCopyRow(label: String(localized: "Claude Code"), value: "claude mcp add --transport http taskeni \(made["url"].string ?? mcpURL) --header \"Authorization: Bearer \(key)\"")
+                }
+            } else {
+                Section {
+                    TextField("Name", text: $name, prompt: Text("Claude Code on my laptop"))
+                    Picker("Access", selection: $write) {
+                        Text("Read Only").tag(false)
+                        Text("Read & Write").tag(true)
                     }
-                } else {
-                    Section {
-                        TextField("Name", text: $name, prompt: Text("Claude Code on my laptop"))
-                        Picker("Access", selection: $write) {
-                            Text("Read Only").tag(false)
-                            Text("Read & Write").tag(true)
-                        }
-                        .pickerStyle(.radioGroup)
-                    } header: {
-                        Text("New Agent API Key").font(.headline)
-                    } footer: {
-                        Text("For agents that can't sign in through a browser.").foregroundStyle(Palette.secondary)
-                    }
+                    .pickerStyle(.radioGroup)
                 }
             }
-            .workspaceSheet(minHeight: 200)
+        } footer: {
             if made == nil {
                 WorkspaceSheetButtons(confirm: String(localized: "Create"), working: working, cancel: { dismiss() }, run: create)
             } else {
@@ -405,34 +408,27 @@ private struct TokenSheet: View {
     @State private var error: String?
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                if let token {
-                    Section {
-                        SettingsCopyRow(label: String(localized: "API Token"), value: token)
-                    } header: {
-                        Text("New API Token").font(.headline)
-                    } footer: {
-                        Text("Copy it now. It isn't shown again.").foregroundStyle(Palette.warning)
+        DialogSheet(String(localized: "New API Token"),
+                    subtitle: token == nil ? String(localized: "For scripts and services that call the REST API.") : String(localized: "Copy it now. It isn't shown again.")) {
+            if let token {
+                Section {
+                    SettingsCopyRow(label: String(localized: "API Token"), value: token)
+                }
+            } else {
+                Section {
+                    TextField("Name", text: $name, prompt: Text("Weekly report script"))
+                        .accessibilityIdentifier("workspace.token.name")
+                    Picker("Workspace", selection: $wsId) {
+                        ForEach(AccountStore.shared.memberWorkspaces) { Text($0.name).tag($0.id) }
                     }
-                } else {
-                    Section {
-                        TextField("Name", text: $name, prompt: Text("Weekly report script"))
-                            .accessibilityIdentifier("workspace.token.name")
-                        Picker("Workspace", selection: $wsId) {
-                            ForEach(AccountStore.shared.memberWorkspaces) { Text($0.name).tag($0.id) }
-                        }
-                        Picker("Access", selection: $write) {
-                            Text("Read").tag(false)
-                            Text("Read & Write").tag(true)
-                        }
-                        .pickerStyle(.radioGroup)
-                    } header: {
-                        Text("New API Token").font(.headline)
+                    Picker("Access", selection: $write) {
+                        Text("Read").tag(false)
+                        Text("Read & Write").tag(true)
                     }
+                    .pickerStyle(.radioGroup)
                 }
             }
-            .workspaceSheet(minHeight: 200)
+        } footer: {
             if token == nil {
                 WorkspaceSheetButtons(confirm: String(localized: "Create"), working: working,
                                       disabled: name.trimmingCharacters(in: .whitespaces).isEmpty || wsId.isEmpty,
@@ -478,44 +474,36 @@ private struct AddWebhookSheet: View {
     @State private var error: String?
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                if let secret {
-                    Section {
-                        SettingsCopyRow(label: String(localized: "Signing Secret"), value: secret)
-                    } header: {
-                        Text("Webhook Added").font(.headline)
-                    } footer: {
-                        Text("Copy it now. It isn't shown again.").foregroundStyle(Palette.warning)
-                    }
-                    Section {
-                        SettingsCopyRow(label: String(localized: "Header"), value: "Taskeni-Signature: t=<unix>,v1=<hex HMAC-SHA256 of \"<t>.<body>\">")
-                    } header: {
-                        Text("Checking Deliveries")
-                    } footer: {
-                        Text("HMAC of the timestamp, a dot and the raw body.").foregroundStyle(Palette.secondary)
-                    }
-                } else {
-                    Section {
-                        TextField("Endpoint URL", text: $url, prompt: Text(verbatim: "https://example.com/taskeni"))
-                            .textContentType(.URL)
-                            .autocorrectionDisabled()
-                    } header: {
-                        Text("Add Webhook").font(.headline)
-                    } footer: {
-                        Text("Gets a POST for each event you pick. Must use https://.").foregroundStyle(Palette.secondary)
-                    }
-                    Section("Events") {
-                        ForEach(events, id: \.self) { e in
-                            Toggle(isOn: Binding(get: { picked.contains(e) }, set: { on in if on { picked.insert(e) } else { picked.remove(e) } })) {
-                                Text(e).font(.body.monospaced())
-                            }
-                                .toggleStyle(TaskeniSwitchStyle())
+        DialogSheet(secret == nil ? String(localized: "Add Webhook") : String(localized: "Webhook Added"),
+                    subtitle: secret == nil ? String(localized: "Gets a POST for each event you pick. Must use https://.") : String(localized: "Copy the signing secret now. It isn't shown again."),
+                    height: .scrolling(min: 320, ideal: 480, max: 680)) {
+            if let secret {
+                Section {
+                    SettingsCopyRow(label: String(localized: "Signing Secret"), value: secret)
+                }
+                Section {
+                    SettingsCopyRow(label: String(localized: "Header"), value: "Taskeni-Signature: t=<unix>,v1=<hex HMAC-SHA256 of \"<t>.<body>\">")
+                } header: {
+                    Text("Checking Deliveries")
+                } footer: {
+                    Text("HMAC of the timestamp, a dot and the raw body.").foregroundStyle(Palette.secondary)
+                }
+            } else {
+                Section {
+                    TextField("Endpoint URL", text: $url, prompt: Text(verbatim: "https://example.com/taskeni"))
+                        .textContentType(.URL)
+                        .autocorrectionDisabled()
+                }
+                Section("Events") {
+                    ForEach(events, id: \.self) { e in
+                        Toggle(isOn: Binding(get: { picked.contains(e) }, set: { on in if on { picked.insert(e) } else { picked.remove(e) } })) {
+                            Text(e).font(.callout.monospaced())
                         }
+                            .toggleStyle(TaskeniSwitchStyle())
                     }
                 }
             }
-            .workspaceSheet(minHeight: 340)
+        } footer: {
             if secret == nil {
                 WorkspaceSheetButtons(confirm: String(localized: "Add Webhook"), working: working,
                                       disabled: url.trimmingCharacters(in: .whitespaces).isEmpty || picked.isEmpty,
@@ -563,79 +551,69 @@ private struct WebhookDetailSheet: View {
 
     var body: some View {
         let h = hook ?? initial
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    SettingsCopyRow(label: String(localized: "URL"), value: h["url"].string ?? "")
-                    LabeledContent("Signing Secret", value: h["secretHint"].string ?? "")
-                    Toggle("Active", isOn: Binding(get: { h["active"].bool ?? false }, set: { update(["active": .bool($0)]) }))
+        DialogSheet(String(localized: "Webhook"), subtitle: h["url"].string, height: .scrolling(min: 420, ideal: 560, max: 720)) {
+            Section {
+                SettingsCopyRow(label: String(localized: "URL"), value: h["url"].string ?? "")
+                LabeledContent("Signing Secret", value: h["secretHint"].string ?? "")
+                Toggle("Active", isOn: Binding(get: { h["active"].bool ?? false }, set: { update(["active": .bool($0)]) }))
+                    .toggleStyle(TaskeniSwitchStyle())
+            }
+            Section("Events") {
+                let on = Set(h["events"].array.compactMap(\.string))
+                ForEach(events, id: \.self) { e in
+                    Toggle(isOn: Binding(get: { on.contains(e) }, set: { v in
+                        var next = on
+                        if v { next.insert(e) } else { next.remove(e) }
+                        guard !next.isEmpty else {
+                            error = String(localized: "Keep at least one event, or pause the webhook.")
+                            return
+                        }
+                        update(["events": .array(events.filter(next.contains).map { .string($0) })])
+                    })) {
+                        Text(e).font(.callout.monospaced())
+                    }
                         .toggleStyle(TaskeniSwitchStyle())
-                } header: {
-                    Text("Webhook").font(.headline)
-                }
-                Section("Events") {
-                    let on = Set(h["events"].array.compactMap(\.string))
-                    ForEach(events, id: \.self) { e in
-                        Toggle(isOn: Binding(get: { on.contains(e) }, set: { v in
-                            var next = on
-                            if v { next.insert(e) } else { next.remove(e) }
-                            guard !next.isEmpty else {
-                                error = String(localized: "Keep at least one event, or pause the webhook.")
-                                return
-                            }
-                            update(["events": .array(events.filter(next.contains).map { .string($0) })])
-                        })) {
-                            Text(e).font(.body.monospaced())
-                        }
-                            .toggleStyle(TaskeniSwitchStyle())
-                    }
-                }
-                Section {
-                    let deliveries = h["deliveries"].array
-                    if deliveries.isEmpty {
-                        Text("None yet. Send a test to check your endpoint.").foregroundStyle(Palette.secondary)
-                    }
-                    ForEach(deliveries, id: \.rowID) { d in
-                        let status = d["status"].string ?? ""
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 8) {
-                                SettingsTag(text: status, tone: ["ok": "green", "pending": "yellow", "failed": "red"][status] ?? "gray")
-                                Text(d["event"].string ?? "").font(.callout.monospaced()).foregroundStyle(Palette.ink)
-                            }
-                            Text([d["responseCode"].int.map { "HTTP \($0)" }, d["attempts"].int.map { String(localized: "\($0) \($0 == 1 ? "attempt" : "attempts")") }, Optional(SettingsDates.relative(d["at"].double))]
-                                .compactMap { $0 }.joined(separator: " · "))
-                                .font(.subheadline).foregroundStyle(Palette.secondary)
-                            if let err = d["lastError"].string, status != "ok" {
-                                Text(err).font(.subheadline).foregroundStyle(Palette.danger).lineLimit(3)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                } header: {
-                    HStack {
-                        Text("Recent Deliveries")
-                        Spacer()
-                        Button("Send a Test Event") { test() }
-                            .controlSize(.small)
-                            .disabled(h["active"].bool != true || testing)
-                        if testing { ProgressView().controlSize(.small) }
-                    }
                 }
             }
-            .workspaceSheet(width: 520, minHeight: 440)
-            HStack {
+            Section {
+                let deliveries = h["deliveries"].array
+                if deliveries.isEmpty {
+                    Text("None yet. Send a test to check your endpoint.").foregroundStyle(Palette.secondary)
+                }
+                ForEach(deliveries, id: \.rowID) { d in
+                    let status = d["status"].string ?? ""
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 8) {
+                            SettingsTag(text: status, tone: ["ok": "green", "pending": "yellow", "failed": "red"][status] ?? "gray")
+                            Text(d["event"].string ?? "").font(.callout.monospaced()).foregroundStyle(Palette.ink)
+                        }
+                        Text([d["responseCode"].int.map { "HTTP \($0)" }, d["attempts"].int.map { String(localized: "\($0) \($0 == 1 ? "attempt" : "attempts")") }, Optional(SettingsDates.relative(d["at"].double))]
+                            .compactMap { $0 }.joined(separator: " · "))
+                            .font(.subheadline).foregroundStyle(Palette.secondary)
+                        if let err = d["lastError"].string, status != "ok" {
+                            Text(err).font(.subheadline).foregroundStyle(Palette.danger).lineLimit(3)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            } header: {
+                HStack {
+                    Text("Recent Deliveries")
+                    Spacer()
+                    Button("Send a Test Event") { test() }
+                        .controlSize(.small)
+                        .disabled(h["active"].bool != true || testing)
+                    if testing { ProgressView().controlSize(.small) }
+                }
+            }
+        } footer: {
+            DialogButtons(String(localized: "Done"), identifier: "workspace.sheet.done", cancel: nil, run: { dismiss() }) {
                 Button("Delete Webhook…", role: .destructive) {
-                    confirm = SettingsConfirm(title: String(localized: "Delete This Webhook?"),
+                    confirm = SettingsConfirm(title: String(localized: "Delete this webhook?"),
                                               message: String(localized: "Deliveries to \(h["url"].string ?? "this URL") stop, and its delivery log is removed."),
                                               action: String(localized: "Delete Webhook")) { _ in remove() }
                 }
-                Spacer()
-                Button("Done") { dismiss() }
-                    .keyboardShortcut(.defaultAction)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 16)
-            .padding(.top, 4)
         }
         .settingsConfirm($confirm)
         .settingsError($error)

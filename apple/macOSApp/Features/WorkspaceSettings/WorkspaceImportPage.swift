@@ -77,22 +77,15 @@ struct WorkspaceImportPage: View {
     }
 
     private func preview(_ plan: ImportPlan) -> some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    Text(plan.summary).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
-                } header: {
-                    Text(plan.source == "Trello" ? String(localized: "Import from Trello") : String(localized: "Import \(plan.boards.count) \(plan.boards.count == 1 ? "Board" : "Boards")"))
-                        .font(.headline)
-                }
-                Section("What Gets Added") {
-                    ForEach(plan.boards, id: \.id) { b in
-                        SettingsTwoLine(b.name, detail: Self.counts(b))
-                            .accessibilityElement(children: .combine)
-                    }
+        DialogSheet(plan.source == "Trello" ? String(localized: "Import from Trello") : String(localized: "Import \(plan.boards.count) \(plan.boards.count == 1 ? "Board" : "Boards")"),
+                    subtitle: plan.summary, height: .scrolling(min: 260, ideal: 380, max: 640)) {
+            Section("What Gets Added") {
+                ForEach(plan.boards, id: \.id) { b in
+                    SettingsTwoLine(b.name, detail: Self.counts(b))
+                        .accessibilityElement(children: .combine)
                 }
             }
-            .workspaceSheet(minHeight: 260)
+        } footer: {
             WorkspaceSheetButtons(confirm: plan.boards.count == 1 ? String(localized: "Import Board") : String(localized: "Import Boards"),
                                   cancel: { self.plan = nil }, run: { run(plan) })
         }

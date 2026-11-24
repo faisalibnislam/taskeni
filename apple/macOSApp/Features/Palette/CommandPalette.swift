@@ -85,7 +85,7 @@ struct CommandPalette: View {
                         ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
                             if i == 0 || items[i - 1].group != item.group {
                                 Text(item.group.title)
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.subheadline)
                                     .foregroundStyle(Palette.secondary)
                                     .padding(.horizontal, 10)
                                     .padding(.top, i == 0 ? 4 : 12)

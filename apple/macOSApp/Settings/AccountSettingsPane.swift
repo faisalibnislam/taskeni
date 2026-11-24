@@ -49,6 +49,16 @@ struct AccountSettingsPane: View {
         .onChange(of: timezone) { _, _ in save() }
         .onChange(of: photo) { _, item in if let item { load(item) } }
         .onDisappear { if dirty { save() } }
+        .debugModal(delay: 1.5) { name in
+            switch name {
+            case "settings.password": changingPassword = true
+            case "settings.twoStep": settingUpTwoStep = true
+            case "settings.backupCodes": backupCodes = SettingsBackupCodes(codes: SettingsBackupCodes.sample)
+            case "settings.deleteAccount": deleting = true
+            case "settings.signOut": confirmSignOut = true
+            default: break
+            }
+        }
         .sheet(isPresented: $changingPassword) { ChangePasswordSheet() }
         .sheet(isPresented: $settingUpTwoStep) { TwoStepSetupSheet() }
         .sheet(item: $backupCodes) { codes in BackupCodesSheet(codes: codes.codes, first: false) }
@@ -316,34 +326,15 @@ struct SettingsBackupCodes: Identifiable {
 // MARK: - Sheets
 
 /// A Mac sheet's frame: a grouped form with Cancel and the default button at the bottom.
+/// The account sheets: `DialogSheet` at the small width (a title, a short message, a form).
 private struct SheetFrame<Content: View, Buttons: View>: View {
-    let title: LocalizedStringKey
-    var message: LocalizedStringKey?
+    let title: String
+    var message: String?
     @ViewBuilder var content: Content
     @ViewBuilder var buttons: Buttons
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                if let message {
-                    Text(message).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding([.horizontal, .top], 20)
-            Form { content }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 8) {
-                Spacer()
-                buttons
-            }
-            .controlSize(.large)
-            .padding([.horizontal, .bottom], 20)
-        }
-        .frame(width: 440)
-        .background(Palette.background)
+        DialogSheet(title, subtitle: message, size: .small) { content } footer: { buttons }
     }
 }
 
@@ -361,7 +352,7 @@ private struct ChangePasswordSheet: View {
     private var canSave: Bool { !current.isEmpty && new.count >= 8 && new == again && !saving }
 
     var body: some View {
-        SheetFrame(title: "Change Password", message: "Your other devices will be signed out.") {
+        SheetFrame(title: String(localized: "Change Password"), message: String(localized: "Your other devices will be signed out.")) {
             Section {
                 SecureField("Current Password", text: $current)
                     .textContentType(.password)
@@ -381,12 +372,8 @@ private struct ChangePasswordSheet: View {
                     .foregroundStyle(mismatch ? Palette.danger : Palette.secondary)
             }
         } buttons: {
-            if saving { ProgressView().controlSize(.small) }
-            Button("Cancel", role: .cancel) { dismiss() }
-                .keyboardShortcut(.cancelAction)
-            Button("Change Password") { save() }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!canSave)
+            DialogButtons(String(localized: "Change Password"), disabled: !canSave, working: saving, identifier: "settings.password.save",
+                          cancel: { dismiss() }, run: save)
         }
         .onAppear { focus = .current }
         .settingsError($error, title: String(localized: "Couldn't Change the Password"))
@@ -429,7 +416,7 @@ private struct TwoStepSetupSheet: View {
     }
 
     private var setup: some View {
-        SheetFrame(title: "Set Up Two-Step Verification", message: "Scan the code with an authenticator app such as Passwords, then enter the code it shows.") {
+        SheetFrame(title: String(localized: "Set Up Two-Step Verification"), message: String(localized: "Scan the code with an authenticator app such as Passwords, then enter the code it shows.")) {
             Section {
                 HStack(alignment: .top, spacing: 16) {
                     if let otpURL, let qr = SettingsQRCode.image(otpURL) {
@@ -450,7 +437,7 @@ private struct TwoStepSetupSheet: View {
                         }
                         if let secret {
                             Text("Setup Key").font(.subheadline).foregroundStyle(Palette.secondary)
-                            Text(Self.grouped(secret)).font(.body.monospaced()).textSelection(.enabled)
+                            Text(Self.grouped(secret)).font(.callout.monospaced()).textSelection(.enabled)
                             Button("Copy Setup Key") { Clipboard.copy(secret) }
                                 .controlSize(.small)
                         }
@@ -471,12 +458,8 @@ private struct TwoStepSetupSheet: View {
                     .accessibilityIdentifier("settings.twoStep.code")
             }
         } buttons: {
-            if working { ProgressView().controlSize(.small) }
-            Button("Cancel", role: .cancel) { dismiss() }
-                .keyboardShortcut(.cancelAction)
-            Button("Turn On") { confirm() }
-                .keyboardShortcut(.defaultAction)
-                .disabled(code.count != 6 || working)
+            DialogButtons(String(localized: "Turn On"), disabled: code.count != 6, working: working, identifier: "settings.twoStep.turnOn",
+                          cancel: { dismiss() }, run: confirm)
         }
         .onAppear { codeFocused = true }
     }
@@ -535,23 +518,23 @@ private struct BackupCodesSheet: View {
     }
 
     var body: some View {
-        SheetFrame(title: first ? "Two-Step Verification Is On" : "New Backup Codes",
-                   message: first ? "Save these backup codes somewhere safe. Each works once and isn't shown again."
-                                  : "Save these backup codes somewhere safe. Each works once and isn't shown again. Your old codes no longer work.") {
+        SheetFrame(title: first ? String(localized: "Two-Step Verification Is On") : String(localized: "New Backup Codes"),
+                   message: first ? String(localized: "Save these backup codes somewhere safe. Each works once and isn't shown again.")
+                                  : String(localized: "Save these backup codes somewhere safe. Each works once and isn't shown again. Your old codes no longer work.")) {
             Section {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 10) {
                     ForEach(codes, id: \.self) { c in
-                        Text(c).font(.body.monospaced()).foregroundStyle(Palette.ink).textSelection(.enabled)
+                        Text(c).font(.callout.monospaced()).foregroundStyle(Palette.ink).textSelection(.enabled)
                     }
                 }
                 .padding(.vertical, 4)
                 .accessibilityIdentifier("settings.backupCodes")
             }
         } buttons: {
-            Button("Copy Codes") { Clipboard.copy(codes.joined(separator: "\n")) }
-            Button("Save…") { SettingsFiles.save(Data(text.utf8), name: "Taskeni backup codes.txt") }
-            Button("Done") { dismiss() }
-                .keyboardShortcut(.defaultAction)
+            DialogButtons(String(localized: "Done"), identifier: "settings.backupCodes.done", cancel: nil, run: { dismiss() }) {
+                Button("Copy Codes") { Clipboard.copy(codes.joined(separator: "\n")) }
+                Button("Save…") { SettingsFiles.save(Data(text.utf8), name: "Taskeni backup codes.txt") }
+            }
         }
     }
 }
@@ -575,7 +558,7 @@ private struct DeleteAccountSheet: View {
     }
 
     var body: some View {
-        SheetFrame(title: "Delete Your Account?", message: "Workspaces only you are in are deleted too. This can't be undone.") {
+        SheetFrame(title: String(localized: "Delete Your Account?"), message: String(localized: "Workspaces only you are in are deleted too. This can't be undone.")) {
             if !blocking.isEmpty {
                 Section {
                     Label {
@@ -597,12 +580,11 @@ private struct DeleteAccountSheet: View {
                 }
             }
         } buttons: {
-            if working { ProgressView().controlSize(.small) }
-            Button("Cancel", role: .cancel) { dismiss() }
-                .keyboardShortcut(.cancelAction)
             if blocking.isEmpty {
-                Button("Delete Account", role: .destructive) { delete() }
-                    .disabled(!matches || working)
+                DialogButtons(String(localized: "Delete Account"), role: .destructive, disabled: !matches, working: working,
+                              identifier: "settings.delete.confirm", cancel: { dismiss() }, run: delete)
+            } else {
+                DialogButtons(String(localized: "OK"), identifier: "settings.delete.ok", cancel: nil, run: { dismiss() })
             }
         }
         .settingsError($error, title: String(localized: "Couldn't Delete the Account"))

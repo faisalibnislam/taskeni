@@ -249,6 +249,10 @@ struct BoardAutomationsPage: View {
                 }
             }
         }
+        .debugModal(delay: 2.5) { name in
+            if name == "bs.rule", let r = rules?.first { editing = .init(rule: r) }
+            if name == "bs.ruleDelete" { deleting = rules?.first }
+        }
         .sheet(item: $editing) { e in
             BoardRuleEditor(boardId: boardId, facts: facts, initial: e.rule) { Task { await load() } }
         }

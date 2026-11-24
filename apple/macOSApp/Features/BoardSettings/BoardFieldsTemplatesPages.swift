@@ -78,6 +78,10 @@ struct BoardFieldsPage: View {
                     Text("Each list header adds up one number for the tasks it shows, and the Table gets a totals row.")
                 }
             }
+            .debugModal(delay: 2) { name in
+                if name == "bs.field" { editing = model.board(boardId)?.fields.first ?? BoardField(id: "cf_demo", name: "", type: "text") }
+                if name == "bs.fieldDelete" { deleting = model.board(boardId)?.fields.first }
+            }
             .sheet(item: $editing) { f in
                 BoardFieldSheet(field: f, isNew: !b.fields.contains { $0.id == f.id }, all: b.fields) { saved in
                     var next = b.fields
@@ -280,6 +284,10 @@ struct BoardTemplatesPage: View {
                 } footer: {
                     Text("A template fills in a new task's title, description, priority, labels, estimate, checklists and subtasks.")
                 }
+            }
+            .debugModal(delay: 2) { name in
+                if name == "bs.template" { editing = model.board(boardId)?.templates.first ?? BoardTemplate() }
+                if name == "bs.templateDelete" { deleting = model.board(boardId)?.templates.first }
             }
             .sheet(item: $editing) { t in
                 BoardTemplateSheet(template: t, isNew: !b.templates.contains { $0.id == t.id }, labels: b.labels) { saved in

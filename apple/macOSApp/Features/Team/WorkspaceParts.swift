@@ -399,7 +399,7 @@ struct TaskSetPopover: View {
         let shown = tasks.filter { TeamFormat.matches(query, $0.title + " " + $0.key + " " + $0.detail) }
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.headline).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                Text(title).font(.dialogHeading).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text(tasks.count == 1 ? String(localized: "1 task") : String(localized: "\(tasks.count) tasks"))
                     .font(.subheadline).foregroundStyle(Palette.secondary).monospacedDigit()
@@ -531,7 +531,7 @@ struct PersonPickerPopover: View {
     var body: some View {
         let shown = people.filter { TeamFormat.matches(query, $0.name + " " + ($0.detail ?? "")) }
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.headline)
+            Text(title).font(.dialogHeading)
             TextField("Find a person", text: $query)
                 .textFieldStyle(.roundedBorder)
                 .focused($focused)
@@ -544,7 +544,7 @@ struct PersonPickerPopover: View {
                             HStack(spacing: 8) {
                                 Avatar(name: p.name, color: p.color, image: p.avatar, size: 22)
                                 VStack(alignment: .leading, spacing: 0) {
-                                    Text(p.name).font(.callout).foregroundStyle(Palette.ink)
+                                    Text(p.name).foregroundStyle(Palette.ink)
                                     if let d = p.detail, !d.isEmpty { Text(d).font(.subheadline).foregroundStyle(Palette.secondary) }
                                 }
                                 Spacer()
@@ -579,7 +579,7 @@ struct DueDatePopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.headline)
+            Text(title).font(.dialogHeading)
             HStack(spacing: 6) {
                 Button("Today") { choose(today) }
                 Button("Tomorrow") { choose(DueText.add(1, to: today)) }
@@ -592,9 +592,8 @@ struct DueDatePopover: View {
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
-                Button("Set Date") { choose(DueText.local(date)) }
-                    .buttonStyle(.prominent)
-                    .keyboardShortcut(.defaultAction)
+                    .keyboardShortcut(.cancelAction)
+                DialogDefaultButton(title: String(localized: "Set Date")) { choose(DueText.local(date)) }
             }
         }
         .padding(14)
@@ -634,6 +633,7 @@ struct BoardScopeButton: View {
         .help(includesPeriod ? "Choose the period and the boards this page covers" : "Choose which boards this page covers")
         .accessibilityLabel(includesPeriod ? String(localized: "Period and boards: \(title)") : String(localized: "Boards: \(label)"))
         .accessibilityIdentifier("workspace.boards")
+        .debugModal(delay: 2) { if $0 == "team.scope", DebugModal.once($0) { open = true } }
         .popover(isPresented: $open, arrowEdge: .bottom) {
             BoardScopeList(boards: boards, selected: Set(selected), includesPeriod: includesPeriod, apply: apply)
         }
@@ -678,10 +678,10 @@ private struct BoardScopeList: View {
         let shown = boards.filter { TeamFormat.matches(query, $0.name) }
         VStack(alignment: .leading, spacing: 8) {
             if includesPeriod {
-                Text("Period").font(.headline)
+                Text("Period").font(.dialogHeading)
                 TeamPeriodPicker().labelsHidden()
                 Divider()
-                Text("Boards").font(.headline)
+                Text("Boards").font(.dialogHeading)
             }
             TextField("Find a board", text: $query)
                 .textFieldStyle(.roundedBorder)

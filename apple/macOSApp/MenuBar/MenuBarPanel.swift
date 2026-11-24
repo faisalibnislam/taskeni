@@ -72,7 +72,7 @@ struct MenuBarPanel: View {
                 .frame(width: 16, height: 16)
                 .foregroundStyle(Palette.ink)
                 .accessibilityHidden(true)
-            Text("Taskeni").font(.headline)
+            Text("Taskeni").font(.dialogHeading)
             if let ws = model.workspaceName, model.isSignedIn {
                 Text(ws)
                     .foregroundStyle(Palette.secondary)
@@ -336,7 +336,7 @@ struct MenuBarPanel: View {
         VStack(spacing: 8) {
             Icon(icon, size: 26, relativeTo: .title2)
                 .foregroundStyle(Palette.tertiary)
-            Text(title).font(.headline).foregroundStyle(Palette.ink)
+            Text(title).font(.dialogHeading).foregroundStyle(Palette.ink)
             Text(text)
                 .font(.callout)
                 .foregroundStyle(Palette.secondary)

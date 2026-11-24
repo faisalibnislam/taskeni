@@ -55,7 +55,6 @@ struct QuickAddView: View {
             } else {
                 form
             }
-            Divider()
             footer
         }
         .frame(width: 560)
@@ -94,7 +93,7 @@ struct QuickAddView: View {
         let applied = QuickAddModel.apply(text, parsed, ignored: ignored)
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("New Task").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text("New Task").font(.dialogTitle).accessibilityAddTraits(.isHeader)
                 if !state.isOnline {
                     HomeTag(text: String(localized: "Offline"), ink: Palette.warning, fill: Palette.warningFill)
                         .help("It will be sent when you're back online.")
@@ -202,7 +201,7 @@ struct QuickAddView: View {
             if !state.pending.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(state.pending.count == 1 ? String(localized: "Waiting to send 1 task") : String(localized: "Waiting to send \(state.pending.count) tasks"))
-                        .font(.subheadline.weight(.semibold))
+                        .font(.subheadline)
                     ForEach(state.pending) { item in
                         HomePendingRow(item: item, retry: { Task { await state.retryPending(item.id) } },
                                        recover: { recovering = item }, remove: { removing = item })
@@ -215,25 +214,21 @@ struct QuickAddView: View {
 
     // MARK: - Footer
 
+    /// Mac order: alternates on the left; Cancel (or Back) then the default button on the right.
     private var footer: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             if let drafts {
-                Button("Back") { Motion.perform { self.drafts = nil } }
-                    .keyboardShortcut(.cancelAction)
                 Spacer()
                 if isSending { ProgressView().controlSize(.small) }
                 let n = drafts.filter { $0.on && !$0.title.trimmingCharacters(in: .whitespaces).isEmpty }.count
+                Button("Back") { Motion.perform { self.drafts = nil } }
+                    .keyboardShortcut(.cancelAction)
                 Button(n == 1 ? String(localized: "Create 1 Task") : String(localized: "Create \(n) Tasks")) { createDrafts() }
                     .buttonStyle(.prominent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(n == 0 || isSending || resolvedBoard == nil)
                     .accessibilityIdentifier("quickAdd.createDrafts")
             } else {
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier("quickAdd.cancel")
-                Spacer()
-                if isSending || reading { ProgressView().controlSize(.small) }
                 if multi {
                     if keniOn {
                         Button {
@@ -244,11 +239,6 @@ struct QuickAddView: View {
                         .disabled(reading || resolvedBoard == nil)
                         .accessibilityIdentifier("quickAdd.findItems")
                     }
-                    Button(String(localized: "One Task per Line (\(lines.count))")) { splitLines() }
-                        .buttonStyle(.prominent)
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(resolvedBoard == nil)
-                        .accessibilityIdentifier("quickAdd.split")
                 } else {
                     // ⌘Return: add, and stay open for the next task.
                     Button("Add and Keep Open") { add(keepOpen: true) }
@@ -256,6 +246,19 @@ struct QuickAddView: View {
                         .keyboardShortcut(focused ? KeyboardShortcut(.return, modifiers: .command) : nil)
                         .disabled(!canAdd)
                         .help("Add this task and start another (⌘↩)")
+                }
+                Spacer()
+                if isSending || reading { ProgressView().controlSize(.small) }
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("quickAdd.cancel")
+                if multi {
+                    Button(String(localized: "One Task per Line (\(lines.count))")) { splitLines() }
+                        .buttonStyle(.prominent)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(resolvedBoard == nil)
+                        .accessibilityIdentifier("quickAdd.split")
+                } else {
                     Button("Add Task") { add(keepOpen: keepOpen) }
                         .buttonStyle(.prominent)
                         .keyboardShortcut(.defaultAction)
@@ -265,7 +268,9 @@ struct QuickAddView: View {
                 }
             }
         }
-        .padding(16)
+        .padding(.horizontal, DialogMetrics.margin)
+        .padding(.top, 12)
+        .padding(.bottom, DialogMetrics.margin)
     }
 
     // MARK: - Work
@@ -503,7 +508,7 @@ private struct QuickAddReview: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(drafts.count == 1 ? String(localized: "Review 1 Task") : String(localized: "Review \(drafts.count) Tasks"))
-                    .font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                    .font(.dialogTitle).accessibilityAddTraits(.isHeader)
                 Text(String(localized: "On \(boardName). Nothing is created until you confirm. Untick anything you don't want."))
                     .font(.subheadline).foregroundStyle(Palette.secondary)
             }

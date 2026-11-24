@@ -44,8 +44,9 @@ struct BoardFilterPopover: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
         .toggleStyle(.checkbox)
-        .frame(width: 320)
+        .frame(width: 300)
         .frame(maxHeight: 520)
         .safeAreaBar(edge: .bottom) {
             HStack {
@@ -55,7 +56,8 @@ struct BoardFilterPopover: View {
                 Button("Save Filter…") { model.sheet = .saveFilter }
                     .disabled(model.filters.isEmpty && model.search.isEmpty)
             }
-            .padding(12)
+            .padding(.horizontal, DialogMetrics.popoverPadding)
+            .padding(.vertical, 12)
         }
         .accessibilityIdentifier("board.filterPopover")
     }
@@ -141,19 +143,21 @@ struct BoardSheetHost: View {
         switch sheet {
         case .moveToBoard(let ids): BoardPlacePicker(model: model, ids: ids, also: false)
         case .alsoShow(let ids): BoardPlacePicker(model: model, ids: ids, also: true)
-        case .newList: NameSheet(title: "New List", field: "List name", confirm: "Add List") { model.store.addList($0) }
+        case .newList:
+            NameSheet(title: String(localized: "New List"), field: String(localized: "List name"), confirm: String(localized: "Add List")) { model.store.addList($0) }
         case .saveFilter:
-            NameSheet(title: "Save Filter", field: "My open bugs", confirm: "Save Filter",
-                      note: "Everyone on this board can apply it from Saved Filters.") { model.extras.saveFilter(name: $0, filters: model.filters, q: model.search) }
+            NameSheet(title: String(localized: "Save Filter"), field: String(localized: "My open bugs"), confirm: String(localized: "Save Filter"),
+                      note: String(localized: "Everyone on this board can apply it from Saved Filters.")) { model.extras.saveFilter(name: $0, filters: model.filters, q: model.search) }
         case .renameList(let id):
-            NameSheet(title: "Rename List", field: "List name", confirm: "Rename", initial: model.store.listName(id)) { model.store.renameList(id, to: $0) }
+            NameSheet(title: String(localized: "Rename List"), field: String(localized: "List name"), confirm: String(localized: "Rename"),
+                      initial: model.store.listName(id)) { model.store.renameList(id, to: $0) }
         case .limit(let id): LimitSheet(model: model, listId: id)
         case .guide: BoardGuideSheet(model: model)
         case .legend: BoardLegendSheet(model: model)
         case .archived: BoardArchivedSheet(model: model)
         case .due(let ids): DueSheet(model: model, ids: ids)
-        case .assign(let ids): PickSheet(title: "Assign", model: model, ids: ids, kind: .people)
-        case .labels(let ids): PickSheet(title: "Labels", model: model, ids: ids, kind: .labels)
+        case .assign(let ids): PickSheet(title: ids.count == 1 ? String(localized: "Assign") : String(localized: "Assign \(ids.count) Tasks"), model: model, ids: ids, kind: .people)
+        case .labels(let ids): PickSheet(title: ids.count == 1 ? String(localized: "Labels") : String(localized: "Labels for \(ids.count) Tasks"), model: model, ids: ids, kind: .labels)
         case .move(let ids): MoveSheet(model: model, ids: ids)
         }
     }
@@ -161,34 +165,34 @@ struct BoardSheetHost: View {
 
 /// A one-field sheet: new list, rename, save filter.
 private struct NameSheet: View {
-    let title: LocalizedStringKey
-    let field: LocalizedStringKey
-    let confirm: LocalizedStringKey
-    var note: LocalizedStringKey?
+    let title: String
+    let field: String
+    let confirm: String
+    var note: String?
     var initial = ""
     let done: (String) -> Void
     @State private var text = ""
+    @FocusState private var focused: Bool
     @Environment(\.dismiss) private var dismiss
 
-    init(title: LocalizedStringKey, field: LocalizedStringKey, confirm: LocalizedStringKey, note: LocalizedStringKey? = nil, initial: String = "", done: @escaping (String) -> Void) {
+    init(title: String, field: String, confirm: String, note: String? = nil, initial: String = "", done: @escaping (String) -> Void) {
         self.title = title; self.field = field; self.confirm = confirm; self.note = note; self.initial = initial; self.done = done
         _text = State(initialValue: initial)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline)
-            TextField(field, text: $text).textFieldStyle(.roundedBorder).onSubmit(submit)
-            if let note { Text(note).font(.callout).foregroundStyle(Palette.secondary) }
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(confirm, action: submit).keyboardShortcut(.defaultAction).buttonStyle(.prominent)
-                    .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
+        DialogSheet(title, subtitle: note, size: .small, form: false) {
+            TextField(field, text: $text, prompt: Text(field))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .focused($focused)
+                .onSubmit(submit)
+                .padding(.top, 4)
+        } footer: {
+            DialogButtons(confirm, disabled: text.trimmingCharacters(in: .whitespaces).isEmpty, identifier: "board.nameSheet.confirm",
+                          cancel: { dismiss() }, run: submit)
         }
-        .padding(20)
-        .frame(width: 380)
+        .onAppear { focused = true }
     }
 
     private func submit() {
@@ -206,25 +210,26 @@ private struct LimitSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Limit for \(model.store.listName(listId))").font(.headline)
-            Text("The count turns red when the list holds more tasks than this. 0 means no limit.")
-                .font(.callout).foregroundStyle(Palette.secondary)
-            Stepper(value: $limit, in: 0...200) {
-                TextField("Limit", value: $limit, format: .number).textFieldStyle(.roundedBorder).frame(width: 70)
-            }
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Set Limit") {
-                    model.extras.setLimit(listId, limit > 0 ? limit : nil)
-                    dismiss()
+        DialogSheet(String(localized: "Limit for \(model.store.listName(listId))"),
+                    subtitle: String(localized: "The count turns red when the list holds more tasks than this. 0 means no limit."), size: .small) {
+            Section {
+                LabeledContent("Open Tasks") {
+                    HStack(spacing: 6) {
+                        TextField("Limit", value: $limit, format: .number)
+                            .labelsHidden()
+                            .multilineTextAlignment(.trailing)
+                            .monospacedDigit()
+                            .frame(width: 56)
+                        Stepper("Limit", value: $limit, in: 0...200).labelsHidden()
+                    }
                 }
-                .keyboardShortcut(.defaultAction).buttonStyle(.prominent)
+            }
+        } footer: {
+            DialogButtons(String(localized: "Set Limit"), identifier: "board.limit.confirm", cancel: { dismiss() }) {
+                model.extras.setLimit(listId, limit > 0 ? limit : nil)
+                dismiss()
             }
         }
-        .padding(20)
-        .frame(width: 360)
         .onAppear { limit = model.extras.listMeta[listId]?.wipLimit ?? model.lists.first { $0.id == listId }?.wipLimit ?? 0 }
     }
 }
@@ -237,25 +242,24 @@ private struct DueSheet: View {
 
     var body: some View {
         let today = model.store.today
-        VStack(alignment: .leading, spacing: 12) {
-            Text(ids.count == 1 ? "Due Date" : "Due Date for \(ids.count) Tasks").font(.headline)
-            HStack {
-                Button("Today") { set(today) }
-                Button("Tomorrow") { set(DueText.add(1, to: today)) }
-                Button("Next Week") { set(DueText.nextWeek(from: today)) }
+        DialogSheet(ids.count == 1 ? String(localized: "Due Date") : String(localized: "Due Date for \(ids.count) Tasks"), size: .small, form: false) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Button("Today") { set(today) }
+                    Button("Tomorrow") { set(DueText.add(1, to: today)) }
+                    Button("Next Week") { set(DueText.nextWeek(from: today)) }
+                }
+                DatePicker("Date", selection: $date, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .frame(maxWidth: .infinity)
             }
-            DatePicker("Date", selection: $date, displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-            HStack {
+            .padding(.top, 4)
+        } footer: {
+            DialogButtons(String(localized: "Set Due Date"), identifier: "board.due.confirm", cancel: { dismiss() }, run: { set(DueText.day(fromPicker: date)) }) {
                 Button("Remove Due Date", role: .destructive) { set(nil) }
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Set") { set(DueText.day(fromPicker: date)) }.keyboardShortcut(.defaultAction).buttonStyle(.prominent)
             }
         }
-        .padding(20)
-        .frame(width: 340)
         .onAppear {
             if let d = ids.first.flatMap(model.task)?.dueDate, let p = DueText.pickerDate(d) { date = p }
         }
@@ -270,7 +274,7 @@ private struct DueSheet: View {
 /// People or labels to toggle on the tasks (a person or label on every task comes off).
 private struct PickSheet: View {
     enum Kind { case people, labels }
-    let title: LocalizedStringKey
+    let title: String
     let model: BoardModel
     let ids: [String]
     let kind: Kind
@@ -278,8 +282,7 @@ private struct PickSheet: View {
 
     var body: some View {
         let tasks = ids.compactMap(model.task)
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.headline)
+        DialogSheet(title, subtitle: String(localized: "Changes apply as you check them."), size: .small, form: false) {
             List {
                 switch kind {
                 case .people:
@@ -296,12 +299,13 @@ private struct PickSheet: View {
                     }
                 }
             }
+            .listStyle(.bordered)
+            .alternatingRowBackgrounds(.disabled)
             .toggleStyle(.checkbox)
             .frame(height: 240)
-            HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction).buttonStyle(.prominent) }
+        } footer: {
+            DialogButtons(String(localized: "Done"), identifier: "board.pick.done", cancel: nil, run: { dismiss() })
         }
-        .padding(20)
-        .frame(width: 320)
     }
 }
 
@@ -313,23 +317,20 @@ private struct MoveSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(ids.count == 1 ? "Move To" : "Move \(ids.count) Tasks To").font(.headline)
+        DialogSheet(ids.count == 1 ? String(localized: "Move To") : String(localized: "Move \(ids.count) Tasks To"),
+                    subtitle: String(localized: "Pick a list on \(model.name)."), size: .small, form: false) {
             List(model.lists, selection: $list) { l in Text(l.name).tag(l.id) }
-                .frame(height: 180)
-            HStack {
+                .listStyle(.bordered)
+                .alternatingRowBackgrounds(.disabled)
+                .frame(height: 200)
+        } footer: {
+            DialogButtons(String(localized: "Move"), disabled: list == nil, identifier: "board.move.confirm", cancel: { dismiss() }, run: {
+                if let list { model.move(ids, to: list, reveal: true) }
+                dismiss()
+            }) {
                 Button("Another Board…") { model.sheet = .moveToBoard(ids) }
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Move") {
-                    if let list { model.move(ids, to: list, reveal: true) }
-                    dismiss()
-                }
-                .keyboardShortcut(.defaultAction).buttonStyle(.prominent).disabled(list == nil)
             }
         }
-        .padding(20)
-        .frame(width: 340)
     }
 }
 
@@ -345,35 +346,28 @@ private struct BoardPlacePicker: View {
 
     var body: some View {
         let boards = BoardSection.glances(.shared).filter { $0.id != model.boardId }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        VStack(alignment: .leading, spacing: 12) {
-            Text(also ? "Also Show On" : "Move to Another Board").font(.headline)
-            if also {
-                Text("The task stays here and shows on the other board too, in the list you pick.")
-                    .font(.callout).foregroundStyle(Palette.secondary)
-            }
-            Picker("Board", selection: $board) {
-                Text("Choose a board").tag(String?.none)
-                ForEach(boards) { b in Text(b.name).tag(Optional(b.id)) }
-            }
-            Picker("List", selection: $list) {
-                Text("Choose a list").tag(String?.none)
-                ForEach(lists) { l in Text(l.name).tag(Optional(l.id)) }
-            }
-            .disabled(lists.isEmpty)
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(also ? "Show There" : "Move") {
-                    guard let board, let list else { return }
-                    let name = boards.first { $0.id == board }?.name ?? ""
-                    if also { model.alsoShow(ids, onBoard: board, list: list, boardName: name) } else { model.moveToBoard(ids, list: list, boardName: name, targetBoard: board) }
-                    dismiss()
+        DialogSheet(also ? String(localized: "Also Show On") : String(localized: "Move to Another Board"),
+                    subtitle: also ? String(localized: "The task stays here and shows on the other board too, in the list you pick.") : nil, size: .small) {
+            Section {
+                Picker("Board", selection: $board) {
+                    Text("Choose a board").tag(String?.none)
+                    ForEach(boards) { b in Text(b.name).tag(Optional(b.id)) }
                 }
-                .keyboardShortcut(.defaultAction).buttonStyle(.prominent).disabled(list == nil)
+                Picker("List", selection: $list) {
+                    Text("Choose a list").tag(String?.none)
+                    ForEach(lists) { l in Text(l.name).tag(Optional(l.id)) }
+                }
+                .disabled(lists.isEmpty)
+            }
+        } footer: {
+            DialogButtons(also ? String(localized: "Show There") : String(localized: "Move"), disabled: list == nil, identifier: "board.place.confirm",
+                          cancel: { dismiss() }) {
+                guard let board, let list else { return }
+                let name = boards.first { $0.id == board }?.name ?? ""
+                if also { model.alsoShow(ids, onBoard: board, list: list, boardName: name) } else { model.moveToBoard(ids, list: list, boardName: name, targetBoard: board) }
+                dismiss()
             }
         }
-        .padding(20)
-        .frame(width: 380)
         .task(id: board) {
             list = nil
             lists = []
@@ -397,50 +391,48 @@ private struct BoardGuideSheet: View {
 
     var body: some View {
         let guide = model.extras.guide
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(lucide: "book-open", size: 18)
-                Text("How \(model.name) Works").font(.title3.weight(.semibold))
-                Spacer()
-            }
-            if editing {
-                TextEditor(text: $draft)
-                    .font(.body.monospaced())
-                    .frame(minHeight: 280)
-                    .scrollContentBackground(.hidden)
-                    .padding(6)
-                    .background(Palette.raised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                Text("\(draft.count) of \(BoardGuideText.maxLength) characters · Markdown").font(.subheadline).foregroundStyle(Palette.tertiary)
-            } else if guide.isEmpty {
-                EmptyState("No Guide Yet", icon: "book-open", message: canEdit ? "Write down how this board works: what each list means, who picks up what, which labels to use." : "The board's members haven't written one yet.")
-                    .frame(minHeight: 200)
-            } else {
-                ScrollView {
-                    MarkdownText(guide).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
-                }
-                .frame(minHeight: 200, maxHeight: 420)
-            }
-            BoardLegendContent(model: model)
-            HStack {
-                if canEdit && !editing {
-                    Button(guide.isEmpty ? "Write a Guide" : "Edit") { draft = guide; editing = true }
-                }
-                Spacer()
+        DialogSheet(String(localized: "How \(model.name) Works"), subtitle: String(localized: "The board's guide: what each list means and how the team uses it."),
+                    size: .custom(600), form: false) {
+            VStack(alignment: .leading, spacing: 16) {
                 if editing {
-                    Button("Cancel", role: .cancel) { editing = false }.keyboardShortcut(.cancelAction)
-                    Button("Save") {
-                        model.extras.setGuide(draft)
-                        UserDefaults.standard.set(BoardGuideText.hash(model.extras.guide), forKey: "guideSeen.\(model.boardId)")
-                        editing = false
-                    }
-                    .keyboardShortcut(.defaultAction).buttonStyle(.prominent)
+                    TextEditor(text: $draft)
+                        .font(.body.monospaced())
+                        .frame(minHeight: 280)
+                        .scrollContentBackground(.hidden)
+                        .padding(6)
+                        .background(Palette.raised, in: RoundedRectangle(cornerRadius: DialogMetrics.innerRadius, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: DialogMetrics.innerRadius, style: .continuous).strokeBorder(Palette.separator, lineWidth: 0.5))
+                    Text("\(draft.count) of \(BoardGuideText.maxLength) characters · Markdown").font(.subheadline).foregroundStyle(Palette.tertiary)
+                } else if guide.isEmpty {
+                    EmptyState("No Guide Yet", icon: "book-open", message: canEdit ? "Write down how this board works: what each list means, who picks up what, which labels to use." : "The board's members haven't written one yet.")
+                        .frame(minHeight: 200)
                 } else {
-                    Button("Done") { dismiss() }.keyboardShortcut(.defaultAction).buttonStyle(.prominent)
+                    ScrollView {
+                        MarkdownText(guide).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
+                    }
+                    .frame(minHeight: 120, maxHeight: 400)
+                }
+                if !editing {
+                    Divider()
+                    BoardLegendContent(model: model)
+                }
+            }
+          .padding(.top, 4)
+        } footer: {
+            if editing {
+                DialogButtons(String(localized: "Save"), identifier: "board.guide.save", cancel: { editing = false }) {
+                    model.extras.setGuide(draft)
+                    UserDefaults.standard.set(BoardGuideText.hash(model.extras.guide), forKey: "guideSeen.\(model.boardId)")
+                    editing = false
+                }
+            } else {
+                DialogButtons(String(localized: "Done"), identifier: "board.guide.done", cancel: nil, run: { dismiss() }) {
+                    if canEdit {
+                        Button(guide.isEmpty ? String(localized: "Write a Guide") : String(localized: "Edit Guide")) { draft = guide; editing = true }
+                    }
                 }
             }
         }
-        .padding(20)
-        .frame(width: 560)
         .onAppear { UserDefaults.standard.set(BoardGuideText.hash(guide), forKey: "guideSeen.\(model.boardId)") }
         .accessibilityIdentifier("board.guide")
     }
@@ -451,13 +443,11 @@ private struct BoardLegendSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Legend").font(.title3.weight(.semibold))
-            BoardLegendContent(model: model)
-            HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction).buttonStyle(.prominent) }
+        DialogSheet(String(localized: "Legend"), subtitle: String(localized: "What the lists and labels on \(model.name) mean."), size: .small, form: false) {
+            BoardLegendContent(model: model).padding(.top, 4)
+        } footer: {
+            DialogButtons(String(localized: "Done"), identifier: "board.legend.done", cancel: nil, run: { dismiss() })
         }
-        .padding(20)
-        .frame(width: 420)
     }
 }
 
@@ -467,7 +457,7 @@ private struct BoardLegendContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Lists").font(.headline).accessibilityAddTraits(.isHeader)
+            Text("Lists").font(.dialogHeading).accessibilityAddTraits(.isHeader)
             ForEach(Array(model.lists.enumerated()), id: \.element.id) { i, l in
                 HStack(spacing: 8) {
                     Circle().fill(Palette.list(i)).frame(width: 9, height: 9)
@@ -475,10 +465,9 @@ private struct BoardLegendContent: View {
                     let notes = notes(l)
                     if !notes.isEmpty { Text(notes).foregroundStyle(Palette.secondary) }
                 }
-                .font(.callout)
             }
             if !model.labels.isEmpty {
-                Text("Labels").font(.headline).padding(.top, 4).accessibilityAddTraits(.isHeader)
+                Text("Labels").font(.dialogHeading).padding(.top, 8).accessibilityAddTraits(.isHeader)
                 BoardFlowLayout(spacing: 6) {
                     ForEach(model.labels) { LabelChip(name: $0.name, tone: $0.tone) }
                 }
@@ -534,47 +523,50 @@ private struct BoardArchivedSheet: View {
     var body: some View {
         let tasks = model.extras.archivedTasks
         let lists = model.extras.archivedLists
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Archived Items").font(.title3.weight(.semibold))
-            if tasks.isEmpty && lists.isEmpty {
-                EmptyState("Nothing Archived", icon: "archive", message: "Archived tasks and lists of this board show up here.")
-                    .frame(height: 220)
-            } else {
-                List {
-                    if !tasks.isEmpty {
-                        Section("Tasks") {
-                            ForEach(tasks) { t in
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(t.title).font(.taskName)
-                                        Text([t.key, model.store.listName(t.listId)].filter { !$0.isEmpty }.joined(separator: " · "))
-                                            .font(.subheadline).foregroundStyle(Palette.secondary)
-                                    }
-                                    Spacer()
-                                    Button("Restore") { model.restore([t.id]) }
-                                }
-                            }
-                        }
-                    }
-                    if !lists.isEmpty {
-                        Section("Lists") {
-                            ForEach(lists) { l in
-                                HStack {
-                                    Text(l.name)
-                                    Spacer()
-                                    Button("Restore") {
-                                        Task { try? await model.extras.restoreList(l); await model.load(quietly: true) }
+        DialogSheet(String(localized: "Archived Items"), subtitle: String(localized: "Archived tasks and lists of \(model.name). Restore puts them back where they were."),
+                    size: .form, form: false) {
+            Group {
+                if tasks.isEmpty && lists.isEmpty {
+                    EmptyState("Nothing Archived", icon: "archive", message: "Archived tasks and lists of this board show up here.")
+                        .frame(height: 220)
+                } else {
+                    List {
+                        if !tasks.isEmpty {
+                            Section("Tasks") {
+                                ForEach(tasks) { t in
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(t.title).font(.taskName)
+                                            Text([t.key, model.store.listName(t.listId)].filter { !$0.isEmpty }.joined(separator: " · "))
+                                                .font(.subheadline).foregroundStyle(Palette.secondary)
+                                        }
+                                        Spacer()
+                                        Button("Restore") { model.restore([t.id]) }
                                     }
                                 }
                             }
                         }
+                        if !lists.isEmpty {
+                            Section("Lists") {
+                                ForEach(lists) { l in
+                                    HStack {
+                                        Text(l.name)
+                                        Spacer()
+                                        Button("Restore") {
+                                            Task { try? await model.extras.restoreList(l); await model.load(quietly: true) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
+                    .listStyle(.bordered)
+                    .alternatingRowBackgrounds(.disabled)
+                    .frame(height: 320)
                 }
-                .frame(height: 320)
             }
-            HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction).buttonStyle(.prominent) }
+        } footer: {
+            DialogButtons(String(localized: "Done"), identifier: "board.archived.done", cancel: nil, run: { dismiss() })
         }
-        .padding(20)
-        .frame(width: 480)
     }
 }

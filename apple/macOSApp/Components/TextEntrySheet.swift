@@ -31,16 +31,7 @@ struct TextEntrySheet: View {
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            if let message {
-                Text(message)
-                    .font(.callout)
-                    .foregroundStyle(Palette.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        DialogSheet(title, subtitle: message, size: .small, form: false) {
             TextField(label, text: $text, prompt: prompt.map { Text($0) })
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
@@ -48,20 +39,10 @@ struct TextEntrySheet: View {
                 .onSubmit(commit)
                 .accessibilityLabel(label)
                 .accessibilityIdentifier("\(identifier).field")
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button(saveTitle, action: commit)
-                    .buttonStyle(.prominent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(trimmed.isEmpty)
-                    .accessibilityIdentifier("\(identifier).save")
-            }
-            .padding(.top, 4)
+                .padding(.top, 4)
+        } footer: {
+            DialogButtons(saveTitle, disabled: trimmed.isEmpty, identifier: "\(identifier).save", cancel: { dismiss() }, run: commit)
         }
-        .padding(20)
-        .frame(width: 380)
         .onAppear { focused = true }
         .accessibilityIdentifier(identifier)
     }

@@ -283,7 +283,7 @@ struct TaskProofSheet: View {
         let resolvedCount = pins.filter { $0.pin?.resolved == true }.count
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                Text(attachment.name).font(.headline).lineLimit(1)
+                Text(attachment.name).font(.dialogTitle).lineLimit(1).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text(pins.count - resolvedCount == 1 ? String(localized: "1 open pin") : String(localized: "\(pins.count - resolvedCount) open pins"))
                     .font(.callout).foregroundStyle(Palette.secondary)
@@ -329,7 +329,7 @@ struct TaskProofSheet: View {
             .frame(minHeight: 380)
             if let d = draft {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Feedback on this spot").font(.subheadline.weight(.semibold))
+                    Text("Feedback on this spot").font(.dialogHeading)
                     TextField("The button is 2px too low here", text: $text, axis: .vertical)
                         .textFieldStyle(.roundedBorder)
                         .lineLimit(2...4)
@@ -349,7 +349,7 @@ struct TaskProofSheet: View {
                     }
                 }
                 .padding(12)
-                .background(Palette.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Palette.raised, in: RoundedRectangle(cornerRadius: DialogMetrics.cardRadius, style: .continuous))
             } else if let c = visible.first(where: { $0.id == active }), let pin = c.pin {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Pin \(pin.n) · \(engine.name(c.authorId))" + (pin.resolved ? String(localized: " · resolved") : ""))
@@ -365,7 +365,7 @@ struct TaskProofSheet: View {
                     }
                 }
                 .padding(12)
-                .background(Palette.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Palette.raised, in: RoundedRectangle(cornerRadius: DialogMetrics.cardRadius, style: .continuous))
             }
             HStack {
                 Text("Pins stay where you put them. Each one is a comment on the task.").font(.subheadline).foregroundStyle(Palette.secondary)

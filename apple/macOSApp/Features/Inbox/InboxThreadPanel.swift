@@ -128,6 +128,7 @@ struct InboxThreadPanel: View {
             .help(reminder == nil ? String(localized: "Remind Me…") : String(localized: "Change Reminder…"))
             .accessibilityAddTraits(reminder != nil ? .isSelected : [])
             .accessibilityIdentifier("inbox.thread.remind")
+            .debugModal(delay: 2) { if $0 == "inbox.remind" { picksReminder = true } }
             .popover(isPresented: $picksReminder, arrowEdge: .bottom) {
                 if let t = group.task { InboxRemindPopover(taskId: t.id, current: reminder?.date) }
             }
@@ -285,7 +286,7 @@ struct InboxRemindPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Remind Me").font(.headline).accessibilityAddTraits(.isHeader)
+            Text("Remind Me").font(.dialogHeading).accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(InboxModel.quickReminders(), id: \.id) { q in
                     Button {

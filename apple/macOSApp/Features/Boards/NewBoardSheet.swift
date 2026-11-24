@@ -18,82 +18,82 @@ struct NewBoardSheet: View {
     private var blank: Bool { name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    HStack(spacing: 12) {
-                        BoardTile(id: "new", icon: icon, color: BoardStyle.hex(nil, key: color, id: "new"), size: 40)
-                        TextField("Board Name", text: $name, prompt: Text("Board name"))
-                            .labelsHidden()
-                            .font(.title3.weight(.semibold))
-                            .textFieldStyle(.plain)
-                            .focused($focused)
-                            .onSubmit { if !blank { create() } }
-                            .accessibilityIdentifier("boards.new.name")
-                    }
+        DialogSheet(String(localized: "New Board"), subtitle: String(localized: "Name it, pick a starting point, and you can change the rest later."),
+                    height: .scrolling(min: 480, ideal: 640, max: 760)) {
+            Section {
+                HStack(spacing: 12) {
+                    BoardTile(id: "new", icon: icon, color: BoardStyle.hex(nil, key: color, id: "new"), size: 40)
+                    TextField("Board Name", text: $name, prompt: Text("Board name"))
+                        .labelsHidden()
+                        .font(.title3)
+                        .textFieldStyle(.plain)
+                        .focused($focused)
+                        .onSubmit { if !blank { create() } }
+                        .accessibilityIdentifier("boards.new.name")
                 }
-                Section("Start From") {
-                    ForEach(BoardAdmin.templates) { t in
-                        Button { template = t.id; icon = t.icon } label: {
-                            HStack(spacing: 10) {
-                                BoardTile(id: t.id, icon: t.icon, size: 28)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(t.name).foregroundStyle(Palette.ink)
-                                    Text(t.lists.joined(separator: " · ")).font(.subheadline).foregroundStyle(Palette.secondary)
-                                }
-                                Spacer()
-                                if template == t.id { Image(lucide: "check", size: 15, weight: 2.25).foregroundStyle(Palette.accent) }
+            }
+            Section("Start From") {
+                ForEach(BoardAdmin.templates) { t in
+                    Button { template = t.id; icon = t.icon } label: {
+                        HStack(spacing: 10) {
+                            BoardTile(id: t.id, icon: t.icon, size: 28)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(t.name).foregroundStyle(Palette.ink)
+                                Text(t.lists.joined(separator: " · ")).font(.subheadline).foregroundStyle(Palette.secondary)
                             }
-                            .contentShape(Rectangle())
+                            Spacer()
+                            if template == t.id { Image(lucide: "check", size: 15, weight: 2.25).foregroundStyle(Palette.accent) }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(t.detail)
+                    .accessibilityAddTraits(template == t.id ? .isSelected : [])
+                    .accessibilityHint(t.detail)
+                    .accessibilityIdentifier("boards.new.template.\(t.id)")
+                }
+            }
+            Section {
+                Picker("Visible To", selection: $visibility) {
+                    Text("Everyone Here").tag("workspace")
+                    Text("Only People I Add").tag("private")
+                }
+            }
+            Section("Colour") {
+                HStack(spacing: 8) {
+                    ForEach(BoardStyle.palette, id: \.key) { c in
+                        Button { color = c.key } label: {
+                            Circle()
+                                .fill(Palette.board(c.hex, id: ""))
+                                .frame(width: 22, height: 22)
+                                .overlay { if color == c.key { Circle().strokeBorder(Palette.accent, lineWidth: 2).padding(-3) } }
                         }
                         .buttonStyle(.plain)
-                        .help(t.detail)
-                        .accessibilityAddTraits(template == t.id ? .isSelected : [])
-                        .accessibilityHint(t.detail)
-                        .accessibilityIdentifier("boards.new.template.\(t.id)")
+                        .accessibilityLabel(c.key.capitalized)
+                        .accessibilityAddTraits(color == c.key ? .isSelected : [])
                     }
                 }
-                Section {
-                    Picker("Visible To", selection: $visibility) {
-                        Text("Everyone Here").tag("workspace")
-                        Text("Only People I Add").tag("private")
-                    }
-                }
-                Section("Colour") {
-                    HStack(spacing: 8) {
-                        ForEach(BoardStyle.palette, id: \.key) { c in
-                            Button { color = c.key } label: {
-                                Circle()
-                                    .fill(Palette.board(c.hex, id: ""))
-                                    .frame(width: 22, height: 22)
-                                    .overlay { if color == c.key { Circle().strokeBorder(Palette.accent, lineWidth: 2).padding(-3) } }
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(c.key.capitalized)
-                            .accessibilityAddTraits(color == c.key ? .isSelected : [])
+                .padding(.vertical, 2)
+            }
+            Section("Icon") {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(30), spacing: 6), count: 10), spacing: 6) {
+                    ForEach(BoardAdmin.icons, id: \.self) { name in
+                        Button { icon = name } label: {
+                            Image(lucide: name, size: 16)
+                                .frame(width: 30, height: 30)
+                                .background(icon == name ? Palette.raised : Color.clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                .overlay { if icon == name { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Palette.accent, lineWidth: 1.5) } }
+                                .contentShape(Rectangle())
                         }
-                    }
-                    .padding(.vertical, 2)
-                }
-                Section("Icon") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(30), spacing: 6), count: 10), spacing: 6) {
-                        ForEach(BoardAdmin.icons, id: \.self) { name in
-                            Button { icon = name } label: {
-                                Image(lucide: name, size: 16)
-                                    .frame(width: 30, height: 30)
-                                    .background(icon == name ? Palette.raised : Color.clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                                    .overlay { if icon == name { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Palette.accent, lineWidth: 1.5) } }
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(name)
-                            .accessibilityAddTraits(icon == name ? .isSelected : [])
-                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(name)
+                        .accessibilityAddTraits(icon == name ? .isSelected : [])
                     }
                 }
             }
-            .formStyle(.grouped)
-            HStack {
+        } footer: {
+            DialogButtons(String(localized: "Create Board"), disabled: blank, working: working, identifier: "boards.new.create",
+                          cancel: { dismiss() }, run: create) {
                 if let error {
                     // A failed save shows here, beside the buttons, not in an alert over the sheet.
                     Label { Text(error) } icon: { Icon("circle-alert", size: 13, relativeTo: .callout) }
@@ -102,20 +102,10 @@ struct NewBoardSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("boards.new.error")
                 } else if let t = chosen {
-                    Text("Lists: \(t.lists.formatted(.list(type: .and)))").font(.callout).foregroundStyle(Palette.secondary)
+                    Text("Lists: \(t.lists.formatted(.list(type: .and)))").font(.callout).foregroundStyle(Palette.secondary).lineLimit(2)
                 }
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Create Board", action: create)
-                    .buttonStyle(.prominent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(blank || working)
-                    .accessibilityIdentifier("boards.new.create")
-                if working { ProgressView().controlSize(.small) }
             }
-            .padding(16)
         }
-        .frame(width: 520, height: 640)
         .onAppear { focused = true }
         .onChange(of: name) { error = nil }
     }

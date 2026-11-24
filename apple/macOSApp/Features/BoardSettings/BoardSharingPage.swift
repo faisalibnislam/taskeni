@@ -325,6 +325,7 @@ struct BoardRequestFormSections: View {
                     HStack {
                         if link != nil {
                             Button("New Link…") { confirmRotate = true }
+                                .debugModal(delay: 2) { if $0 == "bs.rotateLink" { confirmRotate = true } }
                                 .confirmationDialog("Make a new link?", isPresented: $confirmRotate) {
                                     Button("Make New Link", role: .destructive, action: rotate)
                                 } message: {

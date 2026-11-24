@@ -49,6 +49,13 @@ struct WorkspaceGeneralPage: View {
         .onChange(of: visibility) { _, _ in save() }
         .onChange(of: photo) { _, item in if let item { loadPhoto(item) } }
         .onDisappear { if dirty { save() } }
+        .debugModal(delay: 1.5) { name in
+            if name == "workspace.new" { creating = true }
+            if name == "workspace.confirmField" {
+                confirm = SettingsConfirm(title: String(localized: "Delete Taskeni Team?"), message: String(localized: "Type the workspace's name to confirm."),
+                                          action: String(localized: "Delete Workspace"), field: String(localized: "Workspace name")) { _ in }
+            }
+        }
         .sheet(isPresented: $creating) { WorkspaceNewSheet(timezone: account.workspace?.timezone) }
         .settingsConfirm($confirm)
         .settingsError($error, title: String(localized: "Couldn't Save the Change"))
@@ -357,21 +364,15 @@ struct WorkspaceNewSheet: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    TextField("Name", text: $name, prompt: Text("Workspace name"))
-                        .focused($focused)
-                        .onSubmit { create() }
-                        .accessibilityIdentifier("workspace.new.name")
-                    SettingsTimeZoneRow(selection: $zone)
-                } header: {
-                    Text("New Workspace").font(.headline)
-                } footer: {
-                    Text("You become its owner, and Taskeni switches to it.").foregroundStyle(Palette.secondary)
-                }
+        DialogSheet(String(localized: "New Workspace"), subtitle: String(localized: "You become its owner, and Taskeni switches to it.")) {
+            Section {
+                TextField("Name", text: $name, prompt: Text("Workspace name"))
+                    .focused($focused)
+                    .onSubmit { create() }
+                    .accessibilityIdentifier("workspace.new.name")
+                SettingsTimeZoneRow(selection: $zone)
             }
-            .workspaceSheet(minHeight: 200)
+        } footer: {
             WorkspaceSheetButtons(confirm: String(localized: "Create"), working: working,
                                   disabled: name.trimmingCharacters(in: .whitespaces).isEmpty,
                                   cancel: { dismiss() }, run: create)
@@ -409,19 +410,8 @@ struct WorkspaceSheetButtons: View {
     let run: () -> Void
 
     var body: some View {
-        HStack {
-            if working { ProgressView().controlSize(.small) }
-            Spacer()
-            Button("Cancel", role: .cancel, action: cancel)
-                .keyboardShortcut(.cancelAction)
-            Button(confirm, role: destructive ? .destructive : nil, action: run)
-                .keyboardShortcut(.defaultAction)
-                .disabled(disabled || working)
-                .accessibilityIdentifier("workspace.sheet.confirm")
-        }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 16)
-        .padding(.top, 4)
+        DialogButtons(confirm, role: destructive ? .destructive : nil, disabled: disabled, working: working,
+                      identifier: "workspace.sheet.confirm", cancel: cancel, run: run)
     }
 }
 
@@ -430,14 +420,6 @@ struct WorkspaceSheetDone: View {
     let done: () -> Void
 
     var body: some View {
-        HStack {
-            Spacer()
-            Button("Done", action: done)
-                .keyboardShortcut(.defaultAction)
-                .accessibilityIdentifier("workspace.sheet.done")
-        }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 16)
-        .padding(.top, 4)
+        DialogButtons(String(localized: "Done"), identifier: "workspace.sheet.done", cancel: nil, run: done)
     }
 }

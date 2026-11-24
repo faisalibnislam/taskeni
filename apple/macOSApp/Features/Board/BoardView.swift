@@ -47,6 +47,27 @@ struct BoardView: View {
                 await model.load()
                 showGuideIfNew()
             }
+            .debugModal(delay: 1.5) { name in
+                let ids = Array(store.tasks.prefix(2).map(\.id)), list = model.lists.first?.id ?? ""
+                switch name {
+                case "board.filter": showFilters = true
+                case "board.newList": model.sheet = .newList
+                case "board.saveFilter": model.sheet = .saveFilter
+                case "board.guide": model.sheet = .guide
+                case "board.archived": model.sheet = .archived
+                case "board.legend": model.sheet = .legend
+                case "board.renameList": model.sheet = .renameList(list)
+                case "board.limit": model.sheet = .limit(list)
+                case "board.due": model.sheet = .due(ids)
+                case "board.assign": model.sheet = .assign(ids)
+                case "board.labels": model.sheet = .labels(ids)
+                case "board.move": model.sheet = .move(ids)
+                case "board.moveToBoard": model.sheet = .moveToBoard(ids)
+                case "board.alsoShow": model.sheet = .alsoShow(ids)
+                case "board.delete": model.confirmDelete = ids
+                default: break
+                }
+            }
             .onAppear {
                 BoardTransfer.register(model)
                 store.startLiveUpdates()

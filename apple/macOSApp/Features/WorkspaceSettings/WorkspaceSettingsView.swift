@@ -196,13 +196,6 @@ extension View {
             .scrollContentBackground(.hidden)
             .background(Palette.background)
     }
-
-    /// The sheets Workspace Settings opens: Mac-sized, with a title above the form.
-    func workspaceSheet(width: CGFloat = 480, minHeight: CGFloat = 300) -> some View {
-        formStyle(.grouped)
-            .frame(width: width)
-            .frame(minHeight: minHeight)
-    }
 }
 
 /// Which plan the workspace is on, the way pages gate features: the billing status when it has
