@@ -8,9 +8,9 @@ extension UTType {
     static let taskeniTask = UTType(exportedAs: "app.taskeni.task")
 }
 
-/// A task on the pasteboard or in a drag: Taskeni's own type for moves inside the app, then the
-/// task's web link, then "KEY Title — link" as text, so a card dropped or pasted into Mail, Notes
-/// or Messages arrives as something people can read and open.
+/// A task on the pasteboard or in a drag: Taskeni's own type for moves inside the app, then
+/// "KEY Title — link" as text, then the task's web link, so a card dropped or pasted into Mail,
+/// Notes or Messages arrives as something people can read and open.
 ///
 /// In-app drop targets accept `TaskDragItem` only (never `String`), so a card dropped on the wrong
 /// place can't turn into text.
@@ -26,8 +26,10 @@ struct TaskDragItem: Codable, Hashable, Transferable, Sendable {
 
     static var transferRepresentation: some TransferRepresentation {
         CodableRepresentation(contentType: .taskeniTask)
-        ProxyRepresentation(exporting: \.url)
+        // Text before the bare link: Mail, Notes and Messages take the first they understand, and
+        // "KEY Title — link" reads better than a URL alone.
         ProxyRepresentation(exporting: \.plainText)
+        ProxyRepresentation(exporting: \.url)
     }
 }
 
