@@ -79,6 +79,18 @@ if [ "$BUILD" = 1 ]; then
   [ "$FAILED" = 0 ] || { echo "A build failed; see $OUT/build-*.log" >&2; tail -20 "$OUT"/build-*.log >&2; exit 1; }
   echo "✓ Built and signed: $ARCHES"
 fi
+# Every package's updater signature must verify against the public key the installed apps carry.
+python3 -c "import json,base64,sys; print(base64.b64decode(json.load(open(sys.argv[1]))['plugins']['updater']['pubkey']).decode())" \
+  "$DESKTOP/src-tauri/tauri.conf.json" > "$PKG/build/taskeni-updater.pub"
+VERIFY='set -e; command -v minisign >/dev/null || sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq minisign >/dev/null
+for f in "$@"; do base64 -d "$f.sig" > /tmp/taskeni-update.sig; minisign -Vqm "$f" -x /tmp/taskeni-update.sig -p taskeni-updater.pub; echo "  signature OK: ${f##*/}"; done'
+FILES=(); for ARCH in $ARCHES; do for f in "$PKG/build/$ARCH"/*.AppImage "$PKG/build/$ARCH"/*.deb "$PKG/build/$ARCH"/*.rpm; do FILES+=("${f#$PKG/build/}"); done; done
+if [ "$(uname -s)" = Darwin ]; then
+  limactl shell --workdir "$PKG/build" "${TASKENI_LINUX_VM:-taskeni-linux}" -- bash -c "$VERIFY" verify "${FILES[@]}"
+else
+  (cd "$PKG/build" && bash -c "$VERIFY" verify "${FILES[@]}")
+fi
+
 if [ "$SMOKE" = 1 ]; then
   for ARCH in $ARCHES; do "$HERE/smoke-linux.sh" --arch "$ARCH" --only appimage,deb,rpm; done
 fi
