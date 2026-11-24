@@ -169,6 +169,12 @@ fun SearchContent(
     val focusManager = LocalFocusManager.current
     val motion = rememberItemMotion()
 
+    // Ctrl+K / Ctrl+F from anywhere in the app (the shell switches to Search and asks for focus).
+    val focusRequests = app.taskeni.android.shell.LocalSearchFocusRequests.current
+    LaunchedEffect(focusRequests) {
+        focusRequests.collect { runCatching { focus.requestFocus() } }
+    }
+
     // Back clears the search first on single-pane windows (on wide windows back belongs to the task
     // beside the results; Escape and the clear button clear the search there).
     val back = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
