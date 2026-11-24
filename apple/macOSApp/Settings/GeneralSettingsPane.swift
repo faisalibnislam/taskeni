@@ -107,8 +107,11 @@ struct GeneralSettingsPane: View {
                 if notificationsDenied {
                     HStack {
                         footnote("Notifications are off for Taskeni.", warning: true)
+                        // One sentence at one size, in the app's colours (not system blue at 13 pt).
                         Button("Open System Settings…") { Platform.openNotificationSettings() }
                             .buttonStyle(.link)
+                            .font(.subheadline)
+                            .tint(Palette.info)
                     }
                 } else {
                     footnote("A notification listing what's due today, at the time you choose.")

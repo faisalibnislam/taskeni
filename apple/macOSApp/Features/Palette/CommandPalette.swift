@@ -283,8 +283,9 @@ struct CommandPalette: View {
         add("settings", String(localized: "Open Settings"), "settings", shortcut: "⌘,", keywords: "preferences account") { router.openSettings() }
         add("workspaceSettings", String(localized: "Open Workspace Settings"), "settings", keywords: "admin members billing") { router.go(.workspaceSettings) }
         add("newWindow", String(localized: "New Window"), "app-window", shortcut: "⇧⌘N", keywords: "open") { [openWindow] in openWindow(id: "main") }
-        add("shortcuts", String(localized: "Keyboard Shortcuts"), "keyboard", keywords: "help keys") {
-            Platform.open(URL(string: "https://taskeni.app/help/keyboard-shortcuts")!)
+        add("shortcuts", String(localized: "Keyboard Shortcuts"), "keyboard", shortcut: "⌘/", keywords: "help keys") {
+            MacSettingsRouter.shared.tab = .shortcuts
+            router.openSettings()
         }
 
         // Other workspaces.

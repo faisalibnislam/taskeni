@@ -86,7 +86,7 @@ struct InboxView: View {
     private func split(groups: [InboxGroup], selected: [InboxGroup], list: InboxModel.List, base: InboxModel.Base) -> some View {
         HSplitView {
             listColumn(groups: groups, list: list, base: base)
-                .frame(minWidth: 410, idealWidth: 440, maxWidth: 620, maxHeight: .infinity)
+                .frame(minWidth: 360, idealWidth: 440, maxWidth: 620, maxHeight: .infinity)
             readingPane(selected, base: base)
                 .frame(minWidth: 340, idealWidth: 520, maxWidth: .infinity, maxHeight: .infinity)
         }

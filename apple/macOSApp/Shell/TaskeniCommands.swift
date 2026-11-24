@@ -18,6 +18,7 @@ struct TaskeniCommands: Commands {
     @FocusedValue(\.findInPage) private var findInPage
     @FocusedValue(\.focusWindowSearch) private var focusWindowSearch
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     private let state = AppState.shared
     private let updates = UpdaterModel.shared
 
@@ -146,7 +147,13 @@ struct TaskeniCommands: Commands {
         // Help
         CommandGroup(replacing: .help) {
             Button("Taskeni Help") { Platform.open(URL(string: "https://taskeni.app/help")!) }
-            Button("Keyboard Shortcuts") { Platform.open(URL(string: "https://taskeni.app/help/keyboard-shortcuts")!) }
+            // The Shortcuts pane in Settings (it lists your own Quick Add shortcut too); the web
+            // page is linked from there.
+            Button("Keyboard Shortcuts") {
+                MacSettingsRouter.shared.tab = .shortcuts
+                openSettings()
+            }
+            .keyboardShortcut("/", modifiers: .command)
         }
     }
 

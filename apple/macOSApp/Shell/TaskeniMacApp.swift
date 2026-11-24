@@ -15,6 +15,7 @@ struct TaskeniMacApp: App {
             window(nil)
         }
         .defaultSize(width: 1280, height: 820)
+        .windowResizability(.contentMinSize)
         .windowToolbarStyle(.unified)
         // Windows come back through WindowRestoration (SwiftUI's own skips them after Quit).
         .restorationBehavior(.disabled)
@@ -25,6 +26,7 @@ struct TaskeniMacApp: App {
             window(place)
         }
         .defaultSize(width: 1280, height: 820)
+        .windowResizability(.contentMinSize)
         .windowToolbarStyle(.unified)
         .restorationBehavior(.disabled)
 
@@ -38,7 +40,9 @@ struct TaskeniMacApp: App {
 extension TaskeniMacApp {
     private func window(_ place: WindowPlace?) -> some View {
         MainWindow(place: place)
-            .frame(minWidth: 760, minHeight: 480)
+            // Sidebar 200 + Inbox 750, or sidebar 200 + page 440 + task panel 320: every size the
+            // window can reach is one the layouts were designed for.
+            .frame(minWidth: 960, minHeight: 600)
             .onOpenURL { delegate.handle($0) }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 guard state.isLinked else { return }

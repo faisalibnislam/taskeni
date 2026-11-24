@@ -79,12 +79,14 @@ struct MacSettingsView: View {
             opened = true
             if NSEvent.modifierFlags.contains(.option) { showAdvanced = true }
             open(router.page, fallback: MacSettingsTab(rawValue: lastPane) ?? .general)
+            if let t = router.tab { tab = t; router.tab = nil }
             #if DEBUG
             let args = ProcessInfo.processInfo.arguments
             if let i = args.firstIndex(of: "--settings-tab"), i + 1 < args.count, let t = MacSettingsTab(rawValue: args[i + 1]) { tab = t }
             #endif
         }
         .onChange(of: router.page) { _, page in if page != .root { open(page, fallback: tab) } }
+        .onChange(of: router.tab) { _, t in if let t { tab = t; router.tab = nil } }
         .onChange(of: tab) { _, t in lastPane = t.rawValue }
         .onDisappear { opened = false }
         .task { await SettingsLoader.load() }
@@ -123,11 +125,14 @@ private struct SettingsTypeSize: ViewModifier {
 }
 
 extension View {
-    /// A Settings pane: a grouped form at the Settings window's width.
+    /// A Settings pane: a grouped form at the Settings window's width, in one of two heights
+    /// (tall panes 600 pt and scrolling, short ones 400 pt), so switching tabs moves the window's
+    /// bottom edge by 200 pt at most. The last group keeps 20 pt from the edge.
     func settingsPane(height: CGFloat) -> some View {
         formStyle(.grouped)
+            .contentMargins(.bottom, 20, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(Palette.background)
-            .frame(width: 580, height: height)
+            .frame(width: 580, height: height >= 500 ? 600 : 400)
     }
 }
