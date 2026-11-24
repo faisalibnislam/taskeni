@@ -19,7 +19,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import app.taskeni.android.feature.board.TipIconButton
+import app.taskeni.android.feature.board.handCursor
+import app.taskeni.android.feature.board.outsideCutout
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -63,18 +70,23 @@ internal fun SettingsPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // On wide windows the content is a centred readable column; the bar's title and Back line up with it.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val side = ((maxWidth - Metrics.readableWidth) / 2).coerceAtLeast(0.dp)
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = TaskeniTheme.colors.page,
         topBar = {
             MediumFlexibleTopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { LucideIcon("arrow-left", "Back") } },
+                navigationIcon = { TipIconButton("Back", onClick = onBack) { LucideIcon("arrow-left", "Back") } },
+                windowInsets = TopAppBarDefaults.windowInsets.add(WindowInsets(left = side, right = side)),
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = TaskeniTheme.colors.page,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 scrollBehavior = scroll,
+                modifier = Modifier.outsideCutout(),
             )
         },
     ) { padding ->
@@ -92,11 +104,14 @@ internal fun SettingsPage(
                 )
             }
         }
+        // Fields (profile, password, server) stay above the keyboard.
+        val area = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().outsideCutout()
         if (onRefresh != null) {
-            PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize().padding(padding)) { body() }
+            PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = area) { body() }
         } else {
-            Box(Modifier.fillMaxSize().padding(padding)) { body() }
+            Box(area) { body() }
         }
+    }
     }
 }
 
@@ -249,6 +264,7 @@ private fun LinkRow(item: LinkItem, shapes: ListItemShapes) {
             colors = rowColors(),
             onLongClick = item.onLongClick,
             onLongClickLabel = item.onLongClickLabel,
+            modifier = Modifier.handCursor(item.enabled),
             leadingContent = leading,
             supportingContent = supporting,
             trailingContent = trailing,

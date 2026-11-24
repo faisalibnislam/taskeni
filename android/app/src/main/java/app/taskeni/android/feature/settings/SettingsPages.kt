@@ -15,7 +15,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.IconButton
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.taskeni.android.feature.board.TipIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -189,7 +193,11 @@ fun NotificationsContent(state: SettingsUiState, actions: SettingsActions, notif
                     valueColor = if (notificationsAllowed) colors.success else colors.danger,
                     onClick = null,
                 ),
-                LinkItem("open", "Open notification settings", "settings", "gray", external = true, onClick = actions.onOpenNotificationSettings),
+                if (notificationsAllowed) {
+                    LinkItem("open", "Open notification settings", "settings", "gray", external = true, onClick = actions.onOpenNotificationSettings)
+                } else {
+                    LinkItem("enable", "Turn on notifications", "bell", "green", supporting = "Assignments, mentions and reminders", plain = true, onClick = actions.onTurnOnNotifications)
+                },
             ),
             footer = "Push notifications on Android arrive in a coming update.",
         )
@@ -314,9 +322,11 @@ object PasswordRules {
 /** Settings › Sign-in and security › Change password (ChangePasswordSheet). Other devices are signed out. */
 @Composable
 fun PasswordContent(state: SettingsUiState, actions: SettingsActions) {
-    var current by remember { mutableStateOf("") }
-    var next by remember { mutableStateOf("") }
-    var again by remember { mutableStateOf("") }
+    // In memory only (never in saved state), but kept across rotation and resizing.
+    val draft = rememberPasswordDraft()
+    var current by draft::current
+    var next by draft::next
+    var again by draft::again
     val saving = state.work.savingPassword
     val ok = PasswordRules.canUpdate(current, next, again) && !saving
     val (hint, bad) = PasswordRules.hint(next, again)
@@ -340,9 +350,31 @@ fun PasswordContent(state: SettingsUiState, actions: SettingsActions) {
     }
 }
 
+/** The Change password fields: a view model, so they live in memory only and survive configuration changes. */
+internal class PasswordDraft : ViewModel() {
+    var current by mutableStateOf("")
+    var next by mutableStateOf("")
+    var again by mutableStateOf("")
+    fun clear() {
+        current = ""
+        next = ""
+        again = ""
+    }
+}
+
+@Composable
+private fun rememberPasswordDraft(): PasswordDraft {
+    val draft: PasswordDraft = viewModel(key = "settings-password")
+    val activity = LocalActivity.current
+    DisposableEffect(draft) {
+        onDispose { if (activity?.isChangingConfigurations != true) draft.clear() }
+    }
+    return draft
+}
+
 @Composable
 private fun SecretField(value: String, onChange: (String) -> Unit, label: String, type: ContentType, ime: ImeAction, saving: Boolean, onDone: () -> Unit = {}) {
-    var visible by remember { mutableStateOf(false) }
+    var visible by rememberSaveable { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
@@ -353,7 +385,7 @@ private fun SecretField(value: String, onChange: (String) -> Unit, label: String
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ime),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         trailingIcon = {
-            IconButton(onClick = { visible = !visible }) {
+            TipIconButton(if (visible) "Hide password" else "Show password", onClick = { visible = !visible }) {
                 LucideIcon("eye", if (visible) "Hide password" else "Show password", tint = if (visible) TaskeniTheme.colors.ink else TaskeniTheme.colors.tertiary)
             }
         },
@@ -385,7 +417,9 @@ fun AdvancedContent(state: SettingsUiState, actions: SettingsActions) {
     var appUrl by rememberSaveable { mutableStateOf(if (state.server.mode == ServerConfig.Mode.Custom) state.server.appUrl else "") }
     var apiUrl by rememberSaveable { mutableStateOf(if (state.server.mode == ServerConfig.Mode.Custom) state.server.apiUrl else "") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
-    var confirm by remember { mutableStateOf<ServerConfig?>(null) }
+    // Saved as a flag: the server to confirm comes back from the saved fields after rotation.
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    val confirm = if (confirming) ServerRules.parse(mode, appUrl, apiUrl) else null
     val modes = ServerConfig.Mode.entries
     SettingsPage("Advanced", actions.onBack) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -433,7 +467,7 @@ fun AdvancedContent(state: SettingsUiState, actions: SettingsActions) {
                     when {
                         parsed == null -> error = "Enter both URLs, like https://app.example.com."
                         parsed == state.server -> error = null
-                        else -> { error = null; confirm = parsed }
+                        else -> { error = null; confirming = true }
                     }
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -442,11 +476,11 @@ fun AdvancedContent(state: SettingsUiState, actions: SettingsActions) {
     }
     confirm?.let { server ->
         AlertDialog(
-            onDismissRequest = { confirm = null },
+            onDismissRequest = { confirming = false },
             title = { Text("Switch to ${server.label}?") },
             text = { Text("You'll be signed out on this device, then sign in on ${server.appUrl.substringAfter("://")}.") },
-            confirmButton = { TextButton(onClick = { confirm = null; actions.onApplyServer(server) }) { Text("Switch and sign out") } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { confirming = false; actions.onApplyServer(server) }) { Text("Switch and sign out") } },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
         )
     }
 }

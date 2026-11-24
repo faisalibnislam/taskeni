@@ -139,6 +139,10 @@ class SettingsTabletScreenshotTest {
     @Test fun rootLight() = shot("root-tablet-light", null, Appearance.Light)
     @Test fun rootDark() = shot("root-tablet-dark", null, Appearance.Dark)
     @Test fun securityDark() = shot("security-tablet-dark", "security", Appearance.Dark)
+    @Test fun passwordLight() = shot("password-tablet-light", "password", Appearance.Light)
+    @Config(qualifiers = app.taskeni.android.feature.board.FOLDABLE_WINDOW) @Test fun rootFoldable() = shot("root-foldable-light", null, Appearance.Light)
+    @Config(qualifiers = Windows.DESKTOP) @Test fun rootDesktop() = shot("root-desktop-light", null, Appearance.Light)
+    @Config(qualifiers = Windows.DESKTOP) @Test fun notificationsDesktopDark() = shot("notifications-desktop-dark", "notifications", Appearance.Dark)
 }
 
 @RunWith(AndroidJUnit4::class)
