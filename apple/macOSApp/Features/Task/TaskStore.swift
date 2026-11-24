@@ -34,6 +34,8 @@ final class TaskStore {
     var movingToBoard = false
     var placing = false
     var snoozing = false
+    /// Task › Due Date › Pick a Date…
+    var pickingDue = false
     var scrollTarget: String?
 
     enum KeniBusy { case catchUp, steps }
@@ -219,12 +221,17 @@ final class TaskStore {
     func addSteps(asSubtasks: Bool) {
         guard let t = task, let chosen = steps?.filter({ $0.on }).map({ $0.text.trimmingCharacters(in: .whitespaces) }).filter({ !$0.isEmpty }), !chosen.isEmpty else { return }
         if asSubtasks {
-            for text in chosen { engine.create(board: t.boardId, list: t.listId, title: text, extra: ["parentId": .string(t.id)], act: "created this from suggested steps") }
+            engine.undoGroup(String(localized: "Add Subtasks")) {
+                for text in chosen {
+                    let id = engine.create(board: t.boardId, list: t.listId, title: text, extra: ["parentId": .string(t.id)], act: "created this from suggested steps")
+                    engine.undoableCreate(String(localized: "Add Subtasks"), id: id, board: t.boardId)
+                }
+            }
             AppState.shared.toast = ToastMessage(text: String(localized: "\(chosen.count) subtasks added"), icon: "git-branch")
         } else {
             let list = TaskChecklist(id: AccountStore.uid("cl"), title: "Steps", items: chosen.map { .init(id: AccountStore.uid("ci"), text: $0, done: false) })
             engine.put(t.id, ["checklists": .array((t.checklists + [list]).map(\.json))], act: "added \(chosen.count) suggested steps",
-                       toast: ToastMessage(text: String(localized: "\(chosen.count) checklist items added"), icon: "list-checks"))
+                       toast: ToastMessage(text: String(localized: "\(chosen.count) checklist items added"), icon: "list-checks"), undo: String(localized: "Add Steps"))
         }
         steps = nil
     }
