@@ -41,13 +41,15 @@ enum MacInboxActions {
     }
 
     /// Any unread → all read; all read → each card's newest update unread again.
+    /// One step on the window's undo stack (no toast, so registered here).
     static func toggleRead(_ groups: [InboxGroup]) {
         guard !groups.isEmpty else { return }
-        if groups.contains(where: \.unread) {
-            state.setInboxFlag(.read, ids: groups.flatMap { $0.items.filter { !$0.read }.map(\.id) }, value: true)
-        } else {
-            state.setInboxFlag(.read, ids: groups.map(\.newest.id), value: false)
-        }
+        let read = groups.contains(where: \.unread)
+        let ids = read ? groups.flatMap { $0.items.filter { !$0.read }.map(\.id) } : groups.map(\.newest.id)
+        state.setInboxFlag(.read, ids: ids, value: read)
+        MacUndo.register(read ? String(localized: "Mark as Read") : String(localized: "Mark as Unread"),
+                         undo: { AppState.shared.setInboxFlag(.read, ids: ids, value: !read) },
+                         redo: { AppState.shared.setInboxFlag(.read, ids: ids, value: read) })
     }
 
     /// Archive (or, on the Archive tab, move back to the Inbox), with Undo.
@@ -58,14 +60,21 @@ enum MacInboxActions {
         let text = back ? String(localized: "Moved back to your Inbox")
             : groups.count == 1 ? String(localized: "Archived") : String(localized: "\(groups.count) archived")
         state.toast = ToastMessage(text: text, icon: back ? "inbox" : "archive", undoTitle: String(localized: "Undo"),
+                                   undoName: back ? String(localized: "Move to Inbox") : String(localized: "Archive"),
                                    undo: { AppState.shared.restoreInbox(rows) })
     }
 
-    /// Bookmarks every card given, or removes the bookmark when they all have one.
+    /// Bookmarks every card given, or removes the bookmark when they all have one. One step on
+    /// the window's undo stack (no toast, so registered here).
     static func bookmark(_ groups: [InboxGroup]) {
         guard !groups.isEmpty else { return }
         let on = !groups.allSatisfy(\.bookmarked)
         state.setInboxFlag(.bookmarked, ids: groups.flatMap { $0.items.map(\.id) }, value: on)
+        // Undo turns back only the updates this changed.
+        let changed = groups.flatMap { $0.items.filter { $0.isBookmarked != on }.map(\.id) }
+        MacUndo.register(on ? String(localized: "Bookmark") : String(localized: "Remove Bookmark"),
+                         undo: { AppState.shared.setInboxFlag(.bookmarked, ids: changed, value: !on) },
+                         redo: { AppState.shared.setInboxFlag(.bookmarked, ids: changed, value: on) })
     }
 
     /// Mark All Read, with Undo. `everything` also reaches rows not loaded yet (the All tab with
@@ -78,7 +87,7 @@ enum MacInboxActions {
         let n = everything ? max(before.count, state.inbox?.unread ?? 0) : unread.count
         state.setInboxFlag(.read, ids: unread.map(\.id), all: everything, value: true)
         state.toast = ToastMessage(text: n == 1 ? String(localized: "1 marked read") : String(localized: "\(n) marked read"),
-                                   icon: "check", undoTitle: String(localized: "Undo"),
+                                   icon: "check", undoTitle: String(localized: "Undo"), undoName: String(localized: "Mark All as Read"),
                                    undo: { AppState.shared.restoreInbox(before, unmarkAllRead: everything) })
     }
 

@@ -9,6 +9,7 @@ struct HomeTasksCard: View {
     @AppStorage("homeDueView") private var view = "list"
     @Environment(Router.self) private var router
     @Environment(\.dynamicTypeSize) private var typeSize
+    @FocusState private var focusedRow: String?
 
     private static let tabs: [(value: String, label: LocalizedStringKey)] = [("all", "All"), ("overdue", "Overdue"), ("soon", "Due Soon"), ("none", "No Date")]
     static let listCount = 8
@@ -45,13 +46,23 @@ struct HomeTasksCard: View {
                 HomeTaskDeck(tasks: list)
                     .id(tab)
             } else {
+                let shown = Array(list.prefix(Self.listCount))
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(list.prefix(Self.listCount)) { t in
+                    ForEach(shown) { t in
                         if t.id != list.first?.id { Divider().padding(.horizontal, 8) }
                         HomeTaskRow(task: t)
+                            .focused($focusedRow, equals: t.id)
                     }
                 }
                 .padding(.horizontal, -8)
+                // ↑ and ↓ move between the rows once one has keyboard focus.
+                .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+                    guard let current = focusedRow, let i = shown.firstIndex(where: { $0.id == current }) else { return .ignored }
+                    let next = press.key == .upArrow ? i - 1 : i + 1
+                    guard shown.indices.contains(next) else { return .handled }
+                    focusedRow = shown[next].id
+                    return .handled
+                }
                 if list.count > Self.listCount {
                     Button(String(localized: "See \(list.count - Self.listCount) More in My Tasks")) { router.openMyTasks() }
                         .buttonStyle(.borderless)

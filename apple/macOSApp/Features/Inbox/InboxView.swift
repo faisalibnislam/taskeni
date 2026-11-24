@@ -116,9 +116,10 @@ struct InboxView: View {
                     Label { Text(error).font(.subheadline) } icon: { Icon("triangle-alert", size: 14).foregroundStyle(Palette.danger) }
                         .selectionDisabled()
                 }
+                let day = DayClock.shared.day
                 ForEach(groups) { g in
                     InboxRow(group: g, reminder: g.task.flatMap { base.reminders[$0.id] }, archiveTab: archiveTab,
-                             act: { action in perform(action, on: [g], in: groups) })
+                             act: { action, id in perform(action, ids: [id]) }, day: day)
                         .tag(g.id)
                         .accessibilityAction(named: Text("Open")) { MacInboxActions.openPage(g, router: router) }
                         .accessibilityAction(named: g.unread ? Text("Mark as Read") : Text("Mark as Unread")) { MacInboxActions.toggleRead([g]) }
@@ -137,7 +138,18 @@ struct InboxView: View {
             } primaryAction: { ids in
                 if let g = groups.first(where: { ids.contains($0.id) }) { MacInboxActions.openPage(g, router: router) }
             }
+            // Edit › Delete archives the selected cards, as Mail moves messages out of the Inbox.
+            .onDeleteCommand { perform(.archive, ids: selection) }
+            .onCopyCommand(perform: groups.contains { selection.contains($0.id) && $0.task != nil } ? {
+                TaskCopy.providers(currentGroups().filter { selection.contains($0.id) }.compactMap(\.task).map(TaskDragItem.init))
+            } : nil)
             .onKeyPress(phases: .down) { press in
+                // Delete and ⌘⌫ archive, as in Mail.
+                if press.key == .delete, press.modifiers.isEmpty || press.modifiers == .command {
+                    guard !selection.isEmpty else { return .ignored }
+                    perform(.archive, ids: selection)
+                    return .handled
+                }
                 guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
                 let picked = groups.filter { selection.contains($0.id) }
                 guard !picked.isEmpty else { return .ignored }
@@ -236,8 +248,7 @@ struct InboxView: View {
                         MacInboxActions.bookmark(selected)
                     }
                     Button(tab == "archive" ? String(localized: "Move to Inbox") : String(localized: "Archive")) {
-                        MacInboxActions.archive(selected, back: tab == "archive")
-                        selection = []
+                        perform(.archive, ids: Set(selected.map(\.id)))
                     }
                 }
             }
@@ -252,6 +263,23 @@ struct InboxView: View {
     // MARK: - Actions
 
     enum Action { case archive, toggleRead, bookmark, reply, remindCustom }
+
+    /// The cards listed now. Read when an action runs, so a hover button or a key acts on the
+    /// current list, never on the one a row was last drawn with.
+    private func currentGroups() -> [InboxGroup] {
+        let state = AppState.shared
+        let key = self.key
+        let list = derived.list(key) { InboxModel.list(state.inbox?.items ?? [], key, state: state) }
+        return filters.unreadOnly ? list.groups.filter { $0.unread || selection.contains($0.id) } : list.groups
+    }
+
+    /// Runs an action on cards by id, against the current list.
+    private func perform(_ action: Action, ids: Set<String>) {
+        let groups = currentGroups()
+        let picked = groups.filter { ids.contains($0.id) }
+        guard !picked.isEmpty else { return }
+        perform(action, on: picked, in: groups)
+    }
 
     private func perform(_ action: Action, on picked: [InboxGroup], in groups: [InboxGroup]) {
         switch action {
@@ -309,14 +337,14 @@ struct InboxView: View {
                 picked.contains(where: \.unread) ? Label("Mark as Read", lucide: "eye") : Label("Mark as Unread", lucide: "mail")
             }
             Button { MacInboxActions.bookmark(picked) } label: {
-                Label(picked.allSatisfy(\.bookmarked) ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"), lucide: "bookmark")
+                Label(picked.allSatisfy(\.bookmarked) ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"), lucide: "bookmark", filled: picked.allSatisfy(\.bookmarked))
             }
             if let g = single, let t = g.task {
                 let reminder = base.reminders[t.id]
                 Menu {
                     InboxRemindMenuItems(taskId: t.id, hasReminder: reminder != nil) { perform(.remindCustom, on: [g], in: groups) }
                 } label: {
-                    Label(reminder == nil ? String(localized: "Remind Me") : String(localized: "Change Reminder"), lucide: "alarm-clock")
+                    Label(reminder == nil ? String(localized: "Remind Me") : String(localized: "Change Reminder"), lucide: "alarm-clock", filled: reminder != nil)
                 }
             }
             Button { perform(.archive, on: picked, in: groups) } label: {
@@ -409,10 +437,11 @@ struct InboxView: View {
             .help(selected.contains(where: \.unread) ? String(localized: "Mark as Read (U)") : String(localized: "Mark as Unread (U)"))
             .accessibilityIdentifier("inbox.toolbar.read")
             Button { MacInboxActions.bookmark(selected) } label: {
-                Label(!selected.isEmpty && selected.allSatisfy(\.bookmarked) ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"), lucide: "bookmark")
+                Label(!selected.isEmpty && selected.allSatisfy(\.bookmarked) ? String(localized: "Remove Bookmark") : String(localized: "Bookmark"), lucide: "bookmark", filled: !selected.isEmpty && selected.allSatisfy(\.bookmarked))
             }
             .disabled(selected.isEmpty)
-            .help("Bookmark (B)")
+            .help(!selected.isEmpty && selected.allSatisfy(\.bookmarked) ? String(localized: "Remove Bookmark (B)") : String(localized: "Bookmark (B)"))
+            .accessibilityAddTraits(!selected.isEmpty && selected.allSatisfy(\.bookmarked) ? .isSelected : [])
             .accessibilityIdentifier("inbox.toolbar.bookmark")
             Menu {
                 let unread = unreadCount(list)
@@ -467,6 +496,8 @@ private struct InboxTabPicker: View {
                         Text(name(t))
                         if n > 0 {
                             Text("\(n)").monospacedDigit().foregroundStyle(on ? Palette.onAccent.opacity(0.75) : Palette.secondary)
+                                // Rolls when reading or archiving changes it (those run in Motion).
+                                .contentTransition(.numericText(value: Double(n)))
                         }
                     }
                     .font(.subheadline.weight(on ? .semibold : .medium))

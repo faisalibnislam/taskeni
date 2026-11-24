@@ -3,29 +3,31 @@ import TaskeniKit
 
 /// My Tasks: every open task assigned to you, grouped Overdue, Today, Next 7 Days, Later and No
 /// Due Date. The toolbar filters by board and priority and sorts. Selecting a row shows the task
-/// in the window's panel; double-click or Return opens its page.
+/// in the window's panel; double-click or Return opens its page. ⌘/⇧-click and ⇧-arrows select
+/// several tasks for the context menu's batch actions (Mark as Done, Due Date, Priority, Move to
+/// Trash) and ⌘↩; ⌘C copies the selected tasks and rows drag out as tasks.
 struct MyTasksView: View {
     @AppStorage("myTasksBoard") private var board = ""
     @AppStorage("myTasksPriority") private var priority = ""
     @AppStorage("myTasksSort") private var sort = "due"
+    @State private var selection: Set<String> = []
+    @State private var cache = MyTasksModel.Cache()
+    @State private var picked = TaskListSelection()
     @Environment(Router.self) private var router
 
     var body: some View {
-        @Bindable var router = router
         let state = AppState.shared
         let home = state.home
-        let groups = home.map { MyTasksModel.groups($0, board: board, priority: priority, sort: sort) } ?? []
+        let groups = home.map { cache.groups($0, board: board, priority: priority, sort: sort) } ?? []
         let filtered = !board.isEmpty || !priority.isEmpty
-        List(selection: $router.inspectedTask) {
+        List(selection: $selection) {
             if home != nil {
                 ForEach(groups) { group in
                     Section {
                         ForEach(group.tasks) { t in
                             TaskRow(task: t)
                                 .tag(t.ref)
-                                // The row's double-click gesture can hold back the List's own
-                                // click selection; select on a single click too.
-                                .onTapGesture { router.openTask(t.ref) }
+                                .draggable(TaskDragItem(t))
                         }
                     } header: {
                         MyTasksGroupHeader(group: group)
@@ -40,9 +42,35 @@ struct MyTasksView: View {
         }
         .listStyle(.inset)
         .alternatingRowBackgrounds(.disabled)
-        .contextMenu(forSelectionType: String.self) { _ in } primaryAction: { keys in
-            if let key = keys.first { router.openTaskPage(key) }
+        .contextMenu(forSelectionType: String.self) { refs in
+            let tasks = Self.tasks(refs, in: groups)
+            if tasks.count == 1 {
+                TaskMenuItems(task: tasks[0])
+            } else if tasks.count > 1 {
+                TaskBulkMenu(tasks: tasks)
+            }
+        } primaryAction: { refs in
+            if let t = Self.tasks(refs, in: groups).first { router.openTaskPage(t.ref) }
         }
+        .onCopyCommand(perform: selection.isEmpty ? nil : {
+            TaskCopy.providers(Self.tasks(selection, in: groups).map(TaskDragItem.init))
+        })
+        .onChange(of: selection) { old, new in
+            picked.refs = Self.tasks(new, in: groups).map(\.ref)
+            // One task: show it in the panel. Several: show the one just added.
+            if let shown = new.count == 1 ? new.first : new.subtracting(old).first, shown != router.inspectedTask {
+                router.openTask(shown)
+            }
+        }
+        .onChange(of: router.inspectedTask) { _, key in
+            // The panel moved to another task (⌘K, a link): select it here when it's listed.
+            if let key, !selection.contains(key) { selection = [key] }
+        }
+        .onAppear {
+            picked.source = { MyTasksModel.all(AppState.shared.home) }
+            if let key = router.inspectedTask { selection = [key] }
+        }
+        .focusedSceneValue(\.taskListSelection, picked)
         .overlay {
             if home == nil, let error = state.homeError {
                 EmptyState(String(localized: "Couldn't Load Your Work"), icon: "cloud-off", message: error) {
@@ -112,6 +140,12 @@ struct MyTasksView: View {
             if let ids, !board.isEmpty, !ids.contains(board) { board = "" }
         }
     }
+
+    /// The listed tasks for a set of row tags, in list order.
+    static func tasks(_ refs: Set<String>, in groups: [MyTasksModel.Group]) -> [TaskSummary] {
+        guard !refs.isEmpty else { return [] }
+        return groups.flatMap(\.tasks).filter { refs.contains($0.ref) }
+    }
 }
 
 private struct MyTasksGroupHeader: View {
@@ -122,6 +156,7 @@ private struct MyTasksGroupHeader: View {
             Circle().fill(group.color).frame(width: 8, height: 8)
             Text(group.title)
             Text("\(group.tasks.count)").monospacedDigit().foregroundStyle(Palette.secondary)
+                .contentTransition(.numericText(value: Double(group.tasks.count)))
         }
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(Palette.ink)

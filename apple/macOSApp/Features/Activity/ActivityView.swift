@@ -14,6 +14,9 @@ struct ActivityView: View {
     @State private var board = "all"
     @State private var kinds: Set<String> = []
     @State private var query = ""
+    /// `query` once typing pauses: what the feed is filtered by.
+    @State private var words = ""
+    @State private var derived = ActivityDerived()
     @State private var limit = 60
     @State private var customFrom = Calendar.current.date(byAdding: .day, value: -29, to: .now) ?? .now
     @State private var customTo = Date.now
@@ -50,20 +53,15 @@ struct ActivityView: View {
     var body: some View {
         let names = boardNames
         let s = span
-        let end = min(s.to, Date().timeIntervalSince1970 * 1000 + 10 * 60e3)
-        let base = store.entries.filter { e in
-            guard e.at >= s.from, e.at < end else { return false }
-            if board != "all", e.task.boardId != board { return false }
-            if person != "all", e.userId != person { return false }
-            if scope == "mine", let me, !e.task.assigneeIds.contains(me) { return false }
-            if scope == "following", let me, !e.task.followers.contains(me) { return false }
-            return TeamFormat.matches(query, [e.task.title, e.task.key, names[e.task.boardId] ?? "", ActivityStore.name(e.userId), e.changeText].joined(separator: " "))
-        }
-        let counts = Dictionary(grouping: base, by: \.kind).mapValues(\.count)
-        let list = kinds.isEmpty ? base : base.filter { kinds.contains($0.kind) }
-        let days = ActivityStore.days(list)
+        // To the minute, so the cache key holds still between keystrokes and selections.
+        let end = min(s.to, (Date().timeIntervalSince1970 / 60).rounded(.down) * 60e3 + 10 * 60e3)
+        let feed = derived.feed(ActivityDerived.Key(entries: store.entries, from: s.from, to: end, board: board, person: person,
+                                                    scope: scope, me: me, kinds: kinds, words: words, names: names))
+        let counts = feed.counts
+        let list = feed.list
+        let days = feed.days
         let shownDays = shown(days)
-        let byId = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let byId = feed.byId
         List(selection: $selection) {
             if let r = store.recap {
                 Section { ActivityRecapCard(recap: r, count: list.count) }
@@ -120,6 +118,13 @@ struct ActivityView: View {
         .task(id: "\(s.from)|\(s.to)") { await load(force: false) }
         .task { await loadStatus() }
         .onChange(of: query) { limit = 60 }
+        // The search filters 150 ms after the last keystroke, not on every one.
+        .task(id: query) {
+            let q = query.trimmingCharacters(in: .whitespaces)
+            if q.isEmpty { words = q; return }
+            try? await Task.sleep(for: .milliseconds(150))
+            if !Task.isCancelled { words = q }
+        }
         .workspaceActions(WorkspaceActions(
             refresh: { Task { await load(force: true) } },
             summarise: store.keniOn && !list.isEmpty && !store.recapBusy ? { Task { await summarise(list) } } : nil,
@@ -315,6 +320,63 @@ struct ActivityView: View {
         if AppState.shared.isDemo { await ActivityDemo.summarise(store, scope: scopeText); return }
         #endif
         await store.summarise(list, scope: scopeText)
+    }
+}
+
+// MARK: - The filtered feed
+
+/// The feed filtered, counted by kind, grouped into days and indexed, for the last inputs. Body
+/// runs on every selection and keystroke; this recomputes only when the entries or a filter
+/// change. Comparing the entries is cheap while the store hasn't reloaded (the arrays share
+/// their storage).
+@MainActor
+final class ActivityDerived {
+    struct Key: Equatable {
+        var entries: [ActivityStore.Entry]
+        var from: Double
+        var to: Double
+        var board: String
+        var person: String
+        var scope: String
+        var me: String?
+        var kinds: Set<String>
+        var words: String
+        var names: [String: String]
+    }
+
+    struct Feed {
+        var list: [ActivityStore.Entry] = []
+        var counts: [String: Int] = [:]
+        var days: [ActivityStore.Day] = []
+        var byId: [String: ActivityStore.Entry] = [:]
+    }
+
+    private var key: Key?
+    private var value = Feed()
+
+    func feed(_ k: Key) -> Feed {
+        if k != key {
+            key = k
+            value = Self.compute(k)
+        }
+        return value
+    }
+
+    static func compute(_ k: Key) -> Feed {
+        let base = k.entries.filter { e in
+            guard e.at >= k.from, e.at < k.to else { return false }
+            if k.board != "all", e.task.boardId != k.board { return false }
+            if k.person != "all", e.userId != k.person { return false }
+            if k.scope == "mine", let me = k.me, !e.task.assigneeIds.contains(me) { return false }
+            if k.scope == "following", let me = k.me, !e.task.followers.contains(me) { return false }
+            guard !k.words.isEmpty else { return true }
+            return TeamFormat.matches(k.words, [e.task.title, e.task.key, k.names[e.task.boardId] ?? "", ActivityStore.name(e.userId), e.changeText].joined(separator: " "))
+        }
+        let list = k.kinds.isEmpty ? base : base.filter { k.kinds.contains($0.kind) }
+        return Feed(list: list,
+                    counts: Dictionary(grouping: base, by: \.kind).mapValues(\.count),
+                    days: ActivityStore.days(list),
+                    byId: Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }))
     }
 }
 

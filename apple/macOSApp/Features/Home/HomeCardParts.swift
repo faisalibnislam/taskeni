@@ -229,17 +229,24 @@ struct HomeLinkRow<Content: View>: View {
 
 /// A task in a card: the shared task row (completion, details, context menu). A click shows it in
 /// the window's panel, a double-click opens its page.
+///
+/// With keyboard navigation on (System Settings › Keyboard, or Full Keyboard Access), Tab reaches
+/// each row like a button: Space shows the task in the panel, Return opens its page, and the card
+/// moves between rows with ↑ and ↓.
 struct HomeTaskRow: View {
     let task: TaskSummary
     var showsBoard = true
     @Environment(Router.self) private var router
 
     var body: some View {
-        TaskRow(task: task, showsBoard: showsBoard)
+        TaskRow(task: task, showsBoard: showsBoard, standalone: true)
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
             .rowHighlight(selected: router.inspectedTask == task.ref)
             .onTapGesture { router.openTask(task.ref) }
+            .focusable(interactions: .activate)
+            .onKeyPress(.space) { router.openTask(task.ref); return .handled }
+            .onKeyPress(.return) { router.openTaskPage(task.ref); return .handled }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { router.openTask(task.ref) }
     }

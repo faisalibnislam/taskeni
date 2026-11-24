@@ -4,12 +4,17 @@ import TaskeniKit
 /// The row a task takes in a list (My Tasks, Search, Home, a board's List view): the completion
 /// button, the name in Geist, then one line of details and the assignees.
 ///
-/// In a `List(selection:)` tagged with the task's key, selecting the row shows the task in the
-/// window's panel (`Router.inspectedTask`); double-click (or ⌘O) opens it as a page. The row
-/// brings the task's context menu.
+/// In a `List(selection:)` tagged with the task's key, the List handles the row as a table row:
+/// selection (⌘/⇧-click, ⇧-arrows), double-click and Return through its
+/// `contextMenu(forSelectionType:menu:primaryAction:)`, and one context menu for the selection.
+/// Outside a List (a Home card), pass `standalone: true`: the row then opens its page on a
+/// double-click and brings its own context menu.
 struct TaskRow: View {
     let task: TaskSummary
     var showsBoard = true
+    /// Not in a `List(selection:)`: double-click opens the page and the row has its own context
+    /// menu. In a List both would fight the List's selection and menu.
+    var standalone = false
     @Environment(Router.self) private var router
 
     var body: some View {
@@ -23,20 +28,52 @@ struct TaskRow: View {
             key: task.key,
             assignees: task.assignees,
             labels: task.labelTags?.map { ($0.name, $0.tone) } ?? task.labels.map { ($0, nil) },
-            toggle: { state.toggleDone(task) }
+            toggle: { TaskBulk.setDone([task], !task.done) }
         )
         .contentShape(Rectangle())
-        .simultaneousGesture(TapGesture(count: 2).onEnded { router.openTaskPage(task.ref) })
-        .contextMenu { TaskMenuItems(task: task) }
+        .modifier(StandaloneTaskRow(task: task, on: standalone))
         .accessibilityIdentifier("task.row.\(task.key)")
         .accessibilityAction(named: "Open") { router.openTaskPage(task.ref) }
-        .accessibilityAction(named: task.done ? "Mark as Not Done" : "Mark as Done") { state.toggleDone(task) }
+        .accessibilityAction(named: task.done ? "Mark as Not Done" : "Mark as Done") { TaskBulk.setDone([task], !task.done) }
+    }
+}
+
+/// A task row outside a List: double-click opens the page; the row has the task's context menu.
+private struct StandaloneTaskRow: ViewModifier {
+    let task: TaskSummary
+    let on: Bool
+    @Environment(Router.self) private var router
+
+    func body(content: Content) -> some View {
+        if on {
+            content
+                .simultaneousGesture(TapGesture(count: 2).onEnded { router.openTaskPage(task.ref) })
+                .contextMenu { TaskMenuItems(task: task) }
+        } else {
+            content
+        }
     }
 }
 
 extension TaskSummary {
     /// The key a router opens the task by (its key, else its id).
     var ref: String { key.isEmpty ? id : key }
+}
+
+extension TaskDragItem {
+    /// A task from Home, My Tasks or Search, with its link on the current server.
+    @MainActor
+    init(_ task: TaskSummary) {
+        self.init(id: task.id, key: task.key, title: task.title, boardId: task.boardId.isEmpty ? nil : task.boardId,
+                  url: AppState.shared.taskURL(task.boardId, task.id))
+    }
+
+    /// The task of an Inbox card.
+    @MainActor
+    init(_ task: NotificationItem.TaskRef) {
+        self.init(id: task.id, key: task.key, title: task.title, boardId: task.boardId.isEmpty ? nil : task.boardId,
+                  url: AppState.shared.taskURL(task.boardId, task.id))
+    }
 }
 
 /// A task row's layout from plain values, for any task model (board tasks, Keni previews).
@@ -124,21 +161,21 @@ struct TaskMenuItems: View {
             openWindow(id: "place", value: WindowPlace(task: task.ref, asTab: true))
         }
         Divider()
-        Button { state.toggleDone(task) } label: {
+        Button { TaskBulk.setDone([task], !task.done) } label: {
             Label(task.done ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done"), lucide: task.done ? "rotate-ccw" : "circle-check")
         }
         Menu {
-            Button("Today") { state.reschedule(task, to: state.today) }
-            Button("Tomorrow") { state.reschedule(task, to: DueText.add(1, to: state.today)) }
-            Button("Next Week") { state.reschedule(task, to: DueText.nextWeek(from: state.today)) }
+            Button("Today") { TaskBulk.reschedule([task], to: state.today) }
+            Button("Tomorrow") { TaskBulk.reschedule([task], to: DueText.add(1, to: state.today)) }
+            Button("Next Week") { TaskBulk.reschedule([task], to: DueText.nextWeek(from: state.today)) }
             if task.dueDate != nil {
                 Divider()
-                Button("Remove Due Date", role: .destructive) { state.reschedule(task, to: nil) }
+                Button("Remove Due Date", role: .destructive) { TaskBulk.reschedule([task], to: nil) }
             }
         } label: {
             Label("Due Date", lucide: "calendar")
         }
-        Picker(selection: Binding(get: { task.priority }, set: { state.setPriority(task, $0) })) {
+        Picker(selection: Binding(get: { task.priority }, set: { TaskBulk.setPriority([task], $0) })) {
             ForEach(Palette.priorities, id: \.self) { p in
                 Text(Palette.priority(p).label).tag(p)
             }
