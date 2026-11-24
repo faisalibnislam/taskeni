@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 /// The Boards page and a board in its five views, on the sample data.
@@ -118,6 +119,108 @@ final class BoardUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["How Marketing Works"].exists)
         app.buttons["Done"].firstMatch.click()
         XCTAssertTrue(element(app, "board.guide").waitForNonExistence(timeout: 5))
+    }
+
+    // MARK: best-native pass: clicks, undo, keyboard, clipboard, drag and drop
+
+    private func waitFor(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 5) -> Bool {
+        let e = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
+        return XCTWaiter().wait(for: [e], timeout: timeout) == .completed
+    }
+
+    func testClickSelectsAtOnce() {
+        let app = launch(["--section", "board-board", "--no-guide"])
+        let card = element(app, "board.card.TSK-20")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        card.click()
+        // Read once, straight after the click: it no longer waits for the double-click interval.
+        XCTAssertTrue(card.isSelected, "a single click selects without waiting for a second click")
+        // A double-click still opens the task's page.
+        card.doubleClick()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "double-click opens the page")
+    }
+
+    func testMarkDoneAndUndoWithCommandZ() {
+        let app = launch(["--section", "board-board", "--no-guide"])
+        let card = element(app, "board.card.TSK-12")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        card.click()
+        app.menuBars.menuBarItems["Board"].click()
+        app.menuBars.menuBarItems["Board"].menus.menuItems["Mark as Done"].click()
+        XCTAssertTrue(waitFor(card, "label CONTAINS ', done'"), card.label)
+        sleep(1) // the demo server's answer
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(waitFor(card, "NOT (label CONTAINS ', done')"), card.label)
+    }
+
+    func testDeleteAsksNothingAndUndoPutsTheTaskBack() {
+        let app = launch(["--section", "board-board", "--no-guide"])
+        let card = element(app, "board.card.TSK-20")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        card.click()
+        app.typeKey(.delete, modifierFlags: [])
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "one task goes to Trash at once")
+        XCTAssertFalse(app.sheets.firstMatch.exists, "no confirmation for one task")
+        XCTAssertTrue(app.buttons["Undo"].firstMatch.waitForExistence(timeout: 5), "the toast offers Undo")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘Z takes it out of Trash")
+    }
+
+    func testShiftArrowExtendsTheSelectionAndDeselectAll() {
+        let app = launch(["--section", "board-board", "--no-guide"])
+        let card = element(app, "board.card.TSK-12")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        card.click()
+        app.typeKey(.downArrow, modifierFlags: .shift)
+        XCTAssertTrue(element(app, "board.bulkBar").waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(element(app, "board.card.TSK-20").isSelected)
+        app.typeKey("a", modifierFlags: [.command, .shift])
+        XCTAssertTrue(element(app, "board.bulkBar").waitForNonExistence(timeout: 5))
+    }
+
+    func testCopyAndPaste() {
+        let app = launch(["--section", "board-board", "--no-guide"])
+        let card = element(app, "board.card.TSK-12")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        card.click()
+        let board = NSPasteboard.general
+        board.clearContents()
+        app.typeKey("c", modifierFlags: .command)
+        let deadline = Date().addingTimeInterval(5)
+        while board.string(forType: .string) == nil, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
+        let text = board.string(forType: .string) ?? ""
+        XCTAssertTrue(text.hasPrefix("TSK-12 Write the launch brief — "), "other apps get KEY Title — link, got \(text)")
+
+        board.clearContents()
+        board.setString("Pasted from the test", forType: .string)
+        card.click()
+        app.typeKey("v", modifierFlags: .command)
+        let pasted = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Pasted from the test'")).firstMatch
+        XCTAssertTrue(pasted.waitForExistence(timeout: 5), "a pasted line becomes a task in the focused list")
+    }
+
+    func testACardLetGoOutsideATargetDoesntOpenQuickAdd() {
+        let app = launch(["--section", "board-board", "--no-guide"])
+        let card = element(app, "board.card.TSK-30")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let home = app.outlines.firstMatch.staticTexts["Home"].firstMatch
+        XCTAssertTrue(home.exists, app.debugDescription)
+        card.click(forDuration: 0.6, thenDragTo: home)
+        XCTAssertFalse(element(app, "quickAdd.field").waitForExistence(timeout: 2), "a card is never Quick Add text")
+        XCTAssertTrue(card.exists)
+    }
+
+    func testACardDroppedOnASidebarBoardMovesThere() {
+        let app = launch(["--section", "board-board", "--no-guide"])
+        let card = element(app, "board.card.TSK-30")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let website = element(app, "sidebar.board.b_website")
+        XCTAssertTrue(website.waitForExistence(timeout: 5), app.debugDescription)
+        card.click(forDuration: 0.6, thenDragTo: website)
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "the card leaves its column")
+        XCTAssertTrue(app.buttons["Undo"].firstMatch.waitForExistence(timeout: 5))
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "⌘Z brings it back")
     }
 
     func testSwimlanesByPriority() {

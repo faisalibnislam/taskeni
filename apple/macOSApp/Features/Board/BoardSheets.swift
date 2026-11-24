@@ -92,6 +92,8 @@ struct BoardBulkBar: View {
                 Text("\(model.selection.count) selected")
                     .font(.callout.weight(.semibold))
                     .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(model.selection.count)))
+                    .motion(Motion.reduced, value: model.selection.count)
                     .padding(.horizontal, 8)
                 Divider().frame(height: 18)
                 button("Move…", "arrow-right") { model.sheet = .move(ids) }
@@ -105,7 +107,7 @@ struct BoardBulkBar: View {
                 button("Due…", "calendar") { model.sheet = .due(ids) }
                 button("Done", "circle-check") { model.setDone(ids) }
                 button("Archive", "archive") { model.archive(ids) }
-                button("Move to Trash…", "trash") { model.confirmDelete = ids }
+                button(ids.count >= BoardModel.confirmDeleteAt ? "Move to Trash…" : "Move to Trash", "trash") { model.requestDelete(ids) }
                 Divider().frame(height: 18)
                 Button("Clear") { model.clearSelection() }
                     .buttonStyle(.borderless)
@@ -320,7 +322,7 @@ private struct MoveSheet: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Move") {
-                    if let list { model.move(ids, to: list) }
+                    if let list { model.move(ids, to: list, reveal: true) }
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction).buttonStyle(.prominent).disabled(list == nil)
@@ -364,7 +366,7 @@ private struct BoardPlacePicker: View {
                 Button(also ? "Show There" : "Move") {
                     guard let board, let list else { return }
                     let name = boards.first { $0.id == board }?.name ?? ""
-                    if also { model.alsoShow(ids, onBoard: board, list: list, boardName: name) } else { model.moveToBoard(ids, list: list, boardName: name) }
+                    if also { model.alsoShow(ids, onBoard: board, list: list, boardName: name) } else { model.moveToBoard(ids, list: list, boardName: name, targetBoard: board) }
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction).buttonStyle(.prominent).disabled(list == nil)

@@ -34,9 +34,10 @@ struct BoardColumnsView: View {
 // MARK: - Drop helper
 
 extension View {
-    /// Accepts task ids dragged from a card; `targeted` follows the drag over this view.
-    func taskDrop(targeted: Binding<Bool>, _ action: @escaping ([String]) -> Void) -> some View {
-        dropDestination(for: String.self) { items, _ in
+    /// Accepts tasks dragged from a card or row (Taskeni's own type only, never text); `targeted`
+    /// follows the drag over this view.
+    func taskDrop(targeted: Binding<Bool>, _ action: @escaping ([TaskDragItem]) -> Void) -> some View {
+        dropDestination(for: TaskDragItem.self) { items, _ in
             targeted.wrappedValue = false
             action(items)
         }
@@ -48,26 +49,45 @@ extension View {
         }
     }
 
-    /// A card that can be dragged (its id is the payload), with the card itself as the preview.
+    /// A card that can be dragged (a `TaskDragItem`: moves inside Taskeni, a link or "KEY Title —
+    /// link" in other apps), with the card itself as the preview. While the drag lasts the board
+    /// knows which cards are moving, so they dim in place.
     func taskDrag(_ task: BoardTask, model: BoardModel) -> some View {
-        draggable(task.id) {
+        let item = TaskDragItem(task, boardId: model.boardId)
+        return draggable(item) {
             BoardCard(task: task, model: model)
                 .frame(width: BoardColumnsView.columnWidth - 20)
                 .rotationEffect(.degrees(-1.5))
+        }
+        .onDragSessionUpdated { s in
+            switch s.phase {
+            case .initial, .active:
+                let ids = Set(model.dragged([task.id]))
+                if model.dragging != ids { model.dragging = ids }
+            default:
+                if !model.dragging.isEmpty { model.dragging = [] }
+                if model.dropMarker != nil { model.dropMarker = nil }
+            }
         }
     }
 }
 
 extension View {
-    /// A task's clicks: double-click opens its page, ⌘-click adds or removes it from the
-    /// selection, ⇧-click selects the range, a click selects it alone (the panel shows it).
+    /// A task's clicks: a click selects it at once (⌘ adds or removes it, ⇧ selects the range) and
+    /// the second click of a double-click opens its page. One single-tap gesture reads the click
+    /// count from the event, as AppKit views do, so a click never waits for the double-click
+    /// interval (a count-2 gesture beside it makes the single tap wait).
     func boardTaps(_ model: BoardModel, _ id: String) -> some View {
-        gesture(
-            TapGesture(count: 2).onEnded { model.openPage(id) }
-                .exclusively(before: TapGesture().modifiers(.command).onEnded { model.click(id, modifiers: .command) })
-                .exclusively(before: TapGesture().modifiers(.shift).onEnded { model.click(id, modifiers: .shift) })
-                .exclusively(before: TapGesture().onEnded { model.click(id) })
-        )
+        onTapGesture {
+            let event = NSApp.currentEvent
+            let flags = event?.modifierFlags ?? NSEvent.modifierFlags
+            let modifiers: EventModifiers = flags.contains(.command) ? .command : flags.contains(.shift) ? .shift : []
+            if (event?.clickCount ?? 1) >= 2, modifiers.isEmpty {
+                model.openPage(id)
+            } else {
+                model.click(id, modifiers: modifiers)
+            }
+        }
     }
 }
 
@@ -75,7 +95,7 @@ extension BoardModel {
     /// Where dropped ids go: the whole selection when the dragged card is part of it.
     func dragged(_ items: [String]) -> [String] {
         guard let id = items.first, task(id) != nil, !id.hasPrefix("pending-") else { return [] }
-        return selection.contains(id) && selection.count > 1 ? targets : [id]
+        return selection.contains(id) && selection.count > 1 ? targets : items.filter { task($0) != nil }
     }
 
     /// The index a card dropped on `target` takes: its place, or after it when coming from above
@@ -89,25 +109,89 @@ extension BoardModel {
     }
 }
 
+// MARK: - How a card is drawn
+
+/// The board-wide state a card shows, read once per column (not once per card), so moving the
+/// keyboard or the selection re-draws only the cards whose look changes.
+struct BoardMarks {
+    let focused: String?
+    let selection: Set<String>
+    let ring: Bool
+    let dragging: Set<String>
+    let marker: BoardModel.DropMarker?
+    let flashed: String?
+
+    @MainActor init(_ model: BoardModel) {
+        self.init(focused: model.focused, selection: model.selection, ring: model.hasKeyFocus, dragging: model.dragging,
+                  marker: model.dropMarker, flashed: model.flashed)
+    }
+
+    init(focused: String?, selection: Set<String>, ring: Bool, dragging: Set<String> = [], marker: BoardModel.DropMarker? = nil, flashed: String? = nil) {
+        self.focused = focused
+        self.selection = selection
+        self.ring = ring
+        self.dragging = dragging
+        self.marker = marker
+        self.flashed = flashed
+    }
+
+    /// Selected: in the selection, or the clicked card when nothing else is selected.
+    func selected(_ id: String) -> Bool { selection.contains(id) || (selection.isEmpty && focused == id) }
+
+    func look(_ id: String) -> CardLook {
+        CardLook(selected: selected(id),
+                 ring: ring && focused == id && !selection.isEmpty,
+                 dimmed: dragging.contains(id),
+                 marker: marker?.id == id ? (marker!.after ? .bottom : .top) : nil,
+                 flashed: flashed == id)
+    }
+}
+
+/// A card's selection, keyboard focus ring (only while the board has keyboard focus and several
+/// cards are selected, to show where the arrows move from), drag dimming, insertion line and flash.
+struct CardLook: Equatable {
+    var selected = false
+    var ring = false
+    var dimmed = false
+    var marker: VerticalEdge?
+    var flashed = false
+}
+
 // MARK: - A card in place
 
-/// A card with its click, double-click, menu, drag and drop.
-struct BoardCardCell: View {
+/// A card with its click, double-click, menu, drag and drop. Equatable on what it shows, so a
+/// column re-draws only the cards that changed.
+struct BoardCardCell: View, Equatable {
     let model: BoardModel
     let task: BoardTask
     /// The lane the card sits in (Rows on), so a drop on it can change that lane's field.
     var lane: String?
+    var look = CardLook()
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.model === b.model && a.task == b.task && a.lane == b.lane && a.look == b.look
+    }
 
     var body: some View {
-        BoardCard(task: task, model: model, focused: model.focused == task.id, selected: model.selection.contains(task.id))
+        BoardCard(task: task, model: model, look: look)
             .boardTaps(model, task.id)
             .contextMenu { BoardTaskMenu(model: model, task: task) }
             .taskDrag(task, model: model)
-            .dropDestination(for: String.self) { items, _ in
-                let ids = model.dragged(items).filter { $0 != task.id }
-                guard let first = ids.first else { return }
-                let index = model.dropIndex(first, onto: task)
-                for (n, id) in ids.enumerated() { model.drop(id, list: task.listId, lane: lane, index: index.map { $0 + n }) }
+            .dropDestination(for: TaskDragItem.self) { items, _ in
+                model.dropMarker = nil
+                let local = items.filter { $0.boardId == model.boardId || $0.boardId == nil }.map(\.id)
+                let ids = model.dragged(local).filter { $0 != task.id }
+                if let first = ids.first {
+                    model.drop(ids, list: task.listId, lane: lane, index: model.dropIndex(first, onto: task))
+                }
+                let foreign = items.filter { $0.boardId != nil && $0.boardId != model.boardId }
+                if !foreign.isEmpty { model.receive(foreign, list: task.listId) }
+            }
+            .onDropSessionUpdated { s in
+                switch s.phase {
+                case .entering, .active: model.markDrop(over: task, active: true)
+                default: model.markDrop(over: task, active: false)
+                }
             }
             .accessibilityAction(named: task.done ? "Mark as Not Done" : "Mark as Done") { model.setDone([task.id]) }
             .accessibilityAction(named: "Open") { model.openPage(task.id) }
@@ -126,12 +210,13 @@ private struct BoardColumn: View {
 
     var body: some View {
         let tasks = model.tasks(in: list.id)
+        let marks = BoardMarks(model)
         VStack(spacing: 0) {
             BoardColumnHeader(model: model, list: list, index: index, shown: tasks)
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 8) {
-                        ForEach(tasks) { BoardCardCell(model: model, task: $0) }
+                        ForEach(tasks) { BoardCardCell(model: model, task: $0, look: marks.look($0.id)).equatable() }
                         if tasks.isEmpty {
                             Text(model.filtersActive || !model.search.isEmpty ? "No matching tasks" : "No tasks yet")
                                 .font(.callout)
@@ -168,7 +253,8 @@ private struct BoardColumn: View {
         .motion(Motion.snappy, value: targeted)
         // Dropped on the column (header, gaps, empty space): to the end of this list.
         .taskDrop(targeted: $targeted) { items in
-            for id in model.dragged(items) { model.drop(id, list: list.id, lane: nil, index: nil) }
+            model.dropMarker = nil
+            model.receive(items, list: list.id)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(String(localized: "\(list.name), \(tasks.count) tasks"))
@@ -196,6 +282,7 @@ struct BoardColumnHeader: View {
             Text(limit.map { "\(count)/\($0)" } ?? "\(count)")
                 .font(.subheadline.weight(.medium))
                 .monospacedDigit()
+                .contentTransition(.numericText(value: Double(count)))
                 .foregroundStyle(over ? Palette.danger : Palette.secondary)
                 .help(limit.map { over ? String(localized: "Over the limit of \($0)") : String(localized: "Limit \($0) tasks") } ?? "")
             if list.id == model.completionListId {
@@ -219,7 +306,7 @@ struct BoardColumnHeader: View {
             } label: {
                 Image(lucide: "ellipsis", size: 15).frame(width: 22, height: 22).contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button).buttonStyle(.borderless)
             .menuIndicator(.hidden)
             .fixedSize()
             .foregroundStyle(Palette.secondary)
@@ -455,7 +542,8 @@ private struct LaneRowView: View {
         VStack(alignment: .leading, spacing: 6) {
             Button { Motion.perform(Motion.standard) { model.toggleLane(row.lane.key) } } label: {
                 HStack(spacing: 8) {
-                    Image(lucide: folded ? "chevron-right" : "chevron-down", size: 13)
+                    Image(lucide: "chevron-right", size: 13)
+                        .rotationEffect(.degrees(folded ? 0 : 90))
                         .foregroundStyle(Palette.secondary)
                     if let user = row.lane.userId, let p = model.people.first(where: { $0.id == user }) {
                         Avatar(name: p.name, color: p.color, image: p.avatar, size: 18)
@@ -466,6 +554,7 @@ private struct LaneRowView: View {
                     }
                     Text(row.lane.name).font(.headline).foregroundStyle(row.lane.key == laneNone ? Palette.secondary : Palette.ink)
                     Text("\(row.count)").font(.subheadline).monospacedDigit().foregroundStyle(Palette.secondary)
+                        .contentTransition(.numericText(value: Double(row.count)))
                     if let total = model.total(row.cells.values.flatMap { $0 }) {
                         Text(total).font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(Palette.secondary)
                     }
@@ -497,8 +586,9 @@ private struct LaneCell: View {
     @State private var targeted = false
 
     var body: some View {
+        let marks = BoardMarks(model)
         VStack(spacing: 8) {
-            ForEach(tasks) { BoardCardCell(model: model, task: $0, lane: lane) }
+            ForEach(tasks) { BoardCardCell(model: model, task: $0, lane: lane, look: marks.look($0.id)).equatable() }
             BoardComposer(model: model, listId: list.id, listName: list.name, lane: lane)
         }
         .padding(8)
@@ -506,7 +596,8 @@ private struct LaneCell: View {
         .background(targeted ? Palette.highlightFill : Palette.sunken.opacity(0.7), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay { if targeted { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Palette.highlight, lineWidth: 2) } }
         .taskDrop(targeted: $targeted) { items in
-            for id in model.dragged(items) { model.drop(id, list: list.id, lane: lane, index: nil) }
+            model.dropMarker = nil
+            model.receive(items, list: list.id, lane: lane)
         }
     }
 }

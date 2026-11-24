@@ -110,16 +110,29 @@ struct WorkloadView: View {
                 .strokeBorder(targeted ? Palette.accent : .clear, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
                 .background(targeted ? Palette.accent.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
-        .dropDestination(for: String.self) { items, _ in
-            guard let raw = items.first, let drag = WorkloadDrag(raw), let t = store.tasks.first(where: { $0.id == drag.taskId }), drag.from != r.userId else { return false }
-            store.move(t, from: drag.from, to: r.userId)
-            return true
-        } isTargeted: { on in
-            if on { dropTarget = r.userId } else if dropTarget == r.userId { dropTarget = nil }
+        .dropDestination(for: TaskDragItem.self) { items, _ in
+            if dropTarget == r.userId { dropTarget = nil }
+            for item in items {
+                guard let t = store.tasks.first(where: { $0.id == item.id }) else { continue }
+                store.move(t, from: source(of: t), to: r.userId)
+            }
+        }
+        .onDropSessionUpdated { s in
+            switch s.phase {
+            case .entering, .active: if dropTarget != r.userId { dropTarget = r.userId }
+            default: if dropTarget == r.userId { dropTarget = nil }
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(name)
         .accessibilityIdentifier("workload.row.\(r.userId)")
+    }
+
+    /// Whom a dropped task is moved from: the person whose cell is open (the tray's chips), else
+    /// its only assignee (a task from a board); with several assignees the new person is added.
+    private func source(of t: Workload.Task) -> String {
+        if let opened, t.assigneeIds.contains(opened.userId) { return opened.userId }
+        return t.assigneeIds.count == 1 ? t.assigneeIds[0] : ""
     }
 
     private func cell(_ c: Workload.Cell, userId: String, column: Int, label: String) -> some View {
@@ -156,7 +169,8 @@ struct WorkloadView: View {
     }
 }
 
-/// A dragged task: its id and whom it's being moved from.
+/// The old text drag payload ("taskeni-workload:id|from"). Drags now carry a `TaskDragItem`;
+/// this stays only until `WorkspaceTests.testWorkloadMoveAndDragPayload` drops its check of it.
 struct WorkloadDrag {
     let taskId: String
     let from: String
@@ -175,6 +189,14 @@ struct WorkloadDrag {
         guard parts.count == 2 else { return nil }
         taskId = parts[0]
         from = parts[1]
+    }
+}
+
+extension TaskDragItem {
+    /// A Workload task, dragged onto another person (or out to another app as its link).
+    @MainActor
+    init(_ t: Workload.Task) {
+        self.init(id: t.id, key: t.key, title: t.title, boardId: t.boardId, url: AppState.shared.taskURL(t.boardId, t.id))
     }
 }
 
@@ -247,7 +269,7 @@ private struct WorkloadTray: View {
         .contentShape(Capsule())
         .onTapGesture { router.openTask(t.key) }
         .simultaneousGesture(TapGesture(count: 2).onEnded { router.openTaskPage(t.key) })
-        .draggable(WorkloadDrag(taskId: t.id, from: userId).raw) {
+        .draggable(TaskDragItem(t)) {
             Text("\(t.key) \(t.title)").font(.callout).padding(.horizontal, 10).padding(.vertical, 5)
                 .background(Palette.surface, in: Capsule())
         }

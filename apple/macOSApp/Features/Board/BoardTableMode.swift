@@ -17,7 +17,7 @@ struct BoardTableMode: View {
             moreColumns
         } rows: {
             ForEach(rows) { t in
-                TableRow(t).draggable(t.id)
+                TableRow(t).draggable(TaskDragItem(t, boardId: model.boardId))
             }
         }
         .contextMenu(forSelectionType: String.self) { ids in

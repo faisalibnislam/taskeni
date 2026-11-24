@@ -50,7 +50,6 @@ struct BoardCommands: Commands {
             .disabled(!on)
             Divider()
             Button("Select All Tasks") { model?.selectAll() }.disabled(!on)
-            Button("Clear Selection") { model?.clearSelection() }.disabled(model?.selection.isEmpty ?? true)
             let targets = model?.targets ?? []
             let allDone = !targets.isEmpty && targets.allSatisfy { model?.task($0)?.done == true }
             Group {
@@ -68,7 +67,7 @@ struct BoardCommands: Commands {
                 Button("Move To…") { model?.sheet = .move(targets) }
                 Button("Also Show On…") { model?.sheet = .alsoShow(targets) }
                 Button("Archive") { model?.archive(targets) }
-                Button("Move to Trash…") { model?.confirmDelete = targets }
+                Button(targets.count >= BoardModel.confirmDeleteAt ? "Move to Trash…" : "Move to Trash") { model?.requestDelete(targets) }
             }
             .disabled(targets.isEmpty)
             Divider()
@@ -92,6 +91,12 @@ struct BoardCommands: Commands {
                 if router.currentPath.last != .boardSettings(model.boardId) { router.currentPath.append(.boardSettings(model.boardId)) }
             }
             .disabled(!on)
+        }
+        // Edit › Deselect All (⇧⌘A), after Select All: clears the board's selection.
+        CommandGroup(after: .pasteboard) {
+            Button("Deselect All") { model?.clearSelection() }
+                .keyboardShortcut("a", modifiers: [.command, .shift])
+                .disabled(model?.selection.isEmpty ?? true)
         }
         // File › Print (the standard place for ⌘P).
         CommandGroup(replacing: .printItem) {
