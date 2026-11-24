@@ -10,6 +10,8 @@
 #   desktop/scripts/release-linux.sh --skip-smoke     don't run smoke-linux.sh (not with --publish)
 #   desktop/scripts/release-linux.sh --skip-build     reuse the signed packages already in build/<arch>/
 #   desktop/scripts/release-linux.sh --smoke-arch aarch64   smoke-test only these arches (one already passed)
+#   desktop/scripts/release-linux.sh --publish-only   upload what the last run built, tested and wrote in
+#                                                     build/release/ (after a run that couldn't upload)
 #   desktop/scripts/release-linux.sh --screenshots    also upload packaging/linux/screenshots/*.png to
 #                                                     linux/screenshots/ (the AppStream screenshots)
 #
@@ -25,10 +27,11 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DESKTOP="$(cd "$HERE/.." && pwd)"
 REPO="$(cd "$DESKTOP/.." && pwd)"
-PUBLISH=0; SMOKE=1; SHOTS=0; BUILD=1; VERSION=""; ARCHES="x86_64 aarch64"; SMOKE_ARCHES=""
+PUBLISH=0; PUBLISH_ONLY=0; SMOKE=1; SHOTS=0; BUILD=1; VERSION=""; ARCHES="x86_64 aarch64"; SMOKE_ARCHES=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --publish) PUBLISH=1 ;;
+    --publish-only) PUBLISH=1; PUBLISH_ONLY=1 ;;
     --skip-smoke) SMOKE=0 ;;
     --skip-build) BUILD=0 ;;
     --smoke-arch) SMOKE_ARCHES="$2"; shift ;;
@@ -50,6 +53,12 @@ BLOB_STORE_URL="https://99hjnor5vkdn6n82.public.blob.vercel-storage.com"
 BASE_URL="$BLOB_STORE_URL/linux/b$BUILD_NUMBER"
 PKG="$DESKTOP/packaging/linux"
 OUT="$PKG/build/release"
+if [ "$PUBLISH_ONLY" = 1 ]; then
+  [ -f "$OUT/latest.json" ] && [ -d "$OUT/files" ] || { echo "Nothing in $OUT to publish." >&2; exit 1; }
+  # The build number is the one the files were made for (it's in their URLs).
+  BUILD_NUMBER="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['build'])" "$OUT/latest.json")"
+  echo "▸ Publishing the release in $OUT (build $BUILD_NUMBER)"
+else
 rm -rf "$OUT" && mkdir -p "$OUT/files" "$OUT/store"
 echo "▸ Taskeni $VERSION for Linux (build $BUILD_NUMBER)"
 
@@ -189,11 +198,15 @@ for ARCH in $ARCHES; do
 done
 
 ls -la "$OUT/files" "$OUT/store"
+fi
 
 if [ "$PUBLISH" = 1 ]; then
   echo "▸ Publishing to Vercel Blob…"
-  TOKEN="$(sed -n 's/^BLOB_READ_WRITE_TOKEN="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$REPO/.env.local" 2>/dev/null)"
-  [ -n "$TOKEN" ] || { echo "No BLOB_READ_WRITE_TOKEN in $REPO/.env.local (run: vercel env pull)." >&2; exit 1; }
+  # The repository's .env.local; in a git worktree, the main checkout's.
+  ENV_FILE="$REPO/.env.local"
+  [ -f "$ENV_FILE" ] || ENV_FILE="$(cd "$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)/.env.local"
+  TOKEN="$(sed -n 's/^BLOB_READ_WRITE_TOKEN="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$ENV_FILE" 2>/dev/null)"
+  [ -n "$TOKEN" ] || { echo "No BLOB_READ_WRITE_TOKEN in $ENV_FILE (run: vercel env pull)." >&2; exit 1; }
   # Run from outside the repo so the CLI doesn't also pick up .env.local's OIDC token.
   put() { (cd /tmp && vercel blob put "$@" --rw-token "$TOKEN" --access public --non-interactive >/dev/null); }
   # The files first (a new folder per build, cached for good); then the feeds, overwritten and

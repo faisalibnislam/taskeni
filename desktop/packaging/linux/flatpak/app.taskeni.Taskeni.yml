@@ -39,8 +39,8 @@ modules:
       - type: file
         only-arches: [x86_64]
         dest-filename: taskeni.deb
-        url: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/v1.3.07/taskeni_1.3.07_amd64.deb
-        sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        url: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/b734/taskeni_1.4.07_amd64.deb
+        sha256: 41978cb1bc48efca139c815c88c42b37b2d05073567b4363830f8df0dfd9b9d4
         x-checker-data:
           type: json
           url: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/latest.json
@@ -49,8 +49,8 @@ modules:
       - type: file
         only-arches: [aarch64]
         dest-filename: taskeni.deb
-        url: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/v1.3.07/taskeni_1.3.07_arm64.deb
-        sha256: 0000000000000000000000000000000000000000000000000000000000000000
+        url: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/b734/taskeni_1.4.07_arm64.deb
+        sha256: 2184ecb220c4c877ba04270ab34dc64097cd8fdde589b334c550d7abf49cbf91
         x-checker-data:
           type: json
           url: https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/latest.json
