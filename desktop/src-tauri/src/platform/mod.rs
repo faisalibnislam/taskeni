@@ -5,6 +5,12 @@
 //! - `device_name()`: the name shown in Settings → API & agents
 //! - `set_badge(window, count)`: the unread count on the taskbar or launcher
 //! - `setup(app)`: anything the platform needs at launch
+//! - `before_build()`: first thing in `run()`, before the windowing toolkit starts
+//! - `updater_allowed()`: false where a store updates the app (Flatpak, Snap)
+//! - `tray_icon_dir()`: where the tray picture goes, when the default temp folder won't do
+//! - `notify(app, notice) -> bool`: show a notification the platform's own way (true = shown)
+//! - `register_quick_add(app, keys) -> bool`: the quick-add shortcut the platform's own way
+//! - `on_message(app, msg) -> bool`: page messages the core doesn't know
 //!
 //! windows.rs belongs to the Windows work, linux.rs to the Linux work. `other.rs` only lets the
 //! core build and run on a Mac for development; the Mac app itself is apple/macOS.

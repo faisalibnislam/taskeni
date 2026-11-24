@@ -31,6 +31,8 @@ pub fn init_script(device_id: &str, linked_workspace_id: Option<&str>) -> String
     let app = config::app_url();
     let native = json!({
         "platform": platform::NAME,
+        // Google/Apple sign-in runs in the browser and returns through taskeni://auth-callback.
+        "features": ["oauth"],
         "version": config::VERSION,
         "deviceId": device_id,
         "deviceName": platform::device_name(),
@@ -71,7 +73,7 @@ pub fn taskeni_message<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, msg: 
             let s = |k: &str| msg.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
             let link = Link {
                 token: s("token"),
-                api_base: s("apiBase").trim_end_matches('/').to_string(),
+                api_base: s("apiBase").trim_end_matches('/').trim_end_matches("/api/v1").to_string(),
                 workspace_id: s("workspaceId"),
                 workspace_name: s("workspaceName"),
                 user_name: s("userName"),
@@ -124,8 +126,12 @@ pub fn taskeni_message<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, msg: 
                 .unwrap_or_default();
             tray::update(&app, |t| t.boards = boards);
         }
-        // Mac window chrome (shell, windowDrag, titlebarDoubleClick) and anything newer.
-        _ => {}
+        // Mac window chrome (shell, windowDrag, titlebarDoubleClick) and anything newer: the
+        // platform may handle it, otherwise it's ignored (the contract says shells ignore types
+        // they don't know).
+        _ => {
+            platform::on_message(&app, &msg);
+        }
     }
     Ok(())
 }

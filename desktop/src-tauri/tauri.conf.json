@@ -1,7 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Taskeni",
-  "identifier": "app.taskeni.desktop",
+  "identifier": "app.taskeni.Taskeni",
+  "mainBinaryName": "taskeni",
   "build": {
     "frontendDist": "../dist"
   },

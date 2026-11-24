@@ -129,5 +129,11 @@ if [ "$PUBLISH" = 1 ]; then
   put "$ROOT/$OUT/$EXE_NAME" --pathname "windows/b$BUILD/$EXE_NAME" --content-type application/vnd.microsoft.portable-executable
   put "$ROOT/$OUT/$MSI_NAME" --pathname "windows/b$BUILD/$MSI_NAME" --content-type application/x-msi
   put "$ROOT/$OUT/latest.json" --pathname windows/latest.json --allow-overwrite true --cache-control-max-age 60 --content-type application/json
-  curl -fsS "$BLOB_STORE_URL/windows/latest.json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("✓ Live:", d["displayVersion"], d["exe"]["url"])'
+  # The feed is cached for up to a minute; wait until it serves this build.
+  for _ in $(seq 1 30); do
+    LIVE="$(curl -fsS "$BLOB_STORE_URL/windows/latest.json" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build"), d["exe"]["url"])' 2>/dev/null || true)"
+    [ "${LIVE%% *}" = "$BUILD" ] && break
+    sleep 5
+  done
+  echo "✓ Live: build $LIVE"
 fi

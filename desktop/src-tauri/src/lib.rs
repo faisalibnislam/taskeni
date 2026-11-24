@@ -9,6 +9,7 @@ mod config;
 mod deeplink;
 mod inbox;
 mod nav;
+mod notify;
 mod platform;
 mod store;
 mod tray;
@@ -20,7 +21,6 @@ use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
-use tauri_plugin_notification::NotificationExt;
 
 /// The one window.
 pub const MAIN: &str = "main";
@@ -47,6 +47,8 @@ pub fn http() -> &'static reqwest::Client {
 }
 
 pub fn run() {
+    // Before the windowing toolkit starts (Linux: WebKitGTK environment workarounds).
+    platform::before_build();
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     tauri::Builder::default()
@@ -90,7 +92,7 @@ pub fn run() {
 
             register_shortcut(&handle);
             tray::create(&handle)?;
-            inbox::setup(&handle);
+            notify::setup(&handle);
             inbox::restart(&handle);
             updates::schedule(&handle);
             Ok(())
@@ -158,6 +160,12 @@ pub fn quick_add<R: Runtime>(app: &AppHandle<R>) {
 
 fn register_shortcut<R: Runtime>(app: &AppHandle<R>) {
     let keys = app.state::<Shell>().store.get().shortcut;
+    // The platform's own way first (Linux on Wayland: the GlobalShortcuts portal).
+    if platform::register_quick_add(app, &keys) {
+        let label = keys.clone();
+        tray::update(app, |t| t.shortcut = Some(label));
+        return;
+    }
     let result = app.global_shortcut().on_shortcut(keys.as_str(), |app, _shortcut, event| {
         if event.state() == ShortcutState::Pressed {
             quick_add(app);
@@ -179,10 +187,14 @@ fn close_hint<R: Runtime>(app: &AppHandle<R>) {
         return;
     }
     shell.store.update(|s| s.close_hint_shown = true);
-    let _ = app
-        .notification()
-        .builder()
-        .title("Taskeni is still running")
-        .body("It stays in the tray for quick add and notifications. Quit from the tray icon’s menu.")
-        .show();
+    notify::show(
+        app,
+        notify::Notice {
+            id: "close-hint".into(),
+            title: "Taskeni is still running".into(),
+            body: "It stays in the tray for quick add and notifications. Quit from the tray icon’s menu.".into(),
+            path: None,
+            action: None,
+        },
+    );
 }
