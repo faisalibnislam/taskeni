@@ -35,8 +35,8 @@ runs on `http://localhost:<port>` and the site on `http://taskeni.localhost:<por
 served on both hosts (`src/app/.well-known/*`, contents in `src/site/appLinks.ts`). On
 app.taskeni.app every path opens in the iOS app (`7K32QQ2FX8.app.taskeni.ios`) except `/oauth/*`,
 `/connect`, `/f/*`, `/s/*` and `/api/*`; taskeni.app only shares passwords (`webcredentials`), so
-marketing pages keep opening in the browser. Android's statement stays `[]` until its signing
-fingerprints are added to `ANDROID_CERT_SHA256`.
+marketing pages keep opening in the browser. Android's statement (App Links and password sharing)
+lists Play's app-signing key and the upload key (`ANDROID_CERT_SHA256`).
 
 ## The bridge (one contract for every shell)
 
@@ -138,8 +138,8 @@ A listener that acts sets `detail.handled = true`, so the shell can fall back (e
   325676890594; only `…:environment:production` is trusted), impersonates
   `fcm-sender@taskeni.iam.gserviceaccount.com` for an FCM token (cached until 5 minutes before it
   expires) and sends through FCM v1 (`projects/taskeni`). Tokens FCM reports as unregistered are
-  dropped. The Android app's notification gets `data.url` (the path to open), `data.tag`,
-  `data.taskKey` and `data.badge`. Firebase App ID `1:325676890594:android:4292b6c593dd989b7621bb`.
+  dropped. Messages are data-only (the app draws the notification): `data.title`, `data.body`,
+  `data.path` (the app path to open), `data.badge`, plus `data.tag` and `data.taskKey`. Firebase App ID `1:325676890594:android:4292b6c593dd989b7621bb`.
 - `POST /api/v1/devices/push/remove` `{ token }`, `POST /api/v1/token/revoke` (unlink).
 
 ## Layout: one responsive web app

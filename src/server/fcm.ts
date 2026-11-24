@@ -58,25 +58,21 @@ export async function fcmAccessToken(oidcToken: string, f: Fetch = fetch, now = 
   return j.accessToken;
 }
 
-/** The FCM v1 message body for one notification. */
+/**
+ * The FCM v1 message for one notification: data only, so the Android app draws the notification
+ * itself (and can route the tap). It reads title, body, path (an app path such as /b/<board>/t/<task>)
+ * and badge; tag and taskKey come along for grouping. Values are strings, as FCM requires.
+ */
 export function fcmBody(m: FcmMessage) {
-  const data: Record<string, string> = { url: m.url ?? "/inbox" };
+  const data: Record<string, string> = { title: m.title.slice(0, 200), body: m.body.slice(0, 1000), path: m.url ?? "/inbox" };
   if (m.tag) data.tag = m.tag;
   if (m.taskKey) data.taskKey = m.taskKey;
   if (typeof m.badge === "number") data.badge = String(m.badge);
   return {
     message: {
       token: m.token,
-      notification: { title: m.title.slice(0, 200), body: m.body.slice(0, 1000) },
       data,
-      android: {
-        priority: "high",
-        ...(m.tag ? { collapse_key: m.tag.slice(0, 64) } : {}),
-        notification: {
-          ...(m.tag ? { tag: m.tag.slice(0, 64) } : {}),
-          ...(typeof m.badge === "number" ? { notification_count: m.badge } : {}),
-        },
-      },
+      android: { priority: "high", ttl: "3600s", ...(m.tag ? { collapse_key: m.tag.slice(0, 64) } : {}) },
     },
   };
 }

@@ -7,10 +7,13 @@
 /** The iPhone/iPad shell: team 7K32QQ2FX8, bundle app.taskeni.ios. */
 export const IOS_APP_IDS = ["7K32QQ2FX8.app.taskeni.ios"];
 
-/** The Android shell. Add its signing certificates' SHA-256 fingerprints ("AB:CD:…", upload and
-    Play app-signing keys) when the Android session sends them; until then assetlinks.json is []. */
+/** The Android shell and its signing certificates' SHA-256 fingerprints: Play's app-signing key,
+    then the upload key (builds installed straight from the Mac). From the Android session, 2026-11-24. */
 export const ANDROID_PACKAGE = "app.taskeni.android";
-export const ANDROID_CERT_SHA256: string[] = [];
+export const ANDROID_CERT_SHA256: string[] = [
+  "5F:D3:CE:9C:7C:32:0B:3A:E3:EB:BA:95:31:56:87:5D:87:FD:01:5C:02:07:42:E6:F5:99:5E:55:32:3D:EF:BE",
+  "52:CC:43:1D:19:55:C6:F9:A6:84:61:B0:93:CF:50:FB:37:0A:51:EA:39:EC:9B:2F:03:67:3A:AD:FE:82:B9:EA",
+];
 
 /** Paths that stay in the browser even with the app installed: sign-in hand-offs, the agent
     consent page, public forms and client share links, and the API. */

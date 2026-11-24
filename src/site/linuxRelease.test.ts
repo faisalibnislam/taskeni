@@ -36,6 +36,12 @@ describe("parseLinuxRelease", () => {
     expect(r.stores).toEqual({ flathub: "https://flathub.org/apps/app.taskeni.Taskeni" });
   });
 
+  it("shows displayVersion when the feed is also the Tauri updater's (SemVer version)", () => {
+    const r = parseLinuxRelease({ ...sample, version: "1.3.7", displayVersion: "1.3.07", publishedAt: undefined, pub_date: "2026-11-24T12:00:00Z" })!;
+    expect(r.version).toBe("1.3.07");
+    expect(r.publishedAt).toBe("2026-11-24T12:00:00Z");
+  });
+
   it("is null for junk or a release with nothing usable", () => {
     expect(parseLinuxRelease(null)).toBeNull();
     expect(parseLinuxRelease({ version: 1 })).toBeNull();
