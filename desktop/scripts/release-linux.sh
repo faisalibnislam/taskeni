@@ -8,7 +8,7 @@
 #   desktop/scripts/release-linux.sh --publish        …then upload to Vercel Blob (store taskeni-downloads):
 #                                                     linux/b<build>/<files> and linux/latest.json
 #   desktop/scripts/release-linux.sh --skip-smoke     don't run smoke-linux.sh (not with --publish)
-#   desktop/scripts/release-linux.sh --screenshots    also upload build/smoke/screenshots/*.png to
+#   desktop/scripts/release-linux.sh --screenshots    also upload packaging/linux/screenshots/*.png to
 #                                                     linux/screenshots/ (the AppStream screenshots)
 #
 # Options: --version 1.3.07 (default: ../VERSION), --arch x86_64 (default: both).
@@ -183,7 +183,7 @@ if [ "$PUBLISH" = 1 ]; then
     echo "  ✓ linux/b$BUILD_NUMBER/$name"
   done
   if [ "$SHOTS" = 1 ]; then
-    for f in "$PKG/build/smoke/screenshots"/*.png; do
+    for f in "$PKG/screenshots"/*.png; do
       put "$f" --pathname "linux/screenshots/$(basename "$f")" --allow-overwrite true --content-type image/png
     done
   fi

@@ -63,23 +63,24 @@
   </branding>
 
   <screenshots>
-    <!-- Hosted on Vercel Blob (store taskeni-downloads, linux/screenshots/), uploaded by
-         the Linux release script with its screenshots option; taken in the Linux app. -->
+    <!-- Hosted on Vercel Blob (store taskeni-downloads, linux/screenshots/), from
+         desktop/packaging/linux/screenshots/ (taken in the Linux app on the public demo by
+         desktop/scripts/screenshots-linux.sh). -->
     <screenshot type="default">
       <caption>Boards show every task and who is on it</caption>
-      <image type="source" width="1600" height="1000">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/1-board.png</image>
+      <image type="source" width="1280" height="820">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/1-board.png</image>
     </screenshot>
     <screenshot>
       <caption>Home shows what needs you today</caption>
-      <image type="source" width="1600" height="1000">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/2-home.png</image>
+      <image type="source" width="1280" height="820">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/2-home.png</image>
     </screenshot>
     <screenshot>
       <caption>Each task keeps its checklist, files, comments and time</caption>
-      <image type="source" width="1600" height="1000">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/3-task.png</image>
+      <image type="source" width="1280" height="820">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/3-task.png</image>
     </screenshot>
     <screenshot>
-      <caption>Dark appearance follows your desktop</caption>
-      <image type="source" width="1600" height="1000">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/4-dark.png</image>
+      <caption>A timeline shows what lands when</caption>
+      <image type="source" width="1280" height="820">https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/linux/screenshots/4-timeline.png</image>
     </screenshot>
   </screenshots>
 

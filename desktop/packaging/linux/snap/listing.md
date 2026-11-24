@@ -15,7 +15,7 @@ upload (steps: `desktop/packaging/linux/README.md`, "Snap Store").
 | License | Proprietary |
 | Icon | `desktop/packaging/linux/icons/hicolor/512x512/apps/app.taskeni.Taskeni.png` |
 | Banner (optional, 1218×240) | not made yet |
-| Screenshots | the four PNGs in Blob `linux/screenshots/` (`1-board`, `2-home`, `3-task`, `4-dark`); the same as the AppStream file |
+| Screenshots | the four PNGs in Blob `linux/screenshots/` (`1-board`, `2-home`, `3-task`, `4-timeline`); the same as the AppStream file |
 | Video | (none) |
 
 ## Description
