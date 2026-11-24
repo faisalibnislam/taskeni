@@ -8,6 +8,7 @@
 #   desktop/scripts/release-linux.sh --publish        …then upload to Vercel Blob (store taskeni-downloads):
 #                                                     linux/b<build>/<files> and linux/latest.json
 #   desktop/scripts/release-linux.sh --skip-smoke     don't run smoke-linux.sh (not with --publish)
+#   desktop/scripts/release-linux.sh --skip-build     reuse the signed packages already in build/<arch>/
 #   desktop/scripts/release-linux.sh --screenshots    also upload packaging/linux/screenshots/*.png to
 #                                                     linux/screenshots/ (the AppStream screenshots)
 #
@@ -23,11 +24,12 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DESKTOP="$(cd "$HERE/.." && pwd)"
 REPO="$(cd "$DESKTOP/.." && pwd)"
-PUBLISH=0; SMOKE=1; SHOTS=0; VERSION=""; ARCHES="x86_64 aarch64"
+PUBLISH=0; SMOKE=1; SHOTS=0; BUILD=1; VERSION=""; ARCHES="x86_64 aarch64"
 while [ $# -gt 0 ]; do
   case "$1" in
     --publish) PUBLISH=1 ;;
     --skip-smoke) SMOKE=0 ;;
+    --skip-build) BUILD=0 ;;
     --screenshots) SHOTS=1 ;;
     --version) VERSION="$2"; shift ;;
     --arch) ARCHES="$2"; shift ;;
@@ -65,7 +67,18 @@ fi
 export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 
 # ── Build and test ─────────────────────────────────────────────────────────────────────────────
-"$HERE/build-linux.sh" --sign --arch "$ARCHES"
+if [ "$BUILD" = 1 ]; then
+  # Both arches at once: each spends most of its time in one single-threaded LTO link.
+  PIDS=()
+  for ARCH in $ARCHES; do
+    "$HERE/build-linux.sh" --sign --arch "$ARCH" > "$OUT/build-$ARCH.log" 2>&1 &
+    PIDS+=($!)
+  done
+  FAILED=0
+  for i in "${!PIDS[@]}"; do wait "${PIDS[$i]}" || FAILED=1; done
+  [ "$FAILED" = 0 ] || { echo "A build failed; see $OUT/build-*.log" >&2; tail -20 "$OUT"/build-*.log >&2; exit 1; }
+  echo "✓ Built and signed: $ARCHES"
+fi
 if [ "$SMOKE" = 1 ]; then
   for ARCH in $ARCHES; do "$HERE/smoke-linux.sh" --arch "$ARCH" --only appimage,deb,rpm; done
 fi

@@ -24,9 +24,15 @@ contact: https://taskeni.app/contact
 issues: https://taskeni.app/contact
 icon: icons/hicolor/512x512/apps/app.taskeni.Taskeni.png
 
+# Both are built on one machine (snap-linux.sh): the part only unpacks the .deb and stages the tray
+# library, so cross-building is safe.
 platforms:
   amd64:
+    build-on: [amd64, arm64]
+    build-for: [amd64]
   arm64:
+    build-on: [arm64, amd64]
+    build-for: [arm64]
 
 apps:
   taskeni:
