@@ -608,6 +608,14 @@ private struct InboxFilterBar: View {
                     .padding(.vertical, 1)
                 }
                 .scrollIndicators(.never)
+                // The row scrolls sideways; a short fade at the trailing edge shows there's more
+                // instead of cutting a chip off mid-word.
+                .mask {
+                    HStack(spacing: 0) {
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 24)
+                    }
+                }
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 if isFiltered {
                     Button("Clear") { filters = InboxFilters(); query = "" }
