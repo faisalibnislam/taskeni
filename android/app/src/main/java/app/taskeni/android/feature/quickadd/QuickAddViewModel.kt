@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.taskeni.android.data.BoardRepository
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -143,15 +145,18 @@ interface QuickAddActions {
 
 /**
  * Quick add's state. It lives as long as the activity, so an unfinished line is still there the next
- * time the sheet opens (iOS keeps the draft too); [open] applies each new request.
+ * time the sheet opens (iOS keeps the draft too) and after rotation, folding or resizing; [open]
+ * applies each new request. The line and description are also kept in [SavedStateHandle], so a draft
+ * survives the system ending the app in the background.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class QuickAddViewModel @Inject constructor(
     private val source: RepositoryQuickAddSource,
     private val messages: UserMessages,
+    savedState: SavedStateHandle,
 ) : ViewModel(), QuickAddActions {
-    private val logic = QuickAddLogic(source, messages, viewModelScope)
+    private val logic = QuickAddLogic(source, messages, viewModelScope, savedState)
     val state: StateFlow<QuickAddUiState> = logic.state
     val events: Flow<QuickAddEvent> = logic.events
 
@@ -172,6 +177,8 @@ class QuickAddLogic(
     private val source: QuickAddSource,
     private val messages: UserMessages,
     private val scope: kotlinx.coroutines.CoroutineScope,
+    /** Where the draft is kept across process death (the view model's handle; null in tests). */
+    private val saved: SavedStateHandle? = null,
     private val newKey: () -> String = { Ids.make("ck") },
 ) {
     private val _state = MutableStateFlow(QuickAddUiState())
@@ -187,6 +194,19 @@ class QuickAddLogic(
     private var watching: Job? = null
 
     init {
+        saved?.let { handle ->
+            val line = handle.get<String>(SAVED_LINE).orEmpty()
+            val description = handle.get<String>(SAVED_DESCRIPTION).orEmpty()
+            if (line.isNotEmpty() || description.isNotEmpty()) {
+                _state.update { it.copy(line = TextFieldValue(line, TextRange(line.length)), description = description, showDescription = description.isNotEmpty()) }
+            }
+            scope.launch {
+                _state.map { it.line.text to it.description }.distinctUntilChanged().collect { (l, d) ->
+                    handle[SAVED_LINE] = l
+                    handle[SAVED_DESCRIPTION] = d
+                }
+            }
+        }
         scope.launch { source.boards.collect { b -> _state.update { it.copy(boards = ordered(b.orEmpty())) }; if (_state.value.boardId == null) resolveBoard(null) } }
         scope.launch { source.people.collect { p -> members = p?.map { QuickAddMember(it.id, it.name, it.email) }; reparse() } }
         scope.launch { source.online.collect { o -> _state.update { it.copy(online = o) } } }
@@ -295,6 +315,11 @@ class QuickAddLogic(
                 }
             }
         }
+    }
+
+    companion object {
+        const val SAVED_LINE = "quickadd.line"
+        const val SAVED_DESCRIPTION = "quickadd.description"
     }
 
     private suspend fun finish(board: String, added: String) {
