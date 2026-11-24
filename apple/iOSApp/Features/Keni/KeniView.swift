@@ -7,6 +7,9 @@ import TaskeniKit
 /// inspector beside the page on iPad, so it brings its own navigation bar and close button.
 struct KeniView: View {
     var question: String? = nil
+    /// As a sheet (iPhone) it shows toasts under its own bar; in the iPad inspector the page
+    /// beside it does.
+    var hostsToasts = false
     @State private var store = KeniStore()
     @State private var asked = false
     @State private var renaming = false
@@ -19,6 +22,7 @@ struct KeniView: View {
         NavigationStack {
             content
                 .background(Palette.background)
+                .toastHost(hostsToasts)
                 .navigationTitle(store.current?.title ?? String(localized: "Keni AI"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarTitleMenu { if store.status?.configured == true && !store.busy { chatMenu } }
@@ -128,14 +132,15 @@ struct KeniView: View {
                 .foregroundStyle(Palette.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                // Notices, not controls: a plain surface, no glass.
+                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             } else if store.status?.exhausted == true {
                 Label("This workspace has used its Keni AI credits for the month. They renew on the 1st.", lucide: "triangle-alert")
                     .font(.subheadline)
                     .foregroundStyle(Palette.warning)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .background(Palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             } else {
                 if !network.online {
                     Label("You're offline. Keni AI needs a connection.", lucide: "cloud-off")
@@ -160,39 +165,37 @@ struct KeniView: View {
         !store.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !store.busy && network.online
     }
 
+    /// Matches the task page's comment composer: a glass field and a glass send button in one
+    /// container (glass can't sample glass, so they share it). Only the field is interactive glass;
+    /// the button's glass reacts on its own.
     private var composer: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            TextField("Ask Keni AI…", text: $store.draft, axis: .vertical)
-                .lineLimit(1...6)
-                .focused($composerFocused)
-                .submitLabel(.send)
-                .onSubmit(send)
-                .padding(.vertical, 12)
-                .padding(.leading, 16)
-                .accessibilityLabel("Ask Keni AI about your work, or describe a change")
-                .accessibilityIdentifier("keni.composer")
-            Button(action: send) {
-                Group {
-                    if store.busy {
-                        ProgressView().tint(Palette.onAccent)
-                    } else {
-                        Image(lucide: "arrow-up", size: 18, weight: 2.4)
+        GlassEffectContainer(spacing: 8) {
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField("Ask Keni AI…", text: $store.draft, axis: .vertical)
+                    .lineLimit(1...6)
+                    .focused($composerFocused)
+                    .submitLabel(.send)
+                    .onSubmit(send)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 11)
+                    .frame(minHeight: Metrics.touch)
+                    .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .accessibilityLabel("Ask Keni AI about your work, or describe a change")
+                    .accessibilityIdentifier("keni.composer")
+                Button(action: send) {
+                    Group {
+                        if store.busy { ProgressView() } else { Image(lucide: "arrow-up", size: 20, weight: 2.25) }
                     }
+                    .frame(width: 30, height: 30)
                 }
-                .frame(width: 36, height: 36)
-                .foregroundStyle(Palette.onAccent)
-                .background(Palette.accent.opacity(canSend || store.busy ? 1 : 0.3), in: Circle())
-                .frame(minWidth: Metrics.touch, minHeight: Metrics.touch)
-                .contentShape(Circle())
+                .buttonStyle(.prominentGlass)
+                .buttonBorderShape(.circle)
+                .tint(Palette.accent)
+                .disabled(!canSend)
+                .accessibilityLabel("Ask")
+                .accessibilityIdentifier("keni.send")
             }
-            .buttonStyle(.plain)
-            .disabled(!canSend)
-            .accessibilityLabel("Ask")
-            .accessibilityIdentifier("keni.send")
-            .padding(.trailing, 2)
-            .padding(.bottom, 2)
         }
-        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
     private func send() {

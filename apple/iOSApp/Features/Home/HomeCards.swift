@@ -285,18 +285,30 @@ struct HomePendingRow: View {
 
 // MARK: - Workspace (iPhone)
 
-/// iPhone only: Team, Reports, Activity and Analytics (on iPad they're sidebar tabs).
+/// iPhone only: Team, Reports, Activity and Analytics, then the workspace's admin pages (Workspace
+/// Settings, Members, Plan, Integrations, API and Agents, Data and Trash). On iPad they're sidebar
+/// tabs.
 struct HomeWorkspaceCard: View {
-    private static let pages: [(section: AppSection, title: LocalizedStringKey, icon: String, id: String)] = [
-        (.team, "Team", "users", "team"), (.reports, "Reports", "chart-column", "reports"),
-        (.activity, "Activity", "activity", "activity"), (.analytics, "Analytics", "gauge", "analytics"),
-    ]
+    private struct Page: Identifiable {
+        let section: AppSection
+        let title: String
+        let icon: String
+        let id: String
+    }
+
+    private static var pages: [Page] {
+        [Page(section: .team, title: String(localized: "Team"), icon: "users", id: "team"),
+         Page(section: .reports, title: String(localized: "Reports"), icon: "chart-column", id: "reports"),
+         Page(section: .activity, title: String(localized: "Activity"), icon: "activity", id: "activity"),
+         Page(section: .analytics, title: String(localized: "Analytics"), icon: "gauge", id: "analytics")]
+            + SettingsPage.workspaceEntries.map { Page(section: .admin($0), title: $0.workspaceTitle, icon: $0.workspaceIcon, id: $0.rawValue) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Workspace").font(.headline).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
-                ForEach(Self.pages, id: \.id) { p in
+                ForEach(Self.pages) { p in
                     if p.id != "team" { Divider().padding(.leading, 40) }
                     HomeLinkRow(action: { AppState.shared.router.go(p.section) }) {
                         Label { Text(p.title).foregroundStyle(Palette.ink) } icon: {

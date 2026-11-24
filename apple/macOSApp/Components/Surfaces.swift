@@ -127,7 +127,7 @@ struct ToastOverlay: View {
         GlassEffectContainer {
             ZStack {
                 if let toast = state.toast {
-                    ToastCapsule(toast: toast) { state.toast = nil }
+                    ToastCapsule(toast: toast, undo: { runUndo(toast) }) { state.toast = nil }
                         .glassEffectTransition(.materialize)
                         .padding(.horizontal, 16)
                         .padding(.top, 8)
@@ -137,6 +137,7 @@ struct ToastOverlay: View {
                         .id(toast.id)
                         .task(id: toast.id) {
                             AccessibilityNotification.Announcement(toast.undoTitle.map { "\(toast.text). \($0) available." } ?? toast.text).post()
+                            register(toast)
                             guard !toast.isError else { return }
                             let seconds: Double = toast.undo == nil ? (voiceOver ? 5 : 3) : (voiceOver ? 12 : 6)
                             try? await Task.sleep(for: .seconds(seconds))
@@ -147,10 +148,42 @@ struct ToastOverlay: View {
         }
         .motion(Motion.standard, value: state.toast?.id)
     }
+
+    /// An edit's Undo also goes on the window's undo stack (`ToastMessage.undoName`), so ⌘Z
+    /// ("Undo Archive") reaches it during the toast and after.
+    private func register(_ toast: ToastMessage) {
+        guard let name = toast.undoName, let undo = toast.undo, ToastUndoTokens.byToast[toast.id] == nil else { return }
+        let state = state
+        let id = toast.id
+        // A toast knows only how to reverse its edit, so there's no Redo after undoing it.
+        ToastUndoTokens.byToast[id] = MacUndo.register(name, undo: {
+            undo()
+            if state.toast?.id == id { state.toast = nil }
+        }, redo: nil)
+        ToastUndoTokens.trim()
+    }
+
+    /// The toast's Undo button: undoes, and takes the edit off the undo stack so ⌘Z can't undo
+    /// it a second time.
+    private func runUndo(_ toast: ToastMessage) {
+        if let token = ToastUndoTokens.byToast.removeValue(forKey: toast.id) {
+            MacUndo.undo(token)
+        } else {
+            toast.undo?()
+        }
+    }
+}
+
+/// The undo entries recent toasts put on the stack (see `ToastOverlay.register`).
+@MainActor
+private enum ToastUndoTokens {
+    static var byToast: [UUID: MacUndo.Token] = [:]
+    static func trim() { if byToast.count > 40 { byToast.removeAll() } }
 }
 
 private struct ToastCapsule: View {
     let toast: ToastMessage
+    let undo: () -> Void
     let dismiss: () -> Void
 
     var body: some View {
@@ -162,8 +195,8 @@ private struct ToastCapsule: View {
                 .foregroundStyle(Palette.ink)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
-            if let title = toast.undoTitle, let undo = toast.undo {
-                Button(title) { undo(); dismiss() }
+            if let title = toast.undoTitle, toast.undo != nil {
+                Button(title) { self.undo(); dismiss() }
                     .buttonStyle(.borderless)
                     .fontWeight(.semibold)
             }

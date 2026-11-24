@@ -253,7 +253,7 @@ struct SettingsInviteSheet: View {
                 }
                 .cellBackground()
             }
-            .groupedPage()
+            .groupedSheet()
             .navigationTitle("Invite People")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

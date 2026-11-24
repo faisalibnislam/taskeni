@@ -130,7 +130,7 @@ struct BoardListRow: View {
                 assignees: store.people(task.assigneeIds).map(\.name),
                 labels: labels.map { ($0.name, $0.tone) },
                 checklist: task.checklistTotal > 0 ? (task.checklistDone, task.checklistTotal) : nil,
-                toggle: task.isBoardPending ? nil : { store.setDone(task.id, !task.done) }
+                toggle: task.isBoardPending ? nil : { store.setDone(task.id, !task.done, feedback: false) }
             )
             .opacity(task.isBoardPending ? 0.6 : 1)
         }

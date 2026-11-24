@@ -255,7 +255,7 @@ extension AppSection {
         case .analytics: "analytics"
         case .timesheet: "timesheet"
         case .workload: "workload"
-        case .workspaceSettings: "workspaceSettings"
+        case .workspaceSettings, .admin: "workspaceSettings"
         case .board(let id): "board:\(id)"
         }
     }

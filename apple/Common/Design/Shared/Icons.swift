@@ -77,6 +77,9 @@ enum Lucide {
         "arrow-up-down": #"<path d="m21 16-4 4-4-4"></path><path d="M17 20V4"></path><path d="m3 8 4-4 4 4"></path><path d="M7 4v16"></path>"#,
         "gauge": #"<path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path>"#,
         "notebook-pen": #"<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"></path><path d="M2 6h4"></path><path d="M2 10h4"></path><path d="M2 14h4"></path><path d="M2 18h4"></path><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"></path>"#,
+        "chevrons-up": #"<path d="m17 11-5-5-5 5"></path><path d="m17 18-5-5-5 5"></path>"#,
+        "minus": #"<path d="M5 12h14"></path>"#,
+        "mail-open": #"<path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"></path><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"></path>"#,
         "circle-dashed": #"<path d="M10.1 2.182a10 10 0 0 1 3.8 0"></path><path d="M13.9 21.818a10 10 0 0 1-3.8 0"></path><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"></path><path d="M2.182 13.9a10 10 0 0 1 0-3.8"></path><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"></path><path d="M21.818 10.1a10 10 0 0 1 0 3.8"></path><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"></path><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"></path>"#,
     ]
 
@@ -93,36 +96,24 @@ enum Lucide {
     }
 
     #if canImport(UIKit)
-    private struct Key: Hashable { let name: String; let size: CGFloat; let weight: CGFloat }
+    private struct Key: Hashable { let name: String; let size: CGFloat; let weight: CGFloat; let filled: Bool }
     private static let cache = Mutex<[Key: UIImage]>([:])
 
     /// The icon drawn into a `size`-point square (the 24-unit box), as a template unless it has
     /// its own colours. Cached.
-    static func uiImage(_ name: String, size: CGFloat = 22, weight: CGFloat = defaultWeight) -> UIImage? {
+    ///
+    /// `filled` draws the "on" state of a toggle icon (a starred star, a set bookmark or alarm):
+    /// closed shapes are filled as well as stroked, and open strokes that sit inside a filled shape
+    /// (an alarm clock's hands) are cut out of it so they still read.
+    static func uiImage(_ name: String, size: CGFloat = 22, weight: CGFloat = defaultWeight, filled: Bool = false) -> UIImage? {
         let size = (size * 2).rounded() / 2
-        let key = Key(name: name, size: size, weight: weight)
+        let key = Key(name: name, size: size, weight: weight, filled: filled)
         if let hit = cache.withLock({ $0[key] }) { return hit }
         guard let icon = icons[name] else { return nil }
         let format = UIGraphicsImageRendererFormat.preferred()
         format.scale = 3
         let image = UIGraphicsImageRenderer(size: CGSize(width: size, height: size), format: format).image { ctx in
-            let cg = ctx.cgContext
-            cg.scaleBy(x: size / 24, y: size / 24)
-            cg.setLineCap(.round)
-            cg.setLineJoin(.round)
-            for e in icon.elements {
-                if let fill = e.fill {
-                    cg.addPath(e.path)
-                    cg.setFillColor(color(fill))
-                    cg.fillPath(using: e.evenOdd ? .evenOdd : .winding)
-                }
-                if let stroke = e.stroke {
-                    cg.addPath(e.path)
-                    cg.setStrokeColor(color(stroke))
-                    cg.setLineWidth(e.lineWidth(weight: weight))
-                    cg.strokePath()
-                }
-            }
+            draw(icon, in: ctx.cgContext, size: size, weight: weight, filled: filled)
         }
         let out = isColored(name) ? image.withRenderingMode(.alwaysOriginal) : image.withRenderingMode(.alwaysTemplate)
         cache.withLock {
@@ -139,34 +130,20 @@ enum Lucide {
         }
     }
     #else
-    private struct Key: Hashable { let name: String; let size: CGFloat; let weight: CGFloat }
+    private struct Key: Hashable { let name: String; let size: CGFloat; let weight: CGFloat; let filled: Bool }
     private static let cache = Mutex<[Key: NSImage]>([:])
 
     /// The icon as a vector-drawn `NSImage` in a `size`-point square (drawn again at each backing
     /// scale, so it stays sharp on any display), a template unless it has its own colours. Cached.
-    static func nsImage(_ name: String, size: CGFloat = barSize, weight: CGFloat = defaultWeight) -> NSImage? {
+    /// `filled` draws a toggle icon's "on" state (see `draw`).
+    static func nsImage(_ name: String, size: CGFloat = barSize, weight: CGFloat = defaultWeight, filled: Bool = false) -> NSImage? {
         let size = (size * 2).rounded() / 2
-        let key = Key(name: name, size: size, weight: weight)
+        let key = Key(name: name, size: size, weight: weight, filled: filled)
         if let hit = cache.withLock({ $0[key] }) { return hit }
         guard let icon = icons[name] else { return nil }
         let image = NSImage(size: NSSize(width: size, height: size), flipped: true) { _ in
             guard let cg = NSGraphicsContext.current?.cgContext else { return false }
-            cg.scaleBy(x: size / 24, y: size / 24)
-            cg.setLineCap(.round)
-            cg.setLineJoin(.round)
-            for e in icon.elements {
-                if let fill = e.fill {
-                    cg.addPath(e.path)
-                    cg.setFillColor(color(fill))
-                    cg.fillPath(using: e.evenOdd ? .evenOdd : .winding)
-                }
-                if let stroke = e.stroke {
-                    cg.addPath(e.path)
-                    cg.setStrokeColor(color(stroke))
-                    cg.setLineWidth(e.lineWidth(weight: weight))
-                    cg.strokePath()
-                }
-            }
+            draw(icon, in: cg, size: size, weight: weight, filled: filled)
             return true
         }
         image.isTemplate = !isColored(name)
@@ -185,6 +162,54 @@ enum Lucide {
         }
     }
     #endif
+
+    /// Draws an icon's elements into a `size`-point square of `cg`.
+    ///
+    /// `filled` draws the "on" state of a toggle icon (a starred star, a set bookmark or alarm):
+    /// closed shapes are filled as well as stroked, and open strokes that sit inside a filled shape
+    /// (an alarm clock's hands) are cut out of it so they still read.
+    private static func draw(_ icon: SVGIcon, in cg: CGContext, size: CGFloat, weight: CGFloat, filled: Bool) {
+        cg.scaleBy(x: size / 24, y: size / 24)
+        cg.setLineCap(.round)
+        cg.setLineJoin(.round)
+        let solids = filled ? icon.elements.filter { $0.fill == nil && $0.stroke != nil && isClosed($0.path) } : []
+        for e in icon.elements {
+            if filled, let stroke = e.stroke, e.fill == nil {
+                if isClosed(e.path) {
+                    cg.addPath(e.path)
+                    cg.setFillColor(color(stroke))
+                    cg.fillPath(using: e.evenOdd ? .evenOdd : .winding)
+                } else if solids.contains(where: { $0.path.contains(CGPoint(x: e.path.boundingBoxOfPath.midX, y: e.path.boundingBoxOfPath.midY)) }) {
+                    cg.addPath(e.path)
+                    cg.setBlendMode(.clear)
+                    cg.setLineWidth(e.lineWidth(weight: weight))
+                    cg.strokePath()
+                    cg.setBlendMode(.normal)
+                    continue
+                }
+            }
+            if let fill = e.fill {
+                cg.addPath(e.path)
+                cg.setFillColor(color(fill))
+                cg.fillPath(using: e.evenOdd ? .evenOdd : .winding)
+            }
+            if let stroke = e.stroke {
+                cg.addPath(e.path)
+                cg.setStrokeColor(color(stroke))
+                cg.setLineWidth(e.lineWidth(weight: weight))
+                cg.strokePath()
+            }
+        }
+    }
+
+    /// Whether a path is a closed shape (a circle, a rect, a path ending in `z`).
+    private static func isClosed(_ path: CGPath) -> Bool {
+        var closed = false
+        path.applyWithBlock { element in
+            if element.pointee.type == .closeSubpath { closed = true }
+        }
+        return closed
+    }
 
     /// SF Symbol names older call sites (and the engine's icon fields) pass, mapped to the web set.
     private static let symbolMap: [String: String] = [
@@ -209,15 +234,16 @@ enum Lucide {
 extension Image {
     /// A Lucide icon as a template image (for tabs, toolbars, menus and labels). `size` is the
     /// icon's 24-unit box in points: `Lucide.barSize` pairs with body text (22 on iOS, 17 on the Mac).
-    init(lucide name: String, size: CGFloat = Lucide.barSize, weight: CGFloat = Lucide.defaultWeight) {
+    /// `filled` draws a toggle icon's "on" state (see `Lucide.draw`).
+    init(lucide name: String, size: CGFloat = Lucide.barSize, weight: CGFloat = Lucide.defaultWeight, filled: Bool = false) {
         #if canImport(UIKit)
-        if let image = Lucide.uiImage(Lucide.resolve(name), size: size, weight: weight) {
+        if let image = Lucide.uiImage(Lucide.resolve(name), size: size, weight: weight, filled: filled) {
             self.init(uiImage: image)
         } else {
             self.init(systemName: "circle")
         }
         #else
-        if let image = Lucide.nsImage(Lucide.resolve(name), size: size, weight: weight) {
+        if let image = Lucide.nsImage(Lucide.resolve(name), size: size, weight: weight, filled: filled) {
             self.init(nsImage: image)
         } else {
             self.init(systemName: "circle")
@@ -228,12 +254,12 @@ extension Image {
 
 extension Label where Title == Text, Icon == Image {
     /// A label with a Lucide icon, for tabs, toolbar buttons, menus, swipe actions and list rows.
-    init(_ title: LocalizedStringKey, lucide name: String) {
-        self.init { Text(title) } icon: { Image(lucide: name) }
+    init(_ title: LocalizedStringKey, lucide name: String, filled: Bool = false) {
+        self.init { Text(title) } icon: { Image(lucide: name, filled: filled) }
     }
 
-    init<S: StringProtocol>(_ title: S, lucide name: String) {
-        self.init { Text(title) } icon: { Image(lucide: name) }
+    init<S: StringProtocol>(_ title: S, lucide name: String, filled: Bool = false) {
+        self.init { Text(title) } icon: { Image(lucide: name, filled: filled) }
     }
 }
 
@@ -244,19 +270,21 @@ struct Icon: View {
     var size: CGFloat
     var weight: CGFloat
     var label: String?
+    var filled: Bool
     @ScaledMetric private var scale: CGFloat = 1
 
-    init(_ name: String, size: CGFloat = Lucide.contentSize, weight: CGFloat = Lucide.defaultWeight, relativeTo style: Font.TextStyle = .body, label: String? = nil) {
+    init(_ name: String, size: CGFloat = Lucide.contentSize, weight: CGFloat = Lucide.defaultWeight, relativeTo style: Font.TextStyle = .body, label: String? = nil, filled: Bool = false) {
         self.name = name
         self.size = size
         self.weight = weight
         self.label = label
+        self.filled = filled
         _scale = ScaledMetric(wrappedValue: 1, relativeTo: style)
     }
 
     var body: some View {
         let side = size * min(max(scale, 0.8), 2)
-        Image(lucide: name, size: side, weight: weight)
+        Image(lucide: name, size: side, weight: weight, filled: filled)
             .frame(width: side, height: side)
             .accessibilityHidden(label == nil)
             .accessibilityLabel(label.map { Text($0) } ?? Text(""))

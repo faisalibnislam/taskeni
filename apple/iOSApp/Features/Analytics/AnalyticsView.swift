@@ -356,10 +356,10 @@ private struct AnalyticsOverviewCard: View {
             AnalyticsBigNumber(value: "\(o.total)", caption: String(localized: "tasks · \(o.pct)% done"))
             AnalyticsPanels {
                 AnalyticsPanel(String(localized: "When Open Work Is Due")) {
-                    AnalyticsStackedBar(parts: [(o.overdue.count, Palette.danger), (o.soon.count, Palette.data[3]), (o.later.count, Palette.data[1]), (o.noDate.count, Palette.tertiary.opacity(0.4))])
+                    AnalyticsStackedBar(parts: [(o.overdue.count, Palette.danger), (o.soon.count, Palette.series[3]), (o.later.count, Palette.series[1]), (o.noDate.count, Palette.tertiary.opacity(0.4))])
                     AnalyticsCountRow(label: String(localized: "Overdue"), count: o.overdue.count, tone: Palette.danger, dot: Palette.danger) { show(String(localized: "Overdue"), o.overdue) }
-                    AnalyticsCountRow(label: String(localized: "Due in 7 days"), count: o.soon.count, dot: Palette.data[3]) { show(String(localized: "Due in 7 Days"), o.soon) }
-                    AnalyticsCountRow(label: String(localized: "Due later"), count: o.later.count, dot: Palette.data[1]) { show(String(localized: "Due Later"), o.later) }
+                    AnalyticsCountRow(label: String(localized: "Due in 7 days"), count: o.soon.count, dot: Palette.series[3]) { show(String(localized: "Due in 7 Days"), o.soon) }
+                    AnalyticsCountRow(label: String(localized: "Due later"), count: o.later.count, dot: Palette.series[1]) { show(String(localized: "Due Later"), o.later) }
                     AnalyticsCountRow(label: String(localized: "No due date"), count: o.noDate.count, dot: Palette.tertiary.opacity(0.4)) { show(String(localized: "No Due Date"), o.noDate) }
                 }
                 AnalyticsPanel(String(localized: "How Urgent It Is"), help: String(localized: "\(o.urgent.count + o.high.count) urgent or high")) {
@@ -431,7 +431,7 @@ private struct AnalyticsInsightsCard: View {
         return AnalyticsPanel(String(localized: "Aging and Stuck")) {
             AnalyticsBigNumber(value: TeamAnalytics.daysText(g.medianAge), caption: String(localized: "median age of open work"))
             Button { show(String(localized: "Stuck 7+ Days"), d.stuck) } label: {
-                Label(g.stuckCount > 0 ? String(localized: "\(g.stuckCount) stuck 7+ days") : String(localized: "Nothing stuck"), lucide: "clock")
+                Label(g.stuckCount > 0 ? String(localized: "\(g.stuckCount) Stuck 7+ Days") : String(localized: "Nothing Stuck"), lucide: "clock")
                     .font(.subheadline.weight(.medium))
             }
             .buttonStyle(.bordered)
@@ -484,6 +484,29 @@ private struct AnalyticsInsightsCard: View {
     static func fmt(_ x: Double) -> String { x == x.rounded() ? String(Int(x)) : String(format: "%.1f", x) }
 }
 
+/// One segment of a hand-stacked bar chart: series `series`, week `week`, from `start` to `end`.
+struct AnalyticsSegment: Identifiable {
+    let series: Int
+    let week: Int
+    let start: Int
+    let end: Int
+    var id: String { "\(series)-\(week)" }
+}
+
+/// Stacks each week's values in series order, skipping zeros.
+func analyticsStack(_ values: [[Int]]) -> [AnalyticsSegment] {
+    var out: [AnalyticsSegment] = []
+    var tops: [Int: Int] = [:]
+    for (s, weeks) in values.enumerated() {
+        for (w, v) in weeks.enumerated() where v > 0 {
+            let start = tops[w, default: 0]
+            out.append(AnalyticsSegment(series: s, week: w, start: start, end: start + v))
+            tops[w] = start + v
+        }
+    }
+    return out
+}
+
 /// 8 weekly bars, "Now" highlighted.
 struct AnalyticsWeekBars: View {
     let values: [Int]
@@ -525,24 +548,35 @@ private struct AnalyticsProductivityCard: View {
     private var throughput: some View {
         let series = d.throughput.series
         let labels = analyticsWeekLabels(d.a)
-        let colors = Palette.data
+        // The stronger series colours, stacked by hand so each segment above the first gets a
+        // 1.5pt line of the panel's colour under it: neighbouring people stay apart without
+        // relying on their colours alone.
+        let colors = Palette.series
+        let names = series.map { $0.id == "_rest" ? String(localized: "Everyone else") : TeamFormat.first($0.name) }
+        let segments = analyticsStack(series.map(\.weeks))
         return AnalyticsPanel(String(localized: "Throughput by Person"), help: String(localized: "Tasks completed per week, last 8 weeks.")) {
             if series.isEmpty {
                 Text("Nothing completed by assigned people in 8 weeks.").font(.subheadline).foregroundStyle(Palette.secondary)
             } else {
                 Chart {
-                    ForEach(series, id: \.id) { s in
-                        ForEach(Array(s.weeks.enumerated()), id: \.offset) { i, v in
-                            BarMark(x: .value("Week", labels[i]), y: .value("Done", v))
-                                .foregroundStyle(by: .value("Person", s.id == "_rest" ? String(localized: "Everyone else") : TeamFormat.first(s.name)))
+                    ForEach(segments) { seg in
+                        let s = series[seg.series]
+                        BarMark(x: .value("Week", labels[seg.week]), yStart: .value("Done", seg.start), yEnd: .value("Done", seg.end), width: .ratio(0.7))
+                            .foregroundStyle(by: .value("Person", names[seg.series]))
+                            .accessibilityLabel(String(localized: "\(s.id == "_rest" ? String(localized: "Everyone else") : s.name), week to \(labels[seg.week])"))
+                            .accessibilityValue(String(localized: "\(seg.end - seg.start) done"))
+                        if seg.start > 0 {
+                            RectangleMark(x: .value("Week", labels[seg.week]), y: .value("Done", seg.start), width: .ratio(0.7), height: .fixed(1.5))
+                                .foregroundStyle(Palette.raised)
+                                .accessibilityHidden(true)
                         }
                     }
                 }
-                .chartForegroundStyleScale(range: colors)
+                // In the legend's order, so each person keeps the colour beside their name.
+                .chartForegroundStyleScale(domain: names, range: colors)
                 .chartXAxis { AxisMarks { _ in AxisValueLabel().font(.caption2) } }
                 .chartLegend(.hidden)
                 .frame(height: 140)
-                .accessibilityLabel("Completed per week by person")
                 ForEach(Array(series.enumerated()), id: \.element.id) { i, s in
                     HStack(spacing: 8) {
                         Circle().fill(colors[i % colors.count]).frame(width: 8, height: 8)
@@ -779,7 +813,7 @@ private struct AnalyticsPeopleCard: View {
                                     ink: tag == "High load" ? Palette.danger : Palette.success, fill: tag == "High load" ? Palette.dangerFill : Palette.successFill)
                         }
                     }
-                    AnalyticsStackedBar(parts: [(r.overdue.count, Palette.danger), (r.open.count - r.overdue.count, Palette.data[1]), (r.done.count, Palette.success.opacity(0.5)), (peak - r.open.count - r.done.count, .clear)])
+                    AnalyticsStackedBar(parts: [(r.overdue.count, Palette.danger), (r.open.count - r.overdue.count, Palette.series[1]), (r.done.count, Palette.success.opacity(0.5)), (peak - r.open.count - r.done.count, .clear)])
                     Text(MetaLine.join([String(localized: "\(r.open.count) open"), String(localized: "\(r.overdue.count) overdue"), String(localized: "\(r.done.count) done")])).font(.footnote).monospacedDigit().foregroundStyle(Palette.secondary)
                 }
                 if allowed { Image(lucide: "chevron-right", size: 14).foregroundStyle(Palette.tertiary) }
@@ -820,7 +854,7 @@ struct AnalyticsTaskListSheet: View {
                     ForEach(tasks) { row($0) }
                 }
             }
-            .groupedPage()
+            .groupedSheet()
             .overlay {
                 if tasks.isEmpty { EmptyState(String(localized: "Nothing Here"), icon: "circle-check", message: String(localized: "No tasks match this number right now.")) }
             }

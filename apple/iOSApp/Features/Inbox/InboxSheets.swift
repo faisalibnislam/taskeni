@@ -53,7 +53,7 @@ struct InboxFiltersSheet: View {
                     .cellBackground()
                 }
             }
-            .groupedPage()
+            .groupedSheet()
             .navigationTitle("Filters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

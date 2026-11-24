@@ -40,11 +40,12 @@ struct TaskeniApp: App {
             if let key {
                 NavigationStack {
                     TaskView(key: key)
-                        .navigationDestination(for: Route.self) { RouteView(route: $0) }
+                        .toastHost()
+                        .navigationDestination(for: Route.self) { RouteView(route: $0).toastHost() }
                 }
                 .environment(state.router)
                 .tint(Palette.accent)
-                .overlay(alignment: .top) { ToastOverlay(state: state) }
+                .toastDriver(state)
                 .onAppear { AccountStore.shared.applyAppearance() }
             }
         }
@@ -94,7 +95,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Task.detached(priority: .utility) {
             if let a = try? AttributedString(markdown: "**b** *i* `c` [l](https://taskeni.app)") { _ = NSAttributedString(a) }
         }
-        let done = UNNotificationAction(identifier: PushPayload.doneAction, title: String(localized: "Mark done"), options: [.authenticationRequired])
+        let done = UNNotificationAction(identifier: PushPayload.doneAction, title: String(localized: "Mark as Done"), options: [.authenticationRequired])
         center.setNotificationCategories([UNNotificationCategory(identifier: PushPayload.taskCategory, actions: [done], intentIdentifiers: [])])
         Task { @MainActor in await PushRegistrar.shared.registerIfPossible() }
         return true
@@ -145,9 +146,24 @@ enum GeistTitlesAppearance {
     }
 
     static func apply() {
+        let font = Geist.uiFont(.largeTitle, weight: .semibold)
         let bar = UINavigationBar.appearance()
         var attrs = bar.largeTitleTextAttributes ?? [:]
-        attrs[.font] = Geist.uiFont(.largeTitle, weight: .semibold)
+        attrs[.font] = font
         bar.largeTitleTextAttributes = attrs
+        // The appearance proxy only reaches bars made from now on: bars already on screen (every
+        // tab's stack, an open sheet) take the new size here, after a text size change.
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { update(window, font: font) }
+        }
+    }
+
+    private static func update(_ view: UIView, font: UIFont) {
+        if let bar = view as? UINavigationBar {
+            var attrs = bar.largeTitleTextAttributes ?? [:]
+            attrs[.font] = font
+            bar.largeTitleTextAttributes = attrs
+        }
+        for sub in view.subviews { update(sub, font: font) }
     }
 }
