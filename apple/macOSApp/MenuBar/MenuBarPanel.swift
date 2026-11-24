@@ -322,7 +322,7 @@ struct MenuBarPanel: View {
                 Spacer()
                 if let detail { Text(detail).foregroundStyle(Palette.tertiary) }
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.subheadline.weight(.medium))
             .padding(.horizontal, 8)
             .padding(.top, 10)
             .padding(.bottom, 3)

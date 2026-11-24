@@ -276,7 +276,7 @@ struct BoardColumnHeader: View {
         HStack(spacing: 6) {
             Circle().fill(Palette.list(index)).frame(width: 9, height: 9).accessibilityHidden(true)
             Text(list.name)
-                .font(.headline)
+                .font(.body.weight(.semibold))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
             Text(limit.map { "\(count)/\($0)" } ?? "\(count)")
@@ -552,7 +552,7 @@ private struct LaneRowView: View {
                     } else if model.effectiveLaneBy == .priority, row.lane.key != "none" {
                         PriorityFlag(priority: row.lane.key)
                     }
-                    Text(row.lane.name).font(.headline).foregroundStyle(row.lane.key == laneNone ? Palette.secondary : Palette.ink)
+                    Text(row.lane.name).font(.body.weight(.semibold)).foregroundStyle(row.lane.key == laneNone ? Palette.secondary : Palette.ink)
                     Text("\(row.count)").font(.subheadline).monospacedDigit().foregroundStyle(Palette.secondary)
                         .contentTransition(.numericText(value: Double(row.count)))
                     if let total = model.total(row.cells.values.flatMap { $0 }) {

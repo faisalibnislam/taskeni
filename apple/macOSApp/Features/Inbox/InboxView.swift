@@ -508,7 +508,7 @@ private struct InboxTabPicker: View {
                                 .contentTransition(.numericText(value: Double(n)))
                         }
                     }
-                    .font(.subheadline.weight(on ? .semibold : .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(on ? Palette.onAccent : Palette.ink)
                     .lineLimit(1)
                     .fixedSize()
@@ -654,7 +654,7 @@ private struct InboxChip: View {
                 Icon(icon, size: 12, relativeTo: .subheadline)
                 Text(title).lineLimit(1)
             }
-            .font(.subheadline.weight(on ? .semibold : .regular))
+            .font(.subheadline.weight(on ? .medium : .regular))
             .foregroundStyle(on ? Palette.onAccent : Palette.ink)
             .padding(.horizontal, 9)
             .padding(.vertical, 3)

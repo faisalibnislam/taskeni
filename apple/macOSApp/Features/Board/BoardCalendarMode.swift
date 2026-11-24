@@ -102,7 +102,7 @@ struct BoardCalendarMode: View {
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(weekdays.indices, id: \.self) { i in
                     Text(weekdays[i].uppercased())
-                        .font(.subheadline.weight(.semibold))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(Palette.tertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 4)
@@ -357,7 +357,7 @@ private struct UnscheduledTray: View {
         let marks = BoardMarks(model)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Unscheduled").font(.headline).accessibilityAddTraits(.isHeader)
+                Text("Unscheduled").font(.body.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 Text("\(tasks.count)").font(.subheadline).monospacedDigit().foregroundStyle(Palette.secondary)
             }
             Text("Drag a task onto a day to schedule it.").font(.subheadline).foregroundStyle(Palette.tertiary)

@@ -228,7 +228,7 @@ private struct TeamMemberCard: View {
                 HStack(spacing: 12) {
                     Avatar(name: p.name, color: p.color, image: p.avatar, size: 40)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(TeamBand.label(r.band)).font(.headline)
+                        Text(TeamBand.label(r.band)).font(.body.weight(.semibold))
                         Text(r.reason).foregroundStyle(Palette.secondary)
                     }
                     Spacer()
@@ -316,7 +316,7 @@ private struct TeamPeopleTab<Header: View>: View {
                 VStack(alignment: .leading, spacing: 12) {
                     header
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Tasks due in the last \(TeamStore.shared.periodLabel)").font(.headline).accessibilityAddTraits(.isHeader)
+                        Text("Tasks due in the last \(TeamStore.shared.periodLabel)").font(.body.weight(.semibold)).accessibilityAddTraits(.isHeader)
                         TeamCaption(String(localized: "Each person's own tasks: how many were finished on time, and what is overdue now. Tasks with no due date don't count."))
                     }
                     ViewThatFits(in: .horizontal) {
@@ -368,7 +368,7 @@ private struct TeamPeopleTab<Header: View>: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     RoundedRectangle(cornerRadius: 2, style: .continuous).fill(look.bar).frame(width: 8, height: 8)
-                    Text(TeamBand.label(b)).font(.callout.weight(.semibold)).foregroundStyle(Palette.ink)
+                    Text(TeamBand.label(b)).font(.callout.weight(.medium)).foregroundStyle(Palette.ink)
                     Spacer(minLength: 4)
                     Text("\(records.count)").font(.bigNumber(.title2)).monospacedDigit().foregroundStyle(b == "support" && !records.isEmpty ? Palette.danger : Palette.ink)
                 }
@@ -416,7 +416,7 @@ private struct TeamPeopleTab<Header: View>: View {
                 .customizationID("band")
             TableColumn("On Time", value: \.rate) { r in
                 HStack(spacing: 6) {
-                    Text(TeamFormat.percent(r.hasRate ? r.rate : nil)).monospacedDigit().fontWeight(.semibold)
+                    Text(TeamFormat.percent(r.hasRate ? r.rate : nil)).monospacedDigit().fontWeight(.medium)
                         .foregroundStyle(r.overdue >= 3 ? Palette.danger : Palette.ink)
                     if r.due > 0 { Text("\(r.onTime) of \(r.due)").font(.subheadline).foregroundStyle(Palette.secondary).monospacedDigit() }
                 }
@@ -534,7 +534,7 @@ private struct TeamStandupCard: View {
                             TeamPersonButton(userId: r.userId, size: 22)
                             Spacer()
                             if !r.overdue.isEmpty {
-                                Text("\(r.overdue.count) overdue").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.danger)
+                                Text("\(r.overdue.count) overdue").font(.subheadline.weight(.medium)).foregroundStyle(Palette.danger)
                             }
                         }
                         TeamStandupLine(label: screen.standup.sinceLabel, ids: r.done, empty: String(localized: "Nothing finished"))
@@ -566,7 +566,7 @@ struct TeamStandupLine: View {
     var body: some View {
         let tasks = TeamStore.shared.tasks(ids)
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(label).font(.subheadline.weight(.semibold)).foregroundStyle(tone)
+            Text(label).font(.subheadline.weight(.medium)).foregroundStyle(tone)
                 .frame(width: 84, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
                 if tasks.isEmpty {
@@ -799,7 +799,7 @@ private struct TeamBoardsTab: View {
         WorkspacePageScaffold(maxWidth: 1360) {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("All Boards").font(.headline).accessibilityAddTraits(.isHeader)
+                    Text("All Boards").font(.body.weight(.semibold)).accessibilityAddTraits(.isHeader)
                     TeamCaption(String(localized: "Health, open work and what's stuck on each board. Double-click a board to open it."))
                 }
                 Table(rows, selection: $selection, sortOrder: $sort) {
@@ -883,7 +883,7 @@ private struct TeamGridCard: View {
                                 .accessibilityLabel(b.name)
                                 .accessibilityHint("Opens the board")
                             }
-                            Text("Open").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.secondary).frame(width: 52)
+                            Text("Open").font(.subheadline.weight(.medium)).foregroundStyle(Palette.secondary).frame(width: 52)
                         }
                         ForEach(Array(people), id: \.0.id) { p, mine in
                             GridRow {
@@ -900,7 +900,7 @@ private struct TeamGridCard: View {
                                 ForEach(boards) { b in
                                     cell(person: p, board: b, tasks: mine.filter { $0.boardId == b.id }, peak: peak)
                                 }
-                                Text("\(mine.count)").font(.callout.weight(.semibold)).monospacedDigit().frame(width: 52)
+                                Text("\(mine.count)").font(.callout.weight(.medium)).monospacedDigit().frame(width: 52)
                             }
                         }
                     }

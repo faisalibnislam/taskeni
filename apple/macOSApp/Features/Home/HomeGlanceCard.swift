@@ -117,7 +117,7 @@ private struct HomeGlanceWell: View {
                     .foregroundStyle(tint)
                     .lineLimit(1)
                 Text(count.map { $0 == 1 ? String(localized: "1 task") : String(localized: "\($0) tasks") } ?? "–")
-                    .font(.title3.weight(.semibold))
+                    .font(.title3.weight(.medium))
                     .monospacedDigit()
                     .foregroundStyle(Palette.ink)
             }

@@ -180,7 +180,7 @@ private struct TimesheetHoursTable: View {
                               minutes: sheet.dayTotals.count == 7 ? sheet.dayTotals : Array(repeating: 0, count: 7), total: sheet.total, billable: sheet.billable)
         let rows = people + [totals]
         VStack(alignment: .leading, spacing: 8) {
-            Text("Hours per Person").font(.headline).accessibilityAddTraits(.isHeader)
+            Text("Hours per Person").font(.body.weight(.semibold)).accessibilityAddTraits(.isHeader)
             if people.isEmpty {
                 TeamEmptyLine(String(localized: "No time logged this week. Start a timer or use Log time on a task."))
                 Spacer()
@@ -188,7 +188,7 @@ private struct TimesheetHoursTable: View {
                 Table(rows, selection: $selection, sortOrder: $sort) {
                     TableColumn("Person", value: \.name) { r in
                         if r.isTotal {
-                            Text("Total").fontWeight(.semibold)
+                            Text("Total").fontWeight(.medium)
                         } else {
                             HStack(spacing: 8) {
                                 Avatar(name: r.name, color: r.color, image: r.avatar, size: 20)
@@ -211,7 +211,7 @@ private struct TimesheetHoursTable: View {
                     .width(min: 60, ideal: 72)
                     TableColumn("Billable", value: \.billable) { r in
                         Text(r.billable > 0 ? TeamFormat.hours(r.billable) : "–").monospacedDigit()
-                            .fontWeight(r.isTotal ? .semibold : .regular)
+                            .fontWeight(r.isTotal ? .medium : .regular)
                             .foregroundStyle(r.billable > 0 ? Palette.secondary : Palette.tertiary)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
@@ -263,7 +263,7 @@ private struct TimesheetCell: View {
             Button { picked = picked == pick ? nil : pick } label: {
                 Text(TeamFormat.hours(minutes))
                     .monospacedDigit()
-                    .fontWeight(strong ? .semibold : .regular)
+                    .fontWeight(strong ? .medium : .regular)
                     .foregroundStyle(Palette.ink)
                     .underline(true, color: Palette.separator)
                     .padding(.horizontal, 4)
@@ -355,7 +355,7 @@ private struct TimesheetEstimatesTable: View {
         let rows = sheet.tasks.map(EstimateRow.init).sorted(using: sort)
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Estimate Against Actual").font(.headline).accessibilityAddTraits(.isHeader)
+                Text("Estimate Against Actual").font(.body.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 TeamCaption(String(localized: "Tasks with time this week: logged this week, logged in all, and the estimate. Select a task to see it in the task panel."))
             }
             if rows.isEmpty {

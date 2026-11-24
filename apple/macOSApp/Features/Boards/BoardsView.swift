@@ -38,7 +38,7 @@ struct BoardsView: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 if let title = section.title {
                                     Text(title)
-                                        .font(.headline)
+                                        .font(.body.weight(.semibold))
                                         .foregroundStyle(Palette.secondary)
                                         .accessibilityAddTraits(.isHeader)
                                 }
@@ -131,7 +131,7 @@ private struct BoardsTile: View {
                     BoardTile(id: board.id, icon: board.icon, color: board.colorHex, size: 36)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
-                            Text(board.name).font(.headline).foregroundStyle(Palette.ink).lineLimit(1)
+                            Text(board.name).font(.body.weight(.semibold)).foregroundStyle(Palette.ink).lineLimit(1)
                             if board.private { Icon("lock", size: 12, relativeTo: .subheadline, label: String(localized: "Private")).foregroundStyle(Palette.secondary) }
                         }
                         if let c = board.category, !c.isEmpty {

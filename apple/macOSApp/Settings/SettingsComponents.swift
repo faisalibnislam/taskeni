@@ -186,7 +186,7 @@ struct SettingsSteps: View {
             ForEach(Array(steps.enumerated()), id: \.element) { i, step in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("\(i + 1).")
-                        .font(.body.monospacedDigit().weight(.semibold))
+                        .font(.body.monospacedDigit())
                         .foregroundStyle(Palette.secondary)
                     Text((try? AttributedString(markdown: step)) ?? AttributedString(step))
                         .foregroundStyle(Palette.ink)

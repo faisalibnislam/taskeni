@@ -130,7 +130,7 @@ struct HomeCardHeader<Trailing: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(title)
-                        .font(.headline)
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(Palette.ink)
                         .accessibilityAddTraits(.isHeader)
                     if let info {
@@ -171,7 +171,7 @@ struct HomeTag: View {
 
     var body: some View {
         Text(text)
-            .font(.subheadline.weight(.semibold))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(ink)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
@@ -272,7 +272,7 @@ struct HomeCardEmpty: View {
 struct HomeLoadingCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Loading this card").font(.headline)
+            Text("Loading this card").font(.body.weight(.semibold))
             Text("A line of details about your work").font(.subheadline)
             Text("Another line of details").font(.subheadline)
         }

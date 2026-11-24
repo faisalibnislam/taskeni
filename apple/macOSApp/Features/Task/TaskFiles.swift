@@ -385,7 +385,7 @@ struct TaskProofSheet: View {
         let pin = c.pin!
         return Button { active = active == c.id ? nil : c.id } label: {
             Text("\(pin.n)")
-                .font(.subheadline.weight(.semibold))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(pin.resolved ? Palette.secondary : Palette.onAccent)
                 .frame(width: 24, height: 24)
                 .background(pin.resolved ? Palette.raised : Palette.accent, in: UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 3, bottomTrailingRadius: 12, topTrailingRadius: 12))

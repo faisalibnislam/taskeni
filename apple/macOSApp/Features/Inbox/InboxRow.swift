@@ -101,7 +101,7 @@ struct InboxRow: View, Equatable {
         }
         if group.items.count > 1 {
             Text("\(group.items.count)")
-                .font(.caption2.weight(.semibold))
+                .font(.caption2.weight(.medium))
                 .monospacedDigit()
                 .foregroundStyle(Palette.secondary)
                 .padding(.horizontal, 5)

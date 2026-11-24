@@ -148,7 +148,7 @@ private struct WorkspaceHeader: View {
         } label: {
             HStack(spacing: 8) {
                 WorkspaceTile(name: name, picture: account.workspacePicture, size: 22)
-                Text(name).font(.headline).lineLimit(1)
+                Text(name).font(.body.weight(.semibold)).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())

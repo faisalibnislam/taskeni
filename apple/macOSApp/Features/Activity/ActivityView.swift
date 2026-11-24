@@ -80,7 +80,7 @@ struct ActivityView: View {
                     }
                 } header: {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(dayTitle(d.iso)).font(.headline).foregroundStyle(Palette.ink)
+                        Text(dayTitle(d.iso)).font(.body.weight(.semibold)).foregroundStyle(Palette.ink)
                             .accessibilityAddTraits(.isHeader)
                         Spacer()
                         Text(daySummary(d)).font(.subheadline).foregroundStyle(Palette.secondary)
@@ -462,7 +462,7 @@ private struct ActivityRowContent: View {
                         Text("\(TeamFormat.first(name)) made \(burst) changes")
                     } else if let entry {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text(TeamFormat.first(name)).fontWeight(.semibold)
+                            Text(TeamFormat.first(name)).fontWeight(.medium)
                             ActivityChangeText(entry: entry)
                         }
                     } else {

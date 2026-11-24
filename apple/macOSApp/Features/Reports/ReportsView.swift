@@ -259,7 +259,7 @@ private struct ReportsTip: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
-                Text(l).font(i == 0 ? .subheadline.weight(.semibold) : .subheadline).foregroundStyle(i == 0 ? Palette.ink : Palette.secondary)
+                Text(l).font(i == 0 ? .subheadline.weight(.medium) : .subheadline).foregroundStyle(i == 0 ? Palette.ink : Palette.secondary)
             }
         }
         .padding(8)

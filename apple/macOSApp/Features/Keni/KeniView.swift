@@ -82,7 +82,7 @@ struct KeniView: View {
                 HStack(spacing: 6) {
                     KeniMark(size: 18)
                     Text(store.current?.title ?? String(localized: "Keni AI"))
-                        .font(.headline)
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                 }
@@ -283,7 +283,7 @@ private struct KeniConversation: View {
                             let m = row.message
                             let day = KeniTime.date(m.createdAt).map(KeniTime.day)
                             if let day, day != row.dayBefore {
-                                Text(day).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.secondary)
+                                Text(day).font(.subheadline.weight(.medium)).foregroundStyle(Palette.secondary)
                                     .frame(maxWidth: .infinity).padding(.top, 2)
                                     .accessibilityAddTraits(.isHeader)
                             }
@@ -474,7 +474,7 @@ private struct KeniAnswer: View {
                 }
                 if !m.dropped.isEmpty {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Left out").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.secondary)
+                        Text("Left out").font(.subheadline.weight(.medium)).foregroundStyle(Palette.secondary)
                         ForEach(m.dropped, id: \.self) { Text("• \($0)").font(.subheadline).foregroundStyle(Palette.secondary) }
                     }
                 }
@@ -497,7 +497,7 @@ private struct KeniProposed: View {
         let applying = store.applying == m.id
         let notUndoable = chosen.filter { !m.changes[$0].coversUndo }.count
         VStack(alignment: .leading, spacing: 6) {
-            Text("Proposed Changes").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+            Text("Proposed Changes").font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             ForEach(m.proposedIndexes, id: \.self) { i in
                 let c = m.changes[i]

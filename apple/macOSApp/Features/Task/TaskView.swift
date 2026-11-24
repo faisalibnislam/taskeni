@@ -140,7 +140,7 @@ struct TaskScreen: View {
                     .strokeBorder(Palette.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
                     .background(Palette.accent.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay {
-                        Label("Drop to Attach", lucide: "paperclip").font(.headline).padding(10)
+                        Label("Drop to Attach", lucide: "paperclip").font(.body.weight(.semibold)).padding(10)
                             .glassEffect(.regular, in: Capsule())
                             .glassEffectTransition(.materialize)
                     }

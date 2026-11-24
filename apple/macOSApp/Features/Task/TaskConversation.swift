@@ -50,7 +50,7 @@ private struct TaskCommentRow: View {
             Avatar(name: who.name, color: who.color, image: who.avatar, size: 26)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(mine ? String(localized: "You") : who.name).font(.subheadline.weight(.semibold))
+                    Text(mine ? String(localized: "You") : who.name).font(.subheadline.weight(.medium))
                     Text(RelTime.text(comment.createdAt)).font(.subheadline).foregroundStyle(Palette.secondary)
                         .help(Date(ms: comment.createdAt).formatted(date: .abbreviated, time: .shortened))
                     if comment.editedAt != nil { Text("· edited").font(.subheadline).foregroundStyle(Palette.secondary) }
@@ -412,7 +412,7 @@ struct TaskKeniSection: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text(s.newCount > 0 ? String(localized: "Since you last looked (\(s.newCount) updates)") : String(localized: "Where this stands"))
-                            .font(.subheadline.weight(.semibold))
+                            .font(.subheadline.weight(.medium))
                         Spacer()
                         Button { store.closeSummary() } label: { Icon("x", size: 12) }.buttonStyle(.borderless).accessibilityLabel("Close Summary")
                     }
@@ -436,7 +436,7 @@ struct TaskKeniSection: View {
             }
             if store.steps != nil {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Suggested steps: edit, untick, then add").font(.subheadline.weight(.semibold))
+                    Text("Suggested steps: edit, untick, then add").font(.subheadline.weight(.medium))
                     ForEach(Binding(get: { store.steps ?? [] }, set: { store.steps = $0 })) { $step in
                         HStack {
                             Toggle("", isOn: $step.on).toggleStyle(.checkbox).labelsHidden()

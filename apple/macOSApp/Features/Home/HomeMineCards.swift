@@ -74,14 +74,14 @@ private struct HomeDayBar: View {
         let n = day.tasks.count
         Button(action: action) {
             VStack(spacing: 5) {
-                Text(n == 0 ? " " : "\(n)").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.ink)
+                Text(n == 0 ? " " : "\(n)").font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(Palette.ink)
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .fill(index == 0 ? Palette.accent : day.weekend ? Palette.track : Palette.data[1])
                     .opacity(hovering && n > 0 ? 0.75 : 1)
                     .frame(maxWidth: 26)
                     .frame(height: max(n == 0 ? 3 : 8, CGFloat(n) / CGFloat(peak) * barMax))
                 Text(index == 0 ? String(localized: "Today") : HomeFormat.weekday(day.iso))
-                    .font(.caption2.weight(index == 0 ? .semibold : .regular))
+                    .font(.caption2.weight(index == 0 ? .medium : .regular))
                     .foregroundStyle(index == 0 ? Palette.ink : Palette.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -260,7 +260,7 @@ struct HomeRecordCard: View {
                         .monospacedDigit()
                         .foregroundStyle(band.color)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(band.label).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.ink)
+                        Text(band.label).font(.subheadline.weight(.medium)).foregroundStyle(Palette.ink)
                         Text("\(r.reason) · \(band.rule)").font(.subheadline).foregroundStyle(Palette.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -272,7 +272,7 @@ struct HomeRecordCard: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 120 : 64), alignment: .topLeading)], alignment: .leading, spacing: 10) {
                     ForEach(stats, id: \.1) { n, label, danger in
                         VStack(alignment: .leading, spacing: 0) {
-                            Text("\(n)").font(.title3.weight(.semibold)).monospacedDigit()
+                            Text("\(n)").font(.title3.weight(.medium)).monospacedDigit()
                                 .contentTransition(.numericText(value: Double(n)))
                                 .foregroundStyle(danger && n > 0 ? Palette.danger : Palette.ink)
                             Text(label).font(.subheadline).foregroundStyle(Palette.secondary)

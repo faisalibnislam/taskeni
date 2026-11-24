@@ -122,7 +122,7 @@ struct BoardSettingsView: View {
             HStack(spacing: 10) {
                 BoardTile(id: b.id, icon: b.icon, color: BoardStyle.hex(nil, key: b.color, id: b.id), size: 30)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(b.name).font(.headline).foregroundStyle(Palette.ink).lineLimit(2)
+                    Text(b.name).font(.body.weight(.semibold)).foregroundStyle(Palette.ink).lineLimit(2)
                     Text(b.isPrivate ? "Private board" : "Visible to the workspace")
                         .font(.subheadline).foregroundStyle(Palette.secondary)
                 }

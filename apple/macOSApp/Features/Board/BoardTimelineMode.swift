@@ -97,7 +97,7 @@ private struct TimelineHeader: View {
                 let num = Int(day.suffix(2)) ?? 0
                 VStack(spacing: 1) {
                     Text(num == 1 || i == visible.lowerBound ? (DueText.date(day)?.formatted(Date.FormatStyle(timeZone: TimeZone(identifier: "UTC")!).month(.abbreviated)) ?? "") : " ")
-                        .font(.caption2.weight(.semibold))
+                        .font(.caption2.weight(.medium))
                         .foregroundStyle(Palette.secondary)
                     Text("\(num)")
                         .font(.subheadline.weight(i == tl.todayIndex ? .bold : .regular))
@@ -110,7 +110,7 @@ private struct TimelineHeader: View {
                 .offset(x: m.dayX(i))
             }
             Text("\(tl.rows.count) tasks")
-                .font(.headline)
+                .font(.body.weight(.semibold))
                 .padding(.horizontal, 12)
                 .frame(width: m.nameWidth, height: m.headerHeight, alignment: .leading)
                 .background(Palette.page)

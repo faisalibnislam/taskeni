@@ -291,7 +291,7 @@ private struct PlanCard: View {
                 if current { SettingsTag(text: String(localized: "Current"), tone: "green") }
             }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(WorkspaceBilling.money(each)).font(.title.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.ink)
+                Text(WorkspaceBilling.money(each)).font(.title.weight(.medium).monospacedDigit()).foregroundStyle(Palette.ink)
                 Text("per member / month").font(.subheadline).foregroundStyle(Palette.secondary)
             }
             Text("\(WorkspaceBilling.money(billing.total(plan, interval))) \(interval == "year" ? "a year" : "a month") for \(n) \(n == 1 ? "member" : "members")\(trial ? ", after a \(billing.trialDays)-day free trial" : "")")

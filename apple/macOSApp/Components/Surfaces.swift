@@ -53,7 +53,7 @@ struct CardHeader<Trailing: View>: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Label {
-                Text(title).font(.headline).foregroundStyle(Palette.ink)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Palette.ink)
             } icon: {
                 if let icon { Icon(icon, size: 14, relativeTo: .headline).foregroundStyle(Palette.secondary) }
             }
@@ -100,7 +100,7 @@ struct OfflineNotice: View {
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text("You're offline").font(.subheadline.weight(.semibold))
+                Text("You're offline").font(.subheadline.weight(.medium))
                 Text(pending == 0 ? String(localized: "Changes you make will be sent when you're back online.")
                                   : String(localized: "\(pending) changes will be sent when you're back online."))
                     .font(.subheadline)

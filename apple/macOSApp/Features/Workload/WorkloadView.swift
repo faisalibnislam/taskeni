@@ -80,7 +80,7 @@ struct WorkloadView: View {
             }
             Text("Open").frame(width: 52, alignment: .leading)
         }
-        .font(.subheadline.weight(.semibold))
+        .font(.subheadline.weight(.medium))
         .foregroundStyle(Palette.secondary)
         .padding(.horizontal, 8)
         .padding(.bottom, 6)
@@ -100,7 +100,7 @@ struct WorkloadView: View {
             ForEach(Array(r.cells.enumerated()), id: \.offset) { i, c in
                 cell(c, userId: r.userId, column: i, label: "\(name), \(titles[i])")
             }
-            Text("\(r.open)").font(.callout.weight(.semibold)).monospacedDigit().frame(width: 52, alignment: .leading)
+            Text("\(r.open)").font(.callout.weight(.medium)).monospacedDigit().frame(width: 52, alignment: .leading)
                 .accessibilityLabel(String(localized: "\(name): \(r.open) open"))
         }
         .padding(.horizontal, 8)
@@ -143,7 +143,7 @@ struct WorkloadView: View {
         } label: {
             VStack(alignment: .leading, spacing: 1) {
                 if n > 0 {
-                    Text("\(n)").font(.callout.weight(.semibold)).monospacedDigit().foregroundStyle(Palette.ink)
+                    Text("\(n)").font(.callout.weight(.medium)).monospacedDigit().foregroundStyle(Palette.ink)
                     if c.minutes > 0 { Text(Workload.hours(c.minutes)).font(.subheadline).foregroundStyle(Palette.secondary).monospacedDigit() }
                 } else {
                     Text("—").font(.subheadline).foregroundStyle(Palette.tertiary)
@@ -215,7 +215,7 @@ private struct WorkloadTray: View {
         let name = people.first { $0.id == userId }?.name ?? ""
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("\(name) · \(title)").font(.headline)
+                Text("\(name) · \(title)").font(.body.weight(.semibold))
                 Text(tasks.count == 1 ? String(localized: "1 task") : String(localized: "\(tasks.count) tasks")).foregroundStyle(Palette.secondary)
                 Spacer()
                 Button { close() } label: { Image(lucide: "x", size: 13) }

@@ -210,7 +210,7 @@ private struct InboxLikeButton: View {
             } icon: {
                 Icon("thumbs-up", size: 13, relativeTo: .subheadline)
             }
-            .font(.subheadline.weight(comment.liked ? .semibold : .regular))
+            .font(.subheadline.weight(comment.liked ? .medium : .regular))
             .foregroundStyle(comment.liked ? Palette.ink : Palette.secondary)
             .contentShape(Rectangle())
         }

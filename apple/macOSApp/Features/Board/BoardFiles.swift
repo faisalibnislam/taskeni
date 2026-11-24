@@ -118,7 +118,7 @@ struct BoardPrintView: View {
                     ForEach(model.lists) { list in
                         let tasks = model.tasks(in: list.id)
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("\(list.name) (\(tasks.count))").font(.headline)
+                            Text("\(list.name) (\(tasks.count))").font(.body.weight(.semibold))
                             ForEach(tasks) { t in
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(t.title).font(.callout).strikethrough(t.done)
@@ -135,7 +135,7 @@ struct BoardPrintView: View {
             } else {
                 ForEach(model.listGroups(), id: \.list.id) { group in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(group.list.name) (\(group.tasks.count))").font(.headline).padding(.top, 4)
+                        Text("\(group.list.name) (\(group.tasks.count))").font(.body.weight(.semibold)).padding(.top, 4)
                         ForEach(group.tasks) { t in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(t.done ? "☑" : "☐")

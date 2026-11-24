@@ -159,7 +159,7 @@ private struct MyTasksGroupHeader: View {
             Text("\(group.tasks.count)").monospacedDigit().foregroundStyle(Palette.secondary)
                 .contentTransition(.numericText(value: Double(group.tasks.count)))
         }
-        .font(.subheadline.weight(.semibold))
+        .font(.subheadline.weight(.medium))
         .foregroundStyle(Palette.ink)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)

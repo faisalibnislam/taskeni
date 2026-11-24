@@ -190,7 +190,7 @@ private struct AppearanceSwatch: View {
                             .strokeBorder(selected ? Palette.accent : Palette.separator, lineWidth: selected ? 3 : 1)
                     }
                 Text(choice.label)
-                    .font(.subheadline.weight(selected ? .semibold : .regular))
+                    .font(.subheadline.weight(selected ? .medium : .regular))
                     .foregroundStyle(Palette.ink)
             }
             .contentShape(Rectangle())

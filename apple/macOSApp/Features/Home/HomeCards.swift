@@ -99,7 +99,7 @@ struct HomeNotificationsCard: View {
             Icon("bell", size: 20, relativeTo: .headline).foregroundStyle(Palette.ink)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Know when someone needs you").font(.headline).foregroundStyle(Palette.ink)
+                Text("Know when someone needs you").font(.body.weight(.semibold)).foregroundStyle(Palette.ink)
                 Text("Only mentions, assignments and reminders.").font(.subheadline).foregroundStyle(Palette.secondary)
             }
             Spacer(minLength: 12)
@@ -133,7 +133,7 @@ struct HomePendingCard: View {
             if !pending.isEmpty {
                 if !online { Divider() }
                 Text(pending.count == 1 ? String(localized: "Waiting to send 1 task") : String(localized: "Waiting to send \(pending.count) tasks"))
-                    .font(.headline)
+                    .font(.body.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 ForEach(pending) { item in
                     HomePendingRow(item: item, retry: { Task { await AppState.shared.retryPending(item.id) } },

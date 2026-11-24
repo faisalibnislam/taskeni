@@ -92,7 +92,7 @@ struct BoardBulkBar: View {
         Group {
             HStack(spacing: 4) {
                 Text("\(model.selection.count) selected")
-                    .font(.callout.weight(.semibold))
+                    .font(.callout.weight(.medium))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(model.selection.count)))
                     .motion(Motion.reduced, value: model.selection.count)

@@ -155,7 +155,7 @@ struct TeamTag: View {
 
     var body: some View {
         Text(text)
-            .font(.subheadline.weight(.semibold))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(ink)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
@@ -490,7 +490,7 @@ struct TeamPersonButton: View {
         } label: {
             HStack(spacing: 8) {
                 Avatar(name: p.name, color: p.color, image: p.avatar, size: size)
-                Text(p.name).font(.callout.weight(.semibold)).foregroundStyle(Palette.ink)
+                Text(p.name).font(.callout.weight(.medium)).foregroundStyle(Palette.ink)
             }
         }
         .buttonStyle(.plain)

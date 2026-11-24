@@ -115,7 +115,7 @@ struct AnalyticsPanel<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text(title).font(.callout.weight(.semibold)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text(title).font(.callout.weight(.medium)).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             content
             if let help { Text(help).font(.subheadline).foregroundStyle(Palette.secondary) }
         }
@@ -264,7 +264,7 @@ private struct AnalyticsBoardRow: View {
                 BoardTile(id: row.board.id, icon: row.board.icon, color: row.board.color, size: 28)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
-                        Text(row.board.name).font(.callout.weight(.semibold)).foregroundStyle(Palette.ink)
+                        Text(row.board.name).font(.callout.weight(.medium)).foregroundStyle(Palette.ink)
                         TeamHealthTag(status: status)
                     }
                     if !row.why.isEmpty {
@@ -511,7 +511,7 @@ private struct AnalyticsInsightsCard: View {
                         HStack {
                             Text(g.name).font(.subheadline).foregroundStyle(Palette.ink)
                             Spacer()
-                            Text("\(g.rate)%").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(analyticsRateColor(g.rate))
+                            Text("\(g.rate)%").font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(analyticsRateColor(g.rate))
                         }
                         TeamBar(fraction: Double(g.rate) / 100, color: analyticsRateColor(g.rate), height: 5)
                     }
@@ -603,7 +603,7 @@ private struct AnalyticsProductivityCard: View {
                         Circle().fill(colors[i % colors.count]).frame(width: 8, height: 8)
                         Text(s.id == "_rest" ? String(localized: "Everyone else") : s.name).font(.subheadline).foregroundStyle(Palette.ink)
                         Spacer()
-                        Text("\(s.total)").font(.subheadline.weight(.semibold)).monospacedDigit()
+                        Text("\(s.total)").font(.subheadline.weight(.medium)).monospacedDigit()
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -688,7 +688,7 @@ private struct AnalyticsSignalsCard: View {
                         Text(r.name).font(.subheadline).foregroundStyle(Palette.ink)
                         if r.tasks.count >= 6 { TeamTag(text: String(localized: "Juggling"), ink: Palette.warning, fill: Palette.warningFill) }
                         Spacer()
-                        Text("\(r.tasks.count)").font(.subheadline.weight(.semibold)).monospacedDigit()
+                        Text("\(r.tasks.count)").font(.subheadline.weight(.medium)).monospacedDigit()
                     }
                 }
                 .buttonStyle(.teamRow)
@@ -711,7 +711,7 @@ private struct AnalyticsSignalsCard: View {
                             Text("oldest \(Int(oldest.rounded())) days").font(.subheadline).foregroundStyle(Palette.secondary)
                         }
                         Spacer()
-                        Text("\(r.mentions.count)").font(.subheadline.weight(.semibold)).monospacedDigit()
+                        Text("\(r.mentions.count)").font(.subheadline.weight(.medium)).monospacedDigit()
                     }
                 }
                 .buttonStyle(.teamRow)
@@ -735,7 +735,7 @@ private struct AnalyticsSignalsCard: View {
                     Text(g.board.name).font(.subheadline).foregroundStyle(Palette.ink)
                     if g.net >= 5 { TeamTag(text: String(localized: "Growing"), ink: Palette.warning, fill: Palette.warningFill) }
                     Spacer()
-                    Text("+\(g.created) / −\(g.done)").font(.subheadline.weight(.semibold)).monospacedDigit()
+                    Text("+\(g.created) / −\(g.done)").font(.subheadline.weight(.medium)).monospacedDigit()
                 }
                 .frame(minHeight: Metrics.touch)
                 .accessibilityElement(children: .combine)
@@ -844,7 +844,7 @@ private struct AnalyticsPeopleCard: View {
                 Avatar(name: r.person.name, color: r.person.color, image: r.person.avatar, size: 26)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Text(r.person.name).font(.callout.weight(.semibold)).foregroundStyle(Palette.ink)
+                        Text(r.person.name).font(.callout.weight(.medium)).foregroundStyle(Palette.ink)
                         if let tag = r.tag { AnalyticsLoadTag(tag: tag) }
                     }
                     AnalyticsStackedBar(parts: [(r.overdue.count, Palette.danger), (r.open.count - r.overdue.count, Palette.series[1]), (r.done.count, Palette.success.opacity(0.5)), (peak - r.open.count - r.done.count, .clear)])

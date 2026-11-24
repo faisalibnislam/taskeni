@@ -103,7 +103,7 @@ struct BoardTableMode: View {
             let groups = model.listGroups().compactMap { g in model.total(g.tasks).map { (g.list.name, $0) } }
             if !groups.isEmpty {
                 HStack(spacing: 16) {
-                    Text("Totals").font(.callout.weight(.semibold))
+                    Text("Totals").font(.callout.weight(.medium))
                     ForEach(groups, id: \.0) { name, total in
                         Text("\(name) \(total)").font(.callout).monospacedDigit().foregroundStyle(Palette.secondary)
                     }

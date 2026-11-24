@@ -139,7 +139,7 @@ private struct WelcomeStartForm: View {
                 divider
             } else {
                 Text(mode == .forgot ? "Reset Your Password" : "Enter the Code We Sent")
-                    .font(.headline)
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(Palette.ink)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -502,7 +502,7 @@ private struct WelcomeNextStep: View {
 
     private func section<Content: View>(_ header: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(header).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.secondary)
+            Text(header).font(.subheadline.weight(.medium)).foregroundStyle(Palette.secondary)
                 .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 2) { content() }
                 .card(padding: 8)
@@ -562,7 +562,7 @@ private struct WelcomeProgress: View {
                         view.scaleEffect(scale)
                     } animation: { _ in Motion.pulse }
                 }
-                Text(title).font(.headline).foregroundStyle(Palette.ink)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Palette.ink)
                 Text(provider == nil ? "Setting up Taskeni on this Mac…" : "Finish in the window that opens.")
                     .font(.callout)
                     .foregroundStyle(Palette.secondary)
