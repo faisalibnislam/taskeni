@@ -133,9 +133,16 @@ private object Vocab {
 
 // MARK: - Regex helper (java.util.regex works in UTF-16, like NSRegularExpression and JavaScript)
 
-/** UNICODE_CHARACTER_CLASS makes \s and \d Unicode-aware, like ICU (NSRegularExpression). */
+/**
+ * \s and \d must be Unicode-aware, like ICU (NSRegularExpression). Android's regex engine is ICU and
+ * already is, and it REJECTS `UNICODE_CHARACTER_CLASS` (IllegalArgumentException); the desktop JVM (unit
+ * tests) needs the flag to behave the same.
+ */
+internal val UnicodeRegexFlags: Int =
+    if (System.getProperty("java.vm.name").orEmpty().contains("Dalvik", ignoreCase = true)) 0 else Pattern.UNICODE_CHARACTER_CLASS
+
 private class Rx(pattern: String) {
-    val re: Pattern = Pattern.compile(pattern, Pattern.UNICODE_CHARACTER_CLASS)
+    val re: Pattern = Pattern.compile(pattern, UnicodeRegexFlags)
 
     /** First match; capture groups (null when a group didn't take part). */
     fun exec(s: String): List<String?>? {

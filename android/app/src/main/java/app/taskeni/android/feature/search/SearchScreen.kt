@@ -129,7 +129,8 @@ fun SearchScreen() {
             nav.open(target)
         },
         onSubmit = { scope.launch { vm.submit()?.let { nav.open(it) } } },
-        autoFocus = isWide() || hardwareKeyboard,
+        // Only with a hardware keyboard: on a touch tablet the on-screen keyboard would cover half the page.
+        autoFocus = hardwareKeyboard,
     )
 }
 

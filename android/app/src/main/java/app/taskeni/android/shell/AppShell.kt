@@ -372,16 +372,16 @@ fun MainShell(vm: RootViewModel, keys: ShellKeyRouter? = null) {
                     NavDisplay(
                         backStack = currentStack,
                         onBack = { navigator.back() },
-                        sceneStrategies = listOf(listDetail),
+                        sceneStrategies = listOf(SplitWhenUseful(listDetail)),
                         entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
                         entryProvider = entryProvider {
                             entry<HomeKey>(metadata = ListDetailSceneStrategy.listPane()) { HomeScreen() }
-                            entry<MyTasksKey>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { TaskPlaceholder() })) { MyTasksScreen() }
-                            entry<InboxKey>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { TaskPlaceholder() })) { InboxScreen() }
+                            entry<MyTasksKey>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { TaskPlaceholder() }) + SplitWhenUseful.marker) { MyTasksScreen() }
+                            entry<InboxKey>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { TaskPlaceholder() }) + SplitWhenUseful.marker) { InboxScreen() }
                             entry<BoardsKey> { BoardsScreen() }
                             entry<SearchKey>(metadata = ListDetailSceneStrategy.listPane()) { SearchScreen() }
                             entry<BoardKey>(metadata = ListDetailSceneStrategy.listPane()) { BoardScreen(it.id, it.name, it.view) }
-                            entry<TaskKey>(metadata = ListDetailSceneStrategy.detailPane()) { TaskScreen(it.id) }
+                            entry<TaskKey>(metadata = ListDetailSceneStrategy.detailPane() + SplitWhenUseful.marker) { TaskScreen(it.id) }
                             entry<SettingsKey> { SettingsScreen(onSignOut = { vm.signOut() }, onAppearance = vm::setAppearance) }
                             entry<SettingsPageKey> { SettingsPageScreen(it.page, onSignOut = { vm.signOut() }, onAppearance = vm::setAppearance) }
                         },
