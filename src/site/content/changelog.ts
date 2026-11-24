@@ -4,6 +4,18 @@ import type { ChangelogEntry } from "./types";
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-24",
+    version: "1.3.07",
+    release: "patch",
+    releasedAt: "2026-11-24T12:47:21+06:00",
+    gitTag: "v1.3.07",
+    title: "The Mac app matches the web again",
+    tags: ["Improved"],
+    body: `**Improved**
+
+- **Mac:** Taskeni for Mac is back to showing Taskeni exactly as on the web, so every new web feature is on the Mac the day it ships. The menu bar panel, quick add bar and global shortcut work as before.`,
+  },
+  {
+    date: "2026-11-24",
     version: "1.3.06",
     release: "update",
     releasedAt: "2026-11-24T12:19:56+06:00",
