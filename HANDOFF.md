@@ -375,6 +375,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — iOS shell on the iPhone Duo, with the web's fixes on main `b7ccbc3`: a card tap opens its task (`test4CardTapOpensTask`) and the date picker stays clear of the side column (`test5DatePickerStaysInSafeArea`). Both tests are on local `claude/ios-shell` (rebased; the remote branch is older), not on main.
 - 2026-11-24 — Branch `claude/safe-area-popovers`, pushed to `main` on the owner's "Push to main": popovers, pickers and context menus stay clear of `env(safe-area-inset-*)` (`src/ds/overlays/safeArea.js`), for the iPhone Duo's side status column found by the iOS shell. Checked in the browser with a simulated 120 px right inset (the date picker moved inside it). `2ef02e5` (slow tap, Back past sign-in) is live.
 
 - 2026-11-24 — Released 1.4.07 (Big Update): Windows, iPhone/iPad and Android apps as web-view shells, responsive and offline web, keyless Android push, app links on the site.
