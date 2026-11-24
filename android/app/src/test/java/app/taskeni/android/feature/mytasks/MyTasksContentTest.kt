@@ -2,7 +2,19 @@ package app.taskeni.android.feature.mytasks
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.withKeyDown
+import app.taskeni.android.feature.home.FormFactors
+import app.taskeni.android.feature.home.useKeyboard
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -113,4 +125,53 @@ class MyTasksContentTest {
     }
 
     @Test fun phoneLoading() { show(MyTasksUiState()); compose.captureScreen("mytasks/phone-loading") }
+
+    @Config(qualifiers = FormFactors.FOLDABLE)
+    @Test fun foldableLight() { show(loaded); compose.captureScreen("mytasks/foldable-light") }
+
+    @Config(qualifiers = Windows.DESKTOP)
+    @Test fun desktopLight() { show(loaded); compose.captureScreen("mytasks/desktop-light") }
+
+    @Config(qualifiers = Windows.DESKTOP)
+    @Test fun desktopDark() { show(loaded, Appearance.Dark); compose.captureScreen("mytasks/desktop-dark") }
+
+    @Config(qualifiers = FormFactors.PHONE_LANDSCAPE)
+    @Test fun phoneLandscape() { show(loaded); compose.captureScreen("mytasks/phone-landscape") }
+
+    /** Scrolled to the end on a phone: the last row clears the New task button. */
+    @Test fun phoneEndClearsTheFab() {
+        show(loaded, completedExpanded = true)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Approve homepage hero, round two"))
+        repeat(3) { compose.onNode(hasScrollAction()).performTouchInput { swipeUp() } }
+        compose.captureScreen("mytasks/phone-end")
+    }
+
+    // ---- Adaptive behaviour ----
+
+    @Test fun completedSectionStaysOpenAcrossRecreation() {
+        val restore = StateRestorationTester(compose)
+        restore.setContent {
+            CompositionLocalProvider(LocalNavigator provides FakeNavigator(), LocalAccount provides AccountInfo(data.home.me, "Taskeni Team", demo = true)) {
+                TaskeniTheme(Appearance.Light) { MyTasksContent(loaded, MyTasksActions()) }
+            }
+        }
+        val list = compose.onNode(hasScrollAction())
+        list.performScrollToNode(hasText("Completed today"))
+        compose.onNodeWithText("Completed today").performClick()
+        restore.emulateSavedInstanceStateRestore()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Approve homepage hero, round two"))
+        compose.onNodeWithText("Approve homepage hero, round two").assertIsDisplayed()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun f5AndCtrlRRefresh() {
+        var refreshed = 0
+        show(loaded, actions = MyTasksActions(refresh = { refreshed++ }))
+        val row = compose.onNodeWithText("Send October invoices")
+        compose.useKeyboard()
+        row.performSemanticsAction(SemanticsActions.RequestFocus)
+        row.performKeyInput { pressKey(Key.F5) }
+        row.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.R) } }
+        assertEquals(2, refreshed)
+    }
 }

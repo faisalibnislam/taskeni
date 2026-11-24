@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
@@ -50,14 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -77,7 +72,14 @@ import app.taskeni.android.designsystem.TaskeniTheme
 import app.taskeni.android.designsystem.priority
 import app.taskeni.android.designsystem.readable
 import app.taskeni.android.domain.DueText
+import app.taskeni.android.feature.home.ItemMotion
 import app.taskeni.android.feature.home.PriorityDialog
+import app.taskeni.android.feature.home.handCursor
+import app.taskeni.android.feature.home.listBottom
+import app.taskeni.android.feature.home.motionItem
+import app.taskeni.android.feature.home.refreshShortcut
+import app.taskeni.android.feature.home.rememberItemMotion
+import app.taskeni.android.feature.home.scaffoldSides
 import app.taskeni.android.feature.home.TaskCommands
 import app.taskeni.android.feature.home.WorkTask
 import app.taskeni.android.feature.home.rememberCopyLink
@@ -128,16 +130,17 @@ fun MyTasksContent(state: MyTasksUiState, actions: MyTasksActions, modifier: Mod
     val colors = TaskeniTheme.colors
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val refreshState = rememberPullToRefreshState()
-    var priorityFor by remember { mutableStateOf<WorkTask?>(null) }
+    // The task whose priority is being picked, by id so the dialog survives rotation and resizing.
+    var priorityId by rememberSaveable { mutableStateOf<String?>(null) }
+    val priorityFor = remember(priorityId, state.groups, state.completed) { priorityId?.let { state.findTask(it) } }
     var showCompleted by rememberSaveable { mutableStateOf(completedExpanded) }
-    val ask = remember { { t: WorkTask -> priorityFor = t } }
+    val ask = remember { { t: WorkTask -> priorityId = t.id } }
+    val motion = rememberItemMotion()
 
     Scaffold(
         modifier = modifier
             .nestedScroll(scroll.nestedScrollConnection)
-            .onPreviewKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown && e.isCtrlPressed && e.key == Key.R) { actions.refresh(); true } else false
-            },
+            .refreshShortcut(actions.refresh),
         topBar = { RootTopBar("My tasks", scroll, subtitle = state.counts) },
         floatingActionButton = { NewTaskFab() },
         containerColor = colors.page,
@@ -146,7 +149,7 @@ fun MyTasksContent(state: MyTasksUiState, actions: MyTasksActions, modifier: Mod
             isRefreshing = state.refreshing,
             onRefresh = actions.refresh,
             state = refreshState,
-            modifier = Modifier.padding(padding).fillMaxSize(),
+            modifier = Modifier.fillMaxSize().scaffoldSides(padding),
             indicator = {
                 PullToRefreshDefaults.LoadingIndicator(state = refreshState, isRefreshing = state.refreshing, modifier = Modifier.align(Alignment.TopCenter))
             },
@@ -154,7 +157,8 @@ fun MyTasksContent(state: MyTasksUiState, actions: MyTasksActions, modifier: Mod
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 LazyColumn(
                     Modifier.readable().fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp),
+                    state = rememberLazyListState(),
+                    contentPadding = PaddingValues(start = Metrics.gutter, end = Metrics.gutter, top = 4.dp, bottom = listBottom(padding)),
                 ) {
                     when {
                         !state.loaded && state.error != null -> item(key = "error") {
@@ -178,15 +182,15 @@ fun MyTasksContent(state: MyTasksUiState, actions: MyTasksActions, modifier: Mod
                             }
                             state.groups.forEach { g ->
                                 item(key = "h-${g.id}", contentType = "header") {
-                                    GroupHeader(g.title, g.tasks.size, toneColor(g.tone), Modifier.animateItem())
+                                    GroupHeader(g.title, g.tasks.size, toneColor(g.tone), motionItem(motion))
                                 }
-                                taskItems(g.id, g.tasks, state.today, actions.tasks, ask)
+                                taskItems(g.id, g.tasks, state.today, actions.tasks, ask, motion)
                             }
                             if (state.completed.isNotEmpty()) {
-                                item(key = "h-completed", contentType = "header") {
-                                    CompletedHeader(state.completed.size, showCompleted, { showCompleted = !showCompleted }, Modifier.animateItem())
+                                item(key = "h-completed", contentType = "completedHeader") {
+                                    CompletedHeader(state.completed.size, showCompleted, { showCompleted = !showCompleted }, motionItem(motion))
                                 }
-                                if (showCompleted) taskItems("completed", state.completed, state.today, actions.tasks, ask)
+                                if (showCompleted) taskItems("completed", state.completed, state.today, actions.tasks, ask, motion)
                             }
                         }
                     }
@@ -195,10 +199,12 @@ fun MyTasksContent(state: MyTasksUiState, actions: MyTasksActions, modifier: Mod
         }
     }
     priorityFor?.let { t ->
-        PriorityDialog(t, onPick = { p -> actions.tasks.setPriority(t, p); priorityFor = null }, onDismiss = { priorityFor = null })
+        PriorityDialog(t, onPick = { p -> actions.tasks.setPriority(t, p); priorityId = null }, onDismiss = { priorityId = null })
     }
 }
 
+private fun MyTasksUiState.findTask(id: String): WorkTask? =
+    groups.firstNotNullOfOrNull { g -> g.tasks.firstOrNull { it.id == id } } ?: completed.firstOrNull { it.id == id }
 @Composable
 private fun toneColor(tone: GroupTone): Color {
     val c = TaskeniTheme.colors
@@ -217,7 +223,7 @@ private fun rowShape(index: Int, size: Int) = RoundedCornerShape(
     bottomStart = if (index == size - 1) 20.dp else 4.dp, bottomEnd = if (index == size - 1) 20.dp else 4.dp,
 )
 
-private fun LazyListScope.taskItems(group: String, tasks: List<WorkTask>, today: String, commands: TaskCommands, ask: (WorkTask) -> Unit) {
+private fun LazyListScope.taskItems(group: String, tasks: List<WorkTask>, today: String, commands: TaskCommands, ask: (WorkTask) -> Unit, motion: ItemMotion) {
     itemsIndexed(tasks, key = { _, t -> "$group-${t.id}" }, contentType = { _, _ -> "task" }) { i, t ->
         val actions = remember(t, today, commands) { taskMenu(t, today, commands, ask) }
         TaskRow(
@@ -226,10 +232,10 @@ private fun LazyListScope.taskItems(group: String, tasks: List<WorkTask>, today:
             onToggleDone = { commands.setDone(t, it) },
             onTomorrow = { commands.reschedule(t, DueText.add(1, today)) },
             actions = actions,
-            modifier = Modifier
-                .animateItem()
+            modifier = motionItem(motion)
                 .padding(top = if (i == 0) 0.dp else 2.dp)
-                .clip(rowShape(i, tasks.size)),
+                .clip(rowShape(i, tasks.size))
+                .handCursor(),
         )
     }
 }
@@ -276,15 +282,17 @@ private fun GroupHeader(title: String, count: Int, dot: Color, modifier: Modifie
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CompletedHeader(count: Int, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val colors = TaskeniTheme.colors
-    val turn by animateFloatAsState(if (expanded) 180f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "chevron")
+    val turn = animateFloatAsState(if (expanded) 180f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "chevron")
     Row(
         modifier
             .fillMaxWidth()
             .padding(top = 20.dp, bottom = 8.dp)
             .clip(RoundedCornerShape(12.dp))
+            .handCursor()
             .clickable(onClickLabel = if (expanded) "Hide" else "Show", role = Role.Button, onClick = onToggle)
             .heightIn(min = Metrics.touch)
             .padding(start = 4.dp, end = 8.dp)
@@ -299,7 +307,7 @@ private fun CompletedHeader(count: Int, expanded: Boolean, onToggle: () -> Unit,
         Text("Completed today", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.ink)
         Spacer(Modifier.width(8.dp))
         Text("$count", style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = colors.secondary, modifier = Modifier.weight(1f))
-        LucideIcon("chevron-down", null, tint = colors.secondary, size = 20.dp, modifier = Modifier.rotate(turn))
+        LucideIcon("chevron-down", null, tint = colors.secondary, size = 20.dp, modifier = Modifier.graphicsLayer { rotationZ = turn.value })
     }
 }
 
@@ -308,6 +316,8 @@ private fun CompletedHeader(count: Int, expanded: Boolean, onToggle: () -> Unit,
 private fun FilterBar(state: MyTasksUiState, actions: MyTasksActions) {
     val colors = TaskeniTheme.colors
     val f = state.filter
+    val boardOptions = remember(state.boards) { listOf("" to "All boards") + state.boards.map { it.id to it.name } }
+    val priorityOptions = remember(colors) { listOf("" to "Any priority") + PriorityOrder.filter { it != "none" }.map { it to colors.priority(it).label } }
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (state.groups.isNotEmpty()) {
             Text(state.boardsLine, style = MaterialTheme.typography.bodyMedium, color = colors.secondary, modifier = Modifier.padding(start = 4.dp))
@@ -319,7 +329,7 @@ private fun FilterBar(state: MyTasksUiState, actions: MyTasksActions) {
                 icon = "columns-3",
                 selected = f.board.isNotEmpty(),
                 description = "Board: ${boardName ?: "All boards"}",
-                options = listOf("" to "All boards") + state.boards.map { it.id to it.name },
+                options = boardOptions,
                 current = f.board,
                 onPick = { actions.setFilter(f.copy(board = it)) },
             )
@@ -328,7 +338,7 @@ private fun FilterBar(state: MyTasksUiState, actions: MyTasksActions) {
                 icon = "flag",
                 selected = f.priority.isNotEmpty(),
                 description = "Priority: ${if (f.priority.isEmpty()) "Any priority" else colors.priority(f.priority).label}",
-                options = listOf("" to "Any priority") + PriorityOrder.filter { it != "none" }.map { it to colors.priority(it).label },
+                options = priorityOptions,
                 current = f.priority,
                 onPick = { actions.setFilter(f.copy(priority = it)) },
                 optionIcon = { p -> if (p.isEmpty()) null else "flag" to colors.priority(p).dot },
@@ -362,7 +372,7 @@ private fun MenuChip(
     optionIcon: (String) -> Pair<String, Color>? = { null },
 ) {
     val colors = TaskeniTheme.colors
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     Box {
         FilterChip(
             selected = selected,
@@ -371,7 +381,7 @@ private fun MenuChip(
             leadingIcon = { LucideIcon(icon, null, size = 18.dp) },
             trailingIcon = { LucideIcon("chevron-down", null, size = 18.dp) },
             colors = FilterChipDefaults.filterChipColors(containerColor = colors.surface),
-            modifier = Modifier.semantics { contentDescription = description },
+            modifier = Modifier.handCursor().semantics { contentDescription = description },
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (value, text) ->
