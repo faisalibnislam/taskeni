@@ -51,13 +51,15 @@ extension TaskeniMacApp {
     }
 }
 
-/// Hands the scene's `openWindow` to the AppKit delegate, so the Dock, the menu bar panel, links
-/// and notifications can open a window when none is open.
+/// Hands the scene's `openWindow` and `openSettings` to the AppKit delegate, so the Dock, the menu
+/// bar panel, links and notifications can open a window when none is open, and Settings directly.
 private struct OpenWindowBridge: ViewModifier {
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     func body(content: Content) -> some View {
         content.onAppear {
             MacAppDelegate.shared?.openWindowAction = { place in openWindow(id: "place", value: place) }
+            MacAppDelegate.shared?.openSettingsAction = { openSettings() }
         }
     }
 }

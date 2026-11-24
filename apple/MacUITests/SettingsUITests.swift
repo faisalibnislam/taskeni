@@ -100,6 +100,10 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(element(app, "settings.general.hotKeyRecorder").exists)
         XCTAssertTrue(element(app, "settings.general.defaultBoard").exists)
         XCTAssertTrue(element(app, "settings.general.startPage").exists)
+        // Sparkle's settings (Debug: the updater never starts, so Check Now stays off).
+        XCTAssertTrue(element(app, "settings.general.autoCheck").exists)
+        XCTAssertTrue(element(app, "settings.general.autoDownload").exists)
+        XCTAssertFalse(element(app, "settings.general.checkNow").isEnabled)
         for pane in ["General", "Account", "Notifications", "Appearance", "Shortcuts"] {
             XCTAssertTrue(app.toolbars.buttons[pane].exists, pane)
         }

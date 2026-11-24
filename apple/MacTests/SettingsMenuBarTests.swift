@@ -57,4 +57,24 @@ final class SettingsMenuBarTests: XCTestCase {
         let n = NotificationItem(id: "n1", kind: "mention", text: "mentioned you", at: 0, read: false, actor: marco, task: ref)
         XCTAssertEqual(MenuBarModel.line(n), String(localized: "Marco Ruiz mentioned you"))
     }
+
+    /// Services › New Taskeni Task: selected text becomes a one-line title of at most 300 characters.
+    func testServiceTextIsOneLine() {
+        XCTAssertEqual(MacAppDelegate.serviceText("  Call Sam\n\ttomorrow   3pm \n"), "Call Sam tomorrow 3pm")
+        XCTAssertEqual(MacAppDelegate.serviceText(" \n "), "")
+        XCTAssertEqual(MacAppDelegate.serviceText(String(repeating: "a", count: 400)).count, 300)
+    }
+
+    /// A new tab names the window that asked for it, read when it's asked for (two quick requests
+    /// can't swap hosts); a plain window names none.
+    func testNewTabPlaceNamesItsHost() {
+        XCTAssertNil(WindowPlace(board: "b1").tabHost)
+        XCTAssertFalse(WindowPlace(board: "b1").asTab)
+        let host = UUID()
+        let tab = WindowPlace(task: "TSK-1", tabHost: host, tabIndex: 2)
+        XCTAssertEqual(tab.tabHost, host)
+        XCTAssertTrue(tab.asTab)
+        let decoded = try? JSONDecoder().decode(WindowPlace.self, from: JSONEncoder().encode(tab))
+        XCTAssertEqual(decoded, tab, "Places survive SwiftUI's value round trip")
+    }
 }
