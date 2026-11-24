@@ -9,11 +9,14 @@ struct InboxRow: View, Equatable {
     let group: InboxGroup
     let reminder: InboxReminder?
     let archiveTab: Bool
-    let act: (InboxView.Action) -> Void
+    /// Runs a hover action on this card (by its id, so the Inbox acts on its current list).
+    let act: (InboxView.Action, String) -> Void
+    /// Today, so "3:05 PM" becomes "Yesterday" after midnight (`DayClock`).
+    let day: Date
     @State private var hovering = false
 
     nonisolated static func == (a: InboxRow, b: InboxRow) -> Bool {
-        a.group == b.group && a.reminder == b.reminder && a.archiveTab == b.archiveTab
+        a.group == b.group && a.reminder == b.reminder && a.archiveTab == b.archiveTab && a.day == b.day
     }
 
     private var title: String { group.task?.title ?? MacInboxActions.line(group.newest) }
@@ -110,14 +113,14 @@ struct InboxRow: View, Equatable {
 
     private var hoverActions: some View {
         HStack(spacing: 2) {
-            Button { act(.toggleRead) } label: { Image(lucide: group.unread ? "eye" : "mail", size: 13) }
+            Button { act(.toggleRead, group.id) } label: { Image(lucide: group.unread ? "eye" : "mail", size: 13) }
                 .help(group.unread ? "Mark as Read (U)" : "Mark as Unread (U)")
                 .accessibilityLabel(group.unread ? "Mark as Read" : "Mark as Unread")
-            Button { act(.bookmark) } label: { Image(lucide: "bookmark", size: 13) }
+            Button { act(.bookmark, group.id) } label: { Image(lucide: "bookmark", size: 13) }
                 .foregroundStyle(group.bookmarked ? Palette.highlight : Palette.secondary)
                 .help(group.bookmarked ? "Remove Bookmark (B)" : "Bookmark (B)")
                 .accessibilityLabel(group.bookmarked ? "Remove Bookmark" : "Bookmark")
-            Button { act(.archive) } label: { Image(lucide: archiveTab ? "archive-restore" : "archive", size: 13) }
+            Button { act(.archive, group.id) } label: { Image(lucide: archiveTab ? "archive-restore" : "archive", size: 13) }
                 .help(archiveTab ? "Move to Inbox (E)" : "Archive (E)")
                 .accessibilityLabel(archiveTab ? "Move to Inbox" : "Archive")
         }

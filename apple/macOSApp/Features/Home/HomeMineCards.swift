@@ -177,6 +177,7 @@ struct HomeDoneCard: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("\(done.count)").font(.bigNumber(.largeTitle)).monospacedDigit().foregroundStyle(Palette.ink)
+                        .contentTransition(.numericText(value: Double(done.count)))
                     Text(done.count == 1 ? String(localized: "task this week") : String(localized: "tasks this week"))
                         .font(.subheadline).foregroundStyle(Palette.secondary)
                 }
@@ -272,6 +273,7 @@ struct HomeRecordCard: View {
                     ForEach(stats, id: \.1) { n, label, danger in
                         VStack(alignment: .leading, spacing: 0) {
                             Text("\(n)").font(.title3.weight(.semibold)).monospacedDigit()
+                                .contentTransition(.numericText(value: Double(n)))
                                 .foregroundStyle(danger && n > 0 ? Palette.danger : Palette.ink)
                             Text(label).font(.caption).foregroundStyle(Palette.secondary)
                         }
