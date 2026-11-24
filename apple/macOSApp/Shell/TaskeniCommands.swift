@@ -2,7 +2,9 @@ import SwiftUI
 import TaskeniKit
 
 /// The menu bar's Taskeni commands. Window commands act on the key window's router (a focused
-/// scene value); with no Taskeni window in front they open one first.
+/// scene value). With no Taskeni window key (Settings, the menu bar panel or the quick-add bar in
+/// front), commands that open or go somewhere bring the front Taskeni window forward first (or open
+/// one), and commands that read a window's page are disabled: nothing changes in a hidden window.
 struct TaskeniCommands: Commands {
     @FocusedValue(\.router) private var focused: Router?
     /// The Inbox's selected card: ⌘O opens its task when the panel shows none.
@@ -12,55 +14,79 @@ struct TaskeniCommands: Commands {
     @FocusedValue(\.boardModel) private var board
     /// The task the Task menu acts on: ⌥⌘C copies its link instead of the page's.
     @FocusedValue(\.taskActions) private var shownTask
+    /// Edit › Find… and Go › Search Taskeni: the page's own filter field, else the toolbar's.
+    @FocusedValue(\.findInPage) private var findInPage
+    @FocusedValue(\.focusWindowSearch) private var focusWindowSearch
     @Environment(\.openWindow) private var openWindow
     private let state = AppState.shared
+    private let updates = UpdaterModel.shared
 
-    /// The key window's router, else the app's front one.
-    private var router: Router { focused ?? state.router }
+    /// Runs `action` on the key window's router, else on the front Taskeni window's (raised, or
+    /// opened if there's none).
+    private func act(_ action: @escaping @MainActor (Router) -> Void) {
+        if let focused { action(focused) } else { MacAppDelegate.shared?.inFrontWindow(action) }
+    }
 
     var body: some Commands {
+        // Taskeni
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…") { updates.checkForUpdates() }
+                .disabled(!updates.canCheckForUpdates)
+        }
+
         // File
         CommandGroup(replacing: .newItem) {
-            Button("New Task") { router.openQuickAdd() }
+            Button("New Task") { act { $0.openQuickAdd() } }
                 .keyboardShortcut("n", modifiers: .command)
                 .disabled(!state.isLinked)
-            Button("New Board…") { NewBoardRequest.shared.open(in: router) }
+            Button("New Board…") { act { NewBoardRequest.shared.open(in: $0) } }
                 .disabled(!NewBoardRequest.allowed)
             Button("New Window") { openWindow(id: "main") }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
-            Button("New Tab") {
-                WindowTabs.host = NSApp.keyWindow
-                openWindow(id: "place", value: WindowPlace(asTab: true))
-            }
-            .keyboardShortcut("t", modifiers: .command)
+            Button("New Tab") { openWindow(id: "place", value: WindowPlace(asTab: true)) }
+                .keyboardShortcut("t", modifiers: .command)
             Button("Quick Add…") { MacAppDelegate.shared?.showQuickAddBar() }
                 .disabled(!state.isLinked)
             Divider()
             Button("Open Task") {
-                if let key = router.inspectedTask { router.openTaskPage(key) } else { inbox?.openTask() }
+                if let key = focused?.inspectedTask { focused?.openTaskPage(key) } else { inbox?.openTask() }
             }
             .keyboardShortcut("o", modifiers: .command)
-            .disabled(router.inspectedTask == nil && !(inbox?.hasSelection ?? false))
+            .disabled(focused?.inspectedTask == nil && !(inbox?.hasSelection ?? false))
             Button("Open Task in New Window") {
-                if let key = router.inspectedTask { openWindow(id: "place", value: WindowPlace(task: key)) }
+                if let key = focused?.inspectedTask { openWindow(id: "place", value: WindowPlace(task: key)) }
             }
             .keyboardShortcut("o", modifiers: [.command, .option])
-            .disabled(router.inspectedTask == nil)
+            .disabled(focused?.inspectedTask == nil)
         }
         CommandGroup(after: .newItem) {
             Divider()
-            Button("Open in Browser") { Platform.open(currentWebURL) }
+            Button("Open in Browser") { if let focused { Platform.open(PageLink.webURL(of: focused)) } }
+                .disabled(focused == nil)
             // ⌥⌘C (⇧⌘C is Show Colors). With a task in the key window it's Task › Copy Link's.
-            Button("Copy Link to Page") { Clipboard.copy(currentWebURL) }
+            Button("Copy Link to Page") { if let focused { Clipboard.copy(PageLink.webURL(of: focused)) } }
                 .keyboardShortcut(hasTask ? nil : KeyboardShortcut("c", modifiers: [.command, .option]))
+                .disabled(focused == nil)
+        }
+
+        // Edit › Find… (⌘F): the cursor goes to the page's own filter field when it has one, else
+        // to the window's search field. Go › Search Taskeni (⌥⌘F) always uses the window's.
+        CommandGroup(after: .textEditing) {
+            Button("Find…") {
+                if let findInPage { findInPage() } else if let focusWindowSearch { focusWindowSearch() }
+            }
+            .keyboardShortcut("f", modifiers: .command)
+            .disabled(findInPage == nil && focusWindowSearch == nil)
         }
 
         // View
         CommandGroup(before: .sidebar) {
-            Button(router.showAssistant && router.showInspector ? "Hide Keni AI" : "Show Keni AI") { router.toggleAssistant() }
-                .keyboardShortcut("j", modifiers: .command)
-                .disabled(!state.isLinked)
-            Button("Command Palette…") { router.showPalette = true }
+            Button(focused?.showAssistant == true && focused?.showInspector == true ? "Hide Keni AI" : "Show Keni AI") {
+                act { $0.toggleAssistant() }
+            }
+            .keyboardShortcut("j", modifiers: .command)
+            .disabled(!state.isLinked)
+            Button("Command Palette…") { act { $0.showPalette = true } }
                 .keyboardShortcut("k", modifiers: .command)
                 .disabled(!state.isLinked)
             Divider()
@@ -75,34 +101,36 @@ struct TaskeniCommands: Commands {
 
         // Go
         CommandMenu("Go") {
-            Button("Back") { if !router.currentPath.isEmpty { router.currentPath.removeLast() } }
+            Button("Back") { if let focused, !focused.currentPath.isEmpty { focused.currentPath.removeLast() } }
                 .keyboardShortcut("[", modifiers: .command)
-                .disabled(router.currentPath.isEmpty)
+                .disabled(focused?.currentPath.isEmpty ?? true)
             Divider()
-            Button("Home") { router.go(.home) }.keyboardShortcut("h", modifiers: [.command, .shift])
-            Button("My Tasks") { router.openMyTasks() }.keyboardShortcut("m", modifiers: [.command, .shift])
-            Button("Inbox") { router.go(.inbox) }.keyboardShortcut("i", modifiers: [.command, .shift])
-            Button("Boards") { router.go(.boards) }.keyboardShortcut("b", modifiers: [.command, .shift])
-            Button("Search") { router.go(.search) }.keyboardShortcut("f", modifiers: .command)
+            Button("Home") { act { $0.go(.home) } }.keyboardShortcut("h", modifiers: [.command, .shift])
+            Button("My Tasks") { act { $0.openMyTasks() } }.keyboardShortcut("m", modifiers: [.command, .shift])
+            Button("Inbox") { act { $0.go(.inbox) } }.keyboardShortcut("i", modifiers: [.command, .shift])
+            Button("Boards") { act { $0.go(.boards) } }.keyboardShortcut("b", modifiers: [.command, .shift])
+            Button("Search Taskeni") { searchTaskeni() }
+                .keyboardShortcut("f", modifiers: [.command, .option])
             Divider()
-            Button("Team") { router.go(.team) }
-            Button("Reports") { router.go(.reports) }
-            Button("Activity") { router.go(.activity) }
-            Button("Analytics") { router.go(.analytics) }
-            Button("Timesheet") { router.go(.timesheet) }
-            Button("Workload") { router.go(.workload) }
-            Button("Workspace Settings") { router.go(.workspaceSettings) }
+            Button("Team") { act { $0.go(.team) } }
+            Button("Reports") { act { $0.go(.reports) } }
+            Button("Activity") { act { $0.go(.activity) } }
+            Button("Analytics") { act { $0.go(.analytics) } }
+            Button("Timesheet") { act { $0.go(.timesheet) } }
+            Button("Workload") { act { $0.go(.workload) } }
+            Button("Workspace Settings") { act { $0.go(.workspaceSettings) } }
             switchWorkspaceMenu
             let sections = BoardSection.sections(BoardSection.glances(state))
             if !sections.isEmpty {
                 Divider()
                 let boards = sections.flatMap(\.boards)
                 ForEach(Array(boards.enumerated()), id: \.element.id) { i, board in
+                    let id = board.id
                     if i < 9 {
-                        Button(board.name) { router.openBoard(board.id) }
+                        Button(board.name) { act { $0.openBoard(id) } }
                             .keyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: [.command, .option])
                     } else {
-                        Button(board.name) { router.openBoard(board.id) }
+                        Button(board.name) { act { $0.openBoard(id) } }
                     }
                 }
             }
@@ -119,6 +147,17 @@ struct TaskeniCommands: Commands {
         CommandGroup(replacing: .help) {
             Button("Taskeni Help") { Platform.open(URL(string: "https://taskeni.app/help")!) }
             Button("Keyboard Shortcuts") { Platform.open(URL(string: "https://taskeni.app/help/keyboard-shortcuts")!) }
+        }
+    }
+
+    /// Go › Search Taskeni: the cursor in the window's search field (results show as you type);
+    /// with text already there, the Search page too.
+    private func searchTaskeni() {
+        if let focused, let focusWindowSearch {
+            if !focused.searchText.isEmpty { focused.go(.search) }
+            focusWindowSearch()
+        } else {
+            act { $0.go(.search) }
         }
     }
 
@@ -149,26 +188,5 @@ struct TaskeniCommands: Commands {
             .labelsHidden()
         }
         .disabled(account.memberWorkspaces.count < 2)
-    }
-
-    /// The web address of what the key window shows (Open in Browser, Copy Link).
-    private var currentWebURL: URL {
-        let server = state.server
-        if let key = router.inspectedTask, router.showInspector, !router.showAssistant,
-           let t = state.taskDetailCache[key] {
-            return server.taskURL(boardId: t.boardId, taskId: t.id)
-        }
-        switch router.section {
-        case .board(let id): return server.appURL(path: "/b/\(id)")
-        case .myTasks: return server.appURL(path: "/my")
-        case .inbox: return server.appURL(path: "/inbox")
-        case .boards: return server.appURL(path: "/boards")
-        case .team: return server.appURL(path: "/team")
-        case .reports: return server.appURL(path: "/reports")
-        case .activity: return server.appURL(path: "/activity")
-        case .analytics: return server.appURL(path: "/analytics")
-        case .workspaceSettings: return server.appURL(path: "/settings")
-        default: return server.appURL(path: "/home")
-        }
     }
 }

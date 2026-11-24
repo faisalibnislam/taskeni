@@ -249,8 +249,12 @@ struct KeniView: View {
 private struct KeniConversation: View {
     let store: KeniStore
     let focusComposer: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     private var showWelcome: Bool { store.pending == nil && store.messages.isEmpty && !store.loadingMessages }
+
+    /// An arriving answer rises a few points into place; with Reduce Motion it only fades.
+    private var answerArrives: AnyTransition { reduce ? .opacity : .opacity.combined(with: .offset(y: 6)) }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -280,14 +284,19 @@ private struct KeniConversation: View {
                                     .accessibilityAddTraits(.isHeader)
                             }
                             if m.isUser {
+                                // The saved question takes the pending bubble's place without a flicker.
                                 KeniUserBubble(text: m.text, at: m.createdAt)
+                                    .transition(.identity)
                             } else {
                                 KeniAnswer(store: store, message: m)
+                                    .transition(answerArrives)
                             }
                         }
                         if let q = store.pending {
                             KeniUserBubble(text: q, at: nil)
+                                .transition(.identity)
                             KeniThinking()
+                                .transition(.opacity)
                         }
                         if let e = store.error {
                             Label(e, lucide: "triangle-alert")
@@ -295,6 +304,7 @@ private struct KeniConversation: View {
                                 .foregroundStyle(Palette.warning)
                                 .padding(10)
                                 .background(Palette.warningFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .transition(.opacity)
                         }
                     }
                     Color.clear.frame(height: 1).id("bottom")

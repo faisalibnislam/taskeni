@@ -10,21 +10,26 @@ import UserNotifications
 final class MacAppDelegate: NSObject, NSApplicationDelegate {
     static private(set) weak var shared: MacAppDelegate?
 
-    /// Sparkle: checks taskeni.app's appcast daily (and from Taskeni › Check for Updates…), shows
-    /// what's new, then installs and relaunches. Debug builds don't check by themselves.
-    #if DEBUG
-    let updater = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
-    #else
-    let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
-    #endif
+    /// Sparkle: checks taskeni.app's appcast daily (Settings › General › Updates) and from Taskeni ›
+    /// Check for Updates…, shows what's new, then installs and relaunches. Debug builds and
+    /// `--demo-data` runs never contact the feed (`UpdaterModel.updatesEnabled`).
+    var updater: SPUStandardUpdaterController { UpdaterModel.shared.controller }
 
     let state = AppState.shared
     /// Set by the first window: opens a main window (the SwiftUI scene's `openWindow`).
     var openWindowAction: ((WindowPlace) -> Void)?
+    /// Set by the first window: opens the Settings window (the scene's `openSettings`).
+    var openSettingsAction: (() -> Void)?
     private(set) var menuBar: MenuBarController?
     private(set) var quickAddBar: QuickAddPanelController?
     private var summary: DailySummaryScheduler?
     private var hotKeyID: UInt32?
+    /// Work for a window that isn't there yet (a link, notification or Shortcut that launched
+    /// Taskeni): runs on the first window's router once it has registered and restored.
+    private var pendingWindowActions: [@MainActor (Router) -> Void] = []
+    /// A window was asked for on behalf of `pendingWindowActions` and hasn't appeared yet.
+    private var awaitingWindow = false
+    private var sheetObservers: [NSObjectProtocol] = []
 
     override init() {
         super.init()
@@ -60,6 +65,11 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: .taskeniShowQuickAdd, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.showQuickAddBar() }
         }
+        _ = UpdaterModel.shared
+        letSheetsQuit()
+        // Services › New Taskeni Task (Info.plist NSServices): selected text in any app.
+        NSApp.servicesProvider = self
+        updateServicesOnce()
 
         menuBar = MenuBarController(state: state)
         quickAddBar = QuickAddPanelController(state: state)
@@ -69,7 +79,11 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 
         #if DEBUG
         // Sample-data runs (tests, screenshots) come to the front, so selections draw as active.
-        if ProcessInfo.processInfo.arguments.contains("--demo-data") { NSApp.activate() }
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("--demo-data") { NSApp.activate() }
+        // `--open-url <url>` (Debug): a link that arrives before any window exists, as when a
+        // link, notification or Shortcut launches Taskeni (tests).
+        if let i = args.firstIndex(of: "--open-url"), i + 1 < args.count, let url = URL(string: args[i + 1]) { handle(url) }
         #endif
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))
@@ -126,7 +140,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
             openWindowAction?(place)
             return
         }
-        if let w = mainWindows.first(where: { $0.isVisible || $0.isMiniaturized }) {
+        if let w = WindowRestoration.shared.frontmost()?.window ?? mainWindows.first(where: { $0.isVisible || $0.isMiniaturized }) {
             if w.isMiniaturized { w.deminiaturize(nil) }
             w.makeKeyAndOrderFront(nil)
         } else {
@@ -134,19 +148,114 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Runs `action` against the front window's router, opening a window first when none shows.
+    /// Runs `action` against the front Taskeni window's router, bringing that window forward. With
+    /// no window yet (Taskeni launched by a link, a notification or a Shortcut, or all windows
+    /// closed), the action waits for the first window to register and restore, then runs there.
     func inFrontWindow(_ action: @escaping @MainActor (Router) -> Void) {
-        let hadWindow = mainWindows.contains { $0.isVisible }
-        showMainWindow()
-        if hadWindow {
-            action(state.router)
-        } else {
-            // The new window's router becomes the app's front router once it appears.
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(250))
-                action(state.router)
+        if let front = WindowRestoration.shared.frontmost() {
+            NSApp.activate()
+            if front.window.isMiniaturized { front.window.deminiaturize(nil) }
+            front.window.makeKeyAndOrderFront(nil)
+            state.router = front.router
+            action(front.router)
+            return
+        }
+        pendingWindowActions.append(action)
+        NSApp.activate()
+        guard !awaitingWindow else { return }
+        awaitingWindow = true
+        // At launch SwiftUI opens the first window itself (`openWindowAction` isn't set yet);
+        // later, with every window closed, ask for one.
+        openWindowAction?(WindowPlace())
+        Task { @MainActor [weak self] in
+            // If no window came (it was refused or closed at once), let the next request ask again.
+            try? await Task.sleep(for: .seconds(5))
+            self?.awaitingWindow = false
+        }
+    }
+
+    /// Whether a link or notification is waiting for a window (it then keeps the restored page out
+    /// of the first window).
+    var hasPendingWindowActions: Bool { !pendingWindowActions.isEmpty }
+
+    /// A main window has registered (and the first one restored the others): run what was waiting.
+    func windowIsReady(_ router: Router) {
+        awaitingWindow = false
+        guard !pendingWindowActions.isEmpty else { return }
+        let actions = pendingWindowActions
+        pendingWindowActions = []
+        state.router = router
+        actions.forEach { $0(router) }
+    }
+
+    // MARK: quitting
+
+    /// Sheets and alert sheets never stop Quit, logout, a restart or Sparkle's relaunch: nothing in
+    /// them is worth refusing to quit for (Quick Add keeps its draft).
+    private func letSheetsQuit() {
+        let center = NotificationCenter.default
+        sheetObservers = [
+            center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { note in
+                guard let window = note.object as? NSWindow else { return }
+                MainActor.assumeIsolated {
+                    if window.isSheet { window.preventsApplicationTerminationWhenModal = false }
+                }
+            },
+            center.addObserver(forName: NSWindow.willBeginSheetNotification, object: nil, queue: .main) { [weak self] note in
+                guard let parent = note.object as? NSWindow else { return }
+                MainActor.assumeIsolated {
+                    self?.sheetParents.append(parent)
+                    // The sheet is attached once this notification returns.
+                    DispatchQueue.main.async { [weak self] in
+                        MainActor.assumeIsolated { self?.releaseSheets() }
+                    }
+                }
+            },
+        ]
+    }
+
+    private var sheetParents: [NSWindow] = []
+
+    private func releaseSheets() {
+        for parent in sheetParents {
+            var sheet = parent.attachedSheet
+            while let s = sheet {
+                s.preventsApplicationTerminationWhenModal = false
+                sheet = s.attachedSheet
             }
         }
+        sheetParents = []
+    }
+
+    // MARK: Services
+
+    /// Services › New Taskeni Task: the selected text opens the floating quick-add bar, prefilled
+    /// (without bringing Taskeni forward). Signed out, the main window opens instead.
+    @objc func newTaskFromSelection(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        let text = Self.serviceText(pboard.string(forType: .string) ?? "")
+        guard !text.isEmpty else {
+            error.pointee = String(localized: "Select some text to make a task from.") as NSString
+            return
+        }
+        guard state.isLinked, let bar = quickAddBar else { showMainWindow(); return }
+        bar.composer.text = text
+        bar.show()
+    }
+
+    /// Selected text as a task title: one line, spaces collapsed, at most 300 characters.
+    static func serviceText(_ raw: String) -> String {
+        let words = raw.split(whereSeparator: { $0.isWhitespace || $0.isNewline })
+        return String(words.joined(separator: " ").prefix(300))
+    }
+
+    /// Registers the Services menu item with the system once per build, so it shows without a
+    /// logout after an install or update.
+    private func updateServicesOnce() {
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        let key = "servicesRegisteredBuild"
+        guard UserDefaults.standard.string(forKey: key) != build else { return }
+        NSUpdateDynamicServices()
+        UserDefaults.standard.set(build, forKey: key)
     }
 
     // MARK: quick add

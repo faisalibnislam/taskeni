@@ -58,7 +58,7 @@ struct Sidebar: View {
         // would put white text on a near-white selection).
         .tint(Color.accentColor)
         .safeAreaInset(edge: .top, spacing: 0) {
-            WorkspaceHeader(state: state)
+            WorkspaceHeader(state: state, router: router)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 6)
         }
@@ -73,10 +73,7 @@ struct Sidebar: View {
     @ViewBuilder
     private func boardMenu(_ board: HomeData.BoardGlance) -> some View {
         Button("Open in New Window") { openWindow(id: "place", value: WindowPlace(board: board.id)) }
-        Button("Open in New Tab") {
-            WindowTabs.host = NSApp.keyWindow
-            openWindow(id: "place", value: WindowPlace(board: board.id, asTab: true))
-        }
+        Button("Open in New Tab") { openWindow(id: "place", value: WindowPlace(board: board.id, asTab: true)) }
         Divider()
         let starred = BoardsStars.shared.isStarred(board.id, default: board.starred)
         Button { BoardsStars.shared.set(board.id, !starred) } label: { Label(starred ? "Unstar" : "Star", lucide: "star", filled: starred) }
@@ -132,6 +129,8 @@ private struct BoardRow: View {
 /// The workspace at the top of the sidebar; a menu switches workspaces.
 private struct WorkspaceHeader: View {
     @Bindable var state: AppState
+    /// This window's router (not the app's front one, which may be another window's).
+    let router: Router
 
     var body: some View {
         let account = AccountStore.shared
@@ -145,7 +144,7 @@ private struct WorkspaceHeader: View {
                     }
                 }
             }
-            Button("Workspace Settings") { state.router.go(.workspaceSettings) }
+            Button("Workspace Settings") { router.go(.workspaceSettings) }
         } label: {
             HStack(spacing: 8) {
                 WorkspaceTile(name: name, picture: account.workspacePicture, size: 22)

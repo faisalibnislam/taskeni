@@ -1,32 +1,49 @@
 import AppKit
-import Sparkle
 import SwiftUI
 import TaskeniKit
 
-/// The menu bar item: the Taskeni mark as a template image. A click (or the panel's own shortcut)
-/// toggles the popover with the panel; a right-click (or Control-click) shows a short menu. While
-/// a timer runs the item reads "TSK-12 0:42", ticking each second. Settings › General can hide the
-/// item (`visibleKey`, on by default).
+/// The menu bar item: the Taskeni mark as a template image. A click toggles the panel; a
+/// right-click (or Control-click) shows a short menu. While a timer runs the item reads
+/// "TSK-12 0:42", ticking each second. Settings › General can hide the item (`visibleKey`, on by
+/// default).
+///
+/// The panel is a non-activating `NSPanel` on Liquid Glass (like the floating quick-add bar), not
+/// an `NSPopover`: it takes the keyboard without activating Taskeni, so the Taskeni window never
+/// comes forward over the app you're in. Dragging it away from the menu bar keeps it open as its
+/// own window. On macOS 27 the item can use the status-item expanded-interface session, so the panel
+/// joins the menu bar's keyboard navigation and menu tracking.
 @MainActor
-final class MenuBarController: NSObject, NSPopoverDelegate, NSMenuDelegate {
+final class MenuBarController: NSObject, NSWindowDelegate, NSMenuDelegate {
     /// UserDefaults key for Settings › General › Show in Menu Bar (on by default).
     static let visibleKey = "showMenuBarItem"
+    static let cornerRadius: CGFloat = 16
 
     let state: AppState
     let model: MenuBarModel
     let composer = MenuQuickAddComposer()
     private let item: NSStatusItem
-    private let popover = NSPopover()
+    private let panel: MenuBarWindow
     /// Ticks the timer title once a second, only while a timer runs.
     private var ticker: Timer?
-    /// Reloads the lists every minute while the popover is open.
+    /// Reloads the lists every minute while the panel is open.
     private var refresher: Timer?
     private var defaultsObserver: NSObjectProtocol?
+    /// Dragged away from the menu bar: stays open (as its own window) until closed.
+    private var detached = false
+    /// True while the panel is placed in code (its moves then aren't the person's drags).
+    private var positioning = false
+    /// When the panel last closed by losing the keyboard: a click on the item that caused it
+    /// closes it rather than reopening it.
+    private var closedAt = Date.distantPast
+    /// The macOS 27 expanded-interface delegate (`StatusItemSession`), kept alive here.
+    private var session: AnyObject?
 
     init(state: AppState) {
         self.state = state
         model = MenuBarModel(state: state)
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        panel = MenuBarWindow(contentRect: NSRect(origin: .zero, size: MenuBarPanel.size),
+                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         super.init()
         #if DEBUG
         // Created once at launch by the app delegate: the place for the Settings area's Debug
@@ -45,21 +62,20 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSMenuDelegate {
             button.toolTip = "Taskeni"
             button.setAccessibilityLabel("Taskeni")
             button.setAccessibilityIdentifier("menubar.item")
+        }
+        if #available(macOS 27, *), Self.usesExpandedInterfaceSession {
+            let s = StatusItemSession(self)
+            item.expandedInterfaceDelegate = s
+            session = s
+        } else if let button = item.button {
+            // On mouse-down, like the system's menu bar items; which button is read from the
+            // current mouse state, not from `NSApp.currentEvent`.
             button.target = self
             button.action = #selector(clicked(_:))
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.sendAction(on: [.leftMouseDown, .rightMouseDown])
         }
 
-        popover.behavior = .transient
-        popover.animates = true
-        popover.delegate = self
-        let host = NSHostingController(rootView: MenuBarPanel(model: model, composer: composer, close: { [weak self] in
-            self?.popover.performClose(nil)
-        }))
-        host.sizingOptions = [] // a fixed size: the popover never resizes while lists load
-        popover.contentViewController = host
-        popover.contentSize = MenuBarPanel.size
-
+        makePanel()
         applyVisibility()
         defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.applyVisibility() }
@@ -70,12 +86,51 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         model.applyDebugArguments()
         if ProcessInfo.processInfo.arguments.contains("--menubar-panel") {
             Task { @MainActor [weak self] in
-                // After the first window, so the popover isn't closed by it becoming key.
+                // After the first window, so the panel isn't closed by it becoming key.
                 try? await Task.sleep(for: .milliseconds(1500))
-                self?.showPopover(focusQuickAdd: false)
+                self?.showPanel(focusQuickAdd: false)
             }
         }
         #endif
+    }
+
+    /// macOS 27's status-item sessions (`expandedInterfaceDelegate`). Off: the click toggles the
+    /// panel from the button's action, as on macOS 26. Off until it has been checked by hand on
+    /// macOS 27 (the item can't be clicked from UI tests): click, right-click, Control-click,
+    /// and the menu bar's keyboard navigation must open the panel or the menu exactly once.
+    static let usesExpandedInterfaceSession = false
+
+    private func makePanel() {
+        panel.isFloatingPanel = true
+        panel.level = .statusBar
+        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient, .ignoresCycle]
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.hidesOnDeactivate = false
+        panel.isMovableByWindowBackground = true
+        panel.isReleasedWhenClosed = false
+        panel.animationBehavior = .utilityWindow
+        panel.delegate = self
+        panel.title = "Taskeni"
+        panel.setAccessibilityIdentifier("menubar.window")
+        panel.onCancel = { [weak self] in self?.closePanel() }
+
+        let host = NSHostingView(rootView: MenuBarPanel(model: model, composer: composer, close: { [weak self] in
+            self?.closePanel()
+        }))
+        host.sizingOptions = [] // a fixed size: the panel never resizes while lists load
+        host.frame = NSRect(origin: .zero, size: MenuBarPanel.size)
+        host.wantsLayer = true
+        host.layer?.cornerRadius = Self.cornerRadius
+        host.layer?.cornerCurve = .continuous
+        host.layer?.masksToBounds = true
+        // The system's Liquid Glass under the panel, as the popover had.
+        let glass = NSGlassEffectView(frame: host.frame)
+        glass.cornerRadius = Self.cornerRadius
+        glass.contentView = host
+        panel.contentView = glass
+        panel.setContentSize(MenuBarPanel.size)
     }
 
     // MARK: visibility
@@ -86,7 +141,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         let visible = isVisible
         if item.isVisible != visible {
             item.isVisible = visible
-            if !visible, popover.isShown { popover.performClose(nil) }
+            if !visible, isShown { closePanel() }
         }
     }
 
@@ -135,68 +190,106 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSMenuDelegate {
     /// The status item's title, for tests.
     var title: String { item.button?.title ?? "" }
 
-    // MARK: popover
+    // MARK: clicks
+
+    /// A secondary click: the right button, or Control with the left one (current state, read on
+    /// mouse-down while the button is still pressed).
+    private static var isSecondaryClick: Bool {
+        NSEvent.pressedMouseButtons & 0b10 != 0 || NSEvent.modifierFlags.contains(.control)
+    }
 
     @objc private func clicked(_ sender: NSStatusBarButton) {
-        if NSApp.currentEvent?.type == .rightMouseUp || NSApp.currentEvent?.modifierFlags.contains(.control) == true {
+        if Self.isSecondaryClick { showMenu() } else { toggle() }
+    }
+
+    /// The macOS 27 session began (a click on the item, or keyboard navigation in the menu bar).
+    fileprivate func sessionBegan(cancel: @escaping () -> Void) {
+        if Self.isSecondaryClick {
+            cancel()
             showMenu()
         } else {
-            toggle()
+            showPanel(focusQuickAdd: true)
         }
     }
+
+    // MARK: panel
+
+    var isShown: Bool { panel.isVisible }
 
     /// Opens or closes the panel (a click on the item).
     func toggle() {
-        if popover.isShown { popover.performClose(nil) } else { showPopover(focusQuickAdd: true) }
+        if isShown {
+            closePanel()
+        } else if Date().timeIntervalSince(closedAt) > 0.3 {
+            showPanel(focusQuickAdd: true)
+        }
     }
 
-    func showPopover(focusQuickAdd: Bool) {
-        guard let button = item.button else { return }
-        NSApp.activate()
-        if !popover.isShown {
-            if let frame = button.window?.frame, frame.height > 0, item.isVisible {
-                popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            } else {
-                // The item is hidden (turned off in Settings, or the system had no room for it):
-                // the panel opens under the menu bar's trailing end instead.
-                let anchor = fallbackAnchor()
-                popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
-            }
+    /// Shows the panel under the item without activating Taskeni.
+    func showPanel(focusQuickAdd: Bool) {
+        if !isShown {
+            detached = false
+            place()
+            panel.alphaValue = 1
         }
-        popover.contentViewController?.view.window?.makeKey()
-        // After the window is key, or the text field can't take focus.
+        panel.makeKeyAndOrderFront(nil)
+        // After the panel is key, or the text field can't take focus.
         if focusQuickAdd { DispatchQueue.main.async { self.model.requestFocus() } }
+        startRefreshing()
+        watchClicksElsewhere()
         Task { await model.refresh() }
     }
 
-    var isShown: Bool { popover.isShown }
-
-    /// A clear one-point window under the menu bar's trailing end, for the panel to point at
-    /// when the item itself isn't on screen.
-    private var anchorWindow: NSWindow?
-
-    private func fallbackAnchor() -> NSView {
-        let screen = NSScreen.main ?? NSScreen.screens.first
-        let frame = screen?.frame ?? .zero
-        let visible = screen?.visibleFrame ?? .zero
-        let rect = NSRect(x: frame.maxX - 220, y: visible.maxY - 2, width: 24, height: 2)
-        let window = anchorWindow ?? {
-            let w = NSWindow(contentRect: rect, styleMask: [.borderless], backing: .buffered, defer: false)
-            w.isOpaque = false
-            w.backgroundColor = .clear
-            w.level = .statusBar
-            w.ignoresMouseEvents = true
-            w.isReleasedWhenClosed = false
-            w.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]
-            return w
-        }()
-        window.setFrame(rect, display: false)
-        window.orderFrontRegardless()
-        anchorWindow = window
-        return window.contentView ?? NSView()
+    /// Closes the panel (Esc, an action in it, a click elsewhere, the item again).
+    func closePanel() {
+        guard isShown else { return }
+        closedAt = Date()
+        panel.orderOut(nil)
+        refresher?.invalidate()
+        refresher = nil
+        if let m = outsideClicks { NSEvent.removeMonitor(m) }
+        outsideClicks = nil
+        detached = false
+        if #available(macOS 27, *) { item.expandedInterfaceSession?.cancel() }
     }
 
-    func popoverDidShow(_ notification: Notification) {
+    /// Under the item, its trailing edge kept on screen; under the menu bar's trailing end when
+    /// the item is hidden (turned off in Settings, or no room for it).
+    private func place() {
+        let size = MenuBarPanel.size
+        let itemFrame = item.button?.window?.frame
+        let screen = item.button?.window?.screen ?? NSScreen.main ?? NSScreen.screens.first
+        let visible = screen?.visibleFrame ?? .zero
+        var x: CGFloat
+        let top: CGFloat
+        if let f = itemFrame, f.height > 0, item.isVisible {
+            x = f.midX - size.width / 2
+            top = f.minY - 6
+        } else {
+            x = visible.maxX - size.width - 12
+            top = visible.maxY - 6
+        }
+        x = min(max(x, visible.minX + 8), visible.maxX - size.width - 8)
+        positioning = true
+        panel.setFrame(NSRect(x: x, y: top - size.height, width: size.width, height: size.height), display: false)
+        positioning = false
+    }
+
+    /// A click in another app closes the panel too (the panel never activated Taskeni, so that
+    /// click may not take its key status away).
+    private var outsideClicks: Any?
+
+    private func watchClicksElsewhere() {
+        guard outsideClicks == nil else { return }
+        outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.detached else { return }
+                self.closePanel()
+            }
+        }
+    }
+
+    private func startRefreshing() {
         refresher?.invalidate()
         let t = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -209,19 +302,23 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         refresher = t
     }
 
-    func popoverDidClose(_ notification: Notification) {
-        refresher?.invalidate()
-        refresher = nil
-        anchorWindow?.orderOut(nil)
+    // MARK: NSWindowDelegate
+
+    /// A click elsewhere closes the panel, unless it was dragged off as its own window.
+    func windowDidResignKey(_ notification: Notification) {
+        guard !detached else { return }
+        closePanel()
     }
 
     /// Dragging the panel away from the menu bar keeps it open as its own window.
-    func popoverShouldDetach(_ popover: NSPopover) -> Bool { true }
+    func windowDidMove(_ notification: Notification) {
+        if !positioning, isShown { detached = true }
+    }
 
     // MARK: right-click menu
 
     private func showMenu() {
-        if popover.isShown { popover.performClose(nil) }
+        if isShown { closePanel() }
         let menu = NSMenu()
         menu.delegate = self
         if let timer = model.timer {
@@ -235,32 +332,55 @@ final class MenuBarController: NSObject, NSPopoverDelegate, NSMenuDelegate {
         menu.addItem(DockMenuItem(String(localized: "Open Taskeni")) { MacAppDelegate.shared?.showMainWindow() })
         menu.addItem(.separator())
         menu.addItem(DockMenuItem(String(localized: "Settings…")) { Self.openSettings() })
-        if let updater = MacAppDelegate.shared?.updater {
-            let check = NSMenuItem(title: String(localized: "Check for Updates…"), action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "")
-            check.target = updater
-            menu.addItem(check)
-        }
+        let updates = UpdaterModel.shared
+        let check = DockMenuItem(String(localized: "Check for Updates…")) { updates.checkForUpdates() }
+        check.isEnabled = updates.canCheckForUpdates
+        menu.autoenablesItems = false
+        menu.addItem(check)
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: String(localized: "Quit Taskeni"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
-        // Attached for this click only; a left-click keeps opening the panel.
-        item.menu = menu
-        item.button?.performClick(nil)
-    }
-
-    func menuDidClose(_ menu: NSMenu) {
-        item.menu = nil
+        guard let button = item.button else { return }
+        // Under the item, like its own menu would be.
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 5), in: button)
     }
 
     // MARK: settings
 
-    /// Opens the Settings window the way Taskeni › Settings… does (the SwiftUI Settings scene).
+    /// Opens the Settings window (the SwiftUI Settings scene's `openSettings`).
     static func openSettings() {
         NSApp.activate()
-        let appMenu = NSApp.mainMenu?.items.first?.submenu
-        if let menu = appMenu, let index = menu.items.firstIndex(where: { $0.keyEquivalent == "," && $0.keyEquivalentModifierMask == .command }) {
-            menu.performActionForItem(at: index)
+        if let open = MacAppDelegate.shared?.openSettingsAction {
+            open()
         } else {
+            // No window has appeared yet to hand over `openSettings`.
             NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
         }
+    }
+}
+
+/// The panel's window: borderless, takes the keyboard without activating Taskeni (like Spotlight).
+final class MenuBarWindow: NSPanel {
+    var onCancel: (() -> Void)?
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+    override func cancelOperation(_ sender: Any?) { onCancel?() }
+}
+
+/// macOS 27: the status item's expanded-interface session shows and hides the panel.
+@available(macOS 27, *)
+@MainActor
+private final class StatusItemSession: NSObject, @MainActor NSStatusItemExpandedInterfaceDelegate {
+    private weak var controller: MenuBarController?
+
+    init(_ controller: MenuBarController) {
+        self.controller = controller
+    }
+
+    func statusItem(_ statusItem: NSStatusItem, didBegin expandedInterfaceSession: NSStatusItemExpandedInterfaceSession) {
+        controller?.sessionBegan { expandedInterfaceSession.cancel() }
+    }
+
+    func statusItemDidEndExpandedInterfaceSession(_ statusItem: NSStatusItem, animated: Bool) {
+        controller?.closePanel()
     }
 }

@@ -160,13 +160,33 @@ final class KeniStore {
         guard let threadId else { messages = []; messagesCursor = nil; return }
         loadingMessages = true
         defer { loadingMessages = false }
+        guard let page = await fetchMessages(earlier: earlier), threadId == self.threadId else { return }
+        assign(page, earlier: earlier)
+    }
+
+    /// One page of the open chat's messages, oldest first, without showing it yet.
+    private func fetchMessages(earlier: Bool = false) async -> (messages: [KeniMessage], cursor: String?)? {
+        guard let threadId else { return nil }
         let cursor: JSONValue = earlier ? .from(messagesCursor) : .null
         guard let r = try? await client().query("assistant:messages", ["threadId": .string(threadId), "paginationOpts": ["numItems": 30, "cursor": cursor]]),
-              threadId == self.threadId else { return }
-        let page = r["page"].array.compactMap(KeniMessage.init).reversed()
-        messages = earlier ? Array(page) + messages : Array(page)
+              threadId == self.threadId else { return nil }
+        return (Array(r["page"].array.compactMap(KeniMessage.init).reversed()), r["isDone"].bool == true ? nil : r["continueCursor"].string)
+    }
+
+    private func assign(_ page: (messages: [KeniMessage], cursor: String?), earlier: Bool = false) {
+        guard let threadId else { return }
+        messages = earlier ? page.messages + messages : page.messages
         Self.cacheMessages(messages, for: threadId)
-        if !earlier || messagesCursor != nil { messagesCursor = r["isDone"].bool == true ? nil : r["continueCursor"].string }
+        if !earlier || messagesCursor != nil { messagesCursor = page.cursor }
+    }
+
+    /// The answer arrives in one animated step: the saved question and answer replace the pending
+    /// bubble and the thinking row together (they used to overlap during a second round trip).
+    private func showAnswer(_ page: (messages: [KeniMessage], cursor: String?)) {
+        Motion.perform {
+            assign(page)
+            pending = nil
+        }
     }
 
     func setThread(_ id: String?) {
@@ -195,15 +215,14 @@ final class KeniStore {
         do {
             let r = try await client().action("assistant:ask", ["wsId": .string(wsId), "question": .string(question), "threadId": .from(threadId)])
             if let id = r["threadId"].string, id != threadId { setThread(id) }
-            await loadMessages()
-            await loadThreads()
-            pending = nil
+            if let page = await fetchMessages() { showAnswer(page) } else { pending = nil }
             Haptics.success()
+            // The chat list (a new chat's title) and the credits catch up after the answer shows.
+            await loadThreads()
             await loadStatus()
         } catch ConvexClient.Failure.offline {
             // Long answers can outlast the request; the answer is still saved. Look for it.
             if await waitForAnswer(to: question, before: before) {
-                pending = nil
                 Haptics.success()
             } else {
                 fail(question, "Keni AI didn’t answer in time. Check your connection and try again.")
@@ -216,9 +235,11 @@ final class KeniStore {
     }
 
     private func fail(_ question: String, _ msg: String) {
-        pending = nil
+        Motion.perform {
+            pending = nil
+            error = msg
+        }
         draft = question
-        error = msg
         Haptics.warning()
     }
 
@@ -230,9 +251,11 @@ final class KeniStore {
                 guard let fresh = threads.first(where: { !before.known.contains($0.id) }) else { continue }
                 setThread(fresh.id)
             }
-            await loadMessages()
-            if let last = messages.last, !last.isUser, last.id != before.newest,
-               messages.dropLast().last?.text == question {
+            // Looked at without showing it, so the pending bubble isn't drawn twice meanwhile.
+            guard let page = await fetchMessages() else { continue }
+            if let last = page.messages.last, !last.isUser, last.id != before.newest,
+               page.messages.dropLast().last?.text == question {
+                showAnswer(page)
                 await loadThreads()
                 return true
             }
@@ -390,8 +413,10 @@ extension KeniStore {
     }
 
     func demoFinish(_ new: [KeniMessage], threads: [KeniThread]? = nil, threadId: String? = nil) {
-        pending = nil
-        messages += new
+        Motion.perform {
+            pending = nil
+            messages += new
+        }
         if let threads { self.threads = threads }
         if let threadId { self.threadId = threadId }
     }

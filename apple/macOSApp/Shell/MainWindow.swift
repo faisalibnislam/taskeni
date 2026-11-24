@@ -15,8 +15,30 @@ struct WindowPlace: Codable, Hashable {
     var section: String?
     var inspected: String?
     var frame: String?
+    /// The window (its registered id, `WindowRestoration.entryID(of:)`) whose tab group this one
+    /// joins: the window that asked for a new tab, or a restored group's first window.
+    var tabHost: UUID?
+    /// A restored tab's place in its group (1, 2, …); nil puts a new tab after its host.
+    var tabIndex: Int?
+
     /// Join the tab group of the window that asked (⌘T, Open in New Tab).
-    var asTab = false
+    var asTab: Bool { tabHost != nil }
+
+    /// `asTab: true` joins the tab group of `WindowTabs.host` if set, else the key Taskeni window,
+    /// read now (when the tab is asked for), not when the new window appears.
+    @MainActor
+    init(id: UUID = UUID(), board: String? = nil, task: String? = nil, page: String? = nil, section: String? = nil,
+         inspected: String? = nil, frame: String? = nil, asTab: Bool = false, tabHost: UUID? = nil, tabIndex: Int? = nil) {
+        self.id = id
+        self.board = board
+        self.task = task
+        self.page = page
+        self.section = section
+        self.inspected = inspected
+        self.frame = frame
+        self.tabHost = tabHost ?? (asTab ? WindowTabs.requestingWindowID() : nil)
+        self.tabIndex = tabIndex
+    }
 }
 
 /// One Taskeni window: signed out, the welcome and sign-in page; signed in, the sidebar, the page
@@ -26,7 +48,13 @@ struct MainWindow: View {
     var place: WindowPlace?
     @State private var router = Router(section: .home)
     @State private var window: NSWindow?
-    @State private var id = UUID()
+    /// The window's id in `WindowRestoration` (a place's own id, so restored tabs can name their group).
+    @State private var id: UUID
+
+    init(place: WindowPlace?) {
+        self.place = place
+        _id = State(initialValue: place?.id ?? UUID())
+    }
     @Environment(\.appearsActive) private var appearsActive
     private let state = AppState.shared
 
@@ -77,14 +105,19 @@ struct MainWindow: View {
         .onChange(of: window) { _, w in
             guard let w else { return }
             w.tabbingIdentifier = "taskeni.main"
-            WindowTabs.attach(w, asTab: place?.asTab == true)
             if let f = place?.frame, place?.asTab != true {
-                WindowRestoration.shared.apply(.init(section: "", frame: f), to: router, window: w)
+                WindowRestoration.shared.apply(.init(section: "", frame: f), to: router, window: w, page: false)
             }
-            WindowRestoration.shared.register(id, router: router, window: w)
+            let delegate = MacAppDelegate.shared
+            let restoredInBackground = WindowRestoration.shared.register(id, router: router, window: w, place: place)
             if place == nil, !Self.debugLaunchSection {
-                WindowRestoration.shared.restore(into: router, window: w) { MacAppDelegate.shared?.openWindowAction?($0) }
+                // A link or notification that launched Taskeni keeps this window for itself.
+                WindowRestoration.shared.restore(into: router, window: w, id: id, keepPage: delegate?.hasPendingWindowActions == true) {
+                    delegate?.openWindowAction?($0)
+                }
             }
+            // Links, notifications and Shortcuts that arrived before any window run here now.
+            if !restoredInBackground { delegate?.windowIsReady(router) }
         }
         .onDisappear { WindowRestoration.shared.unregister(id) }
         .onChange(of: router.section) { WindowRestoration.shared.saveSoon() }
@@ -147,6 +180,8 @@ struct MainSplitView: View {
     @Bindable var state: AppState
     @Bindable var router: Router
     @State private var columns: NavigationSplitViewVisibility = .all
+    /// The toolbar's search field: Edit › Find… (⌘F) and Go › Search Taskeni (⌥⌘F) put the cursor in it.
+    @FocusState private var searchFocused: Bool
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -167,6 +202,16 @@ struct MainSplitView: View {
         }
         .toolbar { WindowToolbar(router: router) }
         .searchable(text: $router.searchText, placement: .toolbar, prompt: Text("Search"))
+        .searchFocused($searchFocused)
+        .focusedSceneValue(\.focusWindowSearch, WindowAction { searchFocused = true })
+        // Handoff: another Mac or an iPhone continues on the same page (in Safari without the app).
+        // A task open in the panel or as a page advertises its own activity.
+        .userActivity(PageActivity.type, isActive: state.isLinked) { activity in
+            activity.title = PageActivity.title(router.section)
+            activity.webpageURL = PageLink.webURL(of: router, state: state, includeTask: false)
+            activity.targetContentIdentifier = router.section.restorationKey
+            activity.isEligibleForHandoff = true
+        }
         .onSubmit(of: .search) { if !router.searchText.isEmpty { router.go(.search) } }
         .onChange(of: router.searchText) { _, text in
             // Typing in the toolbar's field shows results; clearing it goes back.
@@ -281,6 +326,20 @@ struct InspectorPanel: View {
 
 extension FocusedValues {
     @Entry var router: Router?
+    /// Puts the cursor in the window's toolbar search field (Go › Search Taskeni, and Edit › Find…
+    /// when the page has no field of its own).
+    @Entry var focusWindowSearch: WindowAction?
+    /// A page's own filter field (a board's Search This Board, the Inbox's search): pages publish
+    /// it with `.focusedSceneValue(\.findInPage, WindowAction { fieldFocused = true })` and
+    /// Edit › Find… (⌘F) focuses it instead of the toolbar field.
+    @Entry var findInPage: WindowAction?
+}
+
+/// A window's action for a menu command (a focused value).
+struct WindowAction {
+    let run: @MainActor () -> Void
+    init(_ run: @escaping @MainActor () -> Void) { self.run = run }
+    @MainActor func callAsFunction() { run() }
 }
 
 // MARK: - The NSWindow behind a SwiftUI view
@@ -307,19 +366,20 @@ struct WindowReader: NSViewRepresentable {
     }
 }
 
-/// Native window tabs: a window opened with `asTab` joins the tab group of the window that was key
-/// when it was asked for (⌘T, Open in New Tab).
+/// Native window tabs: a window opened with `asTab` joins the tab group of the window that asked
+/// for it (⌘T, Open in New Tab). The asking window's id travels in the `WindowPlace`
+/// (`tabHost`), so two quick requests can't swap hosts; `WindowRestoration.register` does the join.
 @MainActor
 enum WindowTabs {
-    /// The window that asked for a tab, read when the new window appears.
+    /// The window asking for a tab, if the caller sets it just before making the `WindowPlace`
+    /// (else the key Taskeni window is used). Read and cleared by `WindowPlace(asTab: true)`.
     static weak var host: NSWindow?
 
-    static func attach(_ window: NSWindow, asTab: Bool) {
-        window.tabbingMode = .automatic
-        guard asTab, let host, host !== window, host.isVisible else { return }
-        host.addTabbedWindow(window, ordered: .above)
-        window.makeKeyAndOrderFront(nil)
-        Self.host = nil
+    /// The registered id of the window asking for a tab.
+    static func requestingWindowID() -> UUID? {
+        defer { host = nil }
+        let restoration = WindowRestoration.shared
+        return restoration.entryID(of: host) ?? restoration.entryID(of: NSApp.keyWindow) ?? restoration.frontmost()?.id
     }
 }
 

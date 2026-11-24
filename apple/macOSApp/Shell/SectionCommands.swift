@@ -12,7 +12,8 @@ struct SectionCommands: Commands {
     @AppStorage("myTasksBoard") private var myTasksBoard = ""
     @AppStorage("homeDueView") private var homeDueView = "list"
 
-    private var section: AppSection? { (focused ?? AppState.shared.router).section }
+    /// The key window's page; nil (everything disabled) while Settings or a panel is key.
+    private var section: AppSection? { focused?.section }
 
     var body: some Commands {
         CommandGroup(after: .toolbar) {

@@ -50,6 +50,8 @@ struct GeneralSettingsPane: View {
                 }
             }
 
+            updatesSection
+
             Section {
                 Toggle("Global Shortcut", isOn: Binding(get: { hotKeyOn }, set: setHotKeyOn))
                     .toggleStyle(TaskeniSwitchStyle())
@@ -133,12 +135,43 @@ struct GeneralSettingsPane: View {
                 footnote("Shared with Taskeni on the web and your other devices.")
             }
         }
-        .settingsPane(height: 700)
+        .settingsPane(height: 820)
         .settingsError($error, title: String(localized: "Couldn't Save the Change"))
         .task { await refreshNotificationStatus() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshLoginStatus()
             Task { await refreshNotificationStatus() }
+        }
+    }
+
+    // MARK: updates
+
+    /// Sparkle's own settings: automatic checks (daily) and automatic downloads, installed on quit.
+    private var updatesSection: some View {
+        @Bindable var updates = UpdaterModel.shared
+        return Section {
+            Toggle("Automatically Check for Updates", isOn: $updates.automaticallyChecks)
+                .toggleStyle(TaskeniSwitchStyle())
+                .accessibilityIdentifier("settings.general.autoCheck")
+            Toggle("Automatically Download Updates", isOn: $updates.automaticallyDownloads)
+                .toggleStyle(TaskeniSwitchStyle())
+                .disabled(!updates.automaticallyChecks || !updates.allowsAutomaticDownloads)
+                .accessibilityIdentifier("settings.general.autoDownload")
+            LabeledContent {
+                Button("Check Now") { updates.checkForUpdates() }
+                    .disabled(!updates.canCheckForUpdates)
+                    .accessibilityIdentifier("settings.general.checkNow")
+            } label: {
+                Text("Check for Updates")
+            }
+        } header: {
+            Text("Updates")
+        } footer: {
+            if let last = updates.lastCheck {
+                footnote("Last checked \(last.formatted(.relative(presentation: .named))). Downloaded updates install when you quit Taskeni.")
+            } else {
+                footnote("Taskeni looks for updates once a day. Downloaded updates install when you quit Taskeni.")
+            }
         }
     }
 

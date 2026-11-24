@@ -38,6 +38,23 @@ final class SettingsMenuBarUITests: XCTestCase {
         XCTAssertTrue(element(app, "quickadd.added").waitForExistence(timeout: 5), "Added TSK-… after Return")
     }
 
+    /// A click on the status item opens the panel without bringing the main window forward, and
+    /// another click closes it.
+    func testStatusItemClickTogglesThePanel() throws {
+        let app = launch([])
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        // The item lives in the menu bar's own process on macOS 26 and later.
+        let hosts = [app, XCUIApplication(bundleIdentifier: "com.apple.controlcenter"), XCUIApplication(bundleIdentifier: "com.apple.systemuiserver")]
+        let candidates = hosts.map { $0.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'menubar.item' OR label BEGINSWITH 'Taskeni'")).matching(NSPredicate(format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.statusItem.rawValue, XCUIElement.ElementType.menuBarItem.rawValue)).firstMatch }
+        guard let item = candidates.first(where: { $0.waitForExistence(timeout: 3) }) else {
+            throw XCTSkip("The status item isn't reachable from XCUITest here")
+        }
+        item.click()
+        XCTAssertTrue(element(app, "menubar.panel").waitForExistence(timeout: 5), app.debugDescription)
+        item.click()
+        XCTAssertTrue(element(app, "menubar.panel").waitForNonExistence(timeout: 5), "a second click closes the panel")
+    }
+
     func testMoreMenuOpensSettings() {
         let app = launch(["--menubar-panel"])
         let more = element(app, "menubar.more")
