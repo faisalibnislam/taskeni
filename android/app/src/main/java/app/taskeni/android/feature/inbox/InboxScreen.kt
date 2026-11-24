@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +36,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -50,12 +54,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
@@ -70,7 +70,20 @@ import app.taskeni.android.designsystem.LucideIcon
 import app.taskeni.android.designsystem.Metrics
 import app.taskeni.android.designsystem.TaskeniTheme
 import app.taskeni.android.designsystem.readable
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import app.taskeni.android.feature.home.Tooltipped
+import app.taskeni.android.feature.home.command
+import app.taskeni.android.feature.home.handCursor
+import app.taskeni.android.feature.home.listBottom
+import app.taskeni.android.feature.home.motionItem
+import app.taskeni.android.feature.home.pressed
+import app.taskeni.android.feature.home.refreshShortcut
+import app.taskeni.android.feature.home.rememberItemMotion
+import app.taskeni.android.feature.home.scaffoldSides
 import app.taskeni.android.shell.LocalNavigator
+import app.taskeni.android.shell.isWide
 import app.taskeni.android.shell.NewTaskFab
 import app.taskeni.android.shell.RootTopBar
 
@@ -95,16 +108,23 @@ fun InboxContent(state: InboxUiState, actions: InboxActions, onOpenTask: (String
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val list = rememberLazyListState()
     var showFilters by rememberSaveable { mutableStateOf(false) }
-    var overflow by remember { mutableStateOf(false) }
+    var overflow by rememberSaveable { mutableStateOf(false) }
     var confirmMarkAll by rememberSaveable { mutableStateOf(false) }
     var confirmArchiveAll by rememberSaveable { mutableStateOf(false) }
-    var remindFor by remember { mutableStateOf<InboxCardModel?>(null) }
+    // The card whose reminder is being picked, by id so the picker survives rotation and resizing.
+    var remindId by rememberSaveable { mutableStateOf<String?>(null) }
+    val remindFor = remember(remindId, state.sections) { remindId?.let { id -> state.sections.firstNotNullOfOrNull { s -> s.cards.firstOrNull { it.id == id } } } }
     val searchFocus = remember { FocusRequester() }
+    val motion = rememberItemMotion()
+
+    // Back clears the search first (phones and other single-pane windows; on wide windows back
+    // belongs to the task beside the list, and Escape or the clear button clear the search).
+    InboxBackClearsSearch(enabled = state.query.isNotEmpty() && !isWide(), onClear = { actions.setQuery("") })
 
     val callbacks = remember(actions, onOpenTask) {
         InboxCardCallbacks(
             open = { card -> actions.opened(card); card.taskId?.let(onOpenTask) },
-            pickReminder = { card -> remindFor = card },
+            pickReminder = { card -> remindId = card.id },
         )
     }
     val markAll = {
@@ -117,28 +137,35 @@ fun InboxContent(state: InboxUiState, actions: InboxActions, onOpenTask: (String
     Scaffold(
         modifier = modifier
             .nestedScroll(scroll.nestedScrollConnection)
+            .refreshShortcut(actions::refresh)
             .onPreviewKeyEvent { e ->
                 // Ctrl/⌘+F searches the Inbox.
-                if (e.type == KeyEventType.KeyDown && (e.isCtrlPressed || e.isMetaPressed) && e.key == Key.F) {
+                if (e.pressed && e.command && e.key == Key.F) {
                     runCatching { searchFocus.requestFocus() }
                     true
                 } else false
             },
         containerColor = colors.page,
+        // The keyboard is part of the bottom inset, so the list scrolls clear of it while searching.
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
         topBar = {
             RootTopBar(
                 title = "Inbox",
                 scrollBehavior = scroll,
                 subtitle = if (state.totalUnread > 0) "${state.totalUnread} unread" else null,
                 actions = {
-                    IconButton(onClick = { showFilters = true }) {
-                        val n = state.filters.count
-                        BadgedBox(badge = { if (n > 0) Badge { Text("$n") } }) {
-                            LucideIcon(if (n > 0) "funnel" else "list-filter", if (n > 0) "Filter, $n on" else "Filter")
+                    val n = state.filters.count
+                    Tooltipped(if (n > 0) "Filter ($n on)" else "Filter") {
+                        IconButton(onClick = { showFilters = true }, modifier = Modifier.handCursor()) {
+                            BadgedBox(badge = { if (n > 0) Badge { Text("$n") } }) {
+                                LucideIcon(if (n > 0) "funnel" else "list-filter", if (n > 0) "Filter, $n on" else "Filter")
+                            }
                         }
                     }
                     Box {
-                        IconButton(onClick = { overflow = true }) { LucideIcon("ellipsis-vertical", "More") }
+                        Tooltipped("More") {
+                            IconButton(onClick = { overflow = true }, modifier = Modifier.handCursor()) { LucideIcon("ellipsis-vertical", "More") }
+                        }
                         DropdownMenu(expanded = overflow, onDismissRequest = { overflow = false }) {
                             DropdownMenuItem(
                                 text = { Text("Mark all read") },
@@ -163,7 +190,7 @@ fun InboxContent(state: InboxUiState, actions: InboxActions, onOpenTask: (String
         PullToRefreshBox(
             isRefreshing = state.refreshing && state.loaded,
             onRefresh = actions::refresh,
-            modifier = Modifier.padding(padding).fillMaxSize(),
+            modifier = Modifier.fillMaxSize().scaffoldSides(padding),
         ) {
             when {
                 !state.loaded && state.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -177,7 +204,7 @@ fun InboxContent(state: InboxUiState, actions: InboxActions, onOpenTask: (String
                 else -> LazyColumn(
                     state = list,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 112.dp),
+                    contentPadding = PaddingValues(bottom = listBottom(padding)),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     item(key = "tabs", contentType = "tabs") {
@@ -206,7 +233,7 @@ fun InboxContent(state: InboxUiState, actions: InboxActions, onOpenTask: (String
                         items(section.cards, key = { it.id }, contentType = { "card" }) { card ->
                             InboxCard(
                                 card, actions, callbacks,
-                                Modifier.readable().fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).animateItem(),
+                                motionItem(motion).readable().fillMaxWidth().padding(horizontal = Metrics.gutter, vertical = 5.dp),
                             )
                         }
                     }
@@ -247,7 +274,7 @@ fun InboxContent(state: InboxUiState, actions: InboxActions, onOpenTask: (String
         )
     }
     remindFor?.let { card ->
-        RemindPicker(card.title, onPick = { actions.remind(card, it) }, onDismiss = { remindFor = null })
+        RemindPicker(card.title, onPick = { actions.remind(card, it) }, onDismiss = { remindId = null })
     }
 }
 
@@ -270,7 +297,7 @@ private fun InboxTabs(selected: InboxTab, counts: Map<InboxTab, Int>, onSelect: 
         contentPadding = PaddingValues(horizontal = Metrics.gutter, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(InboxTab.entries, key = { it.name }) { t ->
+        items(InboxTab.entries, key = { it.name }, contentType = { "tab" }) { t ->
             val on = t == selected
             val n = counts[t] ?: 0
             FilterChip(
@@ -284,7 +311,7 @@ private fun InboxTabs(selected: InboxTab, counts: Map<InboxTab, Int>, onSelect: 
                     }
                 },
                 leadingIcon = { LucideIcon(t.icon, null, size = 18.dp) },
-                modifier = Modifier.heightIn(min = 40.dp),
+                modifier = Modifier.heightIn(min = 40.dp).handCursor(),
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = colors.surface,
                     selectedContainerColor = colors.accent,
@@ -310,14 +337,18 @@ private fun InboxSearchField(query: String, onChange: (String) -> Unit, modifier
         modifier = modifier
             .padding(horizontal = Metrics.gutter, vertical = 6.dp)
             .onPreviewKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) {
+                if (e.pressed && e.key == Key.Escape) {
                     if (query.isNotEmpty()) onChange("") else focus.clearFocus()
                     true
                 } else false
             },
         placeholder = { Text("Search Inbox") },
         leadingIcon = { LucideIcon("search", null, size = 20.dp) },
-        trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { onChange("") }) { LucideIcon("x", "Clear search", size = 20.dp) } }) else null,
+        trailingIcon = if (query.isNotEmpty()) ({
+            Tooltipped("Clear search") {
+                IconButton(onClick = { onChange("") }, modifier = Modifier.handCursor()) { LucideIcon("x", "Clear search", size = 20.dp) }
+            }
+        }) else null,
         singleLine = true,
         shape = MaterialTheme.shapes.extraLarge,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -367,4 +398,14 @@ private fun MoreFooter(state: InboxUiState, actions: InboxActions, modifier: Mod
             else -> FilledTonalButton(onClick = { actions.loadMore(auto = false) }) { Text("Load more") }
         }
     }
+}
+
+/**
+ * Back (predictive back gesture, back button, Esc on some keyboards) clears the Inbox search before
+ * it leaves the page.
+ */
+@Composable
+private fun InboxBackClearsSearch(enabled: Boolean, onClear: () -> Unit) {
+    val back = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
+    NavigationBackHandler(state = back, isBackEnabled = enabled, onBackCompleted = onClear)
 }
