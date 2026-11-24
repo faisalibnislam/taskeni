@@ -375,6 +375,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — `claude/download-live` checked against the real feeds: Android 1.4.07 (versionCode 724, 4.1 MB APK) and Linux (AppImage 79 MB, ARM64, .deb, .rpm) render as live downloads; Android card copy from the Android session (daily in-app update check, different signing from Play). Still held for TestFlight Beta App Review.
+
 - 2026-11-24 — Branch `claude/download-live`: the Android card and `/download/android` read `android/latest.json` on Blob (`src/site/androidRelease.ts`, direct APK until Play), and `TESTFLIGHT_URL` in `src/site/apps.ts` switches iPhone/iPad to "Join the beta on TestFlight". Checked locally with a sample feed (the real feed was 404). Owner's request via Taskeni Main: "update the download page with live links". `TESTFLIGHT_URL` = https://testflight.apple.com/join/v23K6mRe (commit `be4acf3`): **hold the push to `main` until Taskeni Main says Beta App Review passed**, then ship it with the Android card.
 
 - 2026-11-24 — iOS shell on the iPhone Duo, with the web's fixes on main `b7ccbc3`: a card tap opens its task (`test4CardTapOpensTask`) and the date picker stays clear of the side column (`test5DatePickerStaysInSafeArea`). Both tests are on local `claude/ios-shell` (rebased; the remote branch is older), not on main.
