@@ -1,10 +1,10 @@
 package app.taskeni.android.feature.settings
 
+import app.taskeni.android.designsystem.TaskeniAlert
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -132,12 +132,7 @@ fun SettingsPageContent(page: String?, state: SettingsUiState, actions: Settings
 @Composable
 private fun SettingsErrorAlert(state: SettingsUiState, actions: SettingsActions) {
     val (title, message) = state.work.error ?: return
-    AlertDialog(
-        onDismissRequest = actions.onDismissError,
-        title = { Text(title) },
-        text = { Text(message) },
-        confirmButton = { TextButton(onClick = actions.onDismissError) { Text("OK") } },
-    )
+    TaskeniAlert(title, message, onDismiss = actions.onDismissError)
 }
 
 /** Addresses outside the app. */

@@ -1,5 +1,7 @@
 package app.taskeni.android.feature.home
 
+import app.taskeni.android.designsystem.ModalButton
+import app.taskeni.android.designsystem.TaskeniDialog
 import android.content.ClipData
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -146,12 +147,13 @@ fun rememberCopyLink(onCopied: () -> Unit): (String) -> Unit {
 @Composable
 fun PriorityDialog(task: WorkTask, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val colors = TaskeniTheme.colors
-    AlertDialog(
+    TaskeniDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Priority") },
-        text = {
+        title = "Priority",
+        message = task.row.title,
+        confirmButton = { ModalButton("Cancel", onClick = onDismiss) },
+    ) {
             Column(Modifier.selectableGroup()) {
-                Text(task.row.title, style = MaterialTheme.typography.bodyMedium, color = colors.secondary, maxLines = 2, modifier = Modifier.padding(bottom = 8.dp))
                 PriorityOrder.forEach { p ->
                     val look = colors.priority(p)
                     Row(
@@ -170,7 +172,5 @@ fun PriorityDialog(task: WorkTask, onPick: (String) -> Unit, onDismiss: () -> Un
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+    }
 }

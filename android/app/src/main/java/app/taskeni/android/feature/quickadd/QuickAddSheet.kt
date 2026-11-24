@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,8 +31,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -41,7 +38,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,12 +78,16 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.taskeni.android.designsystem.BoardTile
 import app.taskeni.android.designsystem.LucideIcon
+import app.taskeni.android.designsystem.ModalButton
+import app.taskeni.android.designsystem.ModalTitle
+import app.taskeni.android.designsystem.ModalTokens
+import app.taskeni.android.designsystem.TaskeniSheet
+import app.taskeni.android.designsystem.modalContainer
+import app.taskeni.android.designsystem.modalsAsDialogs
 import app.taskeni.android.designsystem.TaskeniColors
 import app.taskeni.android.designsystem.TaskeniTheme
 import app.taskeni.android.designsystem.priority
@@ -95,7 +95,6 @@ import app.taskeni.android.feature.board.TipIconButton
 import app.taskeni.android.domain.QuickAddPriority
 import app.taskeni.android.domain.QuickAddToken
 import app.taskeni.android.shell.LocalNavigator
-import app.taskeni.android.shell.isWide
 import kotlinx.coroutines.delay
 
 /**
@@ -124,18 +123,23 @@ fun QuickAddSheet(boardId: String?, listId: String?, text: String?, onDismiss: (
             override fun create(onOpen: (String) -> Unit) = vm.create { nav.openTask(it) }
         }
     }
-    if (isWide()) {
-        Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            QuickAddPanel(state, actions, onClose = onDismiss, modifier = Modifier.padding(24.dp).widthIn(max = 560.dp).fillMaxWidth())
-        }
-    } else {
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = TaskeniTheme.colors.surface,
-        ) {
-            QuickAddContent(state, actions, onClose = onDismiss, modifier = Modifier.fillMaxHeight().imePadding())
-        }
+    QuickAddModal(state, actions, onDismiss)
+}
+
+/**
+ * The modal around [QuickAddContent] ([TaskeniSheet]): a full-height bottom sheet on phones (the
+ * keyboard pushes the actions up), a centred dialog of bounded width on wide windows.
+ */
+@Composable
+internal fun QuickAddModal(state: QuickAddUiState, actions: QuickAddActions, onDismiss: () -> Unit, autoFocus: Boolean = true) {
+    val wide = modalsAsDialogs()
+    TaskeniSheet(onDismissRequest = onDismiss, title = null, fillHeight = true) {
+        QuickAddContent(
+            state, actions, onClose = onDismiss,
+            modifier = if (wide) Modifier.padding(top = 16.dp) else Modifier.fillMaxHeight(),
+            autoFocus = autoFocus,
+            pinActions = !wide,
+        )
     }
 }
 
@@ -154,17 +158,25 @@ internal fun ApplyOnce(request: String, apply: () -> Unit) {
     }
 }
 
-/** The centred panel used on wide windows (and in screenshots). */
+/** Quick add on a card, as the wide-window dialog shows it (screenshots and previews). */
 @Composable
 fun QuickAddPanel(state: QuickAddUiState, actions: QuickAddActions, onClose: () -> Unit, modifier: Modifier = Modifier, autoFocus: Boolean = true) {
-    Surface(modifier, shape = RoundedCornerShape(28.dp), color = TaskeniTheme.colors.surface, tonalElevation = 0.dp, shadowElevation = 12.dp) {
-        QuickAddContent(state, actions, onClose, Modifier.padding(top = 12.dp), autoFocus = autoFocus)
+    Surface(modifier, shape = ModalTokens.dialogShape, color = modalContainer, tonalElevation = 0.dp, shadowElevation = 6.dp) {
+        QuickAddContent(state, actions, onClose, Modifier.padding(top = 16.dp), autoFocus = autoFocus)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun QuickAddContent(state: QuickAddUiState, actions: QuickAddActions, onClose: () -> Unit, modifier: Modifier = Modifier, autoFocus: Boolean = true) {
+fun QuickAddContent(
+    state: QuickAddUiState,
+    actions: QuickAddActions,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    autoFocus: Boolean = true,
+    /** Keep Cancel and Create at the bottom of a full-height sheet (above the keyboard). */
+    pinActions: Boolean = false,
+) {
     val colors = TaskeniTheme.colors
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -179,8 +191,8 @@ fun QuickAddContent(state: QuickAddUiState, actions: QuickAddActions, onClose: (
         },
     ) {
         // Title
-        Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("New task", style = MaterialTheme.typography.titleLarge, color = colors.ink, modifier = Modifier.semantics { heading() })
+        Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ModalTitle("New task")
             if (!state.online) {
                 Spacer(Modifier.width(10.dp))
                 Row(
@@ -196,8 +208,8 @@ fun QuickAddContent(state: QuickAddUiState, actions: QuickAddActions, onClose: (
             TipIconButton("Close (Esc)", onClick = onClose) { LucideIcon("x", "Close", tint = colors.secondary) }
         }
         Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.weight(1f, fill = pinActions).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             LineField(state, actions, Modifier.focusRequester(focus))
             Tokens(state)
@@ -240,12 +252,12 @@ fun QuickAddContent(state: QuickAddUiState, actions: QuickAddActions, onClose: (
         }
         HorizontalDivider(color = colors.separator)
         FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(ModalTokens.buttonGap, Alignment.End),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedButton(onClick = onClose) { Text("Cancel") }
+            ModalButton("Cancel", onClick = onClose)
             Button(
                 onClick = { actions.create() },
                 enabled = state.canCreate,
@@ -274,8 +286,8 @@ private fun LineField(state: QuickAddUiState, actions: QuickAddActions, modifier
     TextField(
         value = state.line,
         onValueChange = actions::onText,
-        placeholder = { Text("Review launch email tomorrow 3pm", style = TaskeniTheme.type.taskName.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize)) },
-        textStyle = TaskeniTheme.type.taskName.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize, color = colors.ink),
+        placeholder = { Text("Review launch email tomorrow 3pm", style = TaskeniTheme.type.taskName) },
+        textStyle = TaskeniTheme.type.taskName.copy(color = colors.ink),
         minLines = 2,
         maxLines = 5,
         visualTransformation = highlight,

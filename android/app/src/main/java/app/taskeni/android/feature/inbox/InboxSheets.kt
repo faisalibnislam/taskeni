@@ -7,51 +7,34 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.taskeni.android.designsystem.DateThenTimeDialog
 import app.taskeni.android.designsystem.LucideIcon
 import app.taskeni.android.designsystem.Metrics
+import app.taskeni.android.designsystem.ModalButton
+import app.taskeni.android.designsystem.TaskeniConfirmDialog
+import app.taskeni.android.designsystem.TaskeniSheet
 import app.taskeni.android.designsystem.TaskeniTheme
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 
-/** The Inbox's filters: unread only, kinds of update, a person and a board. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The Inbox's filters: unread only, kinds of update, a person and a board. They apply as they change. */
 @Composable
 fun InboxFiltersSheet(
     filters: InboxFilters,
@@ -61,15 +44,16 @@ fun InboxFiltersSheet(
     onDismiss: () -> Unit,
 ) {
     val colors = TaskeniTheme.colors
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
+    TaskeniSheet(
+        onDismissRequest = onDismiss,
+        title = "Filters",
+        headerAction = if (filters.count > 0) ({ ModalButton("Clear all", onClick = { onChange(InboxFilters()) }) }) else null,
+        actions = { ModalButton("Done", onClick = onDismiss) },
+    ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Filters", style = MaterialTheme.typography.titleLarge, color = colors.ink, modifier = Modifier.weight(1f).semantics { heading() })
-                if (filters.count > 0) TextButton(onClick = { onChange(InboxFilters()) }) { Text("Clear all") }
-            }
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -78,7 +62,7 @@ fun InboxFiltersSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LucideIcon("eye", null, tint = colors.secondary, size = 20.dp)
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(16.dp))
                 Text("Unread only", style = MaterialTheme.typography.bodyLarge, color = colors.ink, modifier = Modifier.weight(1f))
                 Switch(checked = filters.unreadOnly, onCheckedChange = null)
             }
@@ -109,15 +93,15 @@ fun InboxFiltersSheet(
                     }
                 }
             }
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = Metrics.touch)) { Text("Done") }
         }
     }
 }
 
+/** A labelled group of chips: the label in labelLarge, secondary colour (a list section header). */
 @Composable
 private fun Group(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = TaskeniTheme.colors.secondary, modifier = Modifier.semantics { heading() })
+        Text(title, style = MaterialTheme.typography.labelLarge, color = TaskeniTheme.colors.secondary, modifier = Modifier.semantics { heading() })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
     }
 }
@@ -126,62 +110,21 @@ private fun Group(title: String, content: @Composable () -> Unit) {
  * Remind me at a chosen date and time: a date picker, then a time picker. The time must be in the
  * future ("Pick a time in the future.").
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RemindPicker(title: String, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
-    val zone = remember { ZoneId.systemDefault() }
-    val start = remember { InboxModel.quickReminders(Instant.now(), zone).first() }
-    val startDate = remember(start) { Instant.ofEpochMilli(start.atMillis).atZone(zone) }
-    var day by rememberSaveable { mutableStateOf<Long?>(null) }
-    val today = remember { LocalDate.now(zone) }
-    if (day == null) {
-        val dateState = rememberDatePickerState(
-            initialSelectedDateMillis = startDate.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    !Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate().isBefore(today)
-                override fun isSelectableYear(year: Int): Boolean = year >= today.year
-            },
-        )
-        DatePickerDialog(
-            onDismissRequest = onDismiss,
-            confirmButton = { TextButton(onClick = { day = dateState.selectedDateMillis }, enabled = dateState.selectedDateMillis != null) { Text("Next") } },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-        ) {
-            DatePicker(dateState, title = { Text("Remind me: $title", Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp), maxLines = 2) })
-        }
-    } else {
-        val is24 = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
-        val timeState = rememberTimePickerState(startDate.hour, startDate.minute, is24)
-        val date = Instant.ofEpochMilli(day!!).atZone(ZoneOffset.UTC).toLocalDate()
-        val at = date.atTime(timeState.hour, timeState.minute).atZone(zone).toInstant().toEpochMilli()
-        val future = at > System.currentTimeMillis()
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text("Remind me") },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    TimePicker(timeState)
-                    Text(
-                        if (future) "The task comes back to the top of your Inbox then." else "Pick a time in the future.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (future) TaskeniTheme.colors.secondary else TaskeniTheme.colors.danger,
-                    )
-                }
-            },
-            confirmButton = { TextButton(onClick = { onPick(at); onDismiss() }, enabled = future) { Text("Set reminder") } },
-            dismissButton = { TextButton(onClick = { day = null }) { Text("Back") } },
-        )
-    }
+    val start = remember { InboxModel.quickReminders(Instant.now(), ZoneId.systemDefault()).first().atMillis }
+    DateThenTimeDialog(
+        title = "Remind me",
+        dateTitle = "Remind me: $title",
+        initialMillis = start,
+        hint = "The task comes back to the top of your Inbox then.",
+        onPick = onPick,
+        onDismiss = onDismiss,
+    )
 }
 
 /** "Mark 24 updates as read?" / "Archive 30 cards?": asked only for big batches (over 20), as iOS. */
 @Composable
-fun ConfirmDialog(title: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+fun ConfirmDialog(title: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, message: String? = null) {
+    TaskeniConfirmDialog(title = title, message = message, confirm = confirm, onConfirm = onConfirm, onDismiss = onDismiss)
 }

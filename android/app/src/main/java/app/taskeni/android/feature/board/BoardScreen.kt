@@ -1,5 +1,9 @@
 package app.taskeni.android.feature.board
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import app.taskeni.android.designsystem.ModalButton
+import app.taskeni.android.designsystem.TaskeniDialog
+import app.taskeni.android.designsystem.rememberModalFocus
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -26,7 +30,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -313,24 +316,22 @@ internal fun ViewSwitcher(selected: BoardView, onSelect: (BoardView) -> Unit, fi
 @Composable
 internal fun NameDialog(title: String, label: String, confirm: String, initial: String = "", onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(initial) }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val focus = rememberModalFocus()
     val ok = text.isNotBlank() && text.trim() != initial.trim()
-    AlertDialog(
+    TaskeniDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.replace("\n", "") },
-                label = { Text(label) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (ok) onConfirm(text.trim()) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(text.trim()) }, enabled = ok) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+        title = title,
+        confirmButton = { ModalButton(confirm, onClick = { onConfirm(text.trim()) }, enabled = ok) },
+        dismissButton = { ModalButton("Cancel", onClick = onDismiss) },
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it.replace("\n", "") },
+            label = { Text(label) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (ok) onConfirm(text.trim()) }),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        )
+    }
 }

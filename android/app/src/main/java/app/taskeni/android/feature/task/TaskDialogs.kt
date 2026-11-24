@@ -3,6 +3,9 @@ package app.taskeni.android.feature.task
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,12 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -33,18 +33,12 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,7 +61,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -80,15 +73,21 @@ import app.taskeni.android.feature.board.Tip
 import app.taskeni.android.feature.board.handCursor
 import app.taskeni.android.designsystem.LabelChip
 import app.taskeni.android.designsystem.LucideIcon
+import app.taskeni.android.designsystem.DateThenTimeDialog
+import app.taskeni.android.designsystem.ModalButton
+import app.taskeni.android.designsystem.ModalSupportingText
+import app.taskeni.android.designsystem.TaskeniConfirmDialog
+import app.taskeni.android.designsystem.TaskeniDatePickerDialog
+import app.taskeni.android.designsystem.TaskeniDialog
+import app.taskeni.android.designsystem.rememberModalFocus
+import app.taskeni.android.designsystem.TaskeniSheet
+import app.taskeni.android.designsystem.TaskeniTimePickerDialog
+import app.taskeni.android.designsystem.modalContainer
 import app.taskeni.android.designsystem.TaskeniTheme
 import app.taskeni.android.domain.DueText
 import app.taskeni.android.model.Person
 import app.taskeni.android.model.TaskDetail
-import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 /** Shows the picker or dialog [sheet] names. */
 @Composable
@@ -119,9 +118,12 @@ internal fun TaskSheets(sheet: TaskSheet?, state: TaskUiState, d: TaskDetail, ac
     }
 }
 
+/** List rows in a sheet: 8dp here plus the row's own 16dp lines them up with the 24dp title. */
+private val sheetRows = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp)
+private val rowShape = RoundedCornerShape(16.dp)
+
 // ---- People and labels ----
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PeopleSheet(people: List<Person>, selected: Set<String>, onSave: (Set<String>) -> Unit, onClose: () -> Unit) {
     val colors = TaskeniTheme.colors
@@ -131,20 +133,22 @@ private fun PeopleSheet(people: List<Person>, selected: Set<String>, onSave: (Se
         val q = query.trim().lowercase()
         if (q.isEmpty()) people else people.filter { it.name.lowercase().contains(q) || it.email?.lowercase()?.contains(q) == true }
     }
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
-        SheetTitle("Assignees")
+    TaskeniSheet(
+        onDismissRequest = onClose,
+        title = "Assignees",
+        actions = { ModalButton("Done", onClick = onClose) },
+    ) {
         OutlinedTextField(
             value = query, onValueChange = { query = it },
             placeholder = { Text("Search people") },
             leadingIcon = { LucideIcon("search", null, size = 20.dp) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
         )
         if (shown.isEmpty()) {
-            Text("No one matches", style = MaterialTheme.typography.bodyLarge, color = colors.secondary, modifier = Modifier.padding(24.dp))
+            ModalSupportingText("No one matches", Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         }
-        LazyColumn(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = sheetRows) {
             items(shown, key = { it.id }) { p ->
                 val on = p.id in picked
                 ListItem(
@@ -152,8 +156,8 @@ private fun PeopleSheet(people: List<Person>, selected: Set<String>, onSave: (Se
                     supportingContent = p.email?.let { { Text(it) } },
                     leadingContent = { Avatar(p, size = 36.dp) },
                     trailingContent = { Checkbox(checked = on, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = colors.accent)) },
-                    colors = ListItemDefaults.colors(containerColor = colors.surface),
-                    modifier = Modifier.clickable(role = Role.Checkbox) {
+                    colors = ListItemDefaults.colors(containerColor = modalContainer),
+                    modifier = Modifier.clip(rowShape).clickable(role = Role.Checkbox) {
                         picked = if (on) picked - p.id else picked + p.id
                         onSave(picked.toSet())
                     },
@@ -163,27 +167,27 @@ private fun PeopleSheet(people: List<Person>, selected: Set<String>, onSave: (Se
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LabelsSheet(state: TaskUiState, d: TaskDetail, actions: TaskActions, onClose: () -> Unit) {
     val colors = TaskeniTheme.colors
     val all = remember(state.labels, d.labelTags) { (state.labels + d.labelTags).distinctBy { it.id.ifEmpty { it.name } } }
     var picked by rememberSaveable { mutableStateOf(d.labelTags.map { it.id.ifEmpty { it.name } }) }
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
-        SheetTitle("Labels")
-        if (all.isEmpty()) {
-            Text("This board has no labels yet. Add them in the board's settings on the web.", style = MaterialTheme.typography.bodyLarge,
-                color = colors.secondary, modifier = Modifier.padding(24.dp))
-        }
-        LazyColumn(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+    TaskeniSheet(
+        onDismissRequest = onClose,
+        title = "Labels",
+        supportingText = if (all.isEmpty()) "This board has no labels yet. Add them in the board's settings on the web." else null,
+        actions = { ModalButton("Done", onClick = onClose) },
+    ) {
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = sheetRows) {
             items(all, key = { it.id.ifEmpty { it.name } }) { l ->
                 val id = l.id.ifEmpty { l.name }
                 val on = id in picked
                 ListItem(
                     headlineContent = { LabelChip(l) },
                     leadingContent = { Checkbox(checked = on, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = colors.accent)) },
-                    colors = ListItemDefaults.colors(containerColor = colors.surface),
+                    colors = ListItemDefaults.colors(containerColor = modalContainer),
                     modifier = Modifier
+                        .clip(rowShape)
                         .clickable(role = Role.Checkbox) {
                             picked = if (on) picked - id else picked + id
                             actions.setLabels(picked.toSet())
@@ -195,25 +199,17 @@ private fun LabelsSheet(state: TaskUiState, d: TaskDetail, actions: TaskActions,
     }
 }
 
-@Composable
-private fun SheetTitle(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.titleLarge,
-        color = TaskeniTheme.colors.ink,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp).semantics { heading() },
-    )
-}
-
 // ---- Move ----
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoveSheet(state: TaskUiState, d: TaskDetail, actions: TaskActions, onClose: () -> Unit) {
     val colors = TaskeniTheme.colors
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = colors.surface) {
-        SheetTitle("Move to list")
-        LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+    TaskeniSheet(
+        onDismissRequest = onClose,
+        title = "Move to list",
+        actions = { ModalButton("Cancel", onClick = onClose) },
+    ) {
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = sheetRows) {
             items(state.lists, key = { it.id }) { l ->
                 val current = l.id == d.listId
                 ListItem(
@@ -221,8 +217,8 @@ private fun MoveSheet(state: TaskUiState, d: TaskDetail, actions: TaskActions, o
                     supportingContent = if (l.id == state.completionListId) ({ Text("Moving a task here completes it") }) else null,
                     leadingContent = { LucideIcon(if (l.id == state.completionListId) "circle-check" else "columns-3", null, tint = colors.secondary, size = 20.dp) },
                     trailingContent = if (current) ({ LucideIcon("check", "Current list", tint = colors.accent, size = 20.dp) }) else null,
-                    colors = ListItemDefaults.colors(containerColor = colors.surface),
-                    modifier = Modifier.clickable(enabled = !current, role = Role.Button) { onClose(); actions.moveTo(l) },
+                    colors = ListItemDefaults.colors(containerColor = modalContainer),
+                    modifier = Modifier.clip(rowShape).clickable(enabled = !current, role = Role.Button) { onClose(); actions.moveTo(l) },
                 )
             }
         }
@@ -235,20 +231,13 @@ private fun MoveSheet(state: TaskUiState, d: TaskDetail, actions: TaskActions, o
 @Composable
 private fun DateDialog(title: String, initial: String, hasValue: Boolean, onClose: () -> Unit, onClear: () -> Unit, onPick: (String) -> Unit) {
     val picker = rememberDatePickerState(initialSelectedDateMillis = DueText.pickerMillis(initial))
-    DatePickerDialog(
-        onDismissRequest = onClose,
-        confirmButton = {
-            TextButton(onClick = { picker.selectedDateMillis?.let { onPick(DueText.day(it)) }; onClose() }, enabled = picker.selectedDateMillis != null) { Text("Save") }
-        },
-        dismissButton = {
-            Row {
-                if (hasValue) TextButton(onClick = { onClear(); onClose() }) { Text("Clear") }
-                TextButton(onClick = onClose) { Text("Cancel") }
-            }
-        },
-    ) {
-        DatePicker(state = picker, title = { Text(title, modifier = Modifier.padding(start = 24.dp, top = 16.dp)) })
-    }
+    TaskeniDatePickerDialog(
+        title = title,
+        state = picker,
+        onDismiss = onClose,
+        onConfirm = { picker.selectedDateMillis?.let { onPick(DueText.day(it)) }; onClose() },
+        extra = if (hasValue) "Clear" to { onClear(); onClose() } else null,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -257,146 +246,116 @@ private fun TimeDialog(title: String, initial: String?, onClose: () -> Unit, onC
     val context = LocalContext.current
     val start = initial?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: LocalTime.of(9, 0)
     val picker = rememberTimePickerState(start.hour, start.minute, is24Hour = android.text.format.DateFormat.is24HourFormat(context))
-    TimePickerDialog(
-        onDismissRequest = onClose,
-        title = { Text(title) },
-        confirmButton = { TextButton(onClick = { onPick("%02d:%02d".format(picker.hour, picker.minute)); onClose() }) { Text("Save") } },
-        dismissButton = {
-            Row {
-                if (onClear != null) TextButton(onClick = { onClear(); onClose() }) { Text("Remove time") }
-                TextButton(onClick = onClose) { Text("Cancel") }
-            }
-        },
-    ) {
-        TimePicker(state = picker)
-    }
+    TaskeniTimePickerDialog(
+        title = title,
+        state = picker,
+        onDismiss = onClose,
+        onConfirm = { onPick("%02d:%02d".format(picker.hour, picker.minute)); onClose() },
+        extra = onClear?.let { clear -> "Remove time" to { clear(); onClose() } },
+    )
 }
 
 // ---- Reminder ----
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RemindSheet(state: TaskUiState, actions: TaskActions, onPick: () -> Unit, onClose: () -> Unit) {
     val colors = TaskeniTheme.colors
     val presets = remember { ReminderPresets.quick() }
     val context = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = colors.surface) {
-        SheetTitle(if (state.reminder == null) "Remind me" else "Change reminder")
-        state.reminder?.let { r ->
-            Text("Set for ${ReminderText.at(r.at.toLong())}", style = MaterialTheme.typography.bodyMedium, color = colors.secondary,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
-        }
-        Column(Modifier.padding(bottom = 24.dp)) {
+    TaskeniSheet(
+        onDismissRequest = onClose,
+        title = if (state.reminder == null) "Remind me" else "Change reminder",
+        supportingText = state.reminder?.let { r -> "Set for ${ReminderText.at(r.at.toLong())}" },
+        actions = { ModalButton("Close", onClick = onClose) },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(sheetRows)) {
             presets.forEach { p ->
                 val time = remember(p.atMillis) { android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(p.atMillis)) }
                 ListItem(
                     headlineContent = { Text(p.label) },
                     trailingContent = { Text(time, style = MaterialTheme.typography.bodyMedium, color = colors.secondary) },
                     leadingContent = { LucideIcon("alarm-clock", null, tint = colors.secondary, size = 20.dp) },
-                    colors = ListItemDefaults.colors(containerColor = colors.surface),
-                    modifier = Modifier.clickable(role = Role.Button) { onClose(); actions.remind(p.atMillis) },
+                    colors = ListItemDefaults.colors(containerColor = modalContainer),
+                    modifier = Modifier.clip(rowShape).clickable(role = Role.Button) { onClose(); actions.remind(p.atMillis) },
                 )
             }
             ListItem(
                 headlineContent = { Text("Pick a date and time…") },
                 leadingContent = { LucideIcon("calendar", null, tint = colors.secondary, size = 20.dp) },
-                colors = ListItemDefaults.colors(containerColor = colors.surface),
-                modifier = Modifier.clickable(role = Role.Button, onClick = onPick),
+                colors = ListItemDefaults.colors(containerColor = modalContainer),
+                modifier = Modifier.clip(rowShape).clickable(role = Role.Button, onClick = onPick),
             )
             if (state.reminder != null) {
-                HorizontalDivider(Modifier.padding(vertical = 4.dp), color = colors.separator)
+                HorizontalDivider(Modifier.padding(vertical = 4.dp, horizontal = 16.dp), color = colors.separator)
                 ListItem(
                     headlineContent = { Text("Cancel reminder", color = colors.danger) },
                     leadingContent = { LucideIcon("x", null, tint = colors.danger, size = 20.dp) },
-                    colors = ListItemDefaults.colors(containerColor = colors.surface),
-                    modifier = Modifier.clickable(role = Role.Button) { onClose(); actions.cancelReminder() },
+                    colors = ListItemDefaults.colors(containerColor = modalContainer),
+                    modifier = Modifier.clip(rowShape).clickable(role = Role.Button) { onClose(); actions.cancelReminder() },
                 )
             }
         }
     }
 }
 
-/** A date, then a time, for "Pick a date and time…". Past days can't be picked. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A date, then a time, for "Pick a date and time…". Past days and times can't be picked. */
 @Composable
 private fun RemindPicker(actions: TaskActions, onClose: () -> Unit) {
-    val zone = ZoneId.systemDefault()
-    var day by rememberSaveable { mutableStateOf<String?>(null) }
-    val today = remember { LocalDate.now(zone) }
-    if (day == null) {
-        val picker = rememberDatePickerState(
-            initialSelectedDateMillis = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    !Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate().isBefore(today)
-            },
-        )
-        DatePickerDialog(
-            onDismissRequest = onClose,
-            confirmButton = { TextButton(onClick = { day = picker.selectedDateMillis?.let(DueText::day) }, enabled = picker.selectedDateMillis != null) { Text("Next") } },
-            dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
-        ) {
-            DatePicker(state = picker, title = { Text("Remind me", modifier = Modifier.padding(start = 24.dp, top = 16.dp)) })
-        }
-    } else {
-        TimeDialog("Remind me at", null, onClose = onClose, onClear = null) { hhmm ->
-            val at = LocalDate.parse(day).atTime(LocalTime.parse(hhmm)).atZone(zone).toInstant().toEpochMilli()
-            actions.remind(at)
-        }
-    }
+    val start = remember { ReminderPresets.quick().firstOrNull()?.atMillis ?: (System.currentTimeMillis() + 3_600_000L) }
+    DateThenTimeDialog(title = "Remind me", initialMillis = start, onPick = { actions.remind(it) }, onDismiss = onClose)
 }
 
 // ---- Text editors ----
 
 /** The description editor (iOS `DescriptionEditorSheet`): Save when changed, a guard before losing edits. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DescriptionEditor(initial: String, onSave: (String) -> Unit, onClose: () -> Unit) {
     val colors = TaskeniTheme.colors
     var text by rememberSaveable { mutableStateOf(initial) }
     var discarding by rememberSaveable { mutableStateOf(false) }
     val dirty = text != initial
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { v ->
-        if (v == androidx.compose.material3.SheetValue.Hidden && text != initial) { discarding = true; false } else true
-    })
+    val focus = rememberModalFocus()
     fun save() { onSave(text); onClose() }
-    ModalBottomSheet(onDismissRequest = { if (dirty) discarding = true else onClose() }, sheetState = sheet, containerColor = colors.surface) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { if (dirty) discarding = true else onClose() }) { Text("Cancel") }
-            Text("Description", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() },
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            TextButton(onClick = ::save, enabled = dirty) { Text("Save") }
+    fun cancel() { if (dirty) discarding = true else onClose() }
+    TaskeniSheet(
+        onDismissRequest = onClose,
+        title = "Description",
+        confirmDismiss = { if (text != initial) { discarding = true; false } else true },
+        actions = {
+            ModalButton("Cancel", onClick = ::cancel)
+            ModalButton("Save", onClick = ::save, enabled = dirty)
+        },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                placeholder = { Text("What does done look like?") },
+                minLines = 6,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 160.dp)
+                    .focusRequester(focus)
+                    .onPreviewKeyEvent { e ->
+                        if (e.type == KeyEventType.KeyDown && e.key == Key.Enter && (e.isCtrlPressed || e.isMetaPressed)) { if (dirty) save() else onClose(); true } else false
+                    },
+            )
+            Text(
+                "Markdown works: **bold**, *italic*, `code`, lines starting with - for a list and - [ ] for a box.",
+                style = MaterialTheme.typography.bodySmall, color = colors.secondary,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            placeholder = { Text("What does done look like?") },
-            minLines = 6,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .heightIn(min = 160.dp)
-                .focusRequester(focus)
-                .onPreviewKeyEvent { e ->
-                    if (e.type == KeyEventType.KeyDown && e.key == Key.Enter && (e.isCtrlPressed || e.isMetaPressed)) { if (dirty) save() else onClose(); true } else false
-                },
-            shape = RoundedCornerShape(16.dp),
-        )
-        Text(
-            "Markdown works: **bold**, *italic*, `code`, lines starting with - for a list and - [ ] for a box.",
-            style = MaterialTheme.typography.bodySmall, color = colors.secondary,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
-        )
     }
     if (discarding) {
-        AlertDialog(
-            onDismissRequest = { discarding = false },
-            title = { Text("Discard your changes to the description?") },
-            confirmButton = { TextButton(onClick = { discarding = false; onClose() }) { Text("Discard changes", color = colors.danger) } },
-            dismissButton = { TextButton(onClick = { discarding = false }) { Text("Keep editing") } },
+        TaskeniConfirmDialog(
+            title = "Discard your changes to the description?",
+            confirm = "Discard changes",
+            destructive = true,
+            dismiss = "Keep editing",
+            onConfirm = onClose,
+            onDismiss = { discarding = false },
         )
     }
 }
@@ -405,29 +364,27 @@ private fun DescriptionEditor(initial: String, onSave: (String) -> Unit, onClose
 @Composable
 private fun DurationDialog(title: String, initial: String, confirm: String, help: String, onClose: () -> Unit, onConfirm: (String) -> Boolean) {
     var text by rememberSaveable { mutableStateOf(initial) }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    val focus = rememberModalFocus()
     fun done() { if (onConfirm(text)) onClose() }
-    AlertDialog(
+    TaskeniDialog(
         onDismissRequest = onClose,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    placeholder = { Text("1h 30m") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { done() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = if (title == "Estimate") "Estimate" else "Time to log" },
-                )
-                Text(help, style = MaterialTheme.typography.bodySmall, color = TaskeniTheme.colors.secondary)
-            }
-        },
-        confirmButton = { TextButton(onClick = ::done) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
-    )
+        title = title,
+        confirmButton = { ModalButton(confirm, onClick = ::done) },
+        dismissButton = { ModalButton("Cancel", onClick = onClose) },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                placeholder = { Text("1h 30m") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { done() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = if (title == "Estimate") "Estimate" else "Time to log" },
+            )
+            Text(help, style = MaterialTheme.typography.bodySmall, color = TaskeniTheme.colors.secondary)
+        }
+    }
 }
 
 // ---- Comment composer ----

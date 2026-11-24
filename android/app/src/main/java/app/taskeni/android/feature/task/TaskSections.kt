@@ -1,5 +1,6 @@
 package app.taskeni.android.feature.task
 
+import app.taskeni.android.designsystem.TaskeniConfirmDialog
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.animation.animateContentSize
@@ -30,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -364,7 +364,6 @@ private fun PropertyRow(
                     if (shown) value else placeholder,
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (shown) valueColor else colors.tertiary,
-                    fontWeight = if (shown) FontWeight.Medium else FontWeight.Normal,
                 )
             }
         }
@@ -692,12 +691,13 @@ internal fun TimeCard(state: TaskUiState, d: TaskDetail, actions: TaskActions, o
         }
     }
     confirm?.let { log ->
-        AlertDialog(
-            onDismissRequest = { confirmId = null },
-            title = { Text("Delete this time entry?") },
-            text = { Text("This can't be undone.") },
-            confirmButton = { TextButton(onClick = { confirmId = null; actions.removeEntry(log) }) { Text("Delete entry", color = colors.danger) } },
-            dismissButton = { TextButton(onClick = { confirmId = null }) { Text("Cancel") } },
+        TaskeniConfirmDialog(
+            title = "Delete this time entry?",
+            message = "This can't be undone.",
+            confirm = "Delete entry",
+            destructive = true,
+            onConfirm = { actions.removeEntry(log) },
+            onDismiss = { confirmId = null },
         )
     }
 }
@@ -716,7 +716,7 @@ private fun TimeEntry(e: TimeEntryRow, canEdit: Boolean, onRemove: () -> Unit) {
     val colors = TaskeniTheme.colors
     val ago = remember(e.log.at) { relative(e.log.at) }
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Text(e.text, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = colors.ink, fontWeight = FontWeight.Medium,
+        Text(e.text, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), color = colors.ink,
             modifier = Modifier.width(72.dp))
         Text("${e.log.userName.ifEmpty { "Someone" }} · $ago", style = MaterialTheme.typography.bodyMedium, color = colors.secondary, modifier = Modifier.weight(1f))
         if (canEdit && e.log.mine) {
@@ -867,7 +867,7 @@ private fun CommentRow(c: TaskComment, pending: Boolean, onLike: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-                    Text(name, style = MaterialTheme.typography.titleSmall, color = colors.ink)
+                    Text(name, style = MaterialTheme.typography.labelLarge, color = colors.ink)
                     Spacer(Modifier.width(6.dp))
                     Text(
                         if (pending) "Sending…" else ago + if (c.edited) " · edited" else "",

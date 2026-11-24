@@ -6,9 +6,7 @@ import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.taskeni.android.designsystem.TaskeniConfirmDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,13 +60,7 @@ internal fun rememberTurnOnNotifications(): () -> Unit {
     }
 
     if (explaining) {
-        AlertDialog(
-            onDismissRequest = { explaining = false },
-            title = { Text("Turn on notifications?") },
-            text = { Text("Taskeni tells you when you're assigned a task, mentioned or reminded. You choose which below, and can turn them off any time.") },
-            confirmButton = { TextButton(onClick = { explaining = false; launcher.launch(permission) }) { Text("Continue") } },
-            dismissButton = { TextButton(onClick = { explaining = false }) { Text("Not now") } },
-        )
+        NotificationRationaleDialog(onContinue = { explaining = false; launcher.launch(permission) }, onDismiss = { explaining = false })
     }
 
     return remember(context, activity, launcher) {
@@ -81,4 +73,18 @@ internal fun rememberTurnOnNotifications(): () -> Unit {
             }
         }
     }
+}
+
+/** Why Taskeni asks for notifications, shown before asking again after a refusal. */
+@Composable
+internal fun NotificationRationaleDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
+    TaskeniConfirmDialog(
+        title = "Turn on notifications?",
+        message = "Taskeni tells you when you're assigned a task, mentioned or reminded. You choose which below, and can turn them off any time.",
+        confirm = "Continue",
+        dismiss = "Not now",
+        icon = "bell",
+        onConfirm = onContinue,
+        onDismiss = onDismiss,
+    )
 }

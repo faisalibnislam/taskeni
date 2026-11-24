@@ -1,5 +1,6 @@
 package app.taskeni.android.feature.settings
 
+import app.taskeni.android.designsystem.TaskeniConfirmDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -298,14 +298,13 @@ fun SecurityContent(state: SettingsUiState, actions: SettingsActions) {
     }
 
     if (confirmOthers) {
-        AlertDialog(
-            onDismissRequest = { confirmOthers = false },
-            title = { Text("Sign out everywhere else?") },
-            text = { Text("The web app and your other devices will ask you to sign in again.") },
-            confirmButton = {
-                TextButton(onClick = { confirmOthers = false; actions.onSignOutOthers() }) { Text("Sign out other sessions", color = colors.danger) }
-            },
-            dismissButton = { TextButton(onClick = { confirmOthers = false }) { Text("Cancel") } },
+        TaskeniConfirmDialog(
+            title = "Sign out everywhere else?",
+            message = "The web app and your other devices will ask you to sign in again.",
+            confirm = "Sign out other sessions",
+            destructive = true,
+            onConfirm = actions.onSignOutOthers,
+            onDismiss = { confirmOthers = false },
         )
     }
 }
@@ -423,7 +422,7 @@ fun AdvancedContent(state: SettingsUiState, actions: SettingsActions) {
     val modes = ServerConfig.Mode.entries
     SettingsPage("Advanced", actions.onBack) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Server", style = MaterialTheme.typography.titleSmall, color = TaskeniTheme.colors.secondary, modifier = Modifier.padding(horizontal = 16.dp))
+            Text("Server", style = MaterialTheme.typography.labelLarge, color = TaskeniTheme.colors.secondary, modifier = Modifier.padding(horizontal = 16.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                 modes.forEachIndexed { i, m ->
                     ToggleButton(
@@ -475,12 +474,13 @@ fun AdvancedContent(state: SettingsUiState, actions: SettingsActions) {
         }
     }
     confirm?.let { server ->
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text("Switch to ${server.label}?") },
-            text = { Text("You'll be signed out on this device, then sign in on ${server.appUrl.substringAfter("://")}.") },
-            confirmButton = { TextButton(onClick = { confirming = false; actions.onApplyServer(server) }) { Text("Switch and sign out") } },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+        TaskeniConfirmDialog(
+            title = "Switch to ${server.label}?",
+            message = "You'll be signed out on this device, then sign in on ${server.appUrl.substringAfter("://")}.",
+            confirm = "Switch and sign out",
+            destructive = true,
+            onConfirm = { actions.onApplyServer(server) },
+            onDismiss = { confirming = false },
         )
     }
 }

@@ -1,5 +1,6 @@
 package app.taskeni.android.feature.signin
 
+import app.taskeni.android.designsystem.TaskeniAlert
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ButtonDefaults
@@ -186,12 +186,7 @@ fun SignInContent(state: SignInUiState, actions: SignInActions, modifier: Modifi
     }
     val error = state.error
     if (error != null && page == SignInPage.Welcome && !state.overlay) {
-        AlertDialog(
-            onDismissRequest = actions.onDismissError,
-            title = { Text("Couldn't sign in") },
-            text = { Text(error) },
-            confirmButton = { TextButton(onClick = actions.onDismissError) { Text("OK") } },
-        )
+        TaskeniAlert("Couldn't sign in", error, onDismiss = actions.onDismissError)
     }
 }
 
@@ -305,7 +300,7 @@ private fun Features(modifier: Modifier = Modifier) {
                 }
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(f.title, style = MaterialTheme.typography.titleSmall, color = TaskeniTheme.colors.ink)
+                    Text(f.title, style = MaterialTheme.typography.titleMedium, color = TaskeniTheme.colors.ink)
                     if (!compact) Text(f.body, style = MaterialTheme.typography.bodyMedium, color = TaskeniTheme.colors.secondary)
                 }
             }
@@ -327,7 +322,7 @@ private fun WaysIn(state: SignInUiState, actions: SignInActions) {
         ) {
             Image(painterResource(R.drawable.ic_google_g), null, Modifier.size(18.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Continue with Google", fontWeight = FontWeight.SemiBold)
+            Text("Continue with Google")
         }
         Button(
             onClick = actions.onApple,
@@ -337,18 +332,18 @@ private fun WaysIn(state: SignInUiState, actions: SignInActions) {
         ) {
             Icon(painterResource(R.drawable.ic_apple), null, Modifier.size(18.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Continue with Apple", fontWeight = FontWeight.SemiBold)
+            Text("Continue with Apple")
         }
         FilledTonalButton(onClick = { actions.onEmail(EmailMode.SignIn) }, enabled = enabled, modifier = tall) {
             LucideIcon("mail", null, size = 18.dp)
             Spacer(Modifier.width(10.dp))
-            Text("Continue with email", fontWeight = FontWeight.SemiBold)
+            Text("Continue with email")
         }
         TextButton(onClick = { actions.onEmail(EmailMode.SignUp) }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(
                 buildAnnotatedString {
                     append("New to Taskeni? ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("Create an account") }
+                    withStyle(SpanStyle(fontWeight = FontWeight.Medium)) { append("Create an account") }
                 },
                 color = colors.ink,
                 textAlign = TextAlign.Center,

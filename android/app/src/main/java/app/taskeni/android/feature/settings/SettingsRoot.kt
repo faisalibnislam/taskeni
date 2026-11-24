@@ -1,9 +1,9 @@
 package app.taskeni.android.feature.settings
 
+import app.taskeni.android.designsystem.TaskeniConfirmDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -135,14 +135,13 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
     }
 
     if (confirmSignOut) {
-        AlertDialog(
-            onDismissRequest = { confirmSignOut = false },
-            title = { Text("Sign out of Taskeni on this device?") },
-            text = { Text("Unsent changes stay on this device.") },
-            confirmButton = {
-                TextButton(onClick = { confirmSignOut = false; actions.onSignOut() }) { Text("Sign out", color = colors.danger) }
-            },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
+        TaskeniConfirmDialog(
+            title = "Sign out of Taskeni on this device?",
+            message = "Unsent changes stay on this device.",
+            confirm = "Sign out",
+            destructive = true,
+            onConfirm = actions.onSignOut,
+            onDismiss = { confirmSignOut = false },
         )
     }
 }
