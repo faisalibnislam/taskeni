@@ -124,7 +124,7 @@ jobs:
             'invoke timer ok',
             'invoke unknown ok',
             'other command refused',
-            'event {"type":"navigate","path":"/bridge-check"',
+            'event {"path":"/bridge-check","type":"navigate"',
             'event {"type":"newTask"'
           )
           $missing = $expect | Where-Object { $e = $_; -not ($lines | Where-Object { $_.StartsWith($e) }) }
