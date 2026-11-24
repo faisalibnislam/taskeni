@@ -73,7 +73,9 @@ final class ShellUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
 
         app.typeKey("f", modifierFlags: .command)
-        let field = app.searchFields.firstMatch
+        // ⌘F is Find on This Page: in the Inbox that's its own "Search Inbox" field.
+        let field = app.textFields.matching(NSPredicate(format: "placeholderValue == %@ OR label == %@",
+                                                        "Search Inbox", "Search Inbox")).firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
         // The field takes the cursor on the next frame.
         let focused = NSPredicate(format: "hasKeyboardFocus == true")

@@ -100,8 +100,11 @@ final class HomeUITests: XCTestCase {
         }
 
         second.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.3)).rightClick()
-        let markDone = app.menuItems["Mark 2 Tasks as Done"]
-        XCTAssertTrue(markDone.waitForExistence(timeout: 5), app.debugDescription)
+        // The Task menu in the menu bar carries the same item, so take the one in the open
+        // context menu (the only one on screen).
+        let named = app.menuItems.matching(NSPredicate(format: "title == %@", "Mark 2 Tasks as Done"))
+        XCTAssertTrue(named.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        let markDone = named.allElementsBoundByIndex.first(where: { $0.isHittable }) ?? named.firstMatch
         markDone.click()
         // Sample data has no server, so Home rolls the edit back at once; what's checked here is
         // the one toast for both tasks and the single step on Edit › Undo.
