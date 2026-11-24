@@ -5,6 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ICONS } from "@/ds/icon/Icon.jsx";
 import { parseMarkdown } from "@/shared/markdown.jsx";
+import { APP_STORE_URL } from "./apps";
 
 export const APP_URL = "https://app.taskeni.app";
 export const SITE_URL = "https://taskeni.app";
@@ -12,10 +13,10 @@ export const SIGNUP = `${APP_URL}/signup`;
 export const SIGNIN = `${APP_URL}/signin`;
 export const SUPPORT_EMAIL = "support@taskeni.app";
 /**
- * The iPhone and iPad app's App Store page. Empty until the link is filled in: App Store buttons
- * then point at /download#ios instead, so nothing links to a wrong or missing listing.
+ * The iPhone and iPad app's App Store page, set in ./apps.ts with every other app's link. Empty
+ * until the listing is public: App Store buttons then point at /download#ios instead.
  */
-export const APP_STORE_URL = "";
+export { APP_STORE_URL };
 /** Where the iPhone and iPad buttons go: the App Store page when it's known, otherwise the download page. */
 export const IOS_HREF = APP_STORE_URL || "/download#ios";
 /** The iPhone and iPad app is on the App Store once its link is filled in; until then the site says "coming soon". */

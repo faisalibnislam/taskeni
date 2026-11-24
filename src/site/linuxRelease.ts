@@ -34,7 +34,9 @@ const STORE_HOSTS: Record<"flathub" | "snap", string> = { flathub: "https://flat
 export function parseLinuxRelease(raw: unknown): LinuxRelease | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  if (typeof r.version !== "string" || !r.packages || typeof r.packages !== "object") return null;
+  // latest.json is also the Tauri updater feed: "version" is SemVer (1.3.7), "displayVersion" the human one (1.3.07).
+  const version = typeof r.displayVersion === "string" ? r.displayVersion : typeof r.version === "string" ? r.version : null;
+  if (!version || !r.packages || typeof r.packages !== "object") return null;
   const packages: LinuxRelease["packages"] = {};
   for (const format of LINUX_FORMATS) {
     const byArch = (r.packages as Record<string, unknown>)[format];
@@ -53,7 +55,7 @@ export function parseLinuxRelease(raw: unknown): LinuxRelease | null {
     const url = s[key];
     if (typeof url === "string" && url.startsWith(STORE_HOSTS[key])) stores[key] = url;
   }
-  return { version: r.version, build: Number(r.build) || 0, publishedAt: String(r.publishedAt ?? ""), packages, stores };
+  return { version, build: Number(r.build) || 0, publishedAt: String(r.publishedAt ?? r.pub_date ?? ""), packages, stores };
 }
 
 /** The newest Linux release, or null before the first one (or if the store can't be reached). */

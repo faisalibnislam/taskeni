@@ -6,7 +6,7 @@ import { RELEASE_LABELS } from "@/shared/version";
 
 export const metadata: Metadata = {
   title: "Changelog",
-  description: "Every Taskeni release, numbered and dated: new features, improvements and fixes for the web, iPhone, iPad and Mac apps, newest first.",
+  description: "Every Taskeni release, numbered and dated: new features, improvements and fixes for the web and every Taskeni app, newest first.",
   alternates: { canonical: "/changelog" },
 };
 
@@ -15,7 +15,7 @@ const TAG_BG: Record<string, string> = { new: "#B4D18E", improved: "#A9D0D4", fi
 export default function ChangelogPage() {
   return (
     <>
-      <PageHeader eyebrow="Changelog" title="What's new in Taskeni." intro={`Every release, numbered and dated, for the web and the iPhone, iPad and Mac apps. Latest: version ${CHANGELOG.find((e) => e.version)?.version ?? ""}. A Big Update adds features; a Small Update fixes and polishes.`} />
+      <PageHeader eyebrow="Changelog" title="What's new in Taskeni." intro={`Every release, numbered and dated, for the web and every Taskeni app. Latest: version ${CHANGELOG.find((e) => e.version)?.version ?? ""}. A Big Update adds features; a Small Update fixes and polishes.`} />
       <Section style={{ paddingTop: 48, maxWidth: 900 }}>
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 14 }}>
           {CHANGELOG.map((e) => (

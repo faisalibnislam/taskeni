@@ -41,11 +41,15 @@ async fn poll<R: Runtime>(app: &AppHandle<R>, seen: &mut Option<HashSet<String>>
         .await
     {
         Ok(r) => r,
-        Err(_) => return, // offline: try again next time
+        Err(e) => {
+            log::warn!("inbox check failed: {e}"); // offline: try again next time
+            return;
+        }
     };
     if res.status() == reqwest::StatusCode::UNAUTHORIZED {
         // The device was disconnected (Settings → API & agents) or the token revoked. The page
         // links again the next time it is opened signed in.
+        log::warn!("inbox: the device token was refused; unlinked");
         app.state::<Shell>().store.update(|s| {
             if s.link.as_ref().map(|l| &l.token) == Some(&link.token) {
                 s.link = None;
@@ -76,6 +80,7 @@ async fn poll<R: Runtime>(app: &AppHandle<R>, seen: &mut Option<HashSet<String>>
         })
         .collect();
     fresh.reverse();
+    log::info!("inbox: {} new unread", fresh.len());
     if settings.notifications && !in_front {
         for item in fresh.iter().take(3) {
             show(app, item);

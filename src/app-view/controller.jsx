@@ -94,7 +94,7 @@ export default class TaskeniApp extends React.Component {
     };
     this._key = (e) => this.hotkeys(e);
     this._onMove = (e) => this.dragMove(e);
-    this._onUp = () => { const started = this._press && this._press.started; this.dragEnd(); if (started) { this._justDragged = true; setTimeout(() => { this._justDragged = false; }, 60); } };
+    this._onUp = () => this.pointerUp();
     this._onCancel = () => this.cancelPress();
     this._onFrame = () => this.dragFrame();
     window.addEventListener('popstate', this._pop);
@@ -1209,7 +1209,7 @@ export default class TaskeniApp extends React.Component {
       startX: e.clientX, startY: e.clientY,
       grabDX: e.clientX - r.left, grabDY: e.clientY - r.top,
       w: r.width, h: r.height, origin: { left: r.left, top: r.top },
-      touch: e.pointerType !== 'mouse',
+      touch: e.pointerType !== 'mouse', at: Date.now(), maxDist: 0,
     };
     this._ptr = { x: e.clientX, y: e.clientY };
     window.addEventListener('pointermove', this._onMove, { passive: false });
@@ -1238,6 +1238,7 @@ export default class TaskeniApp extends React.Component {
     this._ptr = { x: e.clientX, y: e.clientY };
     this._ptrMovedAt = Date.now();
     const dist = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
+    p.maxDist = Math.max(p.maxDist || 0, dist);
     if (!p.started) {
       if (p.touch) { if (dist > 10) this.cancelPress(); return; }
       if (dist < 4) return;
@@ -1295,6 +1296,26 @@ export default class TaskeniApp extends React.Component {
       else if (this._ptr.y < r.top + EDGE) vert.scrollTop -= RATE;
     }
     this._raf = requestAnimationFrame(this._onFrame);
+  }
+  /* The pointer went up. A touch that lifted a card (held 240ms) but never moved and let go soon
+     is a slow tap, not a drag: it opens the task like a quick tap does. Otherwise the drag ends,
+     and the click that follows a real drag doesn't open anything (guardClick). */
+  pointerUp() {
+    const p = this._press;
+    if (p && p.touch && p.started && (p.maxDist || 0) < 10 && Date.now() - (p.at || 0) < 700) {
+      this.cancelPress();
+      this.suppressClick();
+      if (p.kind === 'task' && this.S && this.S.tasks[p.id]) this.openTask(this.S.tasks[p.id]);
+      return;
+    }
+    const started = !!(p && p.started);
+    this.dragEnd();
+    if (started) this.suppressClick();
+  }
+  /* The click that arrives right after a pointer-up this code already handled. */
+  suppressClick() {
+    this._justDragged = true;
+    setTimeout(() => { this._justDragged = false; }, 60);
   }
   dragEnd() {
     const p = this._press;

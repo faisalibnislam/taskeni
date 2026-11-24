@@ -1,5 +1,6 @@
 import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
+import { safeInsets } from '../overlays/safeArea.js';
 
 /*
  * The right-click menu: the same items and look as DropdownMenu, opened at a point. Items are
@@ -18,9 +19,12 @@ function useFit(ref, x, y, deps) {
     if (!el) return;
     const r = el.getBoundingClientRect();
     const vw = window.innerWidth, vh = window.innerHeight;
-    let left = x, top = y;
-    if (left + r.width > vw - MARGIN) left = Math.max(MARGIN, vw - MARGIN - r.width);
-    if (top + r.height > vh - MARGIN) top = Math.max(MARGIN, vh - MARGIN - r.height);
+    // Clear of the notch, home indicator and a Duo's side column too (edge-to-edge page).
+    const safe = safeInsets();
+    const minL = MARGIN + safe.left, maxR = vw - MARGIN - safe.right, minT = MARGIN + safe.top, maxB = vh - MARGIN - safe.bottom;
+    let left = Math.max(x, minL), top = Math.max(y, minT);
+    if (left + r.width > maxR) left = Math.max(minL, maxR - r.width);
+    if (top + r.height > maxB) top = Math.max(minT, maxB - r.height);
     setPos({ left, top, ready: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
@@ -96,7 +100,7 @@ function MenuList({ items, x, y, onChoose, onBack, depth, autoFocus }) {
         onContextMenu={(e) => e.preventDefault()}
         style={{
           position: 'fixed', left: pos.left, top: pos.top, visibility: pos.ready ? 'visible' : 'hidden',
-          zIndex: 2147483000 + depth, minWidth: 200, maxWidth: 320, maxHeight: `calc(100vh - ${MARGIN * 2}px)`, overflowY: 'auto',
+          zIndex: 2147483000 + depth, minWidth: 200, maxWidth: 320, maxHeight: `calc(100dvh - ${MARGIN * 2}px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))`, overflowY: 'auto',
           padding: 4, outline: 'none',
           background: 'var(--surface-default)', border: '1px solid var(--border-subtle)',
           borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-popover)',

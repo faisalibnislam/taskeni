@@ -65,9 +65,11 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        .plugin(log_plugin())
         .invoke_handler(tauri::generate_handler![bridge::taskeni_message])
         .setup(|app| {
             let handle = app.handle().clone();
+            log::info!("Taskeni {} ({}) starting on {}", config::VERSION, platform::NAME, config::app_url());
             app.manage(Shell {
                 store: store::Store::load(&handle),
                 outbox: bridge::new_outbox(),
@@ -110,6 +112,7 @@ pub fn run() {
                 if window.label() == MAIN {
                     api.prevent_close();
                     let _ = window.hide();
+                    log::info!("window closed: still running in the tray");
                     close_hint(window.app_handle());
                 }
             }
@@ -140,8 +143,13 @@ fn create_main_window<R: Runtime>(app: &AppHandle<R>, hidden: bool) -> tauri::Re
         .on_page_load(move |_window, payload| match payload.event() {
             PageLoadEvent::Started => bridge::page_started(&load_app),
             PageLoadEvent::Finished => bridge::page_finished(&load_app),
-        })
-        .build()?;
+        });
+    #[cfg(windows)]
+    let window = match platform::browser_args() {
+        Some(args) => window.additional_browser_args(&args),
+        None => window,
+    };
+    let window = window.build()?;
     if !hidden {
         window.show()?;
         window.set_focus()?;
@@ -160,6 +168,7 @@ pub fn show_main<R: Runtime>(app: &AppHandle<R>) {
 
 /// The quick add dialog (tray, global shortcut, `taskeni://quick-add`).
 pub fn quick_add<R: Runtime>(app: &AppHandle<R>) {
+    log::info!("quick add");
     show_main(app);
     bridge::emit(app, json!({ "type": "newTask" }));
 }
@@ -179,6 +188,7 @@ fn register_shortcut<R: Runtime>(app: &AppHandle<R>) {
     });
     match result {
         Ok(()) => {
+            log::info!("quick-add shortcut {keys} registered");
             let label = keys.clone();
             tray::update(app, |t| t.shortcut = Some(label));
         }
@@ -203,4 +213,22 @@ fn close_hint<R: Runtime>(app: &AppHandle<R>) {
             action: None,
         },
     );
+}
+
+/// The app log: `<local app data>/app.taskeni.Taskeni/logs/taskeni.log` (Windows: %LOCALAPPDATA%,
+/// Linux: ~/.local/share), one file kept, info and up. Never tokens or sign-in codes.
+fn log_plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    use tauri_plugin_log::{Target, TargetKind};
+    let mut b = tauri_plugin_log::Builder::new()
+        .clear_targets()
+        .target(Target::new(TargetKind::LogDir { file_name: Some("taskeni".into()) }))
+        .level(log::LevelFilter::Info)
+        .max_file_size(512 * 1024);
+    for noisy in ["tao", "wry", "reqwest", "hyper", "hyper_util", "rustls", "tracing", "zbus"] {
+        b = b.level_for(noisy, log::LevelFilter::Warn);
+    }
+    if cfg!(debug_assertions) {
+        b = b.target(Target::new(TargetKind::Stdout));
+    }
+    b.build()
 }

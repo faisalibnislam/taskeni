@@ -65,3 +65,11 @@ pub fn on_message<R: Runtime>(_app: &AppHandle<R>, _msg: &serde_json::Value) -> 
 pub fn keep_running_on_close() -> bool {
     true
 }
+
+/// WebView2 normally reads extra browser arguments from WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+/// (Microsoft's documented switch, used for diagnostics such as --remote-debugging-port), but wry
+/// passes its own arguments, which replace it. Keep wry's defaults and add the variable's.
+pub fn browser_args() -> Option<String> {
+    let extra = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").ok().filter(|s| !s.trim().is_empty())?;
+    Some(format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection {}", extra.trim()))
+}

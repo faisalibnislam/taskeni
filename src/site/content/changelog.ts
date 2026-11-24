@@ -4,6 +4,26 @@ import type { ChangelogEntry } from "./types";
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-24",
+    version: "1.4.07",
+    release: "update",
+    releasedAt: "2026-11-24T20:08:09+06:00",
+    gitTag: "v1.4.07",
+    title: "Taskeni on every screen",
+    tags: ["New", "Improved"],
+    body: `**Added**
+
+- Taskeni for Windows: a desktop app with a tray icon, a global quick-add shortcut (Ctrl+Alt+Space), notifications, taskeni:// links and automatic updates
+- New iPhone and iPad app built on the web app, with widgets, the timer Live Activity, push notifications, the share sheet, quick actions and links that open in the app
+- New Android app built on the web app, with a Today widget, board shortcuts, sharing into Taskeni, quick add, the timer notification and push notifications
+- The web app works offline: it opens without a connection, shows your workspaces as you last saw them, and sends edits made offline when you reconnect
+
+**Improved**
+
+- The web app adapts to phones, tablets, foldables and iPhone Duo, with a bottom tab bar on small screens and content kept clear of the fold
+- Download Taskeni for Mac, Windows, iPhone, iPad, Android and the web from the home, download and pricing pages`,
+  },
+  {
+    date: "2026-11-24",
     version: "1.3.07",
     release: "patch",
     releasedAt: "2026-11-24T12:47:21+06:00",

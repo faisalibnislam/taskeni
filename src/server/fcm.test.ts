@@ -56,10 +56,11 @@ describe("sendFcm", () => {
     expect(String(f.mock.calls[0][0])).toBe("https://fcm.googleapis.com/v1/projects/taskeni/messages:send");
   });
 
-  it("builds an Android notification with string data", () => {
+  it("sends a data-only message with the fields the Android app reads", () => {
     const b = fcmBody({ token: "t", title: "T", body: "B", url: "/b/x/t/y", tag: "n_1", badge: 3, taskKey: "TSK-1" });
-    expect(b.message.data).toEqual({ url: "/b/x/t/y", tag: "n_1", taskKey: "TSK-1", badge: "3" });
-    expect(b.message.android).toMatchObject({ priority: "high", collapse_key: "n_1", notification: { tag: "n_1", notification_count: 3 } });
+    expect(b.message.data).toEqual({ title: "T", body: "B", path: "/b/x/t/y", tag: "n_1", taskKey: "TSK-1", badge: "3" });
+    expect(b.message).not.toHaveProperty("notification");
+    expect(b.message.android).toEqual({ priority: "high", ttl: "3600s", collapse_key: "n_1" });
   });
 
   it("only drops tokens FCM calls unregistered or invalid", () => {

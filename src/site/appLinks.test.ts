@@ -22,7 +22,11 @@ describe("app links", () => {
     for (const h of ["app.taskeni.app", "localhost:3107", null]) expect(isSiteHost(h)).toBe(false);
   });
 
-  it("publishes no Android statement until the fingerprints are known", () => {
-    expect(assetLinks()).toEqual([]);
+  it("lets the Android app open app links, signed by Play or the upload key", () => {
+    const [s] = assetLinks();
+    expect(s.relation).toContain("delegate_permission/common.handle_all_urls");
+    expect(s.target).toMatchObject({ namespace: "android_app", package_name: "app.taskeni.android" });
+    expect(s.target.sha256_cert_fingerprints).toHaveLength(2);
+    for (const f of s.target.sha256_cert_fingerprints) expect(f).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   });
 });

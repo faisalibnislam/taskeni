@@ -72,6 +72,7 @@ async fn run<R: Runtime>(app: &AppHandle<R>, manual: bool) {
     match result {
         Ok(Some((update, bytes))) => {
             let version = update.version.clone();
+            log::info!("update {version} downloaded and verified");
             p.ready = Some((update, bytes));
             drop(p);
             tray::update(app, |t| t.update_ready = Some(version.clone()));
@@ -79,6 +80,7 @@ async fn run<R: Runtime>(app: &AppHandle<R>, manual: bool) {
         }
         Ok(None) => {
             drop(p);
+            log::info!("update check: up to date ({})", crate::config::VERSION);
             if manual {
                 notify(app, "Taskeni is up to date", &format!("You have version {}.", crate::config::VERSION), false);
             }

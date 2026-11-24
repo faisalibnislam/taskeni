@@ -163,12 +163,12 @@ export const handle = httpAction(async (ctx, req) => {
   try {
     const [a, b, c] = parts;
     if (req.method === "GET" && a === "me" && !b) return json(await ctx.runQuery(internal.rest.me, { userId: who.userId, wsId: who.wsId }));
-    // The native apps (convex/devices.ts). provider: "apns" (default) or "fcm".
+    // The native apps (convex/devices.ts). provider: "apns" or "fcm"; unsent, Android means FCM and anything else APNs.
     if (req.method === "POST" && a === "devices" && b === "push" && !c) {
       const x = await body(req);
       await ctx.runMutation(internal.devices.registerPush, {
         tokenId: who.tokenId, token: str(x.token) ?? "", environment: str(x.environment) ?? "sandbox", bundleId: str(x.bundleId) ?? "",
-        platform: str(x.platform) ?? "ios", provider: str(x.provider) ?? "apns",
+        platform: str(x.platform) ?? "ios", provider: str(x.provider) ?? (str(x.platform) === "android" ? "fcm" : "apns"),
       });
       return json({ ok: true });
     }
