@@ -42,6 +42,8 @@ data class SettingsActions(
     val onNotify: (key: String, on: Boolean) -> Unit = { _, _ -> },
     val onMarkAllRead: () -> Unit = {},
     val onOpenNotificationSettings: () -> Unit = {},
+    /** Asks for the notification permission in context (or opens Android's settings when it can't). */
+    val onTurnOnNotifications: () -> Unit = {},
     val onSwitch: (WorkspaceInfo) -> Unit = {},
     val onChangePassword: (current: String, next: String) -> Unit = { _, _ -> },
     val onSignOutOthers: () -> Unit = {},
@@ -70,6 +72,7 @@ private fun SettingsHost(page: String?, onSignOut: () -> Unit, onAppearance: (Ap
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val notificationsAllowed = rememberNotificationsAllowed()
+    val turnOnNotifications = rememberTurnOnNotifications()
 
     // A theme changed on the web arrives with the account: the device follows it.
     val accountTheme = state.account?.theme
@@ -77,7 +80,7 @@ private fun SettingsHost(page: String?, onSignOut: () -> Unit, onAppearance: (Ap
         if (accountTheme != null && accountTheme != state.appearance) onAppearance(accountTheme)
     }
 
-    val actions = remember(vm, nav, context) {
+    val actions = remember(vm, nav, context, turnOnNotifications) {
         SettingsActions(
             onBack = { nav.back() },
             onOpen = { nav.openSettings(it) },
@@ -92,6 +95,7 @@ private fun SettingsHost(page: String?, onSignOut: () -> Unit, onAppearance: (Ap
             onNotify = vm::setNotify,
             onMarkAllRead = vm::markAllRead,
             onOpenNotificationSettings = { openNotificationSettings(context) },
+            onTurnOnNotifications = turnOnNotifications,
             onSwitch = vm::switchWorkspace,
             onChangePassword = vm::changePassword,
             onSignOutOthers = vm::signOutOtherSessions,
@@ -169,7 +173,7 @@ private fun rememberNotificationsAllowed(): Boolean {
     return allowed
 }
 
-private fun openNotificationSettings(context: Context) {
+internal fun openNotificationSettings(context: Context) {
     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
         .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

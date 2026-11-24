@@ -74,7 +74,7 @@ internal fun BoardListView(state: BoardUiState, actions: BoardActions, modifier:
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (built.sections.isEmpty()) {
-            item(key = "empty") { EmptyState("list", "No tasks yet", "Add a task with the + button.") }
+            item(key = "empty", contentType = "empty") { EmptyState("list", "No tasks yet", "Add a task with the + button.") }
         }
         built.sections.forEach { section ->
             val folded = section.id in state.folded
@@ -130,7 +130,7 @@ internal fun BoardTaskRow(card: CardUi, today: String, lists: List<ListRef>, act
             lists.filter { it.id != card.listId }.forEach { l -> add(RowAction("Move to ${l.name}", "arrow-right") { actions.move(card.id, l.id, null) }) }
         }
     }
-    Box(modifier.padding(horizontal = Metrics.gutter).clip(shape).graphicsLayer { alpha = if (card.pending) 0.6f else 1f }) {
+    Box(modifier.padding(horizontal = Metrics.gutter).clip(shape).graphicsLayer { alpha = if (card.pending) 0.6f else 1f }.handCursor(!card.pending)) {
         TaskRow(
             task = row,
             today = today,
@@ -151,6 +151,7 @@ internal fun SectionToggle(title: String, count: Int, folded: Boolean, modifier:
             .padding(horizontal = Metrics.gutter)
             .padding(top = 12.dp, bottom = 4.dp)
             .clip(RoundedCornerShape(12.dp))
+            .handCursor()
             .clickable(role = Role.Button, onClickLabel = if (folded) "Show the tasks" else "Hide the tasks", onClick = onToggle)
             .heightIn(min = Metrics.touch)
             .padding(horizontal = 4.dp)
@@ -187,7 +188,7 @@ private fun AddTaskRow(listName: String, open: Boolean, onOpen: (Boolean) -> Uni
     Box(modifier.padding(horizontal = Metrics.gutter).clip(shape).background(colors.surface)) {
         if (!open) {
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Add a task to $listName") { onOpen(true) }.heightIn(min = 52.dp).padding(horizontal = 14.dp),
+                Modifier.fillMaxWidth().handCursor().clickable(role = Role.Button, onClickLabel = "Add a task to $listName") { onOpen(true) }.heightIn(min = 52.dp).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LucideIcon("plus", null, tint = colors.secondary, size = 20.dp)

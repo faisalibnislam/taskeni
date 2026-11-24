@@ -1,6 +1,7 @@
 package app.taskeni.android.feature.quickadd
 
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.lifecycle.SavedStateHandle
 import app.taskeni.android.data.NewTask
 import app.taskeni.android.data.UserMessage
 import app.taskeni.android.data.UserMessages
@@ -165,5 +166,24 @@ class QuickAddLogicTest {
         logic.create()
         assertTrue(source.sent.isEmpty())
         assertTrue(events.isEmpty())
+    }
+
+    /** The draft is written to saved state as it's typed and comes back in a new view model (process death). */
+    @Test fun draftSurvivesTheProcessBeingEnded() = runTest(UnconfinedTestDispatcher()) {
+        val handle = SavedStateHandle()
+        val first = QuickAddLogic(FakeSource(), UserMessages(), backgroundScope, handle)
+        first.onText(TextFieldValue("Write brief fri 3pm"))
+        first.onDescription("One page")
+        assertEquals("Write brief fri 3pm", handle.get<String>(QuickAddLogic.SAVED_LINE))
+        val restored = SavedStateHandle(
+            mapOf(
+                QuickAddLogic.SAVED_LINE to handle.get<String>(QuickAddLogic.SAVED_LINE),
+                QuickAddLogic.SAVED_DESCRIPTION to handle.get<String>(QuickAddLogic.SAVED_DESCRIPTION),
+            ),
+        )
+        val second = QuickAddLogic(FakeSource(), UserMessages(), backgroundScope, restored)
+        assertEquals("Write brief fri 3pm", second.state.value.line.text)
+        assertEquals("One page", second.state.value.description)
+        assertTrue(second.state.value.showDescription)
     }
 }

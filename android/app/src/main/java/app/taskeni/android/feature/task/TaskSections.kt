@@ -41,7 +41,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -100,6 +99,8 @@ import app.taskeni.android.designsystem.LucideIcon
 import app.taskeni.android.designsystem.TaskeniCard
 import app.taskeni.android.designsystem.TaskeniTheme
 import app.taskeni.android.designsystem.priority
+import app.taskeni.android.feature.board.TipIconButton
+import app.taskeni.android.feature.board.handCursor
 import app.taskeni.android.domain.DueStatus
 import app.taskeni.android.domain.DueText
 import app.taskeni.android.model.Checklist
@@ -128,6 +129,7 @@ internal fun TaskHeader(
         Row(
             Modifier
                 .clip(RoundedCornerShape(12.dp))
+                .handCursor()
                 .clickable(onClickLabel = "Open the board") { onOpenBoard(d.boardId, d.board) }
                 .heightIn(min = 40.dp)
                 .padding(horizontal = 4.dp, vertical = 4.dp)
@@ -148,6 +150,7 @@ internal fun TaskHeader(
             Row(
                 Modifier
                     .clip(RoundedCornerShape(12.dp))
+                    .handCursor()
                     .clickable(onClickLabel = "Open the parent task") { onOpenTask(p.id) }
                     .padding(horizontal = 4.dp, vertical = 6.dp)
                     .semantics(mergeDescendants = true) {},
@@ -306,7 +309,7 @@ internal fun PropertiesCard(state: TaskUiState, d: TaskDetail, actions: TaskActi
 @Composable
 private fun PriorityRow(priority: String, edit: Boolean, actions: TaskActions) {
     val colors = TaskeniTheme.colors
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val look = colors.priority(priority)
     Box {
         PropertyRow(
@@ -370,6 +373,7 @@ private fun PropertyRow(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .handCursor(enabled)
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Change", onClick = onClick)
             .padding(start = 16.dp, end = if (trailing != null) 4.dp else 16.dp, top = 6.dp, bottom = 6.dp)
             .semantics(mergeDescendants = true) {
@@ -486,7 +490,7 @@ private fun ChecklistCard(c: Checklist, canEdit: Boolean, actions: TaskActions) 
 private fun ChecklistRow(item: ChecklistItem, canEdit: Boolean, actions: TaskActions) {
     val colors = TaskeniTheme.colors
     var editing by rememberSaveable(item.id) { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
+    var menu by rememberSaveable(item.id) { mutableStateOf(false) }
     val dismiss = rememberSwipeToDismissBoxState()
     LaunchedEffect(dismiss.currentValue) {
         if (dismiss.currentValue == SwipeToDismissBoxValue.EndToStart) actions.deleteItem(item)
@@ -625,7 +629,9 @@ internal fun TimeCard(state: TaskUiState, d: TaskDetail, actions: TaskActions, o
     if (!d.canEdit && d.trackedMinutes <= 0 && est == null) return
     val colors = TaskeniTheme.colors
     val over = est != null && d.trackedMinutes > est
-    var confirm by remember { mutableStateOf<TimeLog?>(null) }
+    // The entry being deleted, by id, so the confirmation survives rotation and resizing.
+    var confirmId by rememberSaveable { mutableStateOf<String?>(null) }
+    val confirm = confirmId?.let { id -> state.entries.firstOrNull { it.log.id == id }?.log }
     TaskeniCard(Modifier.fillMaxWidth().animateContentSize()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             CardTitle("Time", icon = "clock")
@@ -677,7 +683,7 @@ internal fun TimeCard(state: TaskUiState, d: TaskDetail, actions: TaskActions, o
             }
             if (state.entries.isNotEmpty()) {
                 HorizontalDivider(color = colors.separator)
-                state.entries.take(6).forEach { e -> key(e.log.id) { TimeEntry(e, d.canEdit, onRemove = { confirm = e.log }) } }
+                state.entries.take(6).forEach { e -> key(e.log.id) { TimeEntry(e, d.canEdit, onRemove = { confirmId = e.log.id }) } }
                 if (state.entries.size > 6) {
                     val n = state.entries.size - 6
                     Text(if (n == 1) "1 earlier entry" else "$n earlier entries", style = MaterialTheme.typography.bodySmall, color = colors.tertiary)
@@ -687,11 +693,11 @@ internal fun TimeCard(state: TaskUiState, d: TaskDetail, actions: TaskActions, o
     }
     confirm?.let { log ->
         AlertDialog(
-            onDismissRequest = { confirm = null },
+            onDismissRequest = { confirmId = null },
             title = { Text("Delete this time entry?") },
             text = { Text("This can't be undone.") },
-            confirmButton = { TextButton(onClick = { confirm = null; actions.removeEntry(log) }) { Text("Delete entry", color = colors.danger) } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { confirmId = null; actions.removeEntry(log) }) { Text("Delete entry", color = colors.danger) } },
+            dismissButton = { TextButton(onClick = { confirmId = null }) { Text("Cancel") } },
         )
     }
 }
@@ -714,7 +720,7 @@ private fun TimeEntry(e: TimeEntryRow, canEdit: Boolean, onRemove: () -> Unit) {
             modifier = Modifier.width(72.dp))
         Text("${e.log.userName.ifEmpty { "Someone" }} · $ago", style = MaterialTheme.typography.bodyMedium, color = colors.secondary, modifier = Modifier.weight(1f))
         if (canEdit && e.log.mine) {
-            IconButton(onClick = onRemove) { LucideIcon("x", "Remove ${e.text} entry", tint = colors.tertiary, size = 18.dp) }
+            TipIconButton("Remove entry", onClick = onRemove) { LucideIcon("x", "Remove ${e.text} entry", tint = colors.tertiary, size = 18.dp) }
         }
     }
 }
@@ -750,6 +756,8 @@ internal fun RefsCard(title: String, icon: String, refs: List<TaskRef>, onOpen: 
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
+                            .handCursor()
+                            .handCursor()
                             .clickable(onClickLabel = "Open") { onOpen(r.id.ifEmpty { r.key }) }
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                             .semantics(mergeDescendants = true) { stateDescription = if (r.done) "Done" else "Not done" },
@@ -788,6 +796,7 @@ internal fun FilesCard(files: List<TaskFile>) {
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 56.dp)
+                            .handCursor()
                             .clickable(onClickLabel = "Open") {
                                 val url = f.url
                                 if (url == null || !openUrl(context, url)) {

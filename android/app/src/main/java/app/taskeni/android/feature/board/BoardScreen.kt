@@ -1,6 +1,12 @@
 package app.taskeni.android.feature.board
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -25,7 +31,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -148,21 +153,12 @@ fun BoardContent(state: BoardUiState, actions: BoardActions, modifier: Modifier 
     val colors = TaskeniTheme.colors
     val wide = isWide()
     Scaffold(
-        modifier = modifier.onPreviewKeyEvent { e ->
-            if (e.type != KeyEventType.KeyDown || !(e.isCtrlPressed || e.isMetaPressed)) return@onPreviewKeyEvent false
-            when (e.key) {
-                Key.R -> { actions.refresh(); true }
-                Key.N -> { actions.newTask(); true }
-                Key.One -> { actions.selectView(BoardView.Board); true }
-                Key.Two -> { actions.selectView(BoardView.List); true }
-                Key.Three -> { actions.selectView(BoardView.Calendar); true }
-                else -> false
-            }
-        },
+        modifier = modifier.onPreviewKeyEvent { e -> boardKey(e, state.view, actions) },
         containerColor = colors.page,
         topBar = { BoardTopBar(state, actions) },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        // The add-card composers sit low on the page: keep them above the keyboard.
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().outsideCutout()) {
             BoardHeader(state, actions, wide)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
@@ -193,7 +189,7 @@ fun BoardContent(state: BoardUiState, actions: BoardActions, modifier: Modifier 
 private fun BoardTopBar(state: BoardUiState, actions: BoardActions) {
     val colors = TaskeniTheme.colors
     TopAppBar(
-        navigationIcon = { IconButton(onClick = actions::back) { LucideIcon("arrow-left", "Back") } },
+        navigationIcon = { TipIconButton("Back", onClick = actions::back) { LucideIcon("arrow-left", "Back") } },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BoardTile(state.icon, state.colorHex, state.boardId, size = 32.dp)
@@ -211,13 +207,16 @@ private fun BoardTopBar(state: BoardUiState, actions: BoardActions) {
             }
         },
         actions = {
-            IconButton(onClick = actions::toggleStar, modifier = Modifier.semantics { stateDescription = if (state.starred) "Starred" else "Not starred" }) {
-                LucideIcon(if (state.starred) "star-filled" else "star", if (state.starred) "Unstar board" else "Star board", tint = if (state.starred) colors.warning else colors.secondary)
+            // Refresh isn't on the bar: pull down, or Ctrl+R / F5 with a keyboard.
+            val starLabel = if (state.starred) "Unstar board" else "Star board"
+            TipIconButton(starLabel, onClick = actions::toggleStar, modifier = Modifier.semantics { stateDescription = if (state.starred) "Starred" else "Not starred" }) {
+                val pop by animateFloatAsState(if (state.starred) 1f else 0.88f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "star")
+                LucideIcon(if (state.starred) "star-filled" else "star", starLabel, Modifier.graphicsLayer { scaleX = pop; scaleY = pop }, tint = if (state.starred) colors.warning else colors.secondary)
             }
-            IconButton(onClick = actions::refresh) { LucideIcon("rotate-ccw", "Refresh") }
-            IconButton(onClick = actions::newTask) { LucideIcon("plus", "New task") }
+            TipIconButton("New task (Ctrl+N)", onClick = actions::newTask) { LucideIcon("plus", "New task") }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.page, scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier.outsideCutout(),
     )
 }
 
@@ -254,7 +253,28 @@ private fun DraftRow(draft: Draft, actions: BoardActions) {
             Text(draft.task.title, style = TaskeniTheme.type.taskNameSmall, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         TextButton(onClick = { actions.retryDraft(draft.id) }) { Text("Retry") }
-        IconButton(onClick = { actions.discardDraft(draft.id) }) { LucideIcon("x", "Discard draft", tint = colors.secondary, size = 20.dp) }
+        TipIconButton("Discard draft", onClick = { actions.discardDraft(draft.id) }) { LucideIcon("x", "Discard draft", tint = colors.secondary, size = 20.dp) }
+    }
+}
+
+/**
+ * The board's shortcuts: Ctrl+R or F5 refreshes, Ctrl+N adds a task, Ctrl+Shift+1/2/3 switch to
+ * Board, List and Calendar (Ctrl+1…4 stay with the navigation), Page Up/Down change the month in
+ * Calendar. One-shot actions ignore key repeat.
+ */
+internal fun boardKey(e: KeyEvent, view: BoardView, actions: BoardActions): Boolean {
+    if (e.type != KeyEventType.KeyDown) return false
+    val ctrl = e.isCtrlPressed || e.isMetaPressed
+    val repeat = e.nativeKeyEvent.repeatCount > 0
+    return when {
+        e.key == Key.F5 || (ctrl && !e.isShiftPressed && e.key == Key.R) -> { if (!repeat) actions.refresh(); true }
+        ctrl && !e.isShiftPressed && e.key == Key.N -> { if (!repeat) actions.newTask(); true }
+        ctrl && e.isShiftPressed && e.key == Key.One -> { actions.selectView(BoardView.Board); true }
+        ctrl && e.isShiftPressed && e.key == Key.Two -> { actions.selectView(BoardView.List); true }
+        ctrl && e.isShiftPressed && e.key == Key.Three -> { actions.selectView(BoardView.Calendar); true }
+        view == BoardView.Calendar && !ctrl && e.key == Key.PageUp -> { actions.shiftMonth(-1); true }
+        view == BoardView.Calendar && !ctrl && e.key == Key.PageDown -> { actions.shiftMonth(1); true }
+        else -> false
     }
 }
 
@@ -272,7 +292,7 @@ internal fun ViewSwitcher(selected: BoardView, onSelect: (BoardView) -> Unit, fi
             ToggleButton(
                 checked = v == selected,
                 onCheckedChange = { onSelect(v) },
-                modifier = (if (fill && !big) Modifier.weight(1f) else Modifier).semantics { role = Role.RadioButton },
+                modifier = (if (fill && !big) Modifier.weight(1f) else Modifier).handCursor().semantics { role = Role.RadioButton },
                 shapes = when (i) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     views.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()

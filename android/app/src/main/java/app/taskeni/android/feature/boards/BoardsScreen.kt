@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -30,7 +32,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -41,6 +42,9 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +79,9 @@ import app.taskeni.android.designsystem.Metrics
 import app.taskeni.android.designsystem.SectionHeader
 import app.taskeni.android.designsystem.TaskeniTheme
 import app.taskeni.android.designsystem.readable
+import app.taskeni.android.feature.board.TipIconButton
+import app.taskeni.android.feature.board.handCursor
+import app.taskeni.android.feature.board.outsideCutout
 import app.taskeni.android.shell.LocalNavigator
 import app.taskeni.android.shell.NewTaskFab
 import app.taskeni.android.shell.RootTopBar
@@ -120,7 +127,7 @@ fun BoardsContent(state: BoardsUiState, actions: BoardsActions, modifier: Modifi
         PullToRefreshBox(
             isRefreshing = state.refreshing,
             onRefresh = actions::refresh,
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).outsideCutout(),
         ) {
             when {
                 !state.loaded && state.error != null -> EmptyState(
@@ -132,7 +139,10 @@ fun BoardsContent(state: BoardsUiState, actions: BoardsActions, modifier: Modifi
                     Modifier.align(Alignment.Center),
                 )
                 else -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                    if (maxWidth >= 600.dp) BoardsGrid(state, actions) else BoardsList(state, actions)
+                    // The first item on screen, so switching between the list and the grid (folding,
+                    // resizing, rotating) keeps the place.
+                    var anchor by rememberSaveable { mutableStateOf<String?>(null) }
+                    if (maxWidth >= 600.dp) BoardsGrid(state, actions, anchor) { anchor = it } else BoardsList(state, actions, anchor) { anchor = it }
                 }
             }
         }
@@ -141,15 +151,29 @@ fun BoardsContent(state: BoardsUiState, actions: BoardsActions, modifier: Modifi
 
 // ---- Phone: grouped rows ----
 
+/** The keys of the page's items in order: the phone list, or the wide grid (no untitled headers). */
+internal fun boardsKeys(sections: List<BoardSection>, grid: Boolean): List<String> = buildList {
+    add("search")
+    if (sections.isEmpty()) add("none")
+    sections.forEach { s ->
+        if (!grid || s.title != null) add("h-${s.id}")
+        s.boards.forEach { add("${s.id}-${it.id}") }
+    }
+}
+
 @Composable
-private fun BoardsList(state: BoardsUiState, actions: BoardsActions) {
+private fun BoardsList(state: BoardsUiState, actions: BoardsActions, anchor: String?, onAnchor: (String) -> Unit) {
+    val keys = remember(state.sections) { boardsKeys(state.sections, grid = false) }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = anchor?.let { keys.indexOf(it) }?.coerceAtLeast(0) ?: 0)
+    LaunchedEffect(listState, keys) { snapshotFlow { listState.firstVisibleItemIndex }.collect { i -> keys.getOrNull(i)?.let(onAnchor) } }
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(bottom = 112.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item(key = "search", contentType = "search") { SearchField(state.query, actions::setQuery, Modifier.readable().fillMaxWidth().padding(horizontal = Metrics.gutter).padding(bottom = 4.dp)) }
-        if (state.sections.isEmpty()) item(key = "none") { NoMatches(state.query) }
+        if (state.sections.isEmpty()) item(key = "none", contentType = "none") { NoMatches(state.query) }
         state.sections.forEach { section ->
             item(key = "h-${section.id}", contentType = "header") {
                 if (section.title != null) SectionHeader(section.title, Modifier.readable().padding(top = 8.dp))
@@ -169,9 +193,13 @@ private fun BoardsList(state: BoardsUiState, actions: BoardsActions) {
 // ---- Wide: a responsive grid of cards ----
 
 @Composable
-private fun BoardsGrid(state: BoardsUiState, actions: BoardsActions) {
+private fun BoardsGrid(state: BoardsUiState, actions: BoardsActions, anchor: String?, onAnchor: (String) -> Unit) {
+    val keys = remember(state.sections) { boardsKeys(state.sections, grid = true) }
+    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = anchor?.let { keys.indexOf(it) }?.coerceAtLeast(0) ?: 0)
+    LaunchedEffect(gridState, keys) { snapshotFlow { gridState.firstVisibleItemIndex }.collect { i -> keys.getOrNull(i)?.let(onAnchor) } }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(300.dp),
+        state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -180,7 +208,7 @@ private fun BoardsGrid(state: BoardsUiState, actions: BoardsActions) {
         item(key = "search", span = { GridItemSpan(maxLineSpan) }, contentType = "search") {
             Box { SearchField(state.query, actions::setQuery, Modifier.readable().fillMaxWidth()) }
         }
-        if (state.sections.isEmpty()) item(key = "none", span = { GridItemSpan(maxLineSpan) }) { NoMatches(state.query) }
+        if (state.sections.isEmpty()) item(key = "none", span = { GridItemSpan(maxLineSpan) }, contentType = "none") { NoMatches(state.query) }
         state.sections.forEach { section ->
             if (section.title != null) {
                 item(key = "h-${section.id}", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
@@ -209,7 +237,7 @@ private fun BoardsGrid(state: BoardsUiState, actions: BoardsActions) {
 @Composable
 private fun BoardEntry(board: BoardItem, actions: BoardsActions, shape: Shape, compact: Boolean, modifier: Modifier = Modifier) {
     val colors = TaskeniTheme.colors
-    var menu by remember { mutableStateOf(false) }
+    var menu by rememberSaveable(board.id) { mutableStateOf(false) }
     val starLabel = if (board.starred) "Unstar" else "Star"
     val a11y = remember(board.id, board.starred) {
         listOf(CustomAccessibilityAction(starLabel) { actions.setStarred(board, !board.starred); true })
@@ -228,6 +256,7 @@ private fun BoardEntry(board: BoardItem, actions: BoardsActions, shape: Shape, c
                         }
                     }
                 }
+                .handCursor()
                 .combinedClickable(onClickLabel = "Open", onLongClickLabel = "More", onLongClick = { menu = true }) { actions.open(board) }
                 .heightIn(min = if (compact) 72.dp else 120.dp)
                 .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp)
@@ -278,7 +307,7 @@ private fun Counts(board: BoardItem) {
 private fun StarButton(starred: Boolean, name: String, onToggle: () -> Unit) {
     val colors = TaskeniTheme.colors
     val pop by animateFloatAsState(if (starred) 1f else 0.9f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "star")
-    IconButton(onClick = onToggle, modifier = Modifier.semantics { stateDescription = if (starred) "Starred" else "Not starred" }) {
+    TipIconButton(if (starred) "Unstar" else "Star", onClick = onToggle, modifier = Modifier.semantics { stateDescription = if (starred) "Starred" else "Not starred" }) {
         LucideIcon(
             if (starred) "star-filled" else "star",
             if (starred) "Unstar $name" else "Star $name",
@@ -298,7 +327,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modi
         placeholder = { Text("Search boards") },
         singleLine = true,
         leadingIcon = { LucideIcon("search", null, tint = colors.secondary, size = 20.dp) },
-        trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { onQuery("") }) { LucideIcon("x", "Clear search", size = 20.dp) } }) else null,
+        trailingIcon = if (query.isNotEmpty()) ({ TipIconButton("Clear search", onClick = { onQuery("") }) { LucideIcon("x", "Clear search", size = 20.dp) } }) else null,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         shape = RoundedCornerShape(28.dp),
         colors = TextFieldDefaults.colors(
