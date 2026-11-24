@@ -28,6 +28,8 @@ class ShellApp : Application() {
             }
         }
         ShellNotifications.createChannels(this)
+        // The APK from taskeni.app/download checks for a newer one (Play installs update themselves).
+        UpdateCheck.checkSoon(this)
         Push.init(this)
         val store = DeviceStore(this)
         io.launch {

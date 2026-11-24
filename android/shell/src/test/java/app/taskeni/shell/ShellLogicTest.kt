@@ -230,3 +230,16 @@ class WidgetAndShortcutTest {
         assertEquals(listOf("a", "c", "e"), ShortcutsPublisher.pick(listOf("a", "c", "e", "f").map { TaskeniApi.BoardEntry(it, it) }).map { it.id })
     }
 }
+
+
+class UpdateCheckTest {
+    private val feed = """{"displayVersion":"1.4.08","versionCode":720,"commit":"abc","apk":{"url":"https://99hjnor5vkdn6n82.public.blob.vercel-storage.com/android/b720/Taskeni-1.4.08.apk","size":4300000,"sha256":"ab"},"minimumAndroid":"12"}"""
+
+    @Test fun offersOnlyNewerBuildsFromTheDownloadStore() {
+        val f = UpdateCheck.parse(feed)
+        assertEquals("1.4.08", f.displayVersion)
+        assertEquals(f.apk, UpdateCheck.newer(f, 710))
+        assertNull(UpdateCheck.newer(f, 720))
+        assertNull(UpdateCheck.newer(f.copy(apk = f.apk.copy(url = "https://evil.example/x.apk")), 710))
+    }
+}
