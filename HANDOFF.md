@@ -369,6 +369,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Branch `claude/safe-area-popovers` (from `2ef02e5`, not on `main` yet): popovers, pickers and context menus stay clear of `env(safe-area-inset-*)` (`src/ds/overlays/safeArea.js`), for the iPhone Duo's side status column found by the iOS shell. Checked in the browser with a simulated 120 px right inset (the date picker moved inside it). `2ef02e5` (slow tap, Back past sign-in) is live.
+
 - 2026-11-24 — Branch `claude/ios-findings` (from the iOS shell's signed-in tests, not on `main` yet): a touch that lifts a card (240 ms hold) but is released without moving within 700 ms now opens the task, as a tap does (`pointerUp` in the controller); arriving on the sign-in page by Back while signed in keeps going back (`src/auth-view/backNav.ts`). The orange "Insight" pill they saw is the Next.js dev overlay, absent from production builds.
 
 - 2026-11-24 — Android push turned on (owner: "Set the secret"): `FCM_RELAY_SECRET` generated locally and set in Vercel production and Convex prod `intent-heron-742` without printing it; production redeployed (`taskeni-rlnq1ftt1` → new READY deployment, same commit `a236232`); the relay answered 200 and reached FCM. Not yet seen: a push on a real Android device.
