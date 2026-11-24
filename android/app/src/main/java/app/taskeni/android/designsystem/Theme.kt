@@ -1,5 +1,6 @@
 package app.taskeni.android.designsystem
 
+import android.app.Activity
 import android.app.UiModeManager
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -13,9 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -92,6 +96,32 @@ object Metrics {
     val touch = 48.dp
     /** Content never gets wider than this, even in a desktop window. */
     val readableWidth = 720.dp
+    /**
+     * Space a phone list leaves under its last row so the New task FAB never covers it: add it to the
+     * list's bottom `contentPadding` (on top of the Scaffold's inner padding) when the page shows
+     * `NewTaskFab`. The shell also lifts snackbars by this much while a FAB is on screen.
+     */
+    val fabClearance = 88.dp
+    /** The list pane beside an open task on wide windows: never narrower than this … */
+    val listPaneMinWidth = 360.dp
+    /** … and never wider than this, however wide the window (the task takes the rest). */
+    val listPaneMaxWidth = 480.dp
+}
+
+/**
+ * Progress indicator defaults. Material's wavy indicators are tuned for 48dp spinners; at gauge sizes
+ * the default wave reads as heavy. Use these for large gauges (Home "At a glance") and in-row bars.
+ */
+object ProgressTokens {
+    /** A calm wave: about a third of Material's height, flat when nearly empty or full. */
+    val gaugeAmplitude: (Float) -> Float = { p -> if (p <= 0.1f || p >= 0.95f) 0f else 0.35f }
+    /** A long wave for gauges of 150dp and more. */
+    val gaugeWavelength = 56.dp
+    val gaugeStrokeWidth = 10.dp
+    val gaugeGap = 6.dp
+    /** Linear bars in rows and cards (checklists, subtasks): a gentle ripple. */
+    val barAmplitude: (Float) -> Float = { p -> if (p <= 0.1f || p >= 0.95f) 0f else 0.5f }
+    val barWavelength = 40.dp
 }
 
 /** Whether the system asks for more contrast (Settings › Accessibility › Contrast, Android 14+). */
@@ -121,6 +151,7 @@ fun TaskeniTheme(appearance: Appearance = Appearance.System, content: @Composabl
         else -> Palettes.Light
     }
     val scheme = remember(colors) { colors.toColorScheme() }
+    SystemBarIcons(dark)
     CompositionLocalProvider(LocalTaskeniColors provides colors, LocalTaskeniType provides DefaultTaskeniType) {
         MaterialExpressiveTheme(
             colorScheme = scheme,
@@ -132,7 +163,23 @@ fun TaskeniTheme(appearance: Appearance = Appearance.System, content: @Composabl
     }
 }
 
-/** Taskeni's roles: `TaskeniTheme.colors.ink`, `TaskeniTheme.type.taskName`. */
+/**
+ * Keeps the status and navigation bar icons legible when the in-app appearance differs from the
+ * system's (Settings › Appearance › Dark on a light phone): dark icons on light pages, light on dark.
+ */
+@Composable
+private fun SystemBarIcons(dark: Boolean) {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    SideEffect {
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        val controller = WindowCompat.getInsetsController(window, view)
+        controller.isAppearanceLightStatusBars = !dark
+        controller.isAppearanceLightNavigationBars = !dark
+    }
+}
+
+/** Taskeni's roles:`TaskeniTheme.colors.ink`, `TaskeniTheme.type.taskName`. */
 object TaskeniTheme {
     val colors: TaskeniColors @Composable @ReadOnlyComposable get() = LocalTaskeniColors.current
     val type: TaskeniType @Composable @ReadOnlyComposable get() = LocalTaskeniType.current

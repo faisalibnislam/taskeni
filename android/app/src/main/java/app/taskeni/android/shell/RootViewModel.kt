@@ -99,31 +99,24 @@ class RootViewModel @Inject constructor(
 
     /** Reads the launching intent: deep links, notification paths and Debug launch options. */
     fun handle(intent: Intent?) {
-        intent ?: return
-        val demoRequested = BuildConfig.DEMO_ALLOWED && intent.getBooleanExtra("demo", false)
+        // Validated and bounded first: the activity is exported, so any app can send these.
+        val parsed = LaunchIntents.parse(intent, BuildConfig.DEMO_ALLOWED)
+        parsed.oauthCallback?.let(oauth::deliver)
+        if (!parsed.demo && parsed.request == null) return
         viewModelScope.launch {
-            if (demoRequested) {
+            if (parsed.demo) {
                 store.load()
                 demo.reset()
                 store.startDemo()
                 cache.clear()
                 refresher.refreshAll(force = true)
             }
-            intent.getStringExtra("section")?.let { if (BuildConfig.DEMO_ALLOWED) _launch.value = LaunchRequest.Section(it) }
-            intent.getStringExtra("path")?.let { _launch.value = LaunchRequest.Path(it) }
-            intent.data?.let { uri ->
-                when {
-                    uri.scheme == "taskeni" && (uri.host == "auth-callback" || uri.host == "integration-done") -> oauth.deliver(uri)
-                    uri.scheme == "taskeni" && uri.host == "add" -> _launch.value = LaunchRequest.QuickAdd(uri.getQueryParameter("title"))
-                    uri.scheme == "taskeni" && uri.host == "task" -> uri.lastPathSegment?.let { _launch.value = LaunchRequest.Path("/t/$it") }
-                    uri.scheme == "https" -> _launch.value = LaunchRequest.Path(uri.path ?: "/")
-                }
-            }
-            if (intent.action == Intent.ACTION_SEND) {
-                _launch.value = LaunchRequest.QuickAdd(intent.getStringExtra(Intent.EXTRA_TEXT))
-            }
+            parsed.request?.let { _launch.value = it }
         }
     }
+
+    /** Ctrl+R / F5. */
+    fun refreshNow() = viewModelScope.launch { refresher.refreshAll(force = true) }
 
     fun consumeLaunch() { _launch.value = null }
 

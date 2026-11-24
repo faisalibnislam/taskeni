@@ -116,6 +116,8 @@ class AppRefresher @Inject constructor(
 
     /** Returns false when the network failed (so a worker retries). */
     suspend fun refreshAll(force: Boolean = false): Boolean = mutex.withLock {
+        // The first foreground refresh of a cold start can come before the session finished loading.
+        session.load()
         val s = session.state.value
         if (!s.isLinked) return@withLock true
         val now = System.currentTimeMillis()

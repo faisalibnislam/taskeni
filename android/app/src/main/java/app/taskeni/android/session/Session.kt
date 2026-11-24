@@ -10,6 +10,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.taskeni.android.network.ServerConfig
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,8 +69,13 @@ private data class Stored(
 /**
  * Persists the session. Secrets (the device token and the Convex refresh token) are encrypted with an
  * AES-GCM key held in the Android Keystore (never exportable); everything else is plain DataStore.
+ *
+ * Keystore calls (key creation, AES-GCM) are binder calls that can take hundreds of milliseconds on a
+ * cold start, so every read and write runs on [io], never on the caller's (often main) thread.
+ * The session file is excluded from backups (`res/xml/data_extraction_rules.xml`): a restored copy
+ * couldn't be decrypted on another device anyway.
  */
-class SessionStore(private val context: Context) {
+class SessionStore(private val context: Context, private val io: CoroutineDispatcher = Dispatchers.IO) {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -84,9 +92,12 @@ class SessionStore(private val context: Context) {
 
     suspend fun load() = loadLock.withLock {
         if (_state.value.loaded) return@withLock
-        val prefs = context.sessionStore.data.first()
-        val stored = prefs[Keys.stored]?.let { runCatching { json.decodeFromString<Stored>(it) }.getOrNull() } ?: Stored()
-        val secrets = prefs[Keys.secrets]?.let { decrypt(it) }?.let { runCatching { json.decodeFromString<Secrets>(it) }.getOrNull() } ?: Secrets()
+        val (stored, secrets) = withContext(io) {
+            val prefs = context.sessionStore.data.first()
+            val stored = prefs[Keys.stored]?.let { runCatching { json.decodeFromString<Stored>(it) }.getOrNull() } ?: Stored()
+            val secrets = prefs[Keys.secrets]?.let { decrypt(it) }?.let { runCatching { json.decodeFromString<Secrets>(it) }.getOrNull() } ?: Secrets()
+            stored to secrets
+        }
         refreshToken = secrets.convexRefreshToken
         _state.value = SessionState(
             loaded = true,
@@ -104,12 +115,12 @@ class SessionStore(private val context: Context) {
         _state.value = SessionState(loaded = true, demo = true, workspaceId = "ws_demo", workspaceName = "Taskeni Team", userId = "u_priya", userName = "Priya Shah")
     }
 
-    suspend fun deviceId(): String {
+    suspend fun deviceId(): String = withContext(io) {
         val existing = context.sessionStore.data.first()[Keys.deviceId]
-        if (existing != null) return existing
+        if (existing != null) return@withContext existing
         val id = UUID.randomUUID().toString()
         context.sessionStore.edit { it[Keys.deviceId] = id }
-        return id
+        id
     }
 
     suspend fun link(token: String, workspaceId: String, workspaceName: String, userId: String?, userName: String?) {
@@ -152,9 +163,12 @@ class SessionStore(private val context: Context) {
             workspaceId = s.workspaceId, workspaceName = s.workspaceName, userId = s.userId, userName = s.userName,
         )
         val secrets = json.encodeToString(Secrets.serializer(), Secrets(s.token, refreshToken))
-        context.sessionStore.edit {
-            it[Keys.stored] = json.encodeToString(Stored.serializer(), stored)
-            it[Keys.secrets] = encrypt(secrets)
+        withContext(io) {
+            val sealed = encrypt(secrets)
+            context.sessionStore.edit {
+                it[Keys.stored] = json.encodeToString(Stored.serializer(), stored)
+                it[Keys.secrets] = sealed
+            }
         }
     }
 
