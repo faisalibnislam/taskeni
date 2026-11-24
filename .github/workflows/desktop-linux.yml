@@ -63,7 +63,11 @@ jobs:
 
       - name: Check the .desktop file and AppStream metadata
         run: |
-          desktop-file-validate desktop/packaging/linux/app.taskeni.Taskeni.desktop
+          # Ubuntu 22.04's validator predates SingleMainWindow (desktop entry spec 1.5, which GNOME
+          # reads); any other error still fails the job.
+          out="$(desktop-file-validate desktop/packaging/linux/app.taskeni.Taskeni.desktop 2>&1 || true)"
+          echo "$out"
+          if echo "$out" | grep "error:" | grep -qv '"SingleMainWindow"'; then exit 1; fi
           # Ubuntu 22.04's appstreamcli predates some tags Flathub wants (<developer id>, <branding>);
           # the strict check is Flathub's linter in desktop/scripts/flatpak-linux.sh.
           appstreamcli validate --no-net --explain desktop/packaging/linux/app.taskeni.Taskeni.metainfo.xml \
@@ -83,7 +87,7 @@ jobs:
           ls -la
           dpkg-deb --info *.deb
           dpkg-deb --contents *.deb | grep -E 'usr/bin/taskeni|\.desktop|metainfo'
-          dpkg-deb --fsys-tarfile *.deb | tar -xO --wildcards './usr/share/applications/*.desktop' | tee /tmp/taskeni.desktop
+          dpkg-deb --fsys-tarfile *.deb | tar -xO --wildcards 'usr/share/applications/*.desktop' | tee /tmp/taskeni.desktop
           grep -q 'MimeType=x-scheme-handler/taskeni' /tmp/taskeni.desktop
           rpm -qip *.rpm
           rpm -qpR *.rpm
@@ -92,15 +96,17 @@ jobs:
         run: |
           sudo apt-get install -yq ./desktop/packaging/linux/build/${{ matrix.arch }}/*.deb
           mkdir -p smoke
-          Xvfb :99 -screen 0 1440x900x24 -nolisten tcp & sleep 1
+          Xvfb :99 -screen 0 1440x900x24 -nolisten tcp & XVFB=$!; sleep 1
           DISPLAY=:99 TASKENI_SMOKE_TEST=1 timeout 45 dbus-run-session -- taskeni > smoke/run.log 2>&1 &
+          APP=$!
           sleep 40
           DISPLAY=:99 import -window root smoke/deb-${{ matrix.arch }}.png || true
-          wait || true
+          wait "$APP" || true
+          kill "$XVFB" || true
           cat smoke/run.log
-          line="$(grep '^taskeni-smoke: ' smoke/run.log | tail -1 || true)"
+          line="$(grep '^taskeni-smoke: {.*}$' smoke/run.log | tail -1 || true)"
           [ -n "$line" ] || { echo "::error::The bridge never answered (window, page or bridge failed)."; exit 1; }
-          echo "$line" | grep -q '"signIn":true' || echo "::warning::Bridge answered, but no sign-in form: $line"
+          grep -q '^taskeni-smoke: {.*"signIn":true.*}$' smoke/run.log || echo "::warning::Bridge answered, but no sign-in form: $line"
 
       - uses: actions/upload-artifact@v4
         if: always()
