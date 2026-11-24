@@ -142,6 +142,7 @@ struct HomeCardHeader<Trailing: View>: View {
                         .buttonStyle(.plain)
                         .help(info)
                         .accessibilityLabel(String(localized: "About \(title)"))
+                        .debugModal(delay: 1.5) { if $0 == "home.info", DebugModal.once($0) { showsInfo = true } }
                         .popover(isPresented: $showsInfo, arrowEdge: .bottom) {
                             Text(info)
                                 .font(.callout)

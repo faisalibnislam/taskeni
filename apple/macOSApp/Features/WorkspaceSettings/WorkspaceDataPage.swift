@@ -31,6 +31,10 @@ struct WorkspaceDataPage: View {
             await SettingsLoader.load()
             await loadBackups()
         }
+        .debugModal(delay: 2) { name in
+            if name == "workspace.csv" { importingCSV = true }
+            if name == "workspace.restore" { restoring = backups?["rows"].array.compactMap(BackupRow.init).first }
+        }
         .sheet(isPresented: $importingCSV) { CSVImportSheet() }
         .sheet(item: $restoring) { RestoreBoardSheet(row: $0) }
         .settingsError($error, title: String(localized: "Couldn't Export"))
@@ -269,54 +273,49 @@ private struct CSVImportSheet: View {
     private var account: AccountStore { AccountStore.shared }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    Picker("Board", selection: $boardId) {
-                        ForEach(targets) { Text($0.name).tag($0.id) }
+        DialogSheet(String(localized: "Import Tasks from a CSV File"),
+                    subtitle: String(localized: "Needs a header row with a Title (or Name, Task) column. List, Status, Due date, Start date, Assignees, Labels, Priority and Description are read when present."),
+                    height: text == nil ? .fitted : .scrolling(min: 360, ideal: 520, max: 700)) {
+            Section {
+                Picker("Board", selection: $boardId) {
+                    ForEach(targets) { Text($0.name).tag($0.id) }
+                }
+                .disabled(targets.isEmpty)
+                .accessibilityIdentifier("workspace.csv.board")
+                LabeledContent("Spreadsheet") {
+                    HStack(spacing: 8) {
+                        if let fileName { Text(fileName).foregroundStyle(Palette.secondary).lineLimit(1).truncationMode(.middle) }
+                        Button(fileName == nil ? "Choose File…" : "Choose Another…") { choose() }
+                            .accessibilityIdentifier("workspace.csv.choose")
                     }
-                    .disabled(targets.isEmpty)
-                    .accessibilityIdentifier("workspace.csv.board")
-                    LabeledContent("Spreadsheet") {
-                        HStack(spacing: 8) {
-                            if let fileName { Text(fileName).foregroundStyle(Palette.secondary).lineLimit(1).truncationMode(.middle) }
-                            Button(fileName == nil ? "Choose File…" : "Choose Another…") { choose() }
-                                .accessibilityIdentifier("workspace.csv.choose")
+                }
+            }
+            if text != nil {
+                Section {
+                    if drafts.isEmpty {
+                        Text(warnings.first ?? String(localized: "No tasks found in this file.")).foregroundStyle(Palette.danger)
+                    } else {
+                        LabeledContent("Tasks to Add", value: "\(drafts.count)")
+                        ForEach(Array(drafts.prefix(5).enumerated()), id: \.offset) { _, d in
+                            SettingsTwoLine(d.title, detail: [target?.lists.first { $0.id == d.listId }?.name, d.dueDate.map { String(localized: "due \($0)") }]
+                                .compactMap { $0 }.joined(separator: " · "))
                         }
+                        if drafts.count > 5 { Text("and \(drafts.count - 5) more").foregroundStyle(Palette.secondary) }
                     }
                 } header: {
-                    Text("Import Tasks from a CSV File").font(.headline)
-                } footer: {
-                    Text("Needs a header row with a Title (or Name, Task) column. List, Status, Due date, Start date, Assignees, Labels, Priority and Description are read when present.")
-                        .foregroundStyle(Palette.secondary)
+                    Text("Preview")
                 }
-                if text != nil {
-                    Section {
-                        if drafts.isEmpty {
-                            Text(warnings.first ?? String(localized: "No tasks found in this file.")).foregroundStyle(Palette.danger)
-                        } else {
-                            LabeledContent("Tasks to Add", value: "\(drafts.count)")
-                            ForEach(Array(drafts.prefix(5).enumerated()), id: \.offset) { _, d in
-                                SettingsTwoLine(d.title, detail: [target?.lists.first { $0.id == d.listId }?.name, d.dueDate.map { String(localized: "due \($0)") }]
-                                    .compactMap { $0 }.joined(separator: " · "))
-                            }
-                            if drafts.count > 5 { Text("and \(drafts.count - 5) more").foregroundStyle(Palette.secondary) }
+                if !warnings.isEmpty, !drafts.isEmpty {
+                    Section("Skipped or Changed") {
+                        ForEach(Array(warnings.prefix(8).enumerated()), id: \.offset) { _, w in
+                            Label(w, lucide: "info").foregroundStyle(Palette.secondary)
                         }
-                    } header: {
-                        Text("Preview")
-                    }
-                    if !warnings.isEmpty, !drafts.isEmpty {
-                        Section("Skipped or Changed") {
-                            ForEach(Array(warnings.prefix(8).enumerated()), id: \.offset) { _, w in
-                                Label(w, lucide: "info").foregroundStyle(Palette.secondary)
-                            }
-                            if warnings.count > 8 { Text("and \(warnings.count - 8) more").foregroundStyle(Palette.secondary) }
-                        }
+                        if warnings.count > 8 { Text("and \(warnings.count - 8) more").foregroundStyle(Palette.secondary) }
                     }
                 }
-                if let loadError { Section { Text(loadError).foregroundStyle(Palette.danger) } }
             }
-            .workspaceSheet(width: 520, minHeight: 320)
+            if let loadError { Section { Text(loadError).foregroundStyle(Palette.danger) } }
+        } footer: {
             WorkspaceSheetButtons(confirm: drafts.count == 1 ? String(localized: "Import 1 Task") : String(localized: "Import \(drafts.count) Tasks"),
                                   working: working, disabled: drafts.isEmpty || target == nil, cancel: { dismiss() }, run: importTasks)
         }
@@ -422,27 +421,21 @@ private struct RestoreBoardSheet: View {
     @State private var error: String?
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    Picker("Board", selection: $boardId) {
-                        ForEach(row.boards) { Text($0.name).tag($0.id) }
-                    }
-                    .accessibilityIdentifier("workspace.restore.board")
-                    if let b = plan?.boards.first {
-                        LabeledContent("Comes Back As", value: b.name)
-                        LabeledContent("Lists and Tasks", value: "\(b.lists.count) lists · \(b.tasks.count) tasks")
-                    }
-                    if let progress { ProgressView(value: progress) }
-                } header: {
-                    Text("Restore a Board from \(Date(ms: row.createdAt).formatted(date: .abbreviated, time: .omitted))").font(.headline)
-                } footer: {
-                    Text("The board comes back as a new board next to the current one. Nothing that exists now changes. Comments, history and files aren't restored.")
-                        .foregroundStyle(Palette.secondary)
+        DialogSheet(String(localized: "Restore a Board from \(Date(ms: row.createdAt).formatted(date: .abbreviated, time: .omitted))"),
+                    subtitle: String(localized: "The board comes back as a new board next to the current one. Nothing that exists now changes. Comments, history and files aren't restored.")) {
+            Section {
+                Picker("Board", selection: $boardId) {
+                    ForEach(row.boards) { Text($0.name).tag($0.id) }
                 }
-                if let error { Section { Text(error).foregroundStyle(Palette.danger) } }
+                .accessibilityIdentifier("workspace.restore.board")
+                if let b = plan?.boards.first {
+                    LabeledContent("Comes Back As", value: b.name)
+                    LabeledContent("Lists and Tasks", value: "\(b.lists.count) lists · \(b.tasks.count) tasks")
+                }
+                if let progress { ProgressView(value: progress) }
             }
-            .workspaceSheet(minHeight: 220)
+            if let error { Section { Text(error).foregroundStyle(Palette.danger) } }
+        } footer: {
             WorkspaceSheetButtons(confirm: plan == nil ? String(localized: "Next") : String(localized: "Restore Board"), working: working,
                                   disabled: boardId.isEmpty, cancel: { dismiss() }, run: next)
         }

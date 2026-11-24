@@ -158,6 +158,19 @@ struct TaskScreen: View {
         .sheet(isPresented: $store.placing) { TaskBoardPickerSheet(task: t, mode: .place) { store.placing = false } }
         .sheet(isPresented: $store.snoozing) { TaskSnoozeSheet(task: t) { store.snoozing = false } }
         .sheet(isPresented: $store.pickingDue) { TaskDueSheet(task: t) { store.pickingDue = false } }
+        .debugModal(delay: 1.5) { name in
+            switch name {
+            case "task.series", "task.seriesEnd": store.editingSeries = true
+            case "task.proof": store.proof = t.attachments.first { $0.mime?.hasPrefix("image") == true }
+            case "task.move": store.movingToBoard = true
+            case "task.place": store.placing = true
+            case "task.snooze": store.snoozing = true
+            case "task.dueSheet": store.pickingDue = true
+            case "task.presenter.move": TaskDialogPresenter.present(.moveOrCopy, task: t, router: AppState.shared.router)
+            default:
+                if name.hasPrefix("task.picker."), let p = TaskStore.Picker(rawValue: String(name.dropFirst(12))) { store.picker = p }
+            }
+        }
         .modifier(PageChrome(enabled: layout == .page, task: t, store: store, present: present))
     }
 

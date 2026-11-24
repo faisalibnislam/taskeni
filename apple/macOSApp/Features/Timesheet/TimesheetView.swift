@@ -275,6 +275,7 @@ private struct TimesheetCell: View {
             .help(tip)
             .accessibilityLabel("\(label): \(tip)")
             .accessibilityHint("Shows the entries behind this number")
+            .debugModal(delay: 2) { if $0 == "timesheet.entries", DebugModal.once($0) { picked = pick } }
             .popover(isPresented: Binding(get: { picked == pick }, set: { if !$0, picked == pick { picked = nil } }), arrowEdge: .bottom) {
                 TimesheetEntriesPopover(sheet: sheet, pick: pick)
             }
@@ -295,9 +296,9 @@ private struct TimesheetEntriesPopover: View {
             .joined(separator: ", ")
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.headline)
+                Text(title).font(.dialogHeading)
                 Spacer()
-                Text(TeamFormat.duration(shown.reduce(0) { $0 + $1.minutes })).font(.headline).monospacedDigit().foregroundStyle(Palette.secondary)
+                Text(TeamFormat.duration(shown.reduce(0) { $0 + $1.minutes })).font(.body.weight(.medium)).monospacedDigit().foregroundStyle(Palette.secondary)
             }
             if shown.isEmpty { TeamEmptyLine(String(localized: "No entries.")) }
             ScrollView {

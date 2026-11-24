@@ -31,6 +31,10 @@ struct KeniView: View {
         .background(Palette.background)
         .task { await start() }
         .onChange(of: question) { Task { await askQuestion() } }
+        .debugModal(delay: 1.5) { name in
+            if name == "keni.rename" { renaming = true }
+            if name == "keni.delete" { confirmDelete = true }
+        }
         .sheet(isPresented: $renaming) {
             TextEntrySheet(title: String(localized: "Rename This Chat"), text: renameText, identifier: "keni.rename") { name in
                 Task { await store.rename(name) }

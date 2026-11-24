@@ -166,6 +166,7 @@ private struct PersonOpenWorkCard: View {
                         TeamDivider()
                         TeamTaskLine(t, today: screen.today) {
                             RowIconButton(icon: "user-plus", label: String(localized: "Reassign \(t.key)")) { reassigning = t.id }
+                                .debugModal(delay: 2) { if $0 == "person.reassign", DebugModal.once($0) { reassigning = t.id } }
                                 .popover(isPresented: Binding(get: { reassigning == t.id }, set: { if !$0 { reassigning = nil } }), arrowEdge: .trailing) {
                                     PersonPickerPopover(title: String(localized: "Reassign \(t.key)"), people: store.everyone.filter { $0.id != userId }) {
                                         TeamActions.reassign(t, from: userId, to: $0.id)
@@ -272,7 +273,7 @@ private struct PersonNotesCard: View {
             }
         }
         .task(id: userId) { await load() }
-        .confirmationDialog("Delete This Note?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { n in
+        .confirmationDialog("Delete this note?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { n in
             Button("Delete Note", role: .destructive) { Task { await remove(n) } }
         } message: { _ in
             Text("It can't be brought back.")

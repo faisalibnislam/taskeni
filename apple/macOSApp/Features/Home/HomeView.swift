@@ -47,6 +47,7 @@ struct HomeView: View {
             }
         }
         .sheet(item: $openSet) { HomeTaskSetSheet(set: $0) }
+        .debugModal(delay: 1.5) { if $0 == "home.taskSet" { openSet = HomeTaskSet(title: String(localized: "Overdue"), source: .overdue) } }
         .task {
             if state.home == nil { await state.refreshHome() }
             notificationsUndecided = await HomeNotifications.undecided()

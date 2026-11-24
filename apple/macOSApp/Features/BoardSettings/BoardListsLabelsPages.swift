@@ -64,6 +64,10 @@ struct BoardListsPage: View {
                 }
             }
         }
+        .debugModal(delay: 2) { name in
+            if name == "bs.list" { editing = model.lists(of: boardId).first }
+            if name == "bs.listArchive" { confirmArchive = model.lists(of: boardId).first }
+        }
         .sheet(item: $editing) { BoardListSheet(list: $0) }
         .confirmationDialog(String(localized: "Archive \(confirmArchive?.name ?? "")?"), isPresented: Binding(get: { confirmArchive != nil }, set: { if !$0 { confirmArchive = nil } }),
                             presenting: confirmArchive) { l in
@@ -283,6 +287,10 @@ struct BoardLabelsPage: View {
                 Text("Labels group tasks by type or theme, for filters, rules and reports.")
             }
         }
+        .debugModal(delay: 2) { name in
+            if name == "bs.label" { editing = model.board(boardId)?.labels.first }
+            if name == "bs.labelDelete" { deleting = model.board(boardId)?.labels.first }
+        }
         .sheet(item: $editing) { label in
             BoardLabelSheet(label: label, isNew: !labels.contains { $0.id == label.id },
                             others: labels.filter { $0.id != label.id }.map(\.name)) { saved in
@@ -369,7 +377,7 @@ struct BoardSettingsSheet<Content: View>: View {
     var saveTitle: String = String(localized: "Save")
     var working = false
     var canSave = true
-    var width: CGFloat = 460
+    var width: CGFloat = 520
     /// A failed save, shown in red beside the buttons (not an alert over the sheet).
     var error: String? = nil
     let save: () -> Void
@@ -377,30 +385,12 @@ struct BoardSettingsSheet<Content: View>: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text(title)
-                .font(.headline)
-                .padding(.top, 18)
-                .accessibilityAddTraits(.isHeader)
-            Form { content }
-                .formStyle(.grouped)
-            HStack {
-                if let error {
-                    BoardSettingsErrorText(message: error)
-                }
-                if working { ProgressView().controlSize(.small) }
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button(saveTitle, action: save)
-                    .buttonStyle(.prominent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(working || !canSave)
-                    .accessibilityIdentifier("boardsettings.sheet.save")
+        DialogSheet(title, size: .custom(width), height: .scrolling(min: 220, ideal: 380, max: 720)) {
+            content
+        } footer: {
+            DialogButtons(saveTitle, disabled: !canSave, working: working, identifier: "boardsettings.sheet.save", cancel: { dismiss() }, run: save) {
+                if let error { BoardSettingsErrorText(message: error) }
             }
-            .padding([.horizontal, .bottom], 20)
         }
-        .frame(width: width)
-        .frame(minHeight: 260, idealHeight: 420, maxHeight: 720)
     }
 }

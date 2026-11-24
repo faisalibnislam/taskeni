@@ -609,6 +609,7 @@ private struct TeamDeadlinesCard: View {
                 }
                 .tint(Palette.danger)
                 .foregroundStyle(Palette.danger)
+                .debugModal(delay: 2) { if $0 == "team.taskSet" { showOverdue = true } }
                 .popover(isPresented: $showOverdue, arrowEdge: .bottom) {
                     TaskSetPopover(title: String(localized: "Overdue"), tasks: store.tasks(screen.deadlines.overdue).map(WorkspaceTask.init), today: screen.today)
                 }
@@ -737,11 +738,13 @@ private struct TeamMissingCard: View {
                     TeamTaskLine(t, detail: "\(t.key) · \(store.boardName(t.boardId))" + (t.priority == "none" ? "" : " · " + String(localized: "\(p.label) priority")), today: screen.today) {
                         if tab == "unassigned" {
                             RowIconButton(icon: "user-plus", label: String(localized: "Assign \(t.key)")) { assigning = t.id }
+                                .debugModal(delay: 2) { if $0 == "team.assign", DebugModal.once($0) { assigning = t.id } }
                                 .popover(isPresented: Binding(get: { assigning == t.id }, set: { if !$0 { assigning = nil } }), arrowEdge: .trailing) {
                                     PersonPickerPopover(title: String(localized: "Assign \(t.key)"), people: store.everyone) { TeamActions.reassign(t, from: nil, to: $0.id) }
                                 }
                         } else {
                             RowIconButton(icon: "calendar", label: String(localized: "Set a due date for \(t.key)")) { dating = t.id }
+                                .debugModal(delay: 2) { if $0 == "team.due", DebugModal.once($0) { dating = t.id } }
                                 .popover(isPresented: Binding(get: { dating == t.id }, set: { if !$0 { dating = nil } }), arrowEdge: .trailing) {
                                     DueDatePopover(title: String(localized: "Due Date for \(t.key)"), today: screen.today) { TeamActions.setDue(t, $0) }
                                 }

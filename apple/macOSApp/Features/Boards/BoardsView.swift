@@ -86,6 +86,7 @@ struct BoardsView: View {
             .padding(.vertical, 8)
             .background(Palette.background)
         }
+        .debugModal { if $0 == "boards.new" { showNew = true } }
         .sheet(isPresented: $showNew) {
             NewBoardSheet { id in router.openBoard(id) }
         }

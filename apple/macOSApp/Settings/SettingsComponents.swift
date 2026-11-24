@@ -271,6 +271,7 @@ struct SettingsTimeZoneRow: View {
                 Text(Self.label(selection)).foregroundStyle(Palette.secondary)
                 Button("Change…") { picking = true }
                     .disabled(disabled)
+                    .debugModal(delay: 1.5) { if $0 == "settings.timeZone", DebugModal.once($0) { picking = true } }
                     .popover(isPresented: $picking, arrowEdge: .trailing) {
                         SettingsTimeZonePicker(selection: $selection)
                             .frame(width: 300, height: 380)

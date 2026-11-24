@@ -41,6 +41,14 @@ struct InboxView: View {
         let groups = filters.unreadOnly ? list.groups.filter { $0.unread || selection.contains($0.id) } : list.groups
         let selected = groups.filter { selection.contains($0.id) }
         split(groups: groups, selected: selected, list: list, base: base)
+        .debugModal(delay: 1.5) { name in
+            switch name {
+            case "inbox.markAll": confirmsMarkAll = true
+            case "inbox.archiveAll": confirmsArchiveAll = true
+            case "inbox.filter": showsFilters = true
+            default: break
+            }
+        }
         .confirmationDialog(markAllTitle(list), isPresented: $confirmsMarkAll, titleVisibility: .visible) {
             Button("Mark All as Read") { MacInboxActions.markAllRead(groups, everything: marksEverything) }
         } message: {

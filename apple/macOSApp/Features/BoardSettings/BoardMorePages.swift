@@ -68,6 +68,7 @@ struct BoardEmailPage: View {
                 Section { ProgressView().frame(maxWidth: .infinity) }
             }
         }
+        .debugModal(delay: 2) { if $0 == "bs.newAddress" { confirmNew = true } }
         .confirmationDialog("Make a new address?", isPresented: $confirmNew) {
             Button("New Address", role: .destructive) { set(true) }
         } message: {

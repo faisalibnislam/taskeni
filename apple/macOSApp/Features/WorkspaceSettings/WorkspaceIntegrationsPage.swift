@@ -53,6 +53,14 @@ struct WorkspaceIntegrationsPage: View {
             await SettingsLoader.load()
             await load()
         }
+        .debugModal(delay: 2) { name in
+            switch name {
+            case "workspace.github": githubSetup = GitHubSetup(url: "https://api.taskeni.app/github/ws_demo", secret: "whsec_demo_4f9a2c")
+            case "workspace.calendarFeed": feed = FeedLink(url: URL(string: "webcal://api.taskeni.app/cal/ws_demo.ics")!)
+            case "workspace.slack": configuringSlack = true
+            default: break
+            }
+        }
         .sheet(item: $githubSetup) { s in GitHubSetupSheet(url: s.url, secret: s.secret) }
         .sheet(item: $feed) { f in CalendarFeedSheet(url: f.url) }
         .sheet(isPresented: $configuringSlack) {
@@ -388,60 +396,60 @@ private struct SlackConfigSheet: View {
     ]
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    ForEach(events, id: \.self) { e in
-                        Toggle(Self.labels[e] ?? e, isOn: Binding(get: { chosen.contains(e) }, set: { on in
-                            if on { chosen.insert(e) } else { chosen.remove(e) }
-                        }))
-                            .toggleStyle(TaskeniSwitchStyle())
-                    }
-                } header: {
-                    Text("Slack Settings").font(.headline)
-                    Text("Post These Events")
-                }
-                Section {
-                    Toggle("All Boards Everyone Can See", isOn: Binding(get: { allBoards }, set: { on in
-                        allBoards = on
-                        if !on, boardIds.isEmpty { boardIds = Set(boards.filter { !$0.isPrivate }.map(\.id)) }
+        DialogSheet(String(localized: "Slack Settings"), subtitle: String(localized: "What Taskeni posts to Slack, and where tasks made from Slack go."),
+                    height: .scrolling(min: 380, ideal: 540, max: 720)) {
+            Section {
+                ForEach(events, id: \.self) { e in
+                    Toggle(Self.labels[e] ?? e, isOn: Binding(get: { chosen.contains(e) }, set: { on in
+                        if on { chosen.insert(e) } else { chosen.remove(e) }
                     }))
                         .toggleStyle(TaskeniSwitchStyle())
-                    if !allBoards {
-                        ForEach(boards) { b in
-                            Toggle(isOn: Binding(get: { boardIds.contains(b.id) }, set: { on in
-                                if on { boardIds.insert(b.id) } else { boardIds.remove(b.id) }
-                            })) {
-                                HStack(spacing: 6) {
-                                    Text(b.name)
-                                    if b.isPrivate { Icon("lock", size: 12, label: String(localized: "Private")).foregroundStyle(Palette.secondary) }
-                                }
+                }
+            } header: {
+                Text("Post These Events")
+            }
+            .disabled(!canManage)
+            Section {
+                Toggle("All Boards Everyone Can See", isOn: Binding(get: { allBoards }, set: { on in
+                    allBoards = on
+                    if !on, boardIds.isEmpty { boardIds = Set(boards.filter { !$0.isPrivate }.map(\.id)) }
+                }))
+                    .toggleStyle(TaskeniSwitchStyle())
+                if !allBoards {
+                    ForEach(boards) { b in
+                        Toggle(isOn: Binding(get: { boardIds.contains(b.id) }, set: { on in
+                            if on { boardIds.insert(b.id) } else { boardIds.remove(b.id) }
+                        })) {
+                            HStack(spacing: 6) {
+                                Text(b.name)
+                                if b.isPrivate { Icon("lock", size: 12, label: String(localized: "Private")).foregroundStyle(Palette.secondary) }
                             }
-                                .toggleStyle(TaskeniSwitchStyle())
                         }
-                    }
-                } header: {
-                    Text("From These Boards")
-                } footer: {
-                    if !allBoards, boardIds.isEmpty {
-                        Text("Pick at least one board, or post from all boards.").foregroundStyle(Palette.danger)
-                    } else {
-                        Text("Private boards are never posted unless you pick them.").foregroundStyle(Palette.secondary)
+                            .toggleStyle(TaskeniSwitchStyle())
                     }
                 }
-                Section {
-                    Picker("Add Tasks To", selection: $defaultBoard) {
-                        Text("Starred or First Board").tag("")
-                        ForEach(boards) { Text($0.name).tag($0.id) }
-                    }
-                } header: {
-                    Text("Create Task from Slack")
-                } footer: {
-                    Text("Created as the member with the Slack user's email.").foregroundStyle(Palette.secondary)
+            } header: {
+                Text("From These Boards")
+            } footer: {
+                if !allBoards, boardIds.isEmpty {
+                    Text("Pick at least one board, or post from all boards.").foregroundStyle(Palette.danger)
+                } else {
+                    Text("Private boards are never posted unless you pick them.").foregroundStyle(Palette.secondary)
                 }
             }
             .disabled(!canManage)
-            .workspaceSheet(width: 480, minHeight: 420)
+            Section {
+                Picker("Add Tasks To", selection: $defaultBoard) {
+                    Text("Starred or First Board").tag("")
+                    ForEach(boards) { Text($0.name).tag($0.id) }
+                }
+            } header: {
+                Text("Create Task from Slack")
+            } footer: {
+                Text("Created as the member with the Slack user's email.").foregroundStyle(Palette.secondary)
+            }
+            .disabled(!canManage)
+        } footer: {
             if canManage {
                 WorkspaceSheetButtons(confirm: String(localized: "Save"), working: saving, disabled: !allBoards && boardIds.isEmpty,
                                       cancel: { dismiss() }, run: save)
@@ -491,33 +499,23 @@ private struct GitHubSetupSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    Label {
-                        Text("Copy the secret now. It isn't shown again; make a new one if you lose it.").foregroundStyle(Palette.warning)
-                    } icon: {
-                        Icon("triangle-alert", size: 16).foregroundStyle(Palette.warning)
-                    }
-                } header: {
-                    Text("Connect GitHub").font(.headline)
-                }
-                Section("In GitHub") {
-                    SettingsSteps(steps: [
-                        String(localized: "Open the repository (or organization) → **Settings** → **Webhooks** → **Add webhook**."),
-                        String(localized: "Payload URL: paste the URL below."),
-                        String(localized: "Content type: **application/json**."),
-                        String(localized: "Secret: paste the secret below."),
-                        String(localized: "Under “Which events”, choose “Let me select individual events” and tick **Pull requests**."),
-                        String(localized: "Save. GitHub sends a ping, and new pull requests that mention a task key link to it."),
-                    ])
-                }
-                Section {
-                    SettingsCopyRow(label: String(localized: "Payload URL"), value: url)
-                    SettingsCopyRow(label: String(localized: "Secret"), value: secret)
-                }
+        DialogSheet(String(localized: "Connect GitHub"), subtitle: String(localized: "Copy the secret now. It isn't shown again; make a new one if you lose it."),
+                    height: .scrolling(min: 420, ideal: 560, max: 720)) {
+            Section {
+                SettingsCopyRow(label: String(localized: "Payload URL"), value: url)
+                SettingsCopyRow(label: String(localized: "Secret"), value: secret)
             }
-            .workspaceSheet(width: 520, minHeight: 460)
+            Section("In GitHub") {
+                SettingsSteps(steps: [
+                    String(localized: "Open the repository (or organization) → **Settings** → **Webhooks** → **Add webhook**."),
+                    String(localized: "Payload URL: paste the URL below."),
+                    String(localized: "Content type: **application/json**."),
+                    String(localized: "Secret: paste the secret below."),
+                    String(localized: "Under “Which events”, choose “Let me select individual events” and tick **Pull requests**."),
+                    String(localized: "Save. GitHub sends a ping, and new pull requests that mention a task key link to it."),
+                ])
+            }
+        } footer: {
             WorkspaceSheetDone { dismiss() }
         }
         .interactiveDismissDisabled()
@@ -539,26 +537,20 @@ private struct CalendarFeedSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    SettingsCopyRow(label: String(localized: "Calendar Link"), value: url.absoluteString)
-                    if let webcal {
-                        Button { openURL(webcal) } label: { Label("Subscribe in Calendar", lucide: "calendar") }
-                    }
-                } header: {
-                    Text("Calendar Link").font(.headline)
-                } footer: {
-                    Text("Copy it now and keep it private.").foregroundStyle(Palette.secondary)
-                }
-                Section("Other Calendars") {
-                    SettingsSteps(steps: [
-                        String(localized: "**Google Calendar** (on the web): Other calendars → + → From URL, then paste the link."),
-                        String(localized: "**Outlook**: Add calendar → Subscribe from web, then paste the link."),
-                    ])
+        DialogSheet(String(localized: "Calendar Link"), subtitle: String(localized: "Copy it now and keep it private: anyone with the link sees these tasks.")) {
+            Section {
+                SettingsCopyRow(label: String(localized: "Calendar Link"), value: url.absoluteString)
+                if let webcal {
+                    Button { openURL(webcal) } label: { Label("Subscribe in Calendar", lucide: "calendar") }
                 }
             }
-            .workspaceSheet(width: 500, minHeight: 340)
+            Section("Other Calendars") {
+                SettingsSteps(steps: [
+                    String(localized: "**Google Calendar** (on the web): Other calendars → + → From URL, then paste the link."),
+                    String(localized: "**Outlook**: Add calendar → Subscribe from web, then paste the link."),
+                ])
+            }
+        } footer: {
             WorkspaceSheetDone { dismiss() }
         }
         .interactiveDismissDisabled()

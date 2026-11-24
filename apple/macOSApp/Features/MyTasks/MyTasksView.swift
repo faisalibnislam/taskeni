@@ -135,6 +135,7 @@ struct MyTasksView: View {
             }
         }
         .task { if state.home == nil { await state.refreshHome() } }
+        .debugModal(delay: 1.5) { if $0 == "mytasks.trash", let h = AppState.shared.home { TaskBulk.trash(Array((h.dueToday + h.upcoming).prefix(5)), router: router) } }
         .onChange(of: home?.boards.map(\.id)) { _, ids in
             // A board you left or that was deleted no longer filters the list.
             if let ids, !board.isEmpty, !ids.contains(board) { board = "" }

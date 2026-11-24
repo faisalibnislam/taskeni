@@ -147,93 +147,97 @@ struct TaskSeriesEditor: View {
     private var existing: (rule: RecurrenceRule, paused: Bool)? { engine.seriesRule(engine.task(task.id) ?? task) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    Picker("Repeats", selection: $rule.freq) {
-                        ForEach(RecurrenceRule.Freq.allCases) { Text($0.label).tag($0) }
-                    }
-                    if rule.freq == .custom {
-                        HStack {
-                            Stepper(value: $rule.interval, in: 1...99) { Text("Every \(rule.interval)") }
-                            Picker("Unit", selection: $rule.unit) {
-                                Text("Days").tag("day")
-                                Text("Weeks").tag("week")
-                                Text("Months").tag("month")
-                            }
-                            .labelsHidden()
-                            .fixedSize()
+        DialogSheet(existing == nil ? String(localized: "Make This Task Recurring") : String(localized: "Recurring Schedule"),
+                    subtitle: String(localized: "Each occurrence is its own task, with its own completion, comments and history."),
+                    height: .scrolling(min: 420, ideal: 560, max: 720)) {
+            Section {
+                Picker("Repeats", selection: $rule.freq) {
+                    ForEach(RecurrenceRule.Freq.allCases) { Text($0.label).tag($0) }
+                }
+                if rule.freq == .custom {
+                    HStack {
+                        Stepper(value: $rule.interval, in: 1...99) { Text("Every \(rule.interval)") }
+                        Picker("Unit", selection: $rule.unit) {
+                            Text("Days").tag("day")
+                            Text("Weeks").tag("week")
+                            Text("Months").tag("month")
                         }
-                    }
-                    if rule.weeklyish {
-                        LabeledContent("On") {
-                            HStack(spacing: 4) {
-                                ForEach(0..<7, id: \.self) { d in
-                                    let on = rule.weekdays.contains(d)
-                                    Toggle(RecurrenceRule.dayNames[d], isOn: Binding(get: { on }, set: { v in
-                                        if v { rule.weekdays.append(d) } else { rule.weekdays.removeAll { $0 == d } }
-                                    }))
-                                    .toggleStyle(.button)
-                                    .controlSize(.small)
-                                }
-                            }
-                        }
-                    }
-                    if rule.monthlyish {
-                        Stepper(value: $rule.monthDay, in: 1...31) { Text("On day \(rule.monthDay)") }
-                    }
-                } footer: {
-                    if rule.monthlyish, rule.monthDay > 28 {
-                        Text("If a month is shorter, it lands on that month's last day.").font(.subheadline).foregroundStyle(Palette.secondary)
+                        .labelsHidden()
+                        .fixedSize()
                     }
                 }
-                Section {
-                    DatePicker("Starts", selection: dayBinding(\.startDate), displayedComponents: .date)
-                    DatePicker("Time", selection: Binding(get: { TaskDatePopover.clock(rule.time) ?? Date() }, set: { rule.time = TaskDatePopover.hhmm($0) }),
-                               displayedComponents: .hourAndMinute)
-                    Picker("Ends", selection: $rule.end) {
-                        ForEach(RecurrenceRule.End.allCases) { Text($0.label).tag($0) }
-                    }
-                    if rule.end == .on {
-                        DatePicker("End Date", selection: Binding(get: { DueText.pickerDate(rule.endDate ?? DueText.add(90, to: engine.today)) ?? Date() },
-                                                                   set: { rule.endDate = DueText.day(fromPicker: $0) }), displayedComponents: .date)
-                    }
-                    if rule.end == .after {
-                        Stepper(value: $rule.endCount, in: 1...500) { Text("After \(rule.endCount) times") }
-                    }
-                }
-                Section {
-                    LabeledContent("Summary", value: rule.summary)
-                    let upcoming = rule.occurrences(max: 60).filter { $0 >= engine.today }.prefix(5)
-                    if existing?.paused == true {
-                        Text("Paused. Resume to make occurrences again.").foregroundStyle(Palette.secondary)
-                    } else if upcoming.isEmpty {
-                        Text("No occurrences left in this schedule.").foregroundStyle(Palette.secondary)
-                    } else {
-                        LabeledContent("Next") {
-                            Text(upcoming.map { DueText.label($0, today: engine.today) + (rule.isClamped($0) ? "*" : "") }.joined(separator: ", "))
-                                .multilineTextAlignment(.trailing)
-                        }
-                    }
-                } footer: {
-                    Text("Each occurrence is its own task, with its own completion, comments and history. Scheduled in the workspace's time zone.")
-                        .font(.subheadline).foregroundStyle(Palette.secondary)
-                }
-                if existing != nil {
-                    Section {
-                        HStack {
-                            Button(existing?.paused == true ? String(localized: "Resume Series") : String(localized: "Pause Series")) {
-                                engine.setSeriesPaused(task, !(existing?.paused ?? false))
+                if rule.weeklyish {
+                    LabeledContent("On") {
+                        HStack(spacing: 4) {
+                            ForEach(0..<7, id: \.self) { d in
+                                let on = rule.weekdays.contains(d)
+                                Toggle(RecurrenceRule.dayNames[d], isOn: Binding(get: { on }, set: { v in
+                                    if v { rule.weekdays.append(d) } else { rule.weekdays.removeAll { $0 == d } }
+                                }))
+                                .toggleStyle(.button)
+                                .controlSize(.small)
                             }
-                            Button("Skip Next") { engine.skipNext(task) }
-                            Spacer()
-                            Button("End Series…", role: .destructive) { confirmEnd = true }
                         }
+                    }
+                }
+                if rule.monthlyish {
+                    Stepper(value: $rule.monthDay, in: 1...31) { Text("On day \(rule.monthDay)") }
+                }
+            } footer: {
+                if rule.monthlyish, rule.monthDay > 28 {
+                    Text("If a month is shorter, it lands on that month's last day.").font(.subheadline).foregroundStyle(Palette.secondary)
+                }
+            }
+            Section {
+                DatePicker("Starts", selection: dayBinding(\.startDate), displayedComponents: .date)
+                DatePicker("Time", selection: Binding(get: { TaskDatePopover.clock(rule.time) ?? Date() }, set: { rule.time = TaskDatePopover.hhmm($0) }),
+                           displayedComponents: .hourAndMinute)
+                Picker("Ends", selection: $rule.end) {
+                    ForEach(RecurrenceRule.End.allCases) { Text($0.label).tag($0) }
+                }
+                if rule.end == .on {
+                    DatePicker("End Date", selection: Binding(get: { DueText.pickerDate(rule.endDate ?? DueText.add(90, to: engine.today)) ?? Date() },
+                                                               set: { rule.endDate = DueText.day(fromPicker: $0) }), displayedComponents: .date)
+                }
+                if rule.end == .after {
+                    Stepper(value: $rule.endCount, in: 1...500) { Text("After \(rule.endCount) times") }
+                }
+            }
+            Section {
+                LabeledContent("Summary", value: rule.summary)
+                let upcoming = rule.occurrences(max: 60).filter { $0 >= engine.today }.prefix(5)
+                if existing?.paused == true {
+                    Text("Paused. Resume to make occurrences again.").foregroundStyle(Palette.secondary)
+                } else if upcoming.isEmpty {
+                    Text("No occurrences left in this schedule.").foregroundStyle(Palette.secondary)
+                } else {
+                    LabeledContent("Next") {
+                        Text(upcoming.map { DueText.label($0, today: engine.today) + (rule.isClamped($0) ? "*" : "") }.joined(separator: ", "))
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+            } footer: {
+                Text("Scheduled in the workspace's time zone.")
+                    .font(.subheadline).foregroundStyle(Palette.secondary)
+            }
+            if existing != nil {
+                Section {
+                    HStack {
+                        Button(existing?.paused == true ? String(localized: "Resume Series") : String(localized: "Pause Series")) {
+                            engine.setSeriesPaused(task, !(existing?.paused ?? false))
+                        }
+                        Button("Skip Next") { engine.skipNext(task) }
+                        Spacer()
+                        Button("End Series…", role: .destructive) { confirmEnd = true }
                     }
                 }
             }
-            .formStyle(.grouped)
-            HStack {
+        } footer: {
+            DialogButtons(existing == nil ? String(localized: "Add Schedule") : String(localized: "Save Schedule"), identifier: "task.series.save",
+                          cancel: { dismiss() }, run: {
+                engine.saveSeries(engine.task(task.id) ?? task, rule: rule)
+                dismiss()
+            }) {
                 if existing != nil {
                     Button("Detach This Task", role: .destructive) {
                         engine.detachSeries(task)
@@ -241,21 +245,10 @@ struct TaskSeriesEditor: View {
                     }
                     .help("This task stops repeating; the series and its other tasks stay.")
                 }
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(existing == nil ? String(localized: "Add Schedule") : String(localized: "Save Schedule")) {
-                    engine.saveSeries(engine.task(task.id) ?? task, rule: rule)
-                    dismiss()
-                }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(.prominent)
             }
-            .padding([.horizontal, .bottom], 20)
-            .padding(.top, 4)
         }
-        .frame(width: 480, height: 600)
-        .navigationTitle(existing == nil ? String(localized: "Make This Task Recurring") : String(localized: "Recurring Schedule"))
         .onAppear { load() }
+        .debugModal(delay: 1) { if $0 == "task.seriesEnd" { confirmEnd = true } }
         .confirmationDialog("End this series?", isPresented: $confirmEnd, titleVisibility: .visible) {
             Button("End Series", role: .destructive) { engine.endSeries(task); dismiss() }
             Button("Cancel", role: .cancel) {}

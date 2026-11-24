@@ -56,6 +56,7 @@ struct WorkspaceMembersPage: View {
         }
         .workspacePage()
         .task { await SettingsLoader.load() }
+        .debugModal(delay: 1.5) { if $0 == "workspace.invite" { inviting = true } }
         .sheet(isPresented: $inviting) { WorkspaceInviteSheet() }
         .settingsConfirm($confirm)
         .settingsError($error)
@@ -211,35 +212,32 @@ struct WorkspaceInviteSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    TextField("Emails", text: $text, prompt: Text(verbatim: "name@company.com, another@company.com"), axis: .vertical)
-                        .textContentType(.emailAddress)
-                        .autocorrectionDisabled()
-                        .lineLimit(2...6)
-                        .focused($focused)
-                        .accessibilityIdentifier("workspace.invite.emails")
-                    Picker("Invite As", selection: $role) {
-                        Text("Member").tag("member")
-                        Text("Admin").tag("admin")
-                        Text("Guest").tag("guest")
-                    }
-                    .pickerStyle(.radioGroup)
-                } header: {
-                    Text("Invite People").font(.headline)
-                } footer: {
-                    Group {
-                        switch role {
-                        case "admin": Text("Admins manage members and workspace settings.")
-                        case "guest": Text("Guests only see the boards they're added to.")
-                        default: Text("Members can see shared boards and make their own.")
-                        }
-                    }
-                    .foregroundStyle(Palette.secondary)
+        DialogSheet(String(localized: "Invite People"), subtitle: String(localized: "Separate several addresses with commas.")) {
+            Section {
+                TextField("Emails", text: $text, prompt: Text(verbatim: "name@company.com, another@company.com"), axis: .vertical)
+                    .textContentType(.emailAddress)
+                    .autocorrectionDisabled()
+                    .lineLimit(2...6)
+                    .focused($focused)
+                    .accessibilityIdentifier("workspace.invite.emails")
+                Picker("Invite As", selection: $role) {
+                    Text("Member").tag("member")
+                    Text("Admin").tag("admin")
+                    Text("Guest").tag("guest")
                 }
+                .pickerStyle(.radioGroup)
+            } footer: {
+                Group {
+                    switch role {
+                    case "admin": Text("Admins manage members and workspace settings.")
+                    case "guest": Text("Guests only see the boards they're added to.")
+                    default: Text("Members can see shared boards and make their own.")
+                    }
+                }
+                .font(.dialogNote)
+                .foregroundStyle(Palette.secondary)
             }
-            .workspaceSheet(minHeight: 260)
+        } footer: {
             WorkspaceSheetButtons(confirm: emails.count > 1 ? String(localized: "Send \(emails.count) Invitations") : String(localized: "Send Invitation"),
                                   working: working, disabled: emails.isEmpty, cancel: { dismiss() }, run: send)
         }

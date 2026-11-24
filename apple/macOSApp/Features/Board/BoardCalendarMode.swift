@@ -223,6 +223,7 @@ private struct DayCell: View, Equatable {
         }
         .padding(6)
         .frame(maxWidth: .infinity, minHeight: tall ? 320 : 104, alignment: .topLeading)
+        .debugModal(delay: 2) { if $0 == "board.calendarAdd", day == today { adding = true } }
         .background(targeted ? Palette.highlightFill : (inMonth ? Palette.surface : Palette.raised.opacity(0.6)), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -325,7 +326,7 @@ private struct AddOnDay: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("New task on \(DueText.short(day))").font(.headline)
+            Text("New Task on \(DueText.short(day))").font(.dialogHeading)
             TextField("Task name", text: $title)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 240)
