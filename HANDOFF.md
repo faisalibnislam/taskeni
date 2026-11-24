@@ -139,6 +139,17 @@ node scripts/email-previews.mjs     # renders email previews into .email-preview
 
 `.claude/launch.json` defines preview servers: `taskeni` (port 3100), `taskeni-web` (3101), `convex`, `design-reference` (4400) and `email-previews` (4410).
 
+**Windows and Linux desktop app** (`desktop/`, Tauri 2; Rust via rustup, Node 24). Read `desktop/README.md`.
+
+```bash
+cd desktop && npm ci
+(cd src-tauri && cargo test)        # unit tests, any OS
+npx tauri dev                       # the shell against app.taskeni.app (runs on a Mac too, for development)
+TASKENI_APP_URL=http://localhost:3100 npx tauri dev   # against a local web app
+```
+
+Windows installers can't be cross-built from the Mac (`ring` needs the Windows SDK): `.github/workflows/desktop-windows.yml` builds them on `windows-latest` on every push to `main` that touches `desktop/`, then installs the .exe on the runner and checks the bridge both ways, `taskeni://` links and single instance against a stand-in page (`desktop/tests/bridge/`).
+
 **Android** (from `android/`; JDK 17 at `/opt/homebrew/opt/openjdk@17`, Android SDK at `~/Library/Android/sdk`, unit tests run on JDK 27 via a Gradle toolchain because Robolectric needs Java 21+)
 
 ```bash
@@ -196,6 +207,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 - Apple build numbers are the commit count (`git rev-list --count HEAD`, currently 314), so release from a committed tree.
 - Do not commit, tag, push or deploy a release without the user's go-ahead.
 
+**Windows (and the desktop updater):** `desktop/scripts/release-windows.sh` takes the installers CI built for a commit (default `origin/main`; `--run <id>` for a specific run), signs them for the Tauri updater on this Mac, writes `windows/latest.json` and the winget manifest (`desktop/packaging/windows/winget/manifests/…`), and `--publish` uploads `windows/b<build>/Taskeni-<version>-Setup.exe`, `Taskeni-<version>.msi` and `windows/latest.json` to the same Blob store as the Mac app. The installers are unsigned (no Windows certificate yet). Installed apps check `latest.json` a minute after launch and every 6 hours and install only when the person clicks "Restart to Update". winget submission is the owner's (`desktop/packaging/windows/winget/README.md`). The VERSION `1.3.07` becomes SemVer `1.3.7` in the installers and the updater (`desktop/scripts/version.mjs`).
+
 **Release sequence used for 1.2.06** (see `docs/audits/2026-11-16-ipad-iphone-ui.md`):
 
 1. `npm test && npm run typecheck && npm run lint && npm run build && npm run release:check`.
@@ -218,6 +231,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 | Notary profile `airly-notary` | Login keychain | Recreate with `xcrun notarytool store-credentials airly-notary` (with API key HS88CK5RQF). |
 | Android Play upload key `taskeni-upload` | `~/.android-keys/taskeni-upload.jks`; password in the login Keychain item `taskeni-upload` | Copy the .jks and the password securely and back both up. Losing them means a Play upload-key reset request. |
 | Developer ID / Apple Distribution certificates (team 7K32QQ2FX8) | Login keychain | Export and import a .p12, or let Xcode download them. Developer ID expires **2027-02-01**. |
+| Tauri updater key (Windows and Linux apps) | Private key `~/.tauri/taskeni-updater.key` (password-protected); its password in the login Keychain, service `taskeni-tauri-updater`, account `taskeni`. Public key in `desktop/src-tauri/tauri.conf.json` (`plugins.updater.pubkey`). Not in GitHub. | Copy the key file and the password securely and **back both up** (only on this Mac today). Losing them means installed Windows/Linux apps can never update. |
 | Sparkle EdDSA private key "taskeni" | Login keychain (`generate_keys --account taskeni`) | Export with `generate_keys --account taskeni -x <file>` and import on the new Mac. **Losing it means installed Mac apps can never update.** The public key is `SUPublicEDKey` in `apple/project.yml`. |
 | APNs key `5PG87M528M` | `~/.appstoreconnect/apns/AuthKey_5PG87M528M.p8`; its contents are in Convex env `APNS_PRIVATE_KEY` | Server-side only; never in the app or the repo. |
 | Apple Sign in key (`AUTH_APPLE_PRIVATE_KEY`) | Convex env | Nothing to move. |
@@ -237,6 +251,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 - Global conventions (from the user's global CLAUDE.md): team `7K32QQ2FX8`, automatic signing, minimum OS 26, ask before any App Store Connect upload or submission.
 
 ## 9. Current state (as of 2026-11-19)
+
+**Windows and Linux desktop app (2026-11-24, Windows session):** Tauri 2 shell `desktop/` on `main` (`7e588f2`, `1f6a594`, `060b15f`), identifier `app.taskeni.desktop`, loads https://app.taskeni.app. Shared core: bridge (`TaskeniNative`, `taskeni_message`, `taskeni-native` events), tray (Open, Quick Add, Stop Timer, Boards, updates, Quit), global quick add `Ctrl+Alt+Space`, Inbox notifications by polling the REST API with the device token, taskbar overlay badge, `taskeni://` links, single instance, window state, OAuth through the browser and `taskeni://auth-callback`, Tauri updater. Windows CI builds unsigned NSIS and MSI installers and smoke-tests them on `windows-latest` (install, bridge both ways on WebView2, deep links, single instance). Linux packaging and `src/platform/linux.rs` belong to the Linux session. **Published 2026-11-24: Taskeni for Windows 1.3.07, build 653** (unsigned NSIS `windows/b653/Taskeni-1.3.07-Setup.exe` and MSI, updater feed `windows/latest.json`, signatures verified). Not on the download page until the web session adds the Windows entry. Not tested on a real Windows PC: tray clicks, the global shortcut, notifications and their clicks, the badge, OAuth sign-in and an actual update install. The live web app doesn't use the Tauri bridge until the web session ships the generalized `NativeBridge.jsx` (and `devices.link` accepts `windows`/`linux`).
 
 **Strategy change (2026-11-24): one web codebase, thin web-view shells on every platform.** Plan and the owner's decisions: `docs/CROSS_PLATFORM.md`. The web-view Mac app (1.3.07 build 648) stays. Native iOS (TestFlight 1.3.06 build 644) and native Android keep shipping until their shells reach parity. Code graph of main: `.claude/worktrees/graph-main/graphify-out/graph.json`.
 
@@ -294,6 +310,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
+000000. **Windows desktop app (`desktop/`), after the first publish.** Owner: try the installer from taskeni.app/download (or the Blob URL in `windows/latest.json`) on a real Windows PC: sign in, tray, `Ctrl+Alt+Space`, a notification and its click, the badge, sign-in with Google/Apple once the site offers it, and an update (needs a second release). Owner: submit the winget manifest (`desktop/packaging/windows/winget/README.md`) and back up the updater key (section 7). Web session: the Windows entry on the download page (reads `windows/latest.json`: `displayVersion`, `exe`, `msi`), the Tauri transport in `postNative()` and `windows`/`linux` in `devices.link`. Later: a Windows code-signing certificate (SmartScreen), an ARM64 build.
+
 00000. **Cross-platform shells (2026-11-24), per `docs/CROSS_PLATFORM.md`.** Order: the web app first (responsive for phone, tablet, Duo and foldables; offline read and edit; the bridge generalized to `ios`/`android`/`windows`/`linux` in `NativeBridge.jsx` and `convex/devices.ts`), then in parallel: the iOS/iPadOS Swift WKWebView shell (widgets, Live Activity, push, share, Shortcuts/Siri), the Android Kotlin WebView shell (FCM push, Glance widgets, share target, shortcuts), and the Tauri Windows/Linux app (Windows unsigned; Linux AppImage, Flatpak, .deb/.rpm, Snap; Tauri updater). Owner's rules: web ships to main when tests pass; shells go to test channels (TestFlight, Play internal, the download page) automatically; store submissions, Firebase and store accounts wait for the owner. The native-rebuild items below are superseded by this plan except where they keep the current apps working.
 
 0000. **Native Android app (branch `claude/android-native-app-17a807`, worktree `.claude/worktrees/android-native-app-17a807`), started 2026-11-23.** Research, plan and the owner's 16 decisions are in `docs/ANDROID_NATIVE.md` (app id `app.taskeni.android`, min Android 12, M3 Expressive with Taskeni colours, rail + two panes on big screens, browser Google/Apple sign-in, FCM with a small server change later, Play internal testing first on the owner's personal Play account). Built and committed: the foundation (Gradle, data layer, Room 3 cache and offline queue, session, demo world, design system, adaptive shell, benchmark module), with 14 core unit tests and 41 parser tests passing. Merged: Home and My tasks, Inbox and Search, sign-in and Settings, the task page and Quick add (274 unit/Robolectric tests green on the merged branch). All phase-1 screens are merged, polished with the Android skills, and their dialogs, sheets and type follow the cross-platform scale (484 tests green). Polished with the Android skills (adaptive, edge-to-edge, Navigation 3/predictive back, Compose performance, R8, ANR, intent and permission security): 412 JVM tests green, release APK 6.2 MB. What's built, verified and how it behaves per platform: `docs/ANDROID_NATIVE.md` §9. In progress: the second Android 17 emulator screenshot tour (after the fixes), then the owner's review. Gotcha: run `scripts/tour.sh` with one emulator at a time when memory is short; `connectedDebugAndroidTest` runs the on-device tests. Release to Play internal testing: upload key created (2026-11-24); owner creates the app in Play Console and does the first AAB upload (`docs/ANDROID_NATIVE.md` §10). Next phases: Table/Timeline, board settings, Keni, Team, Reports, widgets, FCM push (server change, ask first), Play internal testing (owner's go-ahead). Not pushed. Gaps: push is APNs/Web Push only (FCM needs server work, owner approved the plan; ask before pushing it) and `devices:link` accepts only `ios`/`macos` (Android sends `ios` until then).
@@ -343,6 +361,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-24 — Windows/Linux desktop core (Tauri 2, `desktop/`) and the Windows CI build pushed to `main`; release script, winget manifest and updater key added (key outside the repo, see section 7). Taskeni for Windows 1.3.07 (build 653) published: `windows/b653/Taskeni-1.3.07-Setup.exe` and `.msi` plus `windows/latest.json` on Vercel Blob; winget manifest committed, not submitted.
 - 2026-11-24 — Strategy change: one web codebase in thin web-view shells on every platform (`docs/CROSS_PLATFORM.md`). Code graph of main rebuilt (15,346 nodes) in `.claude/worktrees/graph-main`.
 - 2026-11-24 — Released 1.3.06 (Big Update, build 644): `main` pushed as `4d7642d` (web deployed), Mac DMG + Sparkle feed live, iOS uploaded to TestFlight. Android bundle still to rebuild at 1.3.06 and upload by the owner.
 - 2026-11-24 — All branches synced and ready to push; nothing pushed yet. `claude/ios-rebuild-5e4c0f` merges in the native Mac redesign (`3feea15`) and the native Android app (`1227838`). Local `main`, `claude/mac-native-redesign-0d11dc` and `claude/android-native-app-17a807` are fast-forwarded to it, so all four agree. `mac-menu-bar-revamp` (the site revamp) has the same merged in on top and stays off `main`, as the owner decided.
