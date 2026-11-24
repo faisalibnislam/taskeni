@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_description">What\'s overdue and due today. Tap a task to open it.</string>
+    <string name="widget_timer_description">The running timer, with Stop.</string>
+    <string name="shortcut_new_task">New task</string>
+    <string name="shortcut_my_tasks">My tasks</string>
+    <string name="shortcut_inbox">Notifications</string>
+    <string name="shortcut_search">Search</string>
+</resources>
