@@ -83,7 +83,8 @@ for ARCH in $ARCHES; do
     aarch64) PLATFORM=linux/arm64 ;;
     *) echo "Unknown arch $ARCH (x86_64 or aarch64)." >&2; exit 1 ;;
   esac
-  OUT="$OUT_ROOT/$ARCH"; mkdir -p "$OUT"
+  # A clean folder each time: the release picks up exactly what this build made.
+  OUT="$OUT_ROOT/$ARCH"; rm -rf "$OUT"; mkdir -p "$OUT"
   echo "▸ Building Taskeni for Linux $ARCH…"
   if [ "$NATIVE" = 1 ]; then
     [ "$(uname -m)" = "$ARCH" ] || { echo "--native builds only for this machine's arch ($(uname -m))." >&2; exit 1; }

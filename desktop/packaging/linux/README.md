@@ -66,7 +66,22 @@ desktop/scripts/build-linux.sh              # AppImage, .deb, .rpm for x86_64 an
 desktop/scripts/flatpak-linux.sh            # Flatpak from the local .deb (+ Flathub lint) → build/<arch>/taskeni.flatpak
 desktop/scripts/snap-linux.sh               # Snap from the local .deb → build/<arch>/taskeni_<version>_<arch>.snap
 desktop/scripts/smoke-linux.sh              # install and run each package on real distros, with screenshots
+desktop/scripts/screenshots-linux.sh        # store screenshots: the app on app.taskeni.app/demo (no account)
 ```
+
+What the tests can't cover here, and why:
+
+- **openSUSE on arm64:** openSUSE's own aarch64 WebKitGTK crashes (SIGILL in JavaScriptCore) on the
+  Apple-silicon virtual CPU, before any page loads, even with its JIT off. The same .rpm passes on
+  openSUSE Tumbleweed x86_64, and Fedora's arm64 WebKitGTK of the same version works, so this is
+  the test machine, not Taskeni.
+- **amd64 Snap:** snapd won't install a foreign-architecture snap, so only the arm64 snap is run
+  (the amd64 one is the same snapcraft.yaml around the amd64 .deb, which passes).
+- **Tray, global shortcut, notification clicks** need a real desktop session (StatusNotifierItem
+  host, portals); the smoke tests cover start-up, the window, the page and the bridge.
+- The Snap's GTK reads the desktop portal at start-up, so the Snap test runs on the VM user's real
+  session bus with a display the portals can use (`xdg-desktop-portal-gtk`); without a working
+  portal it waits, as any snapped GTK app would.
 
 `build-linux.sh` builds in Ubuntu 22.04 containers in the VM: arm64 natively, amd64 through
 Rosetta. `smoke-linux.sh` installs each package in a clean container (Ubuntu 22.04/24.04, Debian
@@ -95,7 +110,8 @@ It publishes, in store `taskeni-downloads`:
   signatures) and what the download page and Flathub's update bot read (`displayVersion`, `build`,
   `packages.<appimage|deb|rpm>.<arch>.{url,size,sha256}`).
 
-Then commit the AppStream file and the Flathub manifest it updated. The updater key: the private
+Before uploading it verifies every package's updater signature against the public key in
+`tauri.conf.json` and smoke-tests the AppImage, .deb and .rpm. Then commit the AppStream file and the Flathub manifest it updated. The updater key: the private
 key file and its password stay outside the repo (see HANDOFF.md, "Secrets").
 
 Linux distributions can get a feed of their own later (an apt and a dnf repository); today the
