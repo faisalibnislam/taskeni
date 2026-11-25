@@ -75,6 +75,7 @@ export async function eraseAccount(ctx: MutationCtx, userId: Id<"users">) {
   for (const t of await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", userId)).take(200)) await ctx.db.delete(t._id);
   for (const p of await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", userId)).take(50)) await ctx.db.delete(p._id);
   for (const d of await ctx.db.query("apnsDevices").withIndex("by_user", (q) => q.eq("userId", userId)).take(50)) await ctx.db.delete(d._id);
+  for (const b of await ctx.db.query("syncBatches").withIndex("by_userId_and_batchId", (q) => q.eq("userId", userId)).take(500)) await ctx.db.delete(b._id);
   const secrets = await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId)).first();
   if (secrets) await ctx.db.delete(secrets._id);
   for (const p of await ctx.db.query("userPrefs").withIndex("by_user", (q) => q.eq("userId", userId)).take(5)) await ctx.db.delete(p._id);

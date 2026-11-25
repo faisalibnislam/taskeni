@@ -756,14 +756,16 @@ describe("iOS and Mac apps", () => {
 });
 
 describe("deleting things removes what hangs off them", () => {
-  test("deleting an account removes its API tokens and push registrations", async () => {
+  test("deleting an account removes its API tokens, push registrations and sync batches", async () => {
     const { t, member } = await setup();
     const { token } = await member.as.mutation(api.devices.link, { wsId: "ws_a", deviceId: "3F2504E0-4F89-11D3-9A0C-0305E82C3301", deviceName: "Phone", platform: "ios" });
     await t.fetch("/api/v1/devices/push", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ platform: "ios", token: "b".repeat(64), environment: "sandbox", bundleId: "app.taskeni.ios" }) });
+    await t.run((ctx) => ctx.db.insert("syncBatches", { userId: member.userId, batchId: "b1", at: Date.now() }));
     const email = (await t.run((ctx) => ctx.db.get(member.userId)))!.email!;
     await member.as.mutation(api.account.deleteAccount, { confirmEmail: email });
     expect(await t.run((ctx) => ctx.db.query("apiTokens").collect())).toHaveLength(0);
     expect(await t.run((ctx) => ctx.db.query("apnsDevices").collect())).toHaveLength(0);
+    expect(await t.run((ctx) => ctx.db.query("syncBatches").collect())).toHaveLength(0);
   });
 });
 
