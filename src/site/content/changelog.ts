@@ -3,6 +3,30 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-11-25",
+    version: "1.4.08",
+    release: "patch",
+    releasedAt: "2026-11-25T09:34:05+06:00",
+    gitTag: "v1.4.08",
+    title: "Faster everywhere, and a new taskeni.app",
+    tags: ["New", "Improved", "Fixed"],
+    body: `**Added**
+
+- The iPhone and iPad app is in public beta on TestFlight, linked from the download page.
+
+**Improved**
+
+- Typing and dragging in big workspaces are much faster: a save now takes about 5 ms instead of about 90 ms on 3,000 tasks.
+- Opening or creating a task no longer makes the whole team's apps reload their data.
+- The app loads less code at start, and Settings, Team, Reports and Keni AI load in the background.
+- A new home page and marketing site, with pages for every app: Mac, Windows, Linux, iPhone, iPad and Android.
+
+**Fixed**
+
+- Deleting your account now also removes your offline edit records.
+- Security update to the web framework (Next.js 16.4.6).`,
+  },
+  {
     date: "2026-11-24",
     version: "1.4.07",
     release: "update",

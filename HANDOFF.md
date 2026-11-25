@@ -394,6 +394,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-11-25 — **Release 1.4.08 (Small Update)** on the owner's "push and deploy to main and release everything": the marketing site revamp (`mac-menu-bar-revamp` / `claude/revamp-merge`) is merged into `main` and live, plus the performance pass, Next.js 16.4.6, the account-deletion fix and the TestFlight beta link. Typecheck, lint (0 errors), 958 tests and `next build` pass. Native apps: no new builds. Each published 1.4.07 build (iOS TestFlight 721, Android APK 724, Mac 710, Windows 710, Linux 734) already has the shell code on `main`, and they all load app.taskeni.app, so they get 1.4.08 from the web. Their own version stays 1.4.07 until a shell change needs a new build (Settings shows both).
+
 - 2026-11-25 — Deleting an account now also erases the user's `syncBatches` rows (`convex/lib/accountDeletion.ts`; they were left behind since offline edits added the table). Test: "deleting things removes what hangs off them" in `convex/platform.test.ts`. The fix had been sitting uncommitted in the main checkout.
 
 - 2026-11-25 — `claude/revamp-merge` and `mac-menu-bar-revamp` synced with `main` `8a3a23d` (account-deletion fix, TestFlight link, iPhone/iPad shell copy, Apps feature page, performance pass, Next.js 16.4.6). One conflict in `Home.jsx`: the revamp's removal of the old `Apps` section wins, so main's one-line copy edit there was dropped (the revamp has its own apps block). Still local only and off `main` until the owner says to ship the site revamp.
