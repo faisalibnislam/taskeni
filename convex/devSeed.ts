@@ -12,6 +12,7 @@ import { v } from "convex/values";
 import { internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { currentTaskSeq, setTaskSeq } from "./lib/taskSeq";
 import { settledAtOf } from "./lib/settled";
 import { randomToken, sha256Hex } from "./lib/random";
 import { BOARD_COLOR_KEYS } from "../src/shared/boardColors";
@@ -149,7 +150,7 @@ export const finishSeed = internalMutation({
   handler: async (ctx, args) => {
     guard();
     const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", WS)).unique();
-    if (ws) await ctx.db.patch(ws._id, { taskSeq: args.taskSeq });
+    if (ws) await setTaskSeq(ctx, ws, args.taskSeq);
     return null;
   },
 });
@@ -336,7 +337,7 @@ export const seedShowAll = internalMutation({
       await ctx.db.insert("activity", { cid: "a_" + cid, wsId: SHOW, boardId, taskId: cid, userId: task.assigneeIds[0], text: "marked this complete", at: doneAt });
     }
     const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", SHOW)).unique();
-    if (ws) await ctx.db.patch(ws._id, { taskSeq: seq });
+    if (ws) await setTaskSeq(ctx, ws, seq);
     await ctx.db.patch(owner._id, { currentWorkspaceId: SHOW });
     return SHOW + ": " + people.length + " people, " + SHOW_BOARDS.length + " boards, " + (seq - 269) + " tasks";
   },
@@ -376,7 +377,7 @@ export const seedShowDetails = internalMutation({
     if (faq && guide) {
       await ctx.db.patch(faq._id, { blockedBy: [guide.cid], estimate: 240, timeLogs: [{ id: "tl_faq_1", userId: people[0], minutes: 90, at: now - 1.2 * DAY }, { id: "tl_faq_2", userId: people[1], minutes: 45, at: now - 0.3 * DAY }], description: "Answer the ten questions support hears most about plans, seats and billing. Keep each answer under three sentences." });
       const subs: [string, boolean][] = [["List the top ten questions from support", true], ["Draft answers for plans and seats", true], ["Review billing answers with finance", false]];
-      let seq = ws.taskSeq;
+      let seq = await currentTaskSeq(ctx, ws);
       for (let i = 0; i < subs.length; i++) {
         seq++;
         const sub = {
@@ -386,7 +387,7 @@ export const seedShowDetails = internalMutation({
         };
         await ctx.db.insert("tasks", { ...sub, settledAt: settledAtOf(sub) });
       }
-      await ctx.db.patch(ws._id, { taskSeq: seq });
+      await setTaskSeq(ctx, ws, seq);
       const thread: [number, string, number][] = [[1, "Support gets the seat question every week. Can we lead with it?", 26], [0, "Yes, moving it to the top. Waiting on the permissions guide for the admin answers.", 5]];
       for (let i = 0; i < thread.length; i++) await ctx.db.insert("comments", { cid: "c_faq_" + i, wsId: SHOW, boardId: faq.boardId, taskId: faq.cid, authorId: people[thread[i][0]], body: thread[i][1], createdAt: now - thread[i][2] * 3600e3 });
     }

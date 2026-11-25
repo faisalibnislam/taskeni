@@ -1,4 +1,4 @@
-/* Geist is loaded from Google Fonts in the root layout; the skin points every font token at it. */
+/* Geist is self-hosted by next/font in the root layouts (family name "Geist"); the skin points every font token at it. */
 :root{
   --font-core:"Geist",system-ui,sans-serif; /* @kind font */
   --font-display:var(--font-core); /* @kind font */

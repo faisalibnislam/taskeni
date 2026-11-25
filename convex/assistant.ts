@@ -4,6 +4,7 @@ import { action, internalMutation, internalQuery, mutation, query } from "./_gen
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
+import { prefsOf } from "./lib/notify";
 import { caller, gate } from "./ai";
 import { asData, DATA_RULES, generateJson, type GSchema, type Turn } from "./lib/gemini";
 import { OPEN } from "./lib/settled";
@@ -148,7 +149,7 @@ export const context = internalQuery({
       : [];
     const plan = planFor(s.ws);
     const seats = members.filter((m) => m.role !== "guest").length;
-    const notify = ((meDoc?.prefs as { notify?: Record<string, boolean> } | undefined)?.notify) ?? {};
+    const notify = (await prefsOf(ctx, meDoc ?? null)).notify ?? {};
     const series = new Map<string, Doc<"series">>();
     for (const t of focus) {
       if (!t.seriesId || series.has(t.seriesId)) continue;

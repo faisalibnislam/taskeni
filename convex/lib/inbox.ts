@@ -25,7 +25,7 @@ const HELD = 60 * 86400e3;
 async function inboxFilter(ctx: QueryCtx, userId: string, wsId: string, boards: Map<string, Doc<"boards">>) {
   const cutoff = Date.now() - HELD;
   const user = await ctx.db.get(userId as Id<"users">);
-  const notify = prefsOf(user).notify ?? {};
+  const notify = (await prefsOf(ctx, user)).notify ?? {};
   const tasks = new Map<string, Doc<"tasks"> | null>();
   return async (n: Doc<"notifications">): Promise<InboxRow | null> => {
     if (n.wsId && n.wsId !== wsId) return null;

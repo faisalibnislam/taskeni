@@ -11,6 +11,7 @@ import { mcp } from "./mcp";
 import { sign } from "./webhooks";
 import { keysIn } from "./github";
 import { verifySvix, parseAddress } from "./inbound";
+import { readPrefs } from "./lib/prefs";
 
 const modules = import.meta.glob("./**/*.ts");
 
@@ -584,7 +585,7 @@ describe("email", () => {
     const { t, member } = await setup();
     await t.run((ctx) => ctx.db.insert("userSecrets", { userId: member.userId, unsubToken: "unsub_abc" }));
     expect(await t.mutation(api.emails.unsubscribe, { token: "unsub_abc" })).toBe(true);
-    expect(((await t.run((ctx) => ctx.db.get(member.userId)))?.prefs as { email?: string }).email).toBe("off");
+    expect(((await t.run((ctx) => readPrefs(ctx, member.userId))) as { email?: string }).email).toBe("off");
     expect(await t.mutation(api.emails.unsubscribe, { token: "nope" })).toBe(false);
   });
 });
@@ -814,5 +815,66 @@ describe("app endpoints (iOS/Mac)", () => {
     expect(inbox.items[0].task.key).toBe("TSK-1");
     await post("/api/v1/notifications/read", { all: true });
     expect((await get("/api/v1/notifications")).unread).toBe(0);
+  });
+});
+
+/*
+ * Write isolation (performance): the documents every subscription reads (the workspace, the
+ * signed-in person) must not be rewritten by everyday edits, or each edit re-runs and re-sends
+ * every subscription of every member.
+ */
+describe("write isolation", () => {
+  test("new tasks count up without rewriting the workspace document", async () => {
+    const { t, owner } = await setup();
+    const before = await t.run((ctx) => ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", "ws_a")).unique());
+    await apply(owner, [
+      { c: "tasks", id: "t_1", op: "put", f: { boardId: "b_a", listId: "l_todo", title: "One" } },
+      { c: "tasks", id: "t_2", op: "put", f: { boardId: "b_a", listId: "l_todo", title: "Two" } },
+    ]);
+    const after = await t.run((ctx) => ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", "ws_a")).unique());
+    expect(after).toEqual(before);
+    const keys = await t.run(async (ctx) => (await ctx.db.query("tasks").withIndex("by_ws", (q) => q.eq("wsId", "ws_a")).take(10)).map((x) => x.key).sort());
+    expect(keys).toEqual(["TSK-1", "TSK-2"]);
+    expect(await t.run((ctx) => ctx.db.query("taskCounters").withIndex("by_ws", (q) => q.eq("wsId", "ws_a")).unique())).toMatchObject({ seq: 2 });
+  });
+
+  test("a workspace that still has its old counter continues from it", async () => {
+    const { t, owner } = await setup();
+    await t.run(async (ctx) => {
+      const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", "ws_a")).unique();
+      await ctx.db.patch(ws!._id, { taskSeq: 41 });
+    });
+    await apply(owner, [{ c: "tasks", id: "t_1", op: "put", f: { boardId: "b_a", listId: "l_todo", title: "One" } }]);
+    expect((await t.run((ctx) => ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", "t_1")).unique()))?.key).toBe("TSK-42");
+  });
+
+  test("preferences live in their own row; the user document stays put", async () => {
+    const { t, owner } = await setup();
+    // Someone whose preferences are still on the user document.
+    await t.run((ctx) => ctx.db.patch(owner.userId, { prefs: { theme: "dark" } }));
+    expect(await owner.as.query(api.app.myPrefs, {})).toEqual({ theme: "dark" });
+    await apply(owner, [{ c: "users", id: owner.userId, op: "put", f: { prefs: { theme: "dark", seen: { t_1: 1 } } } }]);
+    const user = await t.run((ctx) => ctx.db.get(owner.userId));
+    // The old copy stays as it was (older app versions still read it); only the row moves on.
+    expect(user?.prefs).toEqual({ theme: "dark" });
+    expect(await owner.as.query(api.app.myPrefs, {})).toEqual({ theme: "dark", seen: { t_1: 1 } });
+    await apply(owner, [{ c: "users", id: owner.userId, op: "put", f: { prefs: { theme: "dark", seen: { t_1: 1, t_2: 2 } } } }]);
+    expect(await t.run((ctx) => ctx.db.get(owner.userId))).toEqual(user);
+    expect(await owner.as.query(api.app.myPrefs, {})).toEqual({ theme: "dark", seen: { t_1: 1, t_2: 2 } });
+  });
+
+  test("checking an API token writes nothing; last used is recorded afterwards", async () => {
+    vi.useFakeTimers();
+    try {
+      const { t, member } = await setup();
+      const { token } = await member.as.mutation(api.rest.createToken, { wsId: "ws_a", name: "App", scope: "read" });
+      const res = await t.fetch("/api/v1/me", { headers: { Authorization: `Bearer ${token}` } });
+      expect(res.status).toBe(200);
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      const [row] = await member.as.query(api.rest.listTokens, {});
+      expect(row.lastUsedAt).toEqual(expect.any(Number));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

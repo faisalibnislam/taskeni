@@ -227,7 +227,7 @@ async function sweepWorkspace(ctx: MutationCtx, ws: Doc<"workspaces">, now: numb
     for (const a of mine) {
       await insertNotification(ctx, { cid: uid("n"), userId: m.user._id, wsId: ws.cid, kind: "team", taskId: null, boardId: a.boardId, actorId: a.actorId, text: a.text, at: now, read: false });
     }
-    if (m.user.email && prefsOf(m.user).email !== "off") {
+    if (m.user.email && (await prefsOf(ctx, m.user)).email !== "off") {
       await ctx.scheduler.runAfter(0, internal.team.sendMail, { kind: "team-alert", to: m.user.email, unsub: await unsubTokenFor(ctx, m.user._id), msg: { workspace: ws.name, alerts: mine.map((a) => a.mail ?? a.text) } });
     }
   }
@@ -263,7 +263,7 @@ async function digestWorkspace(ctx: MutationCtx, ws: Doc<"workspaces">, now: num
     const mine = logged.filter((t) => { const b = boards.get(t.boardId); return !!b && canSeeBoardWith(b, m.role, m.user._id); });
     const time = timeLine(loggedBetween(mine, now - 7 * DAY, now));
     await insertNotification(ctx, { cid: uid("n"), userId: m.user._id, wsId: ws.cid, kind: "team", taskId: null, boardId: null, actorId: null, text: `Your weekly team digest: ${summary}`, at: now, read: false });
-    if (m.user.email && prefsOf(m.user).email !== "off") {
+    if (m.user.email && (await prefsOf(ctx, m.user)).email !== "off") {
       await ctx.scheduler.runAfter(0, internal.team.sendMail, {
         kind: "team-digest", to: m.user.email, unsub: await unsubTokenFor(ctx, m.user._id),
         msg: { name: (m.user.name || "").split(" ")[0], workspace: ws.name, dateLabel, summary, support, risk, ...(time ? { time } : {}) },

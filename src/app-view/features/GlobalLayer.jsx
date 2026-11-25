@@ -18,12 +18,14 @@ import { QuickAdd } from './QuickAdd';
 import { AppEffects } from './AppEffects';
 import { NativeBridge } from './NativeBridge';
 import { FileDrop } from './FileDrop';
-import { AutomationsDialog } from './board/Automations';
+import { lazyScreen } from './lazyScreen';
 import { FormDialog, InboxDialog } from './board/FormAndInbox';
 import { ShareDialog } from './board/ShareDialog';
 import { PrintBoard } from './board/PrintBoard';
 import { keniDock } from './assistant/dock';
 import { AppContextMenus } from './ContextMenus';
+
+const AutomationsDialog = lazyScreen(() => import('./board/Automations'), 'AutomationsDialog');
 
 function ShortcutSheet({ onClose }) {
   const groups = [];

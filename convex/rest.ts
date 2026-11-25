@@ -96,7 +96,12 @@ export const revokeToken = mutation({
   },
 });
 
-export const authenticate = internalMutation({
+/*
+ * Checking a token is a read: requests that arrive together (the native apps send several at
+ * once) never conflict over the token row. "Last used" is written separately, at most once a
+ * minute and after the response, by touchToken.
+ */
+export const authenticate = internalQuery({
   args: { hash: v.string() },
   handler: async (ctx, { hash }) => {
     const row = await ctx.db.query("apiTokens").withIndex("by_hash", (q) => q.eq("hash", hash)).unique();
@@ -105,8 +110,20 @@ export const authenticate = internalMutation({
     if (!user || user.deleted || user.suspendedAt) return null;
     const member = await ctx.db.query("members").withIndex("by_ws_and_user", (q) => q.eq("wsId", row.wsId).eq("userId", row.userId)).unique();
     if (!member) return null;
-    if (!row.lastUsedAt || Date.now() - row.lastUsedAt > 60_000) await ctx.db.patch(row._id, { lastUsedAt: Date.now() });
-    return { tokenId: row._id as string, userId: row.userId, wsId: row.wsId, scope: row.scope };
+    return { tokenId: row._id as string, userId: row.userId, wsId: row.wsId, scope: row.scope, lastUsedAt: row.lastUsedAt ?? null };
+  },
+});
+
+const TOUCH_EVERY_MS = 60_000;
+
+export const touchToken = internalMutation({
+  args: { tokenId: v.id("apiTokens") },
+  handler: async (ctx, { tokenId }) => {
+    const row = await ctx.db.get(tokenId);
+    if (!row || row.revokedAt) return null;
+    const now = Date.now();
+    if (!row.lastUsedAt || now - row.lastUsedAt > TOUCH_EVERY_MS) await ctx.db.patch(row._id, { lastUsedAt: now });
+    return null;
   },
 });
 
@@ -131,9 +148,11 @@ async function auth(ctx: ActionCtx, req: Request): Promise<Auth | Response> {
   const header = req.headers.get("authorization") || "";
   const m = /^Bearer\s+(tk_[A-Za-z0-9_-]+)$/.exec(header.trim());
   if (!m) return fail(401, "Send a personal access token: Authorization: Bearer tk_…", { "WWW-Authenticate": "Bearer" });
-  const who = await ctx.runMutation(internal.rest.authenticate, { hash: await sha256Hex(m[1]) });
+  const who = await ctx.runQuery(internal.rest.authenticate, { hash: await sha256Hex(m[1]) });
   if (!who) return fail(401, "That token is invalid or was revoked.", { "WWW-Authenticate": "Bearer" });
-  return who as Auth;
+  const { lastUsedAt, ...rest } = who;
+  if (!lastUsedAt || Date.now() - lastUsedAt > TOUCH_EVERY_MS) await ctx.scheduler.runAfter(0, internal.rest.touchToken, { tokenId: who.tokenId as Id<"apiTokens"> });
+  return rest as Auth;
 }
 
 async function body(req: Request): Promise<Record<string, unknown>> {

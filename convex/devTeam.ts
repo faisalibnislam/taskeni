@@ -18,6 +18,7 @@ import { internalAction, internalMutation, type QueryCtx } from "./_generated/se
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { settledAtOf } from "./lib/settled";
+import { setTaskSeq } from "./lib/taskSeq";
 import { BOARD_COLOR_KEYS } from "../src/shared/boardColors";
 
 const DAY = 86400e3;
@@ -462,7 +463,7 @@ export const finish = internalMutation({
   handler: async (ctx, a) => {
     guard();
     const ws = await ctx.db.query("workspaces").withIndex("by_cid", (q) => q.eq("cid", a.wsId)).unique();
-    if (ws) await ctx.db.patch(ws._id, { taskSeq: a.taskSeq });
+    if (ws) await setTaskSeq(ctx, ws, a.taskSeq);
     const people = await peopleOf(ctx, a.wsId);
     const now = Date.now();
     const r = rng(4242);

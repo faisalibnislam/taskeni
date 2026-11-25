@@ -26,6 +26,17 @@
       "port": 3100
     },
     {
+      "name": "taskeni-prod",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "start",
+        "--port",
+        "3410"
+      ],
+      "port": 3410
+    },
+    {
       "name": "convex",
       "runtimeExecutable": "npx",
       "runtimeArgs": [

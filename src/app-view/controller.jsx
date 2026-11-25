@@ -17,7 +17,7 @@ import * as Store from './store';
 const TEAM_TABS = ['people', 'today', 'boards', 'insights'];
 // Lists that keep working beside an open task: it docks to the right instead of covering them.
 const DOCK_ROUTES = ['inbox', 'my', 'activity'];
-import { buildState, diffState, applyOps, reconcile, clone } from './sync';
+import { buildState, changedDocs, diffChanged, refreshShadow, applyOps, reconcile, clone } from './sync';
 import { createSaveQueue } from './saveQueue';
 import { offline } from './offline';
 import { COMPACT_MAX, EXPANDED_MIN, foldFrom, currentSegments, sizeClass } from '@/shared/layout';
@@ -4994,15 +4994,17 @@ export default class TaskeniApp extends React.Component {
     clearTimeout(this._flushT);
     this._flushT = null;
     if (!this.S || !this._shadow) return;
-    const ops = diffState(this._shadow, this.S);
+    // Only the documents that changed since the last save are compared field by field (sync.js).
+    const changed = changedDocs(this._shadow, this.S);
+    const ops = diffChanged(this._shadow, this.S, changed);
     // Undo covers what people edit (tasks, lists, boards, schedules, comments) — not inbox reads or preferences.
-    const inverse = this._undoing ? [] : diffState(this.S, this._shadow).filter((o) => ['tasks', 'lists', 'boards', 'series', 'comments', 'categories', 'stars', 'placements'].indexOf(o.c) >= 0);
+    const inverse = this._undoing ? [] : diffChanged(this.S, this._shadow, changed).filter((o) => ['tasks', 'lists', 'boards', 'series', 'comments', 'categories', 'stars', 'placements'].indexOf(o.c) >= 0);
     this._undoing = false;
     const label = this._undoLabel || null;
     this._undoLabel = null;
     const hook = this._undoHook || null;
     this._undoHook = null;
-    this._shadow = clone(this.S);
+    refreshShadow(this._shadow, this.S, changed);
     if (this.S.currentWorkspaceId !== this.props.data.wsId && this.props.onWorkspace) this.props.onWorkspace(this.S.currentWorkspaceId);
     if (!ops.length) return;
     if (inverse.length) {
@@ -5185,7 +5187,7 @@ export default class TaskeniApp extends React.Component {
       const who = last && Date.now() - last.at < 120000 && this.S.users[last.userId] ? this.S.users[last.userId].name.split(' ')[0] : 'A teammate';
       this.setUI({ remoteNote: { taskId: openId, name: who, at: Date.now() } });
     }
-    this._shadow = clone(this.S);
+    refreshShadow(this._shadow, this.S);
     this.setState((s) => ({ rev: s.rev + 1 }));
   }
 
