@@ -394,7 +394,9 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
-- 2026-11-25 — `claude/revamp-merge` and `mac-menu-bar-revamp` synced with `main` `14481e1` (TestFlight link, iPhone/iPad shell copy, Apps feature page, performance pass, Next.js 16.4.6). One conflict in `Home.jsx`: the revamp's removal of the old `Apps` section wins, so main's one-line copy edit there was dropped (the revamp has its own apps block). Still local only and off `main` until the owner says to ship the site revamp.
+- 2026-11-25 — Deleting an account now also erases the user's `syncBatches` rows (`convex/lib/accountDeletion.ts`; they were left behind since offline edits added the table). Test: "deleting things removes what hangs off them" in `convex/platform.test.ts`. The fix had been sitting uncommitted in the main checkout.
+
+- 2026-11-25 — `claude/revamp-merge` and `mac-menu-bar-revamp` synced with `main` `8a3a23d` (account-deletion fix, TestFlight link, iPhone/iPad shell copy, Apps feature page, performance pass, Next.js 16.4.6). One conflict in `Home.jsx`: the revamp's removal of the old `Apps` section wins, so main's one-line copy edit there was dropped (the revamp has its own apps block). Still local only and off `main` until the owner says to ship the site revamp.
 
 - 2026-11-25 — Next.js security upgrade: `next` and `eslint-config-next` 16.4.3 → 16.4.6 (patch release; fixes the 7 moderate advisories `npm audit` listed for 16.0–16.4.4, including use-cache leaks, image-optimizer SVG bypass and Edge HttpOnly cookie exposure). `npm audit --omit=dev` now reports 0 vulnerabilities and `next build` no longer stops on the security advisory. Typecheck, lint (0 errors, 53 warnings) and 958 tests pass.
 
