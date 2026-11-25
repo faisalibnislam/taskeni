@@ -22,7 +22,7 @@
     "@vercel/analytics": "2.0.1",
     "convex": "^1.46.0",
     "jose": "^6.2.13",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "otpauth": "^9.5.2",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
@@ -39,7 +39,7 @@
     "@types/web-push": "^3.6.4",
     "convex-test": "^0.0.61",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.4"

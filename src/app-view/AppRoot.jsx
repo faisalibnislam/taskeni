@@ -12,6 +12,7 @@ import Booting from './generated/Booting';
 import ConnectionBanner from './ConnectionBanner';
 import AnnouncementBanner from './features/AnnouncementBanner';
 import { postNative } from './features/NativeBridge';
+import { preloadScreens } from './features/lazyScreen';
 import { offline } from './offline';
 
 // Online but nothing from the server after this long: open the saved copy instead of waiting.
@@ -32,7 +33,15 @@ export default function AppRoot() {
     if (userRef.current) await offline.clearUser(userRef.current);
     return authSignOut(...args);
   }, [authSignOut]);
-  const boot = useQuery(api.app.bootstrap, isAuthenticated ? {} : 'skip');
+  const bootRaw = useQuery(api.app.bootstrap, isAuthenticated ? {} : 'skip');
+  // Preferences are their own subscription (convex/lib/prefs.ts): opening a task records it as
+  // seen, and that shouldn't re-send every teammate's profile.
+  const myPrefs = useQuery(api.app.myPrefs, isAuthenticated ? {} : 'skip');
+  const boot = useMemo(() => {
+    if (!bootRaw || !bootRaw.signedIn || bootRaw.mfaRequired) return bootRaw;
+    if (myPrefs === undefined) return undefined;
+    return { ...bootRaw, prefs: myPrefs || {} };
+  }, [bootRaw, myPrefs]);
   const [wsOverride, setWsOverride] = useState(null);
   const signedIn = !!(boot && boot.signedIn && !boot.mfaRequired);
   const wsId = signedIn ? (wsOverride ?? boot.currentWorkspaceId ?? null) : null;
@@ -107,6 +116,9 @@ export default function AppRoot() {
     offline.lastUser().then((u) => (u ? offline.loadSnapshot(u) : null)).then((snap) => { if (on) setSaved(snap || null); });
     return () => { on = false; };
   }, []);
+  // Once the app is up, fetch the screens that load on their own (Settings, Team, …) in idle time.
+  const ready = !!(boot || saved);
+  useEffect(() => { if (ready) preloadScreens(); }, [ready]);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (boot) return undefined;

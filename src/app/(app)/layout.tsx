@@ -1,9 +1,17 @@
 import type { Metadata, Viewport } from "next";
+import { Geist } from "next/font/google";
 import "../globals.css";
 import { ConvexClientProvider } from "../ConvexClientProvider";
 import { THEME_BOOT_SCRIPT } from "@/app-view/features/theme";
 import { GlobalContextMenu } from "../GlobalContextMenu";
 import MacShell from "@/app-view/features/MacShell";
+
+/*
+ * Geist, self-hosted by next/font (downloaded at build time, served from this origin, the Latin
+ * file preloaded) under the family name "Geist", which the design names directly. It used to be a
+ * Google Fonts stylesheet: a render-blocking request to two more origins before the first paint.
+ */
+const geist = Geist({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "Taskeni",
@@ -26,18 +34,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={geist.className}>
       <head>
         {/* Applies the saved theme before first paint (no light flash in dark mode). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* The design sets 'Geist' by name in inline styles, so the real family name has to be registered. */}
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Geist:wght@200..600&display=swap"
-          rel="stylesheet"
-        />
       </head>
       <body>
         <ConvexClientProvider>{children}</ConvexClientProvider>

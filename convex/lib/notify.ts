@@ -1,4 +1,5 @@
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { readPrefs } from "./prefs";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 
@@ -13,8 +14,10 @@ export type UserPrefs = {
   push?: boolean;
 };
 
-export function prefsOf(user: Doc<"users"> | null): UserPrefs {
-  return ((user?.prefs as UserPrefs | undefined) ?? {}) as UserPrefs;
+/** A person's notification preferences (lib/prefs.ts). */
+export async function prefsOf(ctx: QueryCtx, user: Doc<"users"> | null): Promise<UserPrefs> {
+  if (!user) return {};
+  return (await readPrefs(ctx, user._id, user)) as UserPrefs;
 }
 
 /**
@@ -27,7 +30,7 @@ export async function insertNotification(ctx: MutationCtx, doc: NotificationDoc)
   if (doc.read) return;
   const user = await ctx.db.get(doc.userId as Id<"users">);
   if (!user || user.deleted) return;
-  const prefs = prefsOf(user);
+  const prefs = await prefsOf(ctx, user);
   const subs = await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", user._id)).take(1);
   const apple = subs.length ? [] : await ctx.db.query("apnsDevices").withIndex("by_user", (q) => q.eq("userId", user._id)).take(1);
   if ((subs.length || apple.length) && prefs.push !== false) await ctx.scheduler.runAfter(0, internal.pushNode.send, { cid: doc.cid });

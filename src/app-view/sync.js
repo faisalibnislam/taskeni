@@ -294,6 +294,96 @@ export function diffState(prev, next) {
   ];
 }
 
+/* ───────── 2b. the same diff, at the cost of what changed ───────── */
+
+/*
+ * A save (a keystroke, a drag) used to diff the whole store both ways and deep-copy it again for
+ * the next save: three full passes, about 180 ms for a 3,000-task workspace on a fast Mac and
+ * several times that on a phone. These do the same work in one comparison pass that allocates
+ * nothing for unchanged documents, then run the real diffState over the changed documents only.
+ */
+
+/** Deep equality that treats a missing key and an undefined value alike (as JSON copies do). */
+function same(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return a === b || (Number.isNaN(a) && Number.isNaN(b));
+  const arr = Array.isArray(a);
+  if (arr !== Array.isArray(b)) return false;
+  if (arr) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!same(a[i], b[i])) return false;
+    return true;
+  }
+  let na = 0;
+  for (const k in a) {
+    const v = a[k];
+    if (v === undefined) continue;
+    na++;
+    if (!same(v, b[k])) return false;
+  }
+  let nb = 0;
+  for (const k in b) if (b[k] !== undefined) nb++;
+  return na === nb;
+}
+
+/**
+ * The documents of the big collections (boards, lists, series, tasks with their comments and
+ * history, categories) that differ in any way between `prev` and `next`: { [coll]: Set<id> }.
+ * Always a superset of what diffState would send for them.
+ */
+export function changedDocs(prev, next) {
+  const out = {};
+  for (const coll of COLLS) {
+    const pm = prev[coll] || {};
+    const nm = next[coll] || {};
+    const ids = new Set();
+    for (const id in nm) if (!same(pm[id], nm[id])) ids.add(id);
+    for (const id in pm) if (!(id in nm)) ids.add(id);
+    out[coll] = ids;
+  }
+  return out;
+}
+
+/** `S` with only the `changed` documents in the big collections (other parts are shared, not copied). */
+export function narrow(S, changed) {
+  const out = { ...S };
+  for (const coll of COLLS) {
+    const m = S[coll] || {};
+    const ids = changed[coll];
+    const sub = {};
+    // In the store's own key order, so the ops come out in the same order as the full diff.
+    if (ids.size) for (const id in m) if (ids.has(id)) sub[id] = m[id];
+    out[coll] = sub;
+  }
+  return out;
+}
+
+/** diffState(prev, next), computed from the changed documents only. Same ops, same order. */
+export function diffChanged(prev, next, changed = changedDocs(prev, next)) {
+  return diffState(narrow(prev, changed), narrow(next, changed));
+}
+
+/**
+ * Makes `shadow` (a private deep copy of the store) match `S` again after the `changed` documents
+ * were sent: copies just those, plus the small parts (workspaces, people, inbox, preferences, …).
+ */
+export function refreshShadow(shadow, S, changed = changedDocs(shadow, S)) {
+  for (const k of Object.keys(shadow)) if (!(k in S)) delete shadow[k];
+  for (const k of Object.keys(S)) {
+    if (COLLS.includes(k)) continue;
+    shadow[k] = clone(S[k]);
+  }
+  for (const coll of COLLS) {
+    const m = S[coll] || {};
+    const sm = shadow[coll] || (shadow[coll] = {});
+    for (const id of changed[coll]) {
+      if (id in m) sm[id] = clone(m[id]);
+      else delete sm[id];
+    }
+  }
+  return shadow;
+}
+
 function pickKeys(o, keys) {
   const out = {};
   for (const k of keys) if (o[k] !== undefined) out[k] = o[k];
@@ -412,14 +502,19 @@ export function applyOps(S, ops) {
 
 function isObj(x) { return x && typeof x === 'object' && !Array.isArray(x); }
 
-/** Makes `target` deep-equal to `source`, reusing nested objects (by id for arrays of records). */
+/**
+ * Makes `target` deep-equal to `source`, reusing nested objects (by id for arrays of records).
+ * Parts that are already equal are left alone, objects and arrays included, so an update that
+ * changes one task touches (and re-renders) only that task.
+ */
 export function reconcile(target, source) {
   for (const k of Object.keys(target)) if (!(k in source)) delete target[k];
   for (const k of Object.keys(source)) {
     const sv = source[k];
     const tv = target[k];
-    if (Array.isArray(sv) && Array.isArray(tv)) target[k] = reconcileArray(tv, sv);
-    else if (isObj(sv) && isObj(tv)) reconcile(tv, sv);
+    if (tv === sv) continue;
+    if (Array.isArray(sv) && Array.isArray(tv)) { if (!same(tv, sv)) target[k] = reconcileArray(tv, sv); }
+    else if (isObj(sv) && isObj(tv)) { if (!same(tv, sv)) reconcile(tv, sv); }
     else target[k] = sv;
   }
   return target;

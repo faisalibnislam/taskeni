@@ -823,6 +823,10 @@
   .hm-shot-bar span { display: none; }
   .hm-view-body { min-height: 0; }
   .hm-btn { height: 46px; }
+  /* One button per row: the download button names the visitor's platform after load ("Download
+     for Android" is wider than "Get the apps"), and a row that wrapped then pushed the hero down
+     (layout shift). Full-width rows also make bigger touch targets. */
+  .hm-ctas > .hm-btn { width: 100%; }
 }
 
 /* ───────── reduced motion: everything stands still, in its finished state ───────── */

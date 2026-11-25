@@ -3,8 +3,12 @@
  * the views (or the controller's render) mount; the components read the controller passed as
  * `v.ctrl` / `app` and call Convex directly where they need server data.
  */
+import { lazyScreen } from './lazyScreen';
+
 export { GlobalLayer } from './GlobalLayer';
-export { SettingsPage } from './settings/SettingsPage';
+export { preloadScreens } from './lazyScreen';
+// Screens most visits never open load on their own (lazyScreen.jsx).
+export const SettingsPage = lazyScreen(() => import('./settings/SettingsPage'), 'SettingsPage');
 export { BoardCalendar } from './board/BoardCalendar';
 export { QuickFilters } from './board/QuickFilters';
 export { BoardScrollbar } from './board/BoardScrollbar';
@@ -15,11 +19,11 @@ export { TaskExtras, TaskMarkdown, CommentComposer } from './task/TaskExtras';
 export { SyncStatus } from './SyncStatus';
 export { HomeExtras, PeopleLoad, TeamBreakdown, CatchUpButton, TeamInsights, DeepDive, TeamSignals } from './home/HomeExtras';
 export { MyHome, HomeInbox } from './home/MyHome';
-export { ActivityPage } from './activity/ActivityPage';
+export const ActivityPage = lazyScreen(() => import('./activity/ActivityPage'), 'ActivityPage');
 export { InboxPage } from './inbox/InboxPage';
 export { TaskFocus } from './task/TaskFocus';
-export { Workload } from './people/Workload';
+export const Workload = lazyScreen(() => import('./people/Workload'), 'Workload');
 export { ServerSearch, SmartResults } from './people/ServerSearch';
-export { Reports } from './reports/Reports';
-export { TeamPage } from './team/TeamPage';
+export const Reports = lazyScreen(() => import('./reports/Reports'), 'Reports');
+export const TeamPage = lazyScreen(() => import('./team/TeamPage'), 'TeamPage');
 export { ProofImage, PinTag } from './task/ProofImage';

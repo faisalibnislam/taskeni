@@ -6,6 +6,7 @@ import { getViewer, requireViewer, roleIn } from "./lib/viewer";
 import { canSeeBoardWith, type Role } from "../src/shared/core";
 import { boardsVotes } from "./lib/votes";
 import { maskTask, visiblePlacements } from "./lib/placements";
+import { readPrefs } from "./lib/prefs";
 
 /*
  * Read side of the app. The client mirrors these results into one in-memory store with the
@@ -129,7 +130,10 @@ export const bootstrap = query({
       users,
       workspaces,
       myInvitations,
-      prefs: user.prefs ?? {},
+      // Preferences come from myPrefs (their own subscription): a preference change (every task
+      // opened records "seen") then re-sends only them, not every profile. Kept here for app
+      // versions from before the split.
+      prefs: (user.prefs as Record<string, unknown> | undefined) ?? {},
       // A saved workspace the person no longer belongs to (left, removed, or deleted) falls back to
       // one they do belong to, so the app never opens onto a workspace it can't read.
       currentWorkspaceId: user.currentWorkspaceId && workspaces[user.currentWorkspaceId] ? user.currentWorkspaceId : (Object.keys(workspaces)[0] ?? null),
@@ -429,6 +433,16 @@ export const workspaceThreads = query({
     const comments = await commentRows(ctx, wsId, scope.ids);
     const activity = await activityRows(ctx, wsId, scope.ids, cutoff);
     return { comments: comments.map(strip), activity: activity.map(strip) };
+  },
+});
+
+/** The viewer's preferences (lib/prefs.ts), on their own so changing one re-sends only them. */
+export const myPrefs = query({
+  args: {},
+  handler: async (ctx) => {
+    const viewer = await getViewer(ctx);
+    if (!viewer || viewer.mfaLocked) return null;
+    return await readPrefs(ctx, viewer.userId, viewer.user);
   },
 });
 

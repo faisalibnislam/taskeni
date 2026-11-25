@@ -316,6 +316,18 @@ export default defineSchema({
 
   /* Starred boards: personal shortcuts at the top of the sidebar, one row per person and board,
      in that person's own order. A starred board still shows in its category or in Boards. */
+  // Task key counter per workspace (convex/lib/taskSeq.ts); `workspaces.taskSeq` is its starting value.
+  taskCounters: defineTable({
+    wsId: v.string(),
+    seq: v.number(),
+  }).index("by_ws", ["wsId"]),
+
+  // A person's preferences (convex/lib/prefs.ts); `users.prefs` is the fallback until the first write.
+  userPrefs: defineTable({
+    userId: v.id("users"),
+    prefs: v.any(),
+  }).index("by_user", ["userId"]),
+
   boardStars: defineTable({
     wsId: v.string(),
     userId: v.id("users"),

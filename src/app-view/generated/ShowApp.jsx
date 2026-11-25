@@ -13,9 +13,12 @@ import ScrInbox from './ScrInbox';
 import ScrSearch from './ScrSearch';
 import ScrMembers from './ScrMembers';
 import ScrSettings from './ScrSettings';
-import { KeniDock } from '../features/assistant/AssistantPanel';
+import { lazyScreen } from '../features/lazyScreen';
 import { useKeniDock } from '../features/assistant/dock';
 import { KeniLive } from '../features/assistant/motion';
+
+// Keni AI's panel loads on its own, after the app is up (features/lazyScreen.jsx).
+const KeniDock = lazyScreen(() => import('../features/assistant/AssistantPanel'), 'KeniDock');
 
 export default function ShowApp({ v }) {
   // Keni AI docks as the row's third column; expanded, it takes the main area (the sidebar stays).

@@ -3,9 +3,9 @@ import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { materializeSeries } from "./lib/scheduler";
 import { uid } from "../src/shared/core";
-import { insertNotification } from "./lib/notify";
+import { insertNotification, prefsOf } from "./lib/notify";
 import { requireBoard } from "./lib/viewer";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 
 /** Daily: top up every active recurring series to the look-ahead window. */
 export const runSchedules = internalMutation({
@@ -36,7 +36,7 @@ export const fireReminder = internalMutation({
     const now = Date.now();
     for (const userId of who) {
       const user = await ctx.db.get(userId as never);
-      const pref = (user as { prefs?: { notify?: { deadlines?: boolean } } } | null)?.prefs?.notify;
+      const pref = (await prefsOf(ctx, user as Doc<"users"> | null)).notify;
       if (pref && pref.deadlines === false) continue;
       await insertNotification(ctx, {
         cid: uid("n"), userId, wsId: t.wsId, kind: "deadline", taskId: t.cid, boardId: t.boardId,

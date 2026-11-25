@@ -47,7 +47,7 @@ export const payloadFor = internalQuery({
     const n = await ctx.db.query("notifications").withIndex("by_cid", (q) => q.eq("cid", cid)).unique();
     if (!n || n.read) return null;
     const user = await ctx.db.get(n.userId as Id<"users">);
-    if (!user || prefsOf(user).push === false) return null;
+    if (!user || (await prefsOf(ctx, user)).push === false) return null;
     const subs = await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", user._id)).take(20);
     // Native apps: APNs (Apple) goes out directly, FCM (Android) through the web app's relay (convex/pushNode.ts).
     const devices = await ctx.db.query("apnsDevices").withIndex("by_user", (q) => q.eq("userId", user._id)).take(20);

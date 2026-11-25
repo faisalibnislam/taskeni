@@ -29,17 +29,10 @@ import { PersonPage } from './PersonPage';
 import { isSubtask, keyOrParent } from '../subtasks';
 import { boardsTable, briefingFacts, deadlines, missingDetails, peopleBoards, standups, stuckWork, teamPeople } from './teamData';
 
-export const card = { padding: '20px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-xs)', minWidth: 0 };
-export const h2 = { margin: 0, font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)' };
-export const meta = { font: 'var(--type-meta)', color: 'var(--text-tertiary)' };
-const pair = { display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', marginBottom: 16 };
+import { BAND_LOOK, card, fmtMin, h2, meta } from './teamStyle';
 
-export const BAND_LOOK = {
-  support: { ink: 'var(--text-danger)', bg: 'var(--surface-danger-subtle)', bar: 'var(--state-danger)' },
-  track: { ink: 'var(--text-primary)', bg: 'var(--surface-muted)', bar: 'var(--state-info)' },
-  great: { ink: 'var(--text-success)', bg: 'var(--surface-success-subtle)', bar: 'var(--state-success)' },
-  new: { ink: 'var(--text-secondary)', bg: 'var(--surface-muted)', bar: 'var(--text-tertiary)' },
-};
+export { BAND_LOOK, card, fmtMin, h2, meta };
+const pair = { display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', marginBottom: 16 };
 
 export const isManager = (app) => { const r = app.T.roleOf(app.S, app.S.session.userId); return r === 'owner' || r === 'admin'; };
 
@@ -562,7 +555,6 @@ function BoardsTable({ app, watch }) {
 
 /* ───────── Logged time vs estimate ───────── */
 
-export const fmtMin = (m) => (m >= 60 ? (Math.round((m / 60) * 10) / 10) + 'h' : m + 'm');
 
 function TimeVsEstimate({ app, rank }) {
   const S = app.S;

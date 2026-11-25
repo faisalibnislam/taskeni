@@ -12,6 +12,8 @@ import { internal } from "../_generated/api";
 import { addDays, labelNameProblem, todayInZone } from "../../src/shared/core";
 import { isBoardColor, pickBoardColor, pickBoardIcon } from "../../src/shared/boardColors";
 import { settledAtOf } from "./settled";
+import { nextTaskSeq } from "./taskSeq";
+import { readPrefs, writePrefs } from "./prefs";
 import { cleanStaleDays, leaveList } from "../../src/shared/stale";
 import { snoozeProblem } from "../../src/shared/snooze";
 import { cleanFields, cleanListTotals } from "../../src/shared/numbers";
@@ -362,6 +364,12 @@ async function applyUser(ctx: MutationCtx, me: Viewer, o: Op) {
       throw new ConvexError("That picture is too large.");
     }
     for (const k of Object.keys(patch)) if (patch[k] === null && k !== "currentWorkspaceId" && k !== "onboarding") patch[k] = undefined;
+    // Preferences have their own row (lib/prefs.ts), so changing one doesn't rewrite the user document.
+    if ("prefs" in patch) {
+      const prefs = patch.prefs;
+      delete patch.prefs;
+      await writePrefs(ctx, target, prefs && typeof prefs === "object" && !Array.isArray(prefs) ? (prefs as Record<string, unknown>) : {});
+    }
     if (Object.keys(patch).length) await ctx.db.patch(target, patch as Partial<Doc<"users">>);
     return;
   }
@@ -601,8 +609,7 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
     const ws = await workspaceByCid(ctx, board.wsId);
     if (!ws) throw new ConvexError("That workspace no longer exists.");
     if ("attachments" in f) f.attachments = await vetAttachments(ctx, board.wsId, me.userId, [], f.attachments as CleanAttachment[]);
-    const seq = ws.taskSeq + 1;
-    await ctx.db.patch(ws._id, { taskSeq: seq });
+    const seq = await nextTaskSeq(ctx, ws);
     await ctx.db.insert("tasks", {
       cid: o.id,
       wsId: board.wsId,
@@ -833,9 +840,8 @@ async function applyNotification(ctx: MutationCtx, me: Viewer, o: Op) {
   const theirRole = await roleIn(ctx, wsId, userId as Id<"users">);
   if (!theirRole) return;
   if (userId !== me.userId) {
-    const target = await ctx.db.get(userId as Id<"users">);
     const kind = str(f.kind, 40);
-    const pref = (target?.prefs as { notify?: Record<string, boolean> } | undefined)?.notify;
+    const pref = ((await readPrefs(ctx, userId as Id<"users">)) as { notify?: Record<string, boolean> }).notify;
     const key = kind === "mention" ? "mentions" : kind === "comment" ? "comments" : kind === "assigned" ? "assigned" : kind === "deadline" ? "deadlines" : null;
     if (pref && key && pref[key] === false) return; // they turned this kind off
   }
@@ -1103,7 +1109,7 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
     await deleteBoardContents(ctx, b.cid);
     await ctx.db.delete(b._id);
   }
-  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks", "embeddings", "embedQueue", "boardCategories", "boardStars", "placements", "uploads"] as const) {
+  for (const table of ["series", "invitations", "automations", "webhookDeliveries", "webhooks", "embeddings", "embedQueue", "boardCategories", "boardStars", "placements", "uploads", "taskCounters"] as const) {
     const rows = await ctx.db.query(table).withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(4000);
     for (const r of rows) await ctx.db.delete(r._id);
   }

@@ -22,7 +22,7 @@ import { DS } from '@/ds';
 import { BANDS, PERIODS, bandReason } from '@/shared/team';
 import { HEALTH, TaskListDialog, healthOf } from './HomeExtras';
 import { Update, myNotifications, openNotification } from '../inbox/InboxPage';
-import { BAND_LOOK, card, fmtMin, h2, meta } from '../team/TeamPage';
+import { BAND_LOOK, card, fmtMin, h2, meta } from '../team/teamStyle';
 import { isSubtask, parentLabel } from '../subtasks';
 
 const DAY = 86400e3;

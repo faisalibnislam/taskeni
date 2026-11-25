@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { Geist } from "next/font/google";
 import "../globals.css";
+
+// Self-hosted by next/font under the family name "Geist", which the design names directly.
+const geist = Geist({ subsets: ["latin"], display: "swap" });
 
 /* Root layout for the landing page's live demo (/demo): the app's styles, no Convex connection. */
 
@@ -10,13 +14,7 @@ export const metadata: Metadata = {
 
 export default function DemoLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-theme="light">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..600&display=swap" rel="stylesheet" />
-      </head>
+    <html lang="en" data-theme="light" className={geist.className}>
       <body>{children}</body>
     </html>
   );

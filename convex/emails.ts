@@ -8,6 +8,7 @@ import { digestEmail, inviteEmail, notificationEmail, verifyEmail, type DigestNo
 import { randomToken, sha256Hex } from "./lib/random";
 import { requireViewer } from "./lib/viewer";
 import { insertNotification, prefsOf } from "./lib/notify";
+import { writePrefs } from "./lib/prefs";
 import { canSeeBoardWith, fmtShort, todayInZone, uid, type Role } from "../src/shared/core";
 
 /*
@@ -153,7 +154,7 @@ export const notificationData = internalQuery({
     const n = await ctx.db.query("notifications").withIndex("by_cid", (q) => q.eq("cid", cid)).unique();
     if (!n || n.read || !n.taskId || !n.boardId) return null;
     const user = await ctx.db.get(n.userId as Id<"users">);
-    if (!user?.email || user.deleted || prefsOf(user).email !== "instant") return null;
+    if (!user?.email || user.deleted || (await prefsOf(ctx, user)).email !== "instant") return null;
     const task = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", n.taskId!)).unique();
     if (!task || task.deletedAt) return null;
     const actor = n.actorId ? await ctx.db.get(n.actorId as Id<"users">) : null;
@@ -248,7 +249,7 @@ export const planDigests = internalMutation({
     const page = await ctx.db.query("users").paginate({ numItems: 100, cursor: cursor ?? null });
     for (const user of page.page) {
       if (user.deleted || !user.email) continue;
-      const prefs = prefsOf(user);
+      const prefs = await prefsOf(ctx, user);
       if (prefs.email === "off" || prefs.email === "instant") continue;
       const zone = user.timezone || "America/Los_Angeles";
       if (hourIn(zone, at) !== 8) continue;
@@ -295,7 +296,7 @@ export const unsubscribe = mutation({
     if (!row) return false;
     const user = await ctx.db.get(row.userId);
     if (!user) return false;
-    await ctx.db.patch(user._id, { prefs: { ...prefsOf(user), email: "off" } });
+    await writePrefs(ctx, user._id, { ...(await prefsOf(ctx, user)), email: "off" });
     return true;
   },
 });

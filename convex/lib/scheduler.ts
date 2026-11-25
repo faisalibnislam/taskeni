@@ -1,6 +1,7 @@
 import type { MutationCtx } from "../_generated/server";
 import { OPEN } from "./settled";
 import { markDirty } from "./embed";
+import { currentTaskSeq, setTaskSeq } from "./taskSeq";
 import { addDays, enumerateOccurrences, LOOKAHEAD_DAYS, todayInZone, uid, type RecurrenceRule } from "../../src/shared/core";
 
 type Template = {
@@ -30,7 +31,7 @@ export async function materializeSeries(ctx: MutationCtx, seriesCid: string): Pr
   const generated: Record<string, string> = { ...((s.generated as Record<string, string>) || {}) };
   const skipped = s.skipped || [];
   const tpl = (s.template || {}) as Template;
-  let seq = ws.taskSeq;
+  let seq = await currentTaskSeq(ctx, ws);
   let created = 0;
   const listId = s.listId && (await ctx.db.query("lists").withIndex("by_cid", (q) => q.eq("cid", s.listId!)).unique())
     ? s.listId
@@ -73,7 +74,7 @@ export async function materializeSeries(ctx: MutationCtx, seriesCid: string): Pr
   }
   if (created) {
     await ctx.db.patch(s._id, { generated });
-    await ctx.db.patch(ws._id, { taskSeq: seq });
+    await setTaskSeq(ctx, ws, seq);
   }
   return created;
 }

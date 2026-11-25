@@ -3,8 +3,10 @@ import { components } from "../_generated/api";
 
 /** Rate limits for everything reachable from outside the app (API, MCP, forms, inbound email, AI). */
 export const limits = new RateLimiter(components.rateLimiter, {
-  apiRead: { kind: "token bucket", rate: 300, period: MINUTE, capacity: 60 },
-  apiWrite: { kind: "token bucket", rate: 60, period: MINUTE, capacity: 20 },
+  // Sharded: the native apps send several requests at once with one token, and one bucket row per
+  // token made them conflict (OCC retries). Same totals, split over shards (rate-limiter README).
+  apiRead: { kind: "token bucket", rate: 300, period: MINUTE, capacity: 60, shards: 4 },
+  apiWrite: { kind: "token bucket", rate: 60, period: MINUTE, capacity: 20, shards: 2 },
   formSubmit: { kind: "token bucket", rate: 10, period: HOUR, capacity: 5 },
   formSubmitGlobal: { kind: "token bucket", rate: 200, period: HOUR, capacity: 50 },
   // Votes on a request page: per email per form, and a ceiling per form.

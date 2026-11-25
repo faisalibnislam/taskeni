@@ -29,12 +29,12 @@ const dateOf = (iso: string) => {
 };
 
 const IOS_FEATURES: { icon: string; title: string; body: string }[] = [
-  { icon: "house", title: "A Home for today", body: "What's overdue, due today and due in the next 7 days, with your Inbox and search a tap away." },
-  { icon: "check", title: "Swipe to complete", body: "Swipe a task to finish it, and add new ones with quick add, even offline." },
-  { icon: "layout-grid", title: "Widgets and Siri", body: "Due-today widgets on the Home Screen, plus Siri and Shortcuts to add and open tasks." },
+  { icon: "layout-grid", title: "Every board and view", body: "Board, List, Table, Calendar and Timeline, the same as on the web, laid out for iPhone and iPad." },
+  { icon: "bell", title: "Notifications and a badge", body: "Mentions, assignments and reminders as notifications, with your unread count on the app icon." },
+  { icon: "house", title: "Widgets and Siri", body: "Due Today, Due and Overdue and Quick Add widgets, plus Siri and Shortcuts to add, open and complete tasks." },
   { icon: "clock", title: "A Live Activity timer", body: "The running timer on the Lock Screen and in the Dynamic Island on iPhone." },
-  { icon: "keni-ai", title: "Keni AI beside your work", body: "On iPad, ask Keni AI with your board still on screen." },
-  { icon: "share-2", title: "Share into a board", body: "Send a link or some text from Safari or any app to a board with the Share sheet." },
+  { icon: "share-2", title: "Share into Taskeni", body: "Send a link or some text from Safari or any app with the Share sheet, and it becomes a task." },
+  { icon: "plus", title: "Quick actions", body: "Touch and hold the app icon for New Task, Inbox, My Tasks and Search." },
 ];
 
 const MAC_FEATURES: { icon: string; title: string; body: string }[] = [
@@ -291,7 +291,7 @@ export default async function DownloadPage() {
       </Section>
 
       <Section id="ios" labelledBy="ios-h" style={{ paddingTop: 88, scrollMarginTop: 80 }}>
-        <SectionHead id="ios-h" eyebrow="iPhone and iPad" title="Your day, in your pocket." intro="Built for the moments you don't want to open a full board, with the web's typeface, boards and task page." />
+        <SectionHead id="ios-h" eyebrow="iPhone and iPad" title="Your day, in your pocket." intro="All of Taskeni from the web, with your boards, tasks, Inbox and Keni AI, plus the things only a phone does: widgets, notifications and the Share sheet." />
         <FeatureGrid items={IOS_FEATURES} />
         <div style={{ marginTop: 26 }}><IosGet /></div>
       </Section>
@@ -338,9 +338,9 @@ export default async function DownloadPage() {
       <Faq items={[
         { q: "Do the apps cost anything?", a: "No. They're free with every Taskeni plan, Free included, and use the same account, workspaces and boards as the web app." },
         { q: "Which devices are supported?", a: "iPhone and iPad on iOS and iPadOS 26.1 or later, Macs with Apple silicon or an Intel processor on macOS 26 Tahoe or later, and 64-bit PCs on Windows 10 version 1809 or later, including Windows 11. Linux needs a 64-bit system with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later). " + (androidOut ? "Android phones, tablets and foldables need Android 12 or later." : "Android is coming soon.") },
-        { q: "How does the Mac app stay up to date?", a: "Taskeni checks for a new version once a day and asks before installing it. You can also choose Taskeni › Check for Updates… at any time. The iPhone and iPad app updates through the App Store." },
+        { q: "How does the Mac app stay up to date?", a: "Taskeni checks for a new version once a day and asks before installing it. You can also choose Taskeni › Check for Updates… at any time. The iPhone and iPad app updates through " + (APP_STORE_URL ? "the App Store." : TESTFLIGHT_URL ? "TestFlight during the beta." : "the App Store.") },
         { q: "Is the Mac app safe to install?", a: "Yes. It's signed with our Apple Developer ID and notarized by Apple, so macOS checks it before it opens. Updates are signed too." },
-        { q: "Is everything from the web in the apps?", a: "Your boards, tasks, Inbox, search, time tracking and Keni AI are. A few of the newest board features, like swimlanes, number totals, formulas and the board guide, are on the web for now." },
+        { q: "Is everything from the web in the apps?", a: "Yes. Every app runs the same Taskeni as app.taskeni.app, so new features reach the apps the day they ship on the web, with no update to install." },
       ]} />
 
       <CtaBand />
