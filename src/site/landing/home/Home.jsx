@@ -560,7 +560,7 @@ function Apps({ apps }) {
           <li><b>Quick add from anywhere</b><span>Press ⌃⌥Space in any Mac app. Dates, times, people and labels are read as you type.</span></li>
           <li><b>Today, Upcoming and Inbox</b><span>In the menu bar, with the running timer. Tick work off without opening a window.</span></li>
           <li><b>Windows and Linux too</b><span>A tray icon with quick add, notifications while it runs, and updates that install themselves.</span></li>
-          <li><b>Swipe, search, share</b><span>On iPhone and iPad: swipe to complete, search everything, share pages into a board.</span></li>
+          <li><b>Widgets, Siri, share</b><span>On iPhone and iPad: every board and view, Home Screen widgets, Siri, and the Share sheet.</span></li>
         </ul>
         <div className="hm-ctas">
           <DownloadButton apps={apps} className="hm-btn hm-btn-ink" />

@@ -2,6 +2,11 @@ import type { FeaturePage } from "./content/types";
 import { AppMock } from "./AppMock";
 import { CtaBand, Divider, Faq, FILLS, Icon, JsonLd, Markdown, PageHeader, Section, SITE_URL, StartButtons, T } from "./ui";
 
+/** Bullets are one line of text with **bold** runs; render those as <strong>. */
+export function inlineBold(text: string) {
+  return text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i} style={{ color: "var(--s-ink)", fontWeight: 600 }}>{part}</strong> : part));
+}
+
 /** A framed App Mock, like the landing's screenshots. */
 export function MockFrame({ view, bg = "#F7E6DE", alt }: { view: string; bg?: string; alt: string }) {
   return (
@@ -58,7 +63,7 @@ export function FeatureTemplate({ page, all }: { page: FeaturePage; all: Feature
                 <div className="prose" style={{ marginTop: 16 }}><Markdown text={s.body} /></div>
                 {s.bullets?.length ? (
                   <ul style={{ listStyle: "none", margin: "20px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-                    {s.bullets.map((b) => <li key={b} style={{ display: "flex", gap: 10, font: "var(--type-body)", color: "var(--s-ink-2)" }}><Icon name="check" size={17} color="#5E7A2E" style={{ marginTop: 3 }} />{b}</li>)}
+                    {s.bullets.map((b) => <li key={b} style={{ display: "flex", gap: 10, font: "var(--type-body)", color: "var(--s-ink-2)" }}><Icon name="check" size={17} color="#5E7A2E" style={{ marginTop: 3 }} /><span>{inlineBold(b)}</span></li>)}
                   </ul>
                 ) : null}
               </div>

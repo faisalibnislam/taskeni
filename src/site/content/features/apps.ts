@@ -8,14 +8,14 @@ const page: FeaturePage = {
   icon: "smartphone",
   title: IOS_LIVE ? "Taskeni for iPhone, iPad, and Mac: native apps, live now" : "Taskeni for iPhone, iPad, and Mac: native apps",
   metaDescription:
-    "Native Taskeni apps for iPhone, iPad, and Mac, in sync with the web. A Home for today, widgets, a Live Activity timer, and a Mac menu bar with quick add.",
+    "Native Taskeni apps for iPhone, iPad, and Mac, in sync with the web. Every board and view, widgets, a Live Activity timer, and a Mac menu bar with quick add.",
   eyebrow: "Apps",
   h1: IOS_LIVE ? "Native on iPhone, iPad, and Mac. Live now." : "Native on iPhone, iPad, and Mac.",
   intro:
-    "The same boards on every screen, in sync with the web. On iPhone, Home shows what's overdue, due today, and coming up. On iPad, Keni AI opens beside your work. On the Mac, Taskeni lives in your menu bar.",
+    "The same boards on every screen, in sync with the web. On iPhone and iPad you get all of Taskeni from the web, plus widgets, notifications, and the Share sheet. On the Mac, Taskeni lives in your menu bar.",
   mock: "mytasks",
   highlights: [
-    { title: "iPhone and iPad", body: "A native Home, swipe to complete, widgets, Siri, and a Live Activity for the timer." },
+    { title: "iPhone and iPad", body: "Every board and view from the web, plus widgets, Siri, notifications, and a Live Activity for the timer." },
     { title: "Mac", body: "Windows and tabs, and a menu bar with quick add, Today, Upcoming, and your Inbox." },
     { title: "Any browser", body: "Windows, Linux, Chromebooks, and Android: install Taskeni from the browser." },
     { title: "Same account, same data", body: "Everything stays in sync with the web app as you work." },
@@ -23,13 +23,13 @@ const page: FeaturePage = {
   sections: [
     {
       title: "iPhone and iPad",
-      body: "Built for the moments you don't want to open a full board, with the web's typeface, boards, cards, and task page.",
+      body: "All of Taskeni from the web, laid out for iPhone and iPad, with the parts only a phone does on top.",
       bullets: [
-        "A native **Home** with what's overdue, due today, and due in the next 7 days, plus task details, your **Inbox**, and **search**.",
-        "**Swipe** to complete, and **quick add** that works offline and syncs when you're back.",
-        "Home Screen **widgets**, **Siri and Shortcuts**, and the **Share sheet** to send a link or text into a board.",
-        "**Push notifications**, and a **Live Activity** for the running timer on iPhone.",
-        "On iPad: the sidebar with your starred boards, and **Keni AI** beside your work.",
+        "**Every board and view**: Board, List, Table, Calendar, and Timeline, plus your **Inbox**, **search**, and **Keni AI**.",
+        "Home Screen **widgets**: Due Today, Due and Overdue, and Quick Add.",
+        "**Siri and Shortcuts** to add, open, and complete tasks, and the **Share sheet** to turn a link or text into a task.",
+        "**Push notifications** with your unread count on the app icon, and a **Live Activity** for the running timer on iPhone.",
+        "**Quick actions** on the app icon: New Task, Inbox, My Tasks, and Search.",
       ],
     },
     {

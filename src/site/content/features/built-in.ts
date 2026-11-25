@@ -83,7 +83,7 @@ const page: FeaturePage = {
     },
     {
       q: "Do they work in the iPhone, iPad and Mac apps?",
-      a: "You'll see your tasks and boards everywhere. Some of the newest board features, like swimlanes, totals, formulas and the board guide, are on the web for now.",
+      a: "Yes. The apps run the same Taskeni as app.taskeni.app, so every board feature is there, including swimlanes, totals, formulas and the board guide.",
     },
     {
       q: "I use a Trello Power-Up that isn't here. What then?",
