@@ -1,24 +1,25 @@
 import type { FeaturePage } from "../types";
 import { IOS_LIVE } from "../../ui";
+import { TESTFLIGHT_URL } from "../../apps";
 
 const page: FeaturePage = {
   slug: "apps",
   kind: "feature",
   nav: "Apps",
   icon: "smartphone",
-  title: IOS_LIVE ? "Taskeni for iPhone, iPad, and Mac: native apps, live now" : "Taskeni for iPhone, iPad, and Mac: native apps",
+  title: "Taskeni apps for Mac, Windows, Linux, iPhone, iPad, and Android",
   metaDescription:
-    "Native Taskeni apps for iPhone, iPad, and Mac, in sync with the web. Every board and view, widgets, a Live Activity timer, and a Mac menu bar with quick add.",
+    "Taskeni on every screen, in sync with the web: a Mac menu bar, a tray app for Windows and Linux, and apps for iPhone, iPad, and Android with widgets and notifications.",
   eyebrow: "Apps",
-  h1: IOS_LIVE ? "Native on iPhone, iPad, and Mac. Live now." : "Native on iPhone, iPad, and Mac.",
+  h1: "Taskeni on every screen you work on.",
   intro:
-    "The same boards on every screen, in sync with the web. On iPhone and iPad you get all of Taskeni from the web, plus widgets, notifications, and the Share sheet. On the Mac, Taskeni lives in your menu bar.",
+    "Every app runs the same Taskeni as the web, so your boards, tasks, and Inbox are all there, and new features arrive the day they ship. Each one adds what its platform does best: the Mac menu bar, a tray icon on Windows and Linux, widgets on phones.",
   mock: "mytasks",
   highlights: [
     { title: "iPhone and iPad", body: "Every board and view from the web, plus widgets, Siri, notifications, and a Live Activity for the timer." },
     { title: "Mac", body: "Windows and tabs, and a menu bar with quick add, Today, Upcoming, and your Inbox." },
-    { title: "Any browser", body: "Windows, Linux, Chromebooks, and Android: install Taskeni from the browser." },
-    { title: "Same account, same data", body: "Everything stays in sync with the web app as you work." },
+    { title: "Windows and Linux", body: "A tray icon, quick add from any app, notifications, and updates that install themselves." },
+    { title: "Android", body: "For phones, tablets, and foldables, with widgets and the Share sheet." },
   ],
   sections: [
     {
@@ -38,13 +39,30 @@ const page: FeaturePage = {
         "[Download Taskeni for Mac](/download#mac). Boards open in windows or tabs and reopen where you left them. The **menu bar** holds a quick add bar (⌃⌥Space from any app) that reads dates, times, people, and labels as you type, plus **Today**, **Upcoming**, and your **Inbox**, so you can tick work off without opening a window. The running timer sits there too. Mentions and reminders arrive as Mac notifications with a badge on the Dock icon. It's signed and notarized by Apple and updates itself.",
     },
     {
-      title: "Install from the browser on everything else",
+      title: "Windows and Linux",
       body:
-        "On Windows, Linux, Chromebooks, and Android, open [app.taskeni.app](https://app.taskeni.app) and install it, and it opens in its own window with its own icon.",
+        "[Download Taskeni for Windows or Linux](/download#all). It sits in the tray with Open, Quick Add, Stop Timer, and your boards, and checks for updates on its own.",
       bullets: [
-        "**Chrome or Edge on a computer:** use the install button in the address bar.",
-        "**Chrome on Android:** the menu → Install app.",
+        "**Quick add from any app** with Ctrl+Alt+Space.",
+        "**Notifications** for your Inbox, with your unread count on the taskbar icon on Windows.",
+        "**Windows 10 and 11:** an installer or an MSI.",
+        "**Linux:** AppImage, .deb, and .rpm for x86_64 and ARM64.",
       ],
+    },
+    {
+      title: "Android",
+      body:
+        "[Download Taskeni for Android](/download#android) for phones, tablets, and foldables. The app checks for a newer version each day until it's on Google Play.",
+      bullets: [
+        "**Every board and view** from the web, laid out for your screen, including tablets and foldables.",
+        "Home Screen **widgets** for Today and the running timer.",
+        "The **Share sheet** to turn a link or text into a task, and **shortcuts** on the app icon.",
+      ],
+    },
+    {
+      title: "Any browser, Chromebooks included",
+      body:
+        "Taskeni also runs at [app.taskeni.app](https://app.taskeni.app). In Chrome or Edge, use the install button in the address bar to give it its own window and notifications.",
     },
   ],
   related: ["notifications", "time-tracking", "ai", "views"],
@@ -52,8 +70,10 @@ const page: FeaturePage = {
     {
       q: "Is there an iPhone and iPad app?",
       a: IOS_LIVE
-        ? "Yes. The native iPhone and iPad app is available now and free on every plan. See [Download](/download#ios)."
-        : "Yes. The native iPhone and iPad app is coming to the App Store soon, free on every plan. The Mac app is [available now](/download#mac).",
+        ? "Yes. The iPhone and iPad app is on the App Store and free on every plan. See [Download](/download#ios)."
+        : TESTFLIGHT_URL
+          ? "Yes. It's in public beta: [join it on TestFlight](" + TESTFLIGHT_URL + "), free on every plan. It comes to the App Store after the beta."
+          : "Yes. The iPhone and iPad app is coming to the App Store soon, free on every plan.",
     },
     {
       q: "Is there a Mac app?",
@@ -61,15 +81,19 @@ const page: FeaturePage = {
     },
     {
       q: "Is there an Android app?",
-      a: "Not a native one. On Android, install Taskeni from Chrome (menu → Install app) to get its own icon and push notifications.",
+      a: "Yes. [Download it here](/download#android) for Android 12 or later. It isn't on Google Play yet, so Android asks you to allow installing it from your browser.",
     },
     {
       q: "Do the apps cost extra?",
       a: "No. The apps are free on every plan, Free included, and use your existing account and workspaces.",
     },
     {
+      q: "Is there a Windows or Linux app?",
+      a: "Yes. [Download it here](/download#all) for Windows 10 and 11, or as an AppImage, .deb, or .rpm on Linux. Both are free on every plan.",
+    },
+    {
       q: "Does Taskeni work offline?",
-      a: "Partly. The apps keep showing what's loaded, and quick add works fully offline and syncs when you're back. The web app queues your edits until the connection returns.",
+      a: "Mostly. Boards you've opened stay readable offline, and your edits are saved on the device and sent when you're back online.",
     },
   ],
 };
