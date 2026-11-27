@@ -1,23 +1,23 @@
 "use client";
 
 /*
- * The site's frame, built like the app's: a sage sidebar card on the left (the mark, a Mac download
- * where the app has its workspace switcher, the site's pages in groups like the app's boards) and a
- * white top bar card over the content (search, Ask Keni AI, Start free). Under 1024px the sidebar
+ * The site's frame, built like the app's: a sage sidebar card on the left (the mark, the site's pages in groups like the app's boards) and a
+ * white top bar card over the content (search, Download for Mac, Ask Keni AI, Sign in, Sign up). Under 1024px the sidebar
  * becomes a sheet that the top bar's menu button opens.
  */
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Icon, IOS_HREF, SIGNIN, SIGNUP } from "./ui";
 import { PLAY_STORE_URL } from "./apps";
+import { PlatformLogo, type PlatformKind } from "./PlatformLogo";
 
-type Item = { href: string; label: string; icon: string; meta?: string; tint?: string };
+type Item = { href: string; label: string; icon: string; meta?: string; tint?: string; logo?: PlatformKind };
 
 /** The main pages, like the app's Home / My tasks / Inbox block. */
 export const NAV: Item[] = [
   { href: "/", label: "Home", icon: "house" },
   { href: "/features", label: "Features", icon: "layout-grid" },
-  { href: "/features/ai", label: "Keni AI", icon: "sparkles" },
+  { href: "/features/ai", label: "Keni AI", icon: "keni" },
   { href: "/pricing", label: "Pricing", icon: "credit-card" },
   { href: "/compare", label: "Compare", icon: "columns-3" },
   { href: "/teams", label: "Teams", icon: "users" },
@@ -30,11 +30,11 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Apps",
     items: [
-      { href: "/download/mac", label: "Mac", icon: "monitor", tint: "blue" },
-      { href: "/download#windows", label: "Windows", icon: "monitor", tint: "peach" },
-      { href: "/download#linux", label: "Linux", icon: "monitor", tint: "yellow" },
-      { href: IOS_HREF, label: "iPhone and iPad", icon: "smartphone", tint: "lavender", meta: IOS_HREF.includes("testflight") ? "Beta" : undefined },
-      { href: PLAY_STORE_URL || "/download#android", label: "Android", icon: "smartphone", tint: "green" },
+      { href: "/download/mac", label: "Mac", icon: "monitor", logo: "apple" },
+      { href: "/download#windows", label: "Windows", icon: "monitor", logo: "windows" },
+      { href: "/download#linux", label: "Linux", icon: "monitor", logo: "linux" },
+      { href: IOS_HREF, label: "iPhone and iPad", icon: "smartphone", logo: "apple", meta: IOS_HREF.includes("testflight") ? "Beta" : undefined },
+      { href: PLAY_STORE_URL || "/download#android", label: "Android", icon: "smartphone", logo: "android" },
       { href: "/download", label: "All apps", icon: "download", tint: "pink" },
     ],
   },
@@ -70,9 +70,14 @@ export function SiteNav() {
   const current = (href: string) => (href === "/" ? path === "/" : path === href || (path.startsWith(href + "/") && !NAV.some((n) => n.href !== href && n.href.startsWith(href + "/") && path.startsWith(n.href))));
   const row = (n: Item, tinted: boolean) => (
     <a key={n.label} href={n.href} className="ss-item" aria-current={current(n.href) ? "page" : undefined}>
-      {tinted
-        ? <span className="ss-tile" style={{ background: `var(--tint-${n.tint}-bg)`, color: `var(--tint-${n.tint}-fg)` }}><Icon name={n.icon} size={12} strokeWidth={2} /></span>
-        : <Icon name={n.icon} size={17} />}
+      {n.logo
+        ? <span className="ss-tile ss-logo"><PlatformLogo kind={n.logo} size={13} /></span>
+        : tinted
+          ? <span className="ss-tile" style={{ background: `var(--tint-${n.tint}-bg)`, color: `var(--tint-${n.tint}-fg)` }}><Icon name={n.icon} size={12} strokeWidth={2} /></span>
+          : n.icon === "keni"
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src="/brand/keni-ai-mark.svg" alt="" width={17} height={17} className="ss-keni" />
+            : <Icon name={n.icon} size={17} />}
       <span className="ss-label">{n.label}</span>
       {n.meta ? <span className="ss-meta">{n.meta}</span> : null}
     </a>
@@ -90,11 +95,6 @@ export function SiteNav() {
             </a>
             <button type="button" className="ss-close" aria-label="Close menu" onClick={() => setOpen(false)}><Icon name="x" size={18} /></button>
           </div>
-          <a href="/download/mac" className="ss-mac">
-            <span className="ss-mac-ic"><Icon name="download" size={15} strokeWidth={2} /></span>
-            <span className="ss-mac-t"><b>Download for Mac</b><span>macOS 26 or later</span></span>
-            <Icon name="chevron-right" size={15} />
-          </a>
           <div className="ss-sec">
             <span className="ss-h">Taskeni</span>
             {NAV.map((n) => row(n, false))}
@@ -108,11 +108,6 @@ export function SiteNav() {
                 {shut[g.title] ? null : g.items.map((n) => row(n, true))}
               </div>
             ))}
-          </div>
-          <div className="ss-sec ss-foot">
-            <span className="ss-h">Account</span>
-            <a href={SIGNIN} className="ss-item"><Icon name="lock" size={17} /><span className="ss-label">Sign in</span></a>
-            <a href={SIGNUP} className="ss-start"><Icon name="plus" size={15} strokeWidth={2} />Start free</a>
           </div>
         </div>
       </aside>
@@ -133,9 +128,10 @@ export function SiteNav() {
             <kbd>⌘K</kbd>
           </a>
           <div className="st-actions">
-            <a href="/download/mac" className="st-btn st-btn-ghost st-mac"><Icon name="download" size={15} strokeWidth={2} />Download for Mac</a>
+            <a href="/download/mac" className="st-btn st-btn-ghost st-mac"><PlatformLogo kind="apple" size={15} />Download for Mac</a>
             <a href="/features/ai" className="st-btn st-btn-sun"><Icon name="keni-ai" size={15} />Ask Keni AI</a>
-            <a href={SIGNUP} className="st-btn st-btn-ink"><Icon name="plus" size={15} strokeWidth={2} />Start free</a>
+            <a href={SIGNIN} className="st-btn st-btn-ghost">Sign in</a>
+            <a href={SIGNUP} className="st-btn st-btn-ink">Sign up</a>
           </div>
         </div>
       </header>

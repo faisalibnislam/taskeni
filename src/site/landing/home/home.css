@@ -535,7 +535,7 @@
 .hm-src2 b { display: block; font: 500 15px/1.3 var(--font-core); }
 .hm-src2 span { font: 400 13.5px/1.45 var(--font-core); color: var(--s-ink-2); }
 .hm-src2-ic { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-control); background: var(--s-muted); flex: 0 0 auto; color: var(--s-ink) !important; }
-.hm-in-col { min-height: 520px; padding: 14px; border-radius: 7px; background: #E3E7E4; color: #1E2120; }
+.hm-in-col { min-height: 520px; padding: 14px; border-radius: var(--radius-panel); background: #E3E7E4; color: #1E2120; }
 .hm-in-head { display: flex; align-items: center; gap: 8px; padding: 2px 4px 12px; font: 500 14px/1 var(--font-core); }
 .hm-in-head span { margin-left: auto; font-weight: 400; color: #5B635E; font-variant-numeric: tabular-nums; }
 .hm-in-cards { display: flex; flex-direction: column; gap: 10px; }
@@ -618,7 +618,7 @@
 .kc-answer p { font: 400 15px/1.55 var(--font-core); }
 .kc-items-h { font: 500 11.5px/1 var(--font-core); text-transform: uppercase; letter-spacing: .05em; color: #5B635E; }
 .kc-items { display: flex; flex-direction: column; gap: 6px; }
-.kc-items li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 6px; background: #F6F7F6; font: 400 13.5px/1.35 var(--font-core); animation: hm-in 360ms var(--ease) both; transition: background-color 300ms ease; }
+.kc-items li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--radius-control); background: #F6F7F6; font: 400 13.5px/1.35 var(--font-core); animation: hm-in 360ms var(--ease) both; transition: background-color 300ms ease; }
 .kc-items[data-applied] li { background: #EDF4DE; }
 .kc-item-t { flex: 1; min-width: 0; }
 .kc-items em { font: 500 11px/1 var(--font-core); font-style: normal; padding: 3px 6px; border-radius: 4px; background: #E3E7E4; }
@@ -640,7 +640,7 @@
 .kc-input-t { flex: 1; min-width: 0; font: 400 14px/1.4 var(--font-core); color: #8C948F; }
 .kc-input[data-typing] .kc-input-t { color: #1E2120; }
 .kc-input-r { display: inline-flex; align-items: center; gap: 10px; align-self: flex-end; color: #5B635E; }
-.kc-send { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 6px; background: #E3E7E4; color: #8C948F; transition: background-color 200ms ease, color 200ms ease; }
+.kc-send { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius-control); background: #E3E7E4; color: #8C948F; transition: background-color 200ms ease, color 200ms ease; }
 .kc-send[data-on] { background: #1E2120; color: #FFFFFF; }
 .kc-con-foot { margin-top: 8px !important; padding: 0 2px; font: 400 12px/1.4 var(--font-core); color: #5B635E; }
 @keyframes as-pulse { 0% { box-shadow: 0 0 0 0 rgba(30, 33, 32, .45); } 100% { box-shadow: 0 0 0 12px rgba(30, 33, 32, 0); } }
@@ -652,7 +652,7 @@
 .hm-feeds li[data-on] { box-shadow: 0 0 0 1.5px var(--s-ink), 0 12px 24px -16px rgba(30, 33, 32, .5); transform: translateX(4px); }
 .hm-feeds b { display: block; font: 500 14.5px/1.25 var(--font-core); }
 .hm-feeds li > div > span { font: 400 12.5px/1.3 var(--font-core); color: var(--s-ink-2); }
-.hm-feed-tile { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9px; flex: 0 0 auto; }
+.hm-feed-tile { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-card); flex: 0 0 auto; }
 .hm-feed-tk { background: #1E2120; }
 .hm-feeds .hm-feed-mail, .hm-feed-mail { background: #2563EB; color: #FFFFFF; }
 .hm-feed-stack { display: inline-flex; flex: 0 0 auto; }
@@ -676,7 +676,7 @@
 .hm-apps3-dev li { display: flex; gap: 12px; align-items: flex-start; font: 400 15px/1.45 var(--font-core); color: #A9B1AC; }
 .hm-apps3-dev li > span { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--radius-control); background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); color: #FFFFFF; flex: 0 0 auto; }
 .hm-apps3-dev b { display: block; font: 500 15.5px/1.3 var(--font-core); color: #FFFFFF; }
-.hm-soon { margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, .1); color: #C9D0CB; font: 500 11.5px/1.3 var(--font-core); font-style: normal; vertical-align: 1px; }
+.hm-soon { margin-left: 8px; padding: 2px 7px; border-radius: var(--radius-md); background: rgba(255, 255, 255, .1); color: #C9D0CB; font: 500 11.5px/1.3 var(--font-core); font-style: normal; vertical-align: 1px; }
 .hm-apps3 .hm-ctas { margin-top: 30px; }
 .hm-apps3 :focus-visible { outline-color: #FFFFFF; }
 
@@ -833,9 +833,9 @@
 .hm-gl-sub a { color: inherit; }
 .hm-gl-quote { margin: 6px 0 0; font: 400 21px/1.25 var(--font-display); letter-spacing: -0.02em; }
 .hm-gl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 0; padding: 0; list-style: none; }
-.hm-gl-chips li { padding: 6px 9px; border-radius: 5px; background: var(--card-row); font: 500 12.5px/1 var(--font-core); color: var(--s-ink-2); }
+.hm-gl-chips li { padding: 6px 9px; border-radius: var(--radius-md); background: var(--card-row); font: 500 12.5px/1 var(--font-core); color: var(--s-ink-2); }
 .hm-gl-rows { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
-.hm-gl-rows li > * { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 6px; background: var(--card-row); color: var(--s-ink); text-decoration: none; font: 500 14px/1.2 var(--font-core); }
+.hm-gl-rows li > * { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: var(--radius-control); background: var(--card-row); color: var(--s-ink); text-decoration: none; font: 500 14px/1.2 var(--font-core); }
 .hm-gl-rows li > a:hover { background: var(--s-muted); color: var(--s-ink); }
 .hm-gl-rows li > * > span:last-child { margin-left: auto; font: 400 12.5px/1.2 var(--font-core); color: var(--s-ink-3); text-align: right; }
 .hm-gl-rows li > span > span:first-child { display: inline-flex; align-items: center; gap: 10px; margin: 0; font: inherit; color: inherit; }

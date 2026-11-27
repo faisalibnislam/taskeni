@@ -11,7 +11,7 @@ export function inlineBold(text: string) {
 export function MockFrame({ view, bg = "#F7E6DE", alt }: { view: string; bg?: string; alt: string }) {
   return (
     <div style={{ padding: "22px 0 0 22px", borderRadius: "var(--radius-card)", background: bg, overflow: "hidden" }}>
-      <div role="img" aria-label={alt} style={{ borderRadius: "14px 0 0 0", overflow: "hidden", border: "6px solid #FFFFFF", borderRight: "none", borderBottom: "none", boxShadow: "0 30px 60px -30px rgba(27,26,20,.4)", background: "#EEF0EE", colorScheme: "light" }}>
+      <div role="img" aria-label={alt} style={{ borderRadius: "var(--radius-card) 0 0 0", overflow: "hidden", border: "6px solid #FFFFFF", borderRight: "none", borderBottom: "none", boxShadow: "0 30px 60px -30px rgba(27,26,20,.4)", background: "#EEF0EE", colorScheme: "light" }}>
         <AppMock view={view} chrome={view !== "task" && view !== "activity"} />
       </div>
     </div>

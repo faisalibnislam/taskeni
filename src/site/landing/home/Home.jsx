@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon, SIGNUP } from '@/site/ui';
 import { availability } from '@/site/apps';
 import { DownloadButton } from '@/site/PlatformDownload';
+import { PlatformLogo } from '@/site/PlatformLogo';
 import { Scaled, useReducedMotion, money } from '../bits';
 import { PEOPLE, MENU_TODAY, QUICK_ADD, INFLOW } from './data';
 import { KeniCard } from './KeniCard';
@@ -131,7 +132,7 @@ function Glance({ apps }) {
       </GlanceCard>
       <GlanceCard title="Your apps" link={{ href: '/download', label: 'All apps' }}>
         <ul className="hm-gl-rows">
-          <li><a href="/download/mac"><Icon name="monitor" size={14} />Mac<span>Download</span></a></li>
+          <li><a href="/download/mac"><PlatformLogo kind="apple" size={14} />Mac<span>Download</span></a></li>
           <li><a href="/download"><Icon name="layout-grid" size={14} />{others.length ? `${others.length} more` : 'Browser'}<span>{others.length ? others.join(', ') : 'app.taskeni.app'}</span></a></li>
         </ul>
       </GlanceCard>
