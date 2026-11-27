@@ -50,6 +50,8 @@ export type FeaturePage = {
   h1: string;
   intro: string; // 1–2 sentences
   mock: MockView;
+  /** A coded screen shown under the hero instead of a mock: "team" is the Team monitoring page. */
+  visual?: "team";
   /** Short proof points shown as a row of chips/cards under the hero. 3–4. */
   highlights: { title: string; body: string }[];
   sections: { title: string; body: string /* markdown */; bullets?: string[]; mock?: MockView }[];

@@ -49,6 +49,11 @@ const page: FeaturePage = {
       body:
         "Invite freelancers and client contacts as guests. They work on the boards you add them to and can't see anything else. On Free, each board can have 3 guests; Pro and Business have no limit.",
     },
+    {
+      title: "See who's stretched across clients",
+      body:
+        "From [Team monitoring](/features/team-monitoring), owners and admins see every person's open and overdue work across all client boards on one grid, who's on track and who needs support, and hours logged against what you estimated. An alert arrives when someone is overloaded or a client board starts to fall behind, before the client notices.",
+    },
   ],
   workflow: [
     { title: "Set up the client board", body: "Lists for Requested, In progress, Client review, and Delivered, with Delivered as the completion list and fields for budget and deliverable." },

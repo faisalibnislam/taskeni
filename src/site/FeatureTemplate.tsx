@@ -1,5 +1,6 @@
 import type { FeaturePage } from "./content/types";
 import { AppMock } from "./AppMock";
+import { TeamScreen } from "./landing/home/TeamScreen";
 import { CtaBand, Divider, Faq, FILLS, Icon, JsonLd, Markdown, PageHeader, Section, SITE_URL, StartButtons, T } from "./ui";
 
 /** Bullets are one line of text with **bold** runs; render those as <strong>. */
@@ -38,6 +39,7 @@ export function FeatureTemplate({ page, all }: { page: FeaturePage; all: Feature
       />
 
       {page.mock ? <Section style={{ paddingTop: 44 }}><MockFrame view={page.mock} alt={`Taskeni ${page.nav}`} /></Section> : null}
+      {page.visual === "team" ? <Section style={{ paddingTop: 44 }}><div className="feat-visual"><TeamScreen /></div></Section> : null}
 
       {page.highlights.length ? (
         <Section style={{ paddingTop: 40 }}>

@@ -910,3 +910,20 @@
 .hm-appgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
 .hm-appgrid a { flex-direction: row; align-items: center; gap: 10px; padding: 0 12px; min-height: 40px; }
 .hm-appgrid span { margin: 0 0 0 auto; }
+
+/* ───────── team monitoring: the owner's view ───────── */
+.hm-cards > .hm-team { padding: clamp(48px, 5vw, 72px) 0; }
+.hm-team-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(28px, 4vw, 56px); align-items: center; max-width: 1280px; }
+.hm-team-eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 600 12px/1 var(--font-core); letter-spacing: .05em; text-transform: uppercase; color: var(--s-ink); }
+.hm-team-eyebrow span { margin-left: 4px; padding: 4px 7px; border-radius: var(--radius-md); background: var(--tint-green-bg); color: var(--tint-green-fg); letter-spacing: 0; text-transform: none; font-weight: 500; }
+.hm-team .hm-h2 { margin-top: 14px; font-size: clamp(32px, 3.4vw, 48px); }
+.hm-team .hm-lead { margin-top: 14px; max-width: 46ch; }
+.hm-team-points { display: flex; flex-direction: column; gap: 14px; margin: 26px 0 0; padding: 0; list-style: none; }
+.hm-team-points li { display: flex; gap: 12px; font: 400 14.5px/1.45 var(--font-core); color: var(--s-ink-2); }
+.hm-team-points li > span { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-control); background: var(--card-row); color: var(--s-ink); flex: 0 0 auto; }
+.hm-team-points b { display: block; font: 500 15px/1.3 var(--font-core); color: var(--s-ink); }
+.hm-team .hm-ctas { margin-top: 28px; }
+
+
+.hm-team-grid { grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); }
+@media (max-width: 1100px) { .hm-team-grid { grid-template-columns: minmax(0, 1fr); } }

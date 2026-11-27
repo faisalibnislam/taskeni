@@ -14,6 +14,7 @@ import { PlatformLogo } from '@/site/PlatformLogo';
 import { Scaled, useReducedMotion, money } from '../bits';
 import { PEOPLE, MENU_TODAY, QUICK_ADD, INFLOW } from './data';
 import { KeniCard } from './KeniCard';
+import { TeamScreen } from './TeamScreen';
 import { PLANS, PLAN_ORDER } from '@/shared/plans';
 import { BrandIcon } from '@/app-view/features/settings/BrandIcon';
 import '@/styles/keni.css';
@@ -125,6 +126,7 @@ function Seats() {
       <p className="hm-gl-big">$0<span>for up to 10 people</span></p>
       <div className="hm-seats" role="img" aria-label="Ten seats on the Free plan, five of them taken">
         {Array.from({ length: 10 }, (_, i) => team[i]
+          // eslint-disable-next-line @next/next/no-img-element -- small decorative headshots, like the rest of the page's mocks
           ? <span key={i} className="hm-seat" style={{ background: team[i].bg }}><img src={team[i].photo} alt="" loading="lazy" /></span>
           : <span key={i} className="hm-seat hm-seat-open" />)}
       </div>
@@ -194,6 +196,7 @@ function KeniChat() {
     <div className="hm-chat">
       <p className="hm-chat-me">Catch me up on this week.</p>
       <div className="hm-chat-keni">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/keni-ai-mark.svg" alt="" width={22} height={22} />
         <p><b>12 done, 3 in review.</b> Website relaunch is 2 days behind: Marco has the hero animation.</p>
       </div>
@@ -212,6 +215,41 @@ function Glance({ apps }) {
         <KeniChat />
         {VERSION ? <a className="hm-gl-new" href="/changelog">New in {VERSION}<Icon name="arrow-right" size={12} /></a> : null}
       </GlanceCard>
+    </section>
+  );
+}
+
+/* ───────── team monitoring: the owner's view of everyone ─────────
+   What the app's Team monitoring page shows owners and admins (src/app-view/features/team), drawn
+   with the sample team. Every number is made up; every kind of number is one the page really has. */
+
+const TEAM_POINTS = [
+  ['users', 'Everyone, sorted for you', 'On time, overdue and blocked for each person over 30 days, 90 days, 6 months or a year.'],
+  ['circle-check', 'Today’s standup, already written', 'What each person finished, what’s due today, what’s overdue and what’s blocked.'],
+  ['bell', 'Alerts before it slips', 'A notification when someone’s overloaded or a board falls behind, checked every hour.'],
+  ['clock', 'Hours against estimates', 'Logged time per person next to what was estimated, and a Monday 8:00 digest of the week.'],
+];
+
+function TeamMonitoring() {
+  return (
+    <section className="hm-sec hm-team" aria-labelledby="hm-team-h">
+      <div className="hm-wrap hm-team-grid">
+        <div className="hm-team-copy">
+          <span className="hm-team-eyebrow"><Icon name="eye" size={14} />Team monitoring<span>On every plan</span></span>
+          <h2 id="hm-team-h" className="hm-h2">See how every person is doing, without asking.</h2>
+          <p className="hm-lead">One page for owners and admins: who’s on track, who needs support, what’s overdue or blocked, and where the hours went. No status meetings, no chasing.</p>
+          <ul className="hm-team-points">
+            {TEAM_POINTS.map(([icon, title, body]) => (
+              <li key={title}><span><Icon name={icon} size={16} /></span><div><b>{title}</b>{body}</div></li>
+            ))}
+          </ul>
+          <div className="hm-ctas">
+            <a className="hm-btn hm-btn-ink" href="/features/team-monitoring">See Team monitoring<Icon name="arrow-right" size={16} /></a>
+            <a className="hm-btn hm-btn-line" href={SIGNUP}>Start free</a>
+          </div>
+        </div>
+        <TeamScreen />
+      </div>
     </section>
   );
 }
@@ -609,6 +647,7 @@ export default function Home({ prices, faq, apps }) {
     <div className="hm hm-cards">
       <Hero apps={apps} />
       <Glance apps={apps} />
+      <TeamMonitoring />
       <Tour />
       <KeniCard />
       <Inflow />

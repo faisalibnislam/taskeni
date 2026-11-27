@@ -51,6 +51,11 @@ const page: FeaturePage = {
       body:
         "A request form on the board lets product and marketing ask for design work with a brief and a deadline. Members → Workload shows who has what due each week, so you can rebalance before someone is buried.",
     },
+    {
+      title: "Spot overload before reviews pile up",
+      body:
+        "With [Team monitoring](/features/team-monitoring), design leads see who's carrying too much (an alert fires at 1.5× the team's average load), what's blocked or waiting for review, and each designer's hours against estimates. Reassign a task or nudge someone without opening the board.",
+    },
   ],
   workflow: [
     { title: "One board per project", body: "Lists for Exploring, In review, Changes, and Approved, with Approved set as the completion list." },

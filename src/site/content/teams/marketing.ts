@@ -51,6 +51,11 @@ const page: FeaturePage = {
       body:
         "On Pro and Business, send leadership or a client a read-only share link to the campaign board. After the launch, reports show throughput and cycle time so the next plan starts from real numbers.",
     },
+    {
+      title: "Know who's on track for launch",
+      body:
+        "[Team monitoring](/features/team-monitoring) gives leads one page for the whole team: today's standup per person (done, due, overdue, blocked), every deadline in the next 14 days, and who needs support. A Monday digest sums up last week, and an alert comes in when a campaign board is at risk.",
+    },
   ],
   workflow: [
     { title: "Plan on a timeline", body: "Every campaign task gets a start and due date, so overlaps show up in Timeline view weeks ahead." },

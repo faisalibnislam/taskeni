@@ -52,6 +52,11 @@ const page: FeaturePage = {
       body:
         "Press ? for the shortcut sheet and ⌘K for the command palette. Select several tasks with X or ⇧-click and move, assign, label, or reschedule them in one go. ⌘Z undoes it.",
     },
+    {
+      title: "The standup, without the meeting",
+      body:
+        "[Team monitoring](/features/team-monitoring)'s Today tab lists what each engineer finished since the last working day, what's due, what's overdue and what's blocked, plus unassigned or undated tasks to fix on the spot. Leads see on-time rates per person and board health, and keep private 1:1 notes.",
+    },
   ],
   workflow: [
     { title: "Break work down", body: "Each feature gets subtasks and blocked-by links, so waiting work is written down before standup." },

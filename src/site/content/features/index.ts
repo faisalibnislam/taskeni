@@ -12,6 +12,7 @@ import integrations from "./integrations";
 import mcp from "./mcp";
 import notifications from "./notifications";
 import apps from "./apps";
+import teamMonitoring from "./team-monitoring";
 
 /** Feature pages in menu order: everyday work first, then planning, then what connects outward. */
 export const FEATURES: FeaturePage[] = [
@@ -19,6 +20,7 @@ export const FEATURES: FeaturePage[] = [
   tasks,
   builtIn,
   timeTracking,
+  teamMonitoring,
   planning,
   automations,
   ai,

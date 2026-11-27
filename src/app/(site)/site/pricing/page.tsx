@@ -74,6 +74,12 @@ const ROWS: { group: string; rows: Row[] }[] = [
     { label: "Guests (clients, freelancers)", values: (p) => (p.guestsPerBoard ? `${p.guestsPerBoard} per board` : "Unlimited") },
     { label: "Private boards and roles", values: () => true },
   ] },
+  { group: "Team monitoring", rows: [
+    { label: "Team monitoring for owners and admins", values: () => true },
+    { label: "Today's standup, board health, hours against estimates", values: () => true },
+    { label: "High-load and at-risk alerts, Monday digest", values: () => true },
+    { label: "Private 1:1 notes", values: () => true },
+  ] },
   { group: "Planning", rows: [
     { label: "Boards and tasks", values: () => "Unlimited" },
     { label: "Board, List, Table, Calendar, Timeline", values: () => true },
@@ -95,7 +101,7 @@ const ROWS: { group: string; rows: Row[] }[] = [
   ] },
   { group: "Apps", rows: [
     { label: "Mac, Windows and Linux apps", values: () => true },
-    { label: "iPhone, iPad and Android apps (coming soon)", values: () => true },
+    { label: "iPhone, iPad and Android apps", values: () => true },
   ] },
   { group: "Keni AI", rows: [
     { label: "Keni AI credits each month", values: (p) => (p.aiCreditsPerMember ? `${fmt(p.aiCreditsPerMember)} per member, pooled` : `${fmt(p.aiCreditsPerWorkspace)} per workspace`) },
@@ -154,6 +160,11 @@ export default async function PricingPage() {
           {plans.map((p) => <PlanCard key={p.id} plan={p} trialDays={p.id === "pro" ? live.plans.pro.trialDays : 0} />)}
         </div>
         <p style={{ ...T.meta, marginTop: 16 }}>Prices in US dollars, per member per month. Guests are free. Taxes may apply where you are.</p>
+        <a href="/features/team-monitoring" className="price-team">
+          <span className="price-team-ic"><Icon name="eye" size={18} /></span>
+          <span className="price-team-t"><b>Team monitoring is on every plan, Free included.</b> See who’s on track and who needs support, today’s standup, hours against estimates, and alerts before work slips.</span>
+          <span className="price-team-go">See how it works<Icon name="arrow-right" size={14} /></span>
+        </a>
       </Section>
 
       <Divider />

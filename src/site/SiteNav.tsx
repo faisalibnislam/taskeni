@@ -20,7 +20,8 @@ export const NAV: Item[] = [
   { href: "/features/ai", label: "Keni AI", icon: "keni" },
   { href: "/pricing", label: "Pricing", icon: "credit-card" },
   { href: "/compare", label: "Compare", icon: "columns-3" },
-  { href: "/teams", label: "Teams", icon: "users" },
+  { href: "/features/team-monitoring", label: "Team monitoring", icon: "eye" },
+  { href: "/teams", label: "Teams", icon: "briefcase" },
 ];
 
 const version = process.env.NEXT_PUBLIC_TASKENI_VERSION ?? "";
