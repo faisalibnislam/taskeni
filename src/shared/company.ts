@@ -1,7 +1,8 @@
 /**
  * Who operates Taskeni (owner, 2026-11-27). One place for the company's name, address and website,
- * used by the site footer, the contact page, the structured data, and every email's footer. The
- * legal pages (src/site/content/legal/*.md) and the apps' copyright strings repeat it by hand.
+ * used by the site footer, the contact page, the structured data, the web app's Settings footer and every email's footer. The
+ * legal pages (src/site/content/legal/*.md), the apps' copyright strings and the operator line in the
+ * iOS and Android Settings repeat it by hand.
  */
 export const COMPANY = {
   name: "Space Cherries LLC",

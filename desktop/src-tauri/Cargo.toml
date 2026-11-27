@@ -4,6 +4,7 @@ name = "taskeni-desktop"
 # (desktop/scripts/version.mjs passes it to `tauri build --config`). Leave this alone.
 version = "0.0.0"
 description = "Taskeni for Windows and Linux: a thin shell around app.taskeni.app"
+authors = ["Space Cherries LLC"]
 edition = "2021"
 publish = false
 

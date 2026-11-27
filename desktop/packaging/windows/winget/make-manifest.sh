@@ -6,7 +6,7 @@
 #   make-manifest.sh <dir> <version 1.3.07> <semver 1.3.7> <exe url> <exe sha256> <msi url> <msi sha256>
 set -euo pipefail
 DIR="$1"; VERSION="$2"; SEMVER="$3"; EXE_URL="$4"; EXE_SHA="$5"; MSI_URL="$6"; MSI_SHA="$7"
-ID="AirlyStudio.Taskeni"
+ID="SpaceCherries.Taskeni"
 SCHEMA="1.10.0"
 mkdir -p "$DIR"
 

@@ -191,11 +191,16 @@ private struct SettingsRoot: View {
     }
 
     private var help: some View {
-        Section("Help") {
+        Section {
             link("Help Center", "https://taskeni.app/help", icon: "info")
             link("Contact Support", "mailto:support@taskeni.app", icon: "mail")
             link("Privacy Policy", "https://taskeni.app/legal/privacy", icon: "lock")
             link("Terms of Service", "https://taskeni.app/legal/terms", icon: "file-text")
+        } header: {
+            Text("Help")
+        } footer: {
+            // The operator (src/shared/company.ts on the web): markdown makes the name a link.
+            Text("Taskeni is operated by [Space Cherries LLC](https://www.spacecherries.com).")
         }
         .cellBackground()
     }

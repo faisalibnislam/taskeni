@@ -109,7 +109,7 @@ open(os.path.join(out, "msi.sha256"), "w").write(m["sha256"].upper())
 PY
 
 # The winget manifest for this version (the owner submits it to microsoft/winget-pkgs).
-WINGET="desktop/packaging/windows/winget/manifests/a/AirlyStudio/Taskeni/$VERSION"
+WINGET="desktop/packaging/windows/winget/manifests/s/SpaceCherries/Taskeni/$VERSION"
 desktop/packaging/windows/winget/make-manifest.sh "$WINGET" "$VERSION" "$SEMVER" \
   "$BASE/$EXE_NAME" "$(cat "$OUT/exe.sha256")" "$BASE/$MSI_NAME" "$(cat "$OUT/msi.sha256")"
 

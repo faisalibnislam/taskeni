@@ -143,6 +143,9 @@ object SettingsLinks {
     const val PRIVACY = "https://taskeni.app/legal/privacy"
     const val TERMS = "https://taskeni.app/legal/terms"
 
+    /** Taskeni's operator (the web's src/shared/company.ts). */
+    const val OPERATOR = "https://www.spacecherries.com"
+
     /** Settings pages that live on the web for now: page → (title, web path). */
     val webPages = mapOf(
         "members" to ("Members" to "members"),

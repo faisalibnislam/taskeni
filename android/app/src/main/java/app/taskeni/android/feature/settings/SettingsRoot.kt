@@ -107,6 +107,9 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                 LinkItem("help", "Help center", "info", "gray", external = true) { actions.onOpenUrl(SettingsLinks.HELP) },
                 LinkItem("privacy", "Privacy policy", "lock", "gray", external = true) { actions.onOpenUrl(SettingsLinks.PRIVACY) },
                 LinkItem("terms", "Terms of service", "file-text", "gray", external = true) { actions.onOpenUrl(SettingsLinks.TERMS) },
+                LinkItem(
+                    "operator", "Space Cherries LLC", "briefcase", "gray", supporting = "Operates Taskeni", external = true,
+                ) { actions.onOpenUrl(SettingsLinks.OPERATOR) },
             ),
         )
 

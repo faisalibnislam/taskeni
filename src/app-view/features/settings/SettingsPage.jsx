@@ -12,6 +12,7 @@ import { tint } from '@/ds/tints';
 import { planOf } from '@/shared/plans';
 import { versionLabel } from '@/shared/version';
 import { getCurrentVersion } from '@/shared/appVersion';
+import { COMPANY, copyright } from '@/shared/company';
 import { nativeShell } from '../NativeBridge';
 import { Section, Note } from '../ui';
 import { FULL, Meta, SectionBoundary, SettingRow as Row, siteOrigin, useWs } from './shared';
@@ -574,7 +575,14 @@ export function SettingsPage({ v }) {
   const Body = BODIES[page.id] || ProfilePage;
   // The Mac or iPhone app's own version (window.TaskeniNative) is only known in the browser.
   const shell = useSyncExternalStore(noSubscribe, nativeShell, () => null);
-  const footer = <p style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', margin: '28px 0 8px', textAlign: 'center' }}>Taskeni · {versionLabel(getCurrentVersion(), shell)}</p>;
+  const footer = (
+    <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', margin: '28px 0 8px', textAlign: 'center' }}>
+      <p style={{ margin: 0 }}>Taskeni · {versionLabel(getCurrentVersion(), shell)}</p>
+      <p style={{ margin: '4px 0 0' }}>
+        {copyright(2026)} · Operated by <a href={COMPANY.website} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{COMPANY.name}</a>
+      </p>
+    </div>
+  );
 
   const content = (
     <div style={{ flex: '1 1 0', minWidth: 0, maxWidth: '760px' }}>

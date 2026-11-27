@@ -145,6 +145,7 @@ targets:
         CFBundleDisplayName: Taskeni
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSHumanReadableCopyright: © 2026 Space Cherries LLC
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -202,6 +203,7 @@ targets:
         CFBundleDisplayName: Taskeni
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSHumanReadableCopyright: © 2026 Space Cherries LLC
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
         TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
         NSAppTransportSecurity:
@@ -246,6 +248,7 @@ targets:
         CFBundleDisplayName: Taskeni
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSHumanReadableCopyright: © 2026 Space Cherries LLC
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
         TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
         NSAppTransportSecurity:
@@ -285,6 +288,7 @@ targets:
         CFBundleDisplayName: Taskeni
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSHumanReadableCopyright: © 2026 Space Cherries LLC
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: LaunchBackground

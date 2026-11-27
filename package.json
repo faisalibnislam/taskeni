@@ -2,6 +2,7 @@
   "name": "taskeni",
   "version": "1.4.08",
   "private": true,
+  "author": "Space Cherries LLC (https://www.spacecherries.com)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -1,6 +1,7 @@
 {
   "name": "taskeni-desktop",
   "private": true,
+  "author": "Space Cherries LLC (https://www.spacecherries.com)",
   "description": "Taskeni for Windows and Linux (Tauri 2 shell around app.taskeni.app)",
   "scripts": {
     "tauri": "tauri",
