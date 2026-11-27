@@ -141,7 +141,7 @@ export const CAPS = [
   {
     // convex/smartSearch.ts, the "Keni AI search" group in ⌘K (src/app-view/features/Palette.jsx)
     id: 'search', kind: 'search', icon: 'search',
-    label: 'Search by meaning', blurb: 'Finds what you meant, not just the words',
+    label: 'Search by meaning', blurb: 'Finds tasks by what they mean',
     place: 'Search', sub: '⌘K',
     input: 'where we explain what each plan includes',
     sources: ['Task titles', 'Descriptions', 'Comments'],

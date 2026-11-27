@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { COMPARES } from "@/site/content/compare";
-import type { Compare, CompareCell } from "@/site/content/types";
-import { CtaBand, Icon, PageHeader, Section, T } from "@/site/ui";
+import { TAGLINES } from "@/site/content/compare/taglines";
+import { Icon, Section, StartButtons } from "@/site/ui";
+import { quickFor } from "@/site/landing/compare/match";
+import { Picker } from "@/site/landing/compare/Picker";
+import { ViewsShowcase } from "@/site/landing/compare/ViewsShowcase";
+import "@/site/landing/compare/compare.css";
 
 export const metadata: Metadata = {
   title: "Compare Taskeni",
@@ -10,56 +14,43 @@ export const metadata: Metadata = {
 };
 
 /*
- * The quick comparison: each card shows three rows from that tool's own, dated comparison table
- * (src/site/content/compare/<slug>.ts), so nothing here is a new claim. The full page has the rest.
+ * The comparisons at a glance. Each card's line comes from src/site/content/compare/taglines.ts and
+ * its quick row from that tool's own dated table (src/site/content/compare/<slug>.ts), so nothing
+ * here is a new claim. "On every plan" restates the Taskeni side of those tables.
  */
-const PICK: { label: string; match: RegExp }[] = [
-  { label: "Free plan", match: /free plan/i },
-  { label: "Time tracking", match: /time tracking/i },
-  { label: "AI", match: /\bai\b/i },
+const EVERY_PLAN: [string, string][] = [
+  ["layout-grid", "Board, List, Table, Calendar, and Timeline views"],
+  ["sliders-horizontal", "Custom fields"],
+  ["link", "Subtasks and blocked-by links"],
+  ["clock", "Time tracking with estimates"],
+  ["repeat", "Recurring tasks"],
+  ["code", "MCP server, REST API, and webhooks"],
+  ["keni-ai", "Keni AI, off until an owner turns it on (100 credits a month on Free)"],
 ];
 
-function cell(v: CompareCell) {
-  return v === true ? "Yes" : v === false ? "No" : v;
-}
-
-function quickRows(c: Compare) {
-  const used = new Set<number>();
-  return PICK.map((p) => {
-    const i = c.rows.findIndex((r, j) => !used.has(j) && p.match.test(r.feature));
-    if (i < 0) return null;
-    used.add(i);
-    return { label: p.label, taskeni: cell(c.rows[i].taskeni), them: cell(c.rows[i].them) };
-  }).filter((r): r is { label: string; taskeni: string; them: string } => !!r);
-}
-
 export default function CompareIndex() {
+  const items = COMPARES.map((c, i) => ({ slug: c.slug, name: c.name, tagline: TAGLINES[c.slug] ?? "", asOf: c.asOf, quick: quickFor(c), i }));
   return (
     <>
-      <PageHeader eyebrow="Compare" title="How Taskeni compares." intro="Fair, dated comparisons with sources, including where the other tool is the better fit. Here's the short version; each page has the full table." />
-      <Section style={{ paddingTop: 48 }}>
-        <div className="cmp-grid">
-          {COMPARES.map((c) => (
-            <a key={c.slug} href={`/compare/${c.slug}`} className="cmp-card">
-              <div className="cmp-head">
-                <span className="cmp-title">Taskeni <span>vs</span> {c.name}</span>
-                <span className="cmp-go">Full comparison<Icon name="arrow-right" size={13} /></span>
-              </div>
-              <p className="cmp-why"><Icon name="check" size={14} strokeWidth={2} />{c.chooseTaskeni[0]}</p>
-              <table className="cmp-table">
-                <thead><tr><th scope="col"><span className="sr-only">Feature</span></th><th scope="col">Taskeni</th><th scope="col">{c.name}</th></tr></thead>
-                <tbody>
-                  {quickRows(c).map((r) => (
-                    <tr key={r.label}><th scope="row">{r.label}</th><td>{r.taskeni}</td><td>{r.them}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-              <span style={{ ...T.meta, marginTop: "auto" }}>Checked {c.asOf}</span>
-            </a>
-          ))}
+      <header className="site-sec site-sec-head"><div className="site-sec-in" style={{ maxWidth: 1180 }}>
+        <h1 className="cp-h1" style={{ maxWidth: "16ch" }}>How Taskeni compares</h1>
+        <p className="cp-lead">Fair, dated comparisons with sources, including where the other tool is the better fit. Pick a tool for the full page.</p>
+        <Picker items={items} quick />
+      </div></header>
+
+      <Section labelledBy="plan-h">
+        <div className="cp-plan">
+          <div>
+            <h2 id="plan-h" className="cp-h2">On every Taskeni plan</h2>
+            <p className="cp-intro">Free for up to 10 members, and guests don&apos;t count. These come with every plan, Free included.</p>
+            <ul className="cp-plan-list">
+              {EVERY_PLAN.map(([icon, text]) => <li key={text}><Icon name={icon} size={18} />{text}</li>)}
+            </ul>
+            <div style={{ marginTop: 28 }}><StartButtons secondary={{ href: "/pricing", label: "See pricing" }} /></div>
+          </div>
+          <ViewsShowcase />
         </div>
       </Section>
-      <CtaBand />
     </>
   );
 }

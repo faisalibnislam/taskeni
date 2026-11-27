@@ -38,7 +38,7 @@ export function SiteFooter() {
               <img src="/brand/taskeni-mark.svg" alt="" width={28} height={28} />
               <span>Taskeni</span>
             </a>
-            <p className="site-foot-line">Every view, every plan, every screen. Task management for teams of 3 to 50.</p>
+            <p className="site-foot-line">Every view, every plan, every screen. Task management for teams of any size.</p>
             <a href="/contact" className="site-foot-btn">Talk to a person</a>
           </div>
           <nav aria-label="Site" className="site-foot-cols">

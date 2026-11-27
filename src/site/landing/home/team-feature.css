@@ -1,0 +1,77 @@
+/* The Team monitoring feature page (team-feature.jsx). The site's type roles; the mocks bring
+   their own look from ./team.css. */
+.tf-h2 { margin: 0; font: var(--type-title-xl); letter-spacing: var(--tracking-display); color: var(--s-ink); text-wrap: balance; }
+.tf-h3 { margin: 0; font: var(--type-h2); letter-spacing: var(--tracking-display); color: var(--s-ink); }
+.tf-center { text-align: center; }
+.tf-lead { margin: 14px 0 0; font: var(--weight-regular) var(--text-lg)/1.55 var(--font-core); color: var(--s-ink-2); text-wrap: pretty; }
+.tf-label { margin: 0 0 10px; font: var(--type-section); letter-spacing: var(--tracking-section); text-transform: uppercase; color: var(--s-ink-2); }
+.tf-plan { display: flex; align-items: center; gap: 6px; margin: 14px 0 0; font: var(--type-body-sm); color: var(--s-ink-2); }
+
+.tf-hero-shot { margin-top: clamp(32px, 4vw, 48px); }
+
+/* What it saves you */
+.tf-saves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: clamp(24px, 3vw, 36px); }
+.tf-save { padding: 22px; border-radius: 8px; background: var(--s-panel); }
+.tf-save-ic { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 5px; background: var(--s-ink); color: #F8E77F; flex: 0 0 auto; }
+.tf-save h3 { margin: 16px 0 0; font: var(--type-card-title); color: var(--s-ink); }
+.tf-save p { margin: 6px 0 0; font: var(--type-body); color: var(--s-ink-2); text-wrap: pretty; }
+
+/* A section: heading beside its text, then the screenshot */
+.tf-copy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 56px; align-items: start; }
+.tf-copy-body { padding-top: 6px; }
+.tf-prose p { margin: 0; font: var(--weight-regular) var(--text-lg)/1.55 var(--font-core) !important; color: var(--s-ink-2); }
+.tf-bullets { display: flex; flex-direction: column; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.tf-bullets li { display: flex; gap: 10px; font: var(--type-body); color: var(--s-ink-2); }
+.tf-bullets strong { font-weight: 500; }
+.tf-shot { margin-top: clamp(28px, 3.5vw, 44px); }
+
+/* Two sections side by side */
+.tf-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 3vw, 40px); }
+.tf-duo-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.tf-duo .tf-copy { grid-template-columns: minmax(0, 1fr); flex: 1 1 auto; align-content: start; }
+
+/* Alerts and the digest */
+.tf-alerts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(20px, 3vw, 40px); align-items: start; padding: clamp(18px, 3vw, 36px); border-radius: 8px; background: #EEF0EE; }
+.tf-alerts-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tf-alerts .tm-alert { font: 400 13px/1.4 var(--font-core); }
+.tf-alerts .tm-av { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; overflow: hidden; border-radius: 50%; font: 600 9px/1 var(--font-core); }
+.tf-alerts .tm-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tf-board-dot { width: 30px; height: 30px; flex: 0 0 auto; border-radius: 6px; background: #E3A58C; }
+.tf-note { margin: 6px 0 0; font: var(--type-body-sm); color: var(--s-ink-2); }
+
+.tf-mail { border-radius: 8px; background: #FFFFFF; box-shadow: none; overflow: hidden; color: #1E2120; }
+.tf-mail-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #F3F5F3; }
+.tf-mail-top img { border-radius: 6px; flex: 0 0 auto; }
+.tf-mail-top > span { flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tf-mail-top b { font: var(--type-label); font-size: 13px; }
+.tf-mail-top small { font: var(--type-meta); color: #5B635E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf-mail-top em { font: var(--type-meta); font-style: normal; color: #5B635E; flex: 0 0 auto; }
+.tf-mail-body { padding: 22px 24px 26px; }
+.tf-mail-body p { margin: 8px 0 0; font: var(--type-body); }
+.tf-mail-body .tf-mail-kicker { margin: 0; font: var(--type-meta); color: #5B635E; }
+.tf-mail-body h4 { margin: 6px 0 0; font: var(--type-h2); letter-spacing: var(--tracking-display); }
+.tf-mail-muted { color: #5B635E; }
+.tf-mail-body h5 { margin: 18px 0 8px; font: var(--type-section); letter-spacing: var(--tracking-section); text-transform: uppercase; }
+.tf-mail-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 6px; background: #F3F5F3; }
+.tf-mail-item b { font: var(--type-label); font-size: 13px; }
+.tf-mail-item span { font: var(--type-body-sm); color: #4F5652; }
+.tf-mail-btn { display: inline-flex; align-items: center; height: 40px; margin-top: 20px; padding: 0 16px; border-radius: 5px; background: #1E2120; color: #FFFFFF; font: var(--weight-medium) var(--text-md)/1 var(--font-core); }
+
+/* Related and the end */
+.tf-related { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 18px; }
+.tf-rel { display: flex; gap: 14px; align-items: flex-start; padding: 20px; border-radius: 8px; background: var(--s-panel); color: var(--s-ink); text-decoration: none; transition: background-color 180ms ease; }
+.tf-rel:hover { background: var(--s-muted, #E3E7E4); color: var(--s-ink); }
+.tf-rel b { display: block; font: var(--type-card-title); }
+.tf-rel > span:last-child > span { display: block; margin-top: 4px; font: var(--type-body-sm); color: var(--s-ink-2); }
+.tf-end { max-width: 720px; margin: 0 auto; text-align: center; }
+.tf-end .tf-lead { margin-bottom: 26px; }
+
+@media (max-width: 1000px) {
+  .tf-duo { grid-template-columns: minmax(0, 1fr); }
+  .tf-saves { grid-template-columns: minmax(0, 1fr); }
+  .tf-alerts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .tf-copy { grid-template-columns: minmax(0, 1fr); }
+  .tf-hero-shot .tm { --tm-h: 600px !important; }
+}

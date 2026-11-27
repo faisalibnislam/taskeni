@@ -7,7 +7,7 @@ const page: FeaturePage = {
   icon: "megaphone",
   title: "Task management for marketing teams: campaigns and launches | Taskeni",
   metaDescription:
-    "Plan campaigns on a timeline, repeat weekly content on a schedule, take requests through a form, and send reminders before each date. Free for small teams.",
+    "Plan campaigns on a timeline, repeat weekly content on a schedule, take requests through a form, and send reminders before each date. Free for up to 10 people.",
   eyebrow: "For marketing teams",
   h1: "Launches that land on time",
   intro:

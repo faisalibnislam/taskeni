@@ -7,7 +7,7 @@ const page: FeaturePage = {
   icon: "layout-grid",
   title: "Task management for design teams: reviews that close | Taskeni",
   metaDescription:
-    "Run design reviews on one board: attach the file, pin feedback to the exact spot, collect approvals, and share progress with clients. Free for small teams.",
+    "Run design reviews on one board: attach the file, pin feedback to the exact spot, collect approvals, and share progress with clients. Free for up to 10 people.",
   eyebrow: "For design teams",
   h1: "Design reviews that close",
   intro:

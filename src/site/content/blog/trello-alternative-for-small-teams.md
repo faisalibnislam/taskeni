@@ -1,13 +1,13 @@
 ---
-title: Looking for a Trello alternative? What small teams outgrow, and what to look for
-description: Where small teams tend to outgrow Trello, what to check before you switch, and how Taskeni compares. A fair guide, with dated plan details.
+title: Looking for a Trello alternative? What teams outgrow, and what to look for
+description: Where teams tend to outgrow Trello, what to check before you switch, and how Taskeni compares. A fair guide, with dated plan details.
 date: 2026-10-15
 tags: guides, trello, comparisons
 ---
 
 Trello is where a lot of teams learn to work on boards. You make a list for each stage, a card for each piece of work, and drag the cards right as the work moves. It's a good model, and for a team of two or three people with one board it can be all you ever need.
 
-Small teams usually start looking around when the board stops answering the questions they ask it. This post is about those questions, what to check in any replacement, and where Taskeni fits. We make Taskeni, so read the last section with that in mind. We've tried to be specific about where Trello is the better choice.
+Teams usually start looking around when the board stops answering the questions they ask it. This post is about those questions, what to check in any replacement, and where Taskeni fits. We make Taskeni, so read the last section with that in mind. We've tried to be specific about where Trello is the better choice.
 
 Plan details below were checked in October 2026. Trello changes its plans from time to time, so check [trello.com/pricing](https://trello.com/pricing) before you decide.
 
@@ -62,7 +62,7 @@ Trello has real strengths, and switching isn't always the right call.
 
 ## How Taskeni compares
 
-Taskeni is task management for teams of 3 to 50, built around the same boards, lists, and cards. Here's what's different, specifically.
+Taskeni is task management for teams of any size, built around the same boards, lists, and cards. Here's what's different, specifically.
 
 **Five views on every plan.** Each board has Board, List, Table, Calendar, and Timeline views, on the Free plan too. Timeline shows four weeks at a time with each task as a bar from start date to due date. Calendar has month, week, and agenda layouts, and you can drag a task to another day to reschedule it.
 

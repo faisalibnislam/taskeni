@@ -25,7 +25,7 @@ const page: Compare = {
   same:
     "Boards, tables, calendars, and timelines over the same tasks; subtasks and dependencies; custom properties; repeating work; comments and @mentions; guests; and an MCP server for AI assistants.",
   rows: [
-    { feature: "Built for", taskeni: "Task management for teams of 3 to 50", them: "Docs, wikis, and databases you shape into a tracker" },
+    { feature: "Built for", taskeni: "Task management for teams of any size", them: "Docs, wikis, and databases you shape into a tracker" },
     {
       feature: "Views",
       taskeni: "Board, List, Table, Calendar, and Timeline on every plan",

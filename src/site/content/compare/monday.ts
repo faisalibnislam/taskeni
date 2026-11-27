@@ -3,11 +3,11 @@ import type { Compare } from "../types";
 const page: Compare = {
   slug: "monday",
   name: "monday.com",
-  titleSuffix: "a monday.com alternative for small teams",
+  titleSuffix: "a monday.com alternative",
   metaDescription:
     "Taskeni vs monday.com: Timeline, Calendar, time tracking, and dependencies free for up to 10 members. Where monday.com is stronger, and how to switch.",
   intro:
-    "Taskeni is an alternative to monday.com for teams of 3 to 50 who want timelines, time tracking, and dependencies without moving up to Standard or Pro. monday.com goes further on dashboards, portfolios, and enterprise scale.",
+    "Taskeni is an alternative to monday.com for teams who want timelines, time tracking, and dependencies without moving up to Standard or Pro. monday.com goes further on dashboards, portfolios, and enterprise scale.",
   chooseTaskeni: [
     "Your team is more than two people and you want to start free (monday.com Free is up to 2 seats and 3 boards)",
     "You want Timeline and Calendar views without the Standard plan",

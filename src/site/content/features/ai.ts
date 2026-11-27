@@ -11,7 +11,7 @@ const page: FeaturePage = {
   eyebrow: "Keni AI",
   h1: "Keni AI reads the board and asks before it acts",
   intro:
-    "Keni AI summarizes, suggests, and searches. Every change it proposes waits for you to review it. It's metered in Keni AI credits, and it's off until a workspace owner or admin turns it on.",
+    "Ask Keni AI about your work, or have it propose changes. Nothing changes until you click Apply, and it stays off until a workspace owner or admin turns it on.",
   mock: "task",
   highlights: [
     { title: "Off by default", body: "While Keni AI is off, no workspace data is sent to the model provider." },
@@ -71,7 +71,7 @@ const page: FeaturePage = {
     },
     {
       q: "Is Keni AI unlimited on any plan?",
-      a: "No. Every request has a real cost, so every plan has a monthly allowance of Keni AI credits. When it runs out, Keni AI pauses until the 1st or until an owner adds a top-up (top-ups arrive with paid plans). The rest of Taskeni keeps working as usual.",
+      a: "No. Every request has a real cost, so every plan has a monthly allowance of Keni AI credits. When it runs out, Keni AI pauses until the 1st or until an owner adds a top-up, which is sold on every plan. The rest of Taskeni keeps working as usual.",
     },
     {
       q: "Can Keni AI delete tasks or change who has access?",

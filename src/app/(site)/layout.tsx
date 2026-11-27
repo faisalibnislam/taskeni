@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "Taskeni: task management with every view built in", template: "%s · Taskeni" },
-  description: "Task management for teams of 3 to 50: boards plus List, Table, Calendar, and Timeline views, with subtasks, time tracking, and recurring work built in. Free to start.",
+  description: "Task management for teams of any size: boards plus List, Table, Calendar, and Timeline views, with subtasks, time tracking, and recurring work built in. Free to start.",
   applicationName: "Taskeni",
   openGraph: { type: "website", siteName: "Taskeni", locale: "en_US", url: SITE_URL },
   twitter: { card: "summary_large_image" },

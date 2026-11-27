@@ -65,7 +65,7 @@ img { max-width: 100%; }
 :root { --frame: #EEF0EE; --frame-gap: 20px; --side-w: 252px; --bar-h: 64px;
   --side-bg: #D6DBD7; --side-scroll: #DEE2DF; --side-ink: #1E2120; --side-ink-2: #2E3330; --side-ink-3: #3D4440;
   --side-hover: rgba(30, 33, 32, .09); --side-line: rgba(30, 33, 32, .14); --side-on: #1E2120; --side-on-ink: #FFFFFF;
-  --card: #FFFFFF; --card-row: #F1F3F1; --card-shadow: 0 0 0 1px rgba(27, 26, 20, .05), 0 10px 30px rgba(30, 33, 32, .06); }
+  --card: #FFFFFF; --card-row: #F1F3F1; --card-shadow: 0 10px 30px rgba(30, 33, 32, .06); }
 @media (max-width: 640px) { :root { --frame-gap: 10px; } }
 
 .site-shell { min-height: 100vh; background: var(--frame); overflow-x: clip; display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); column-gap: var(--frame-gap); padding: var(--frame-gap); padding-left: 12px; }
@@ -110,7 +110,9 @@ img { max-width: 100%; }
 /* ───────── top bar ───────── */
 .site-top { position: sticky; top: var(--frame-gap); z-index: 50; }
 /* Keeps cards from showing above the sticky bar as they scroll under it. */
-.site-top::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--frame-gap); background: var(--frame); }
+/* A solid strip of the canvas from the window's top edge to one gap below the bar, so cards that
+   scroll up disappear under it cleanly instead of showing above the bar and through its corners. */
+.site-top::before { content: ""; position: absolute; z-index: -1; left: -1px; right: -1px; top: calc(-1 * var(--frame-gap)); bottom: calc(-1 * var(--frame-gap)); background: var(--frame); }
 .st-bar { display: flex; align-items: center; gap: 12px; height: var(--bar-h); box-sizing: border-box; padding: 0 12px 0 14px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--card-shadow); }
 .st-menu { display: none; align-items: center; justify-content: center; width: 38px; height: 38px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--s-ink); cursor: pointer; padding: 0; }
 .st-menu:hover { background: var(--s-muted); }
@@ -272,7 +274,7 @@ a.site-card:hover { color: var(--s-ink); box-shadow: var(--s-shadow); transform:
 .cmp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 900px) { .cmp-grid { grid-template-columns: minmax(0, 1fr); } }
 .cmp-card { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: var(--radius-card); background: var(--s-panel); box-shadow: 0 0 0 1px var(--s-line); color: var(--s-ink); text-decoration: none; transition: box-shadow 160ms ease, background-color 160ms ease; }
-.cmp-card:hover { color: var(--s-ink); background: var(--card); box-shadow: 0 0 0 1px var(--s-line-2), 0 10px 30px -12px rgba(30, 33, 32, .22); }
+.cmp-card:hover { color: var(--s-ink); background: var(--card); box-shadow: 0 0 0 1px var(--s-line-2), 0 4px 15px -6px rgba(30, 33, 32, .11); }
 .cmp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .cmp-title { font: 400 24px/1.15 var(--font-display); letter-spacing: -0.02em; }
 .cmp-title span { color: var(--s-ink-3); }
@@ -297,3 +299,23 @@ a.site-card:hover { color: var(--s-ink); box-shadow: var(--s-shadow); transform:
 .price-team-go { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex: 0 0 auto; font: 500 14px/1 var(--font-core); color: #F8E77F; }
 @media (max-width: 720px) { .price-team { flex-wrap: wrap; } .price-team-go { margin-left: 52px; } }
 .feat-visual { max-width: 980px; margin: 0 auto; padding-bottom: 30px; }
+
+
+/* ───────── Buttons: one system (owner, 2026-11-27) ─────────
+   Every button on the site uses one of three heights with the app's control corner (5px) and
+   medium 14px type: 40px for page actions, 36px for the top bar and secondary actions, 32px for
+   chips inside cards and segmented controls. Page code sets no heights of its own. */
+:root { --btn-h: 40px; --btn-h-md: 36px; --btn-h-sm: 32px; --btn-r: 5px; }
+.site-btn, .hm .hm-btn, .site-foot-start, .site-foot-ghost {
+  box-sizing: border-box; height: var(--btn-h); padding: 0 16px; gap: 8px; border-radius: var(--btn-r);
+  font: var(--weight-medium) var(--text-md)/1 var(--font-core); }
+.site-btn-sm, .hm .hm-btn-sm, .st-btn, .st-search, .site-foot-btn {
+  box-sizing: border-box; height: var(--btn-h-md); padding: 0 14px; border-radius: var(--btn-r);
+  font: var(--weight-medium) var(--text-md)/1 var(--font-core); }
+.st-search { font-weight: var(--weight-regular); }
+.hm .hm-pill-link, .hm .kc-btn, .hm .hm-step, .hm .hm-bill button, .hm .hm-mail-btn {
+  box-sizing: border-box; height: var(--btn-h-sm); padding: 0 12px; border-radius: var(--btn-r);
+  font: var(--weight-medium) var(--text-sm)/1 var(--font-core); }
+.site-btn-card { height: auto; min-height: var(--btn-h); padding: 10px 16px; }
+/* Segmented groups: outer corner = button corner + padding (5 + 3 = 8). */
+.hm .hm-bill, .hm .hm-steps { padding: 3px; border-radius: calc(var(--btn-r) + 3px); }

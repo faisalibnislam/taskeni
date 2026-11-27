@@ -4,14 +4,16 @@
       /* The app sets keys and counts in Geist, not a mono face (skin.css); so does the mock. */
       --font-mono: var(--font-core);
       --type-mono: var(--weight-regular) var(--text-xs)/1.4 var(--font-core);
-      --radius-xs: 3px;
-      --radius-sm: 4px;
-      --radius-md: 5px;
-      --radius-lg: 6px;
-      --radius-xl: 7px;
-      --radius-2xl: 8px;
-      --radius-3xl: 10px;
-      --radius-4xl: 12px;
+      /* The app's corner scale (src/styles/skin.css): nothing rounder than 8px. */
+      --radius-xs: 2px;
+      --radius-sm: 3px;
+      --radius-md: 4px;
+      --radius-lg: 5px;
+      --radius-xl: 6px;
+      --radius-2xl: 7px;
+      --radius-3xl: 8px;
+      --radius-4xl: 8px;
+      --radius-pill: 8px;
     }
 /* The app's light palette (copied from src/styles/skin.css), so pictures of the app match it. */
     .tkmock {
@@ -35,7 +37,7 @@
       --priority-urgent-ink: #96391F; --priority-high-ink: #8A4512; --priority-medium-ink: #2D676D; --priority-low-ink: #4A622C; --priority-none-ink: #4F5652;
       --data-1: #E3A58C; --data-2: #A9D0D4; --data-3: #B4D18E; --data-4: #E2C680; --data-5: #E6B8C4; --data-6: #C9C3E3;
       --tk-page-bg: #EEF0EE; --tk-hero: #C3CBC5; --tk-column: #E3E7E4; --tk-accent-deep: #1E2120; --tk-on-accent: #FFFFFF; --tk-hero-soft-ink: rgba(30,33,32,.78); --tk-hero-track: rgba(30,33,32,.16); --tk-hero-track-soft: rgba(30,33,32,.10);
-      --shadow-xs: 0 1px 2px rgba(30, 33, 32, .05); --shadow-sm: 0 4px 14px rgba(30, 33, 32, .07); --shadow-card: 0 10px 30px rgba(30, 33, 32, .07);
+      --shadow-xs: 0 1px 2px rgba(30, 33, 32, .05); --shadow-sm: 0 4px 14px rgba(30, 33, 32, .07); --shadow-card: none;
     }
 
 /* The site follows the OS into dark mode, but pictures of the app stay in its light theme:

@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { CREDIT_USD, PLANS, PLAN_ORDER, type Plan } from "@/shared/plans";
 import { livePrices, withLivePrices, type LivePrices } from "@/site/livePrices";
 import { AppsBand } from "@/site/AppsBand";
-import { ButtonLink, CtaBand, Divider, Faq, Icon, JsonLd, PageHeader, Section, SectionHead, SIGNUP, SUPPORT_EMAIL, T } from "@/site/ui";
+import { Icon, JsonLd, Markdown, SIGNUP, SUPPORT_EMAIL } from "@/site/ui";
+import { PricingPlans } from "@/site/landing/pricing/PricingPlans";
+import { PaidTour } from "@/site/landing/pricing/PaidTour";
+import { TeamPreview } from "@/site/landing/pricing/TeamPreview";
+import "@/site/landing/pricing/pricing.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const live = await livePrices();
@@ -16,47 +20,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const money = (n: number) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
 const fmt = (n: number) => n.toLocaleString("en-US");
-const FILL: Record<string, string> = { free: "var(--s-panel)", pro: "var(--s-panel)", business: "var(--s-band)" };
-
-function PlanCard({ plan, trialDays }: { plan: Plan; trialDays: number }) {
-  const dark = plan.id === "business";
-  const ink = dark ? "#EEF0EE" : "var(--s-ink)";
-  const soft = dark ? "#BFC6C1" : "var(--s-ink-2)";
-  return (
-    <article style={{ display: "flex", flexDirection: "column", gap: 18, padding: 28, borderRadius: "var(--radius-card)", background: FILL[plan.id], color: ink, border: plan.id === "free" ? "1px solid var(--s-line-2)" : plan.id === "pro" ? "2px solid var(--s-ink)" : "none", boxShadow: plan.id === "pro" ? "0 24px 48px -28px rgba(20,20,18,.35)" : "none" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
-        <h2 style={{ margin: 0, font: "400 26px/1.1 var(--font-display)", letterSpacing: "-0.02em" }}>{plan.name}</h2>
-        {!plan.available ? <span style={{ padding: "4px 10px", borderRadius: "var(--radius-pill)", background: dark ? "#2E3330" : "rgba(255,255,255,.6)", font: "var(--weight-medium) 12px/1.3 var(--font-core)", color: ink }}>Coming soon</span> : null}
-      </div>
-      <p style={{ margin: 0, font: "var(--type-body-sm)", color: soft }}>{plan.tagline}</p>
-      <div>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-          <span style={{ font: "300 52px/1 var(--font-display)", letterSpacing: "-0.03em" }}>{plan.priceYearly ? money(plan.priceYearly) : "$0"}</span>
-          <span style={{ font: "var(--type-body-sm)", color: soft }}>{plan.priceYearly ? "per member / month" : "forever"}</span>
-        </div>
-        <div style={{ marginTop: 6, font: "var(--type-meta)", color: soft }}>
-          {plan.priceYearly ? `Billed yearly, or ${money(plan.priceMonthly!)} month to month` : plan.memberLimit ? `Up to ${plan.memberLimit} members` : ""}
-        </div>
-      </div>
-      {plan.available && plan.id === "free" ? (
-        <a href={SIGNUP} className="site-btn site-btn-dark" style={{ width: "100%" }}>Start free</a>
-      ) : plan.available ? (
-        <a href={`${SIGNUP}?next=${encodeURIComponent("/settings/billing")}`} className={`site-btn ${dark ? "site-btn-light" : "site-btn-dark"}`} style={{ width: "100%" }}>
-          {plan.id === "pro" && trialDays > 0 ? `Start ${trialDays}-day free trial` : `Choose ${plan.name}`}
-        </a>
-      ) : (
-        <a href={`/contact?topic=${plan.id}`} className={`site-btn ${dark ? "site-btn-light" : "site-btn-dark"}`} style={{ width: "100%" }}>Ask about {plan.name}</a>
-      )}
-      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-        {plan.highlights.map((h) => (
-          <li key={h} style={{ display: "flex", gap: 10, font: "var(--type-body-sm)", color: ink }}>
-            <Icon name="check" size={16} color={dark ? "#F7E6DE" : "#5E7A2E"} style={{ marginTop: 2 }} />{h}
-          </li>
-        ))}
-      </ul>
-    </article>
-  );
-}
 
 /** Free plans compared. Competitor facts come from src/site/content/compare/{trello,asana}.ts (dated, with sources). */
 const FREE_VS: [string, string, string, string][] = [
@@ -123,8 +86,8 @@ const ROWS: { group: string; rows: Row[] }[] = [
 ];
 
 function Cell({ v }: { v: string | boolean }) {
-  if (v === true) return <><Icon name="check" size={17} color="#5E7A2E" /><span className="sr-only">Included</span></>;
-  if (v === false) return <span aria-label="Not included" style={{ color: "#AEAC96" }}>—</span>;
+  if (v === true) return <><Icon name="check" size={17} strokeWidth={2} style={{ color: "#5E7A2E" }} /><span className="sr-only">Included</span></>;
+  if (v === false) return <><span className="pz-no" aria-hidden /><span className="sr-only">Not included</span></>;
   return <>{v}</>;
 }
 
@@ -147,88 +110,146 @@ export default async function PricingPage() {
   const plans = PLAN_ORDER.map((id) => withLivePrices(PLANS[id], live));
   const FAQ = faq(live);
   const pack = live.packs[0];
+  const trialDays = live.plans.pro.trialDays;
   return (
     <>
       <JsonLd data={{
         "@context": "https://schema.org", "@type": "Product", name: "Taskeni", description: "Task management for teams.", brand: { "@type": "Brand", name: "Taskeni" },
         offers: plans.map((p) => ({ "@type": "Offer", name: p.name, price: String(p.priceYearly ?? 0), priceCurrency: "USD", url: "https://taskeni.app/pricing", availability: p.available ? "https://schema.org/InStock" : "https://schema.org/PreOrder" })),
       }} />
-      <PageHeader eyebrow="Pricing" title="Free for 10. Fair after that." intro="Every view, unlimited boards, the integrations and the apps for every screen are on every plan. Paid plans add room for more people, automations, reports, client links, and more Keni AI credits." />
 
-      <Section style={{ paddingTop: 48 }}>
-        <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", alignItems: "start" }}>
-          {plans.map((p) => <PlanCard key={p.id} plan={p} trialDays={p.id === "pro" ? live.plans.pro.trialDays : 0} />)}
+      {/* Title, billing toggle, the three plans, and the team-size calculator (two sections, one toggle). */}
+      <PricingPlans plans={plans} trialDays={trialDays} />
+
+      <section className="site-sec" aria-labelledby="tour-h">
+        <div className="site-sec-in" style={{ maxWidth: 1280 }}>
+          <div className="pz-head">
+            <h2 id="tour-h" className="pz-h2">What paid plans add.</h2>
+            <p className="pz-lead">Everything here runs inside the boards you already have. Pick one to see it in the app.</p>
+          </div>
+          <PaidTour />
         </div>
-        <p style={{ ...T.meta, marginTop: 16 }}>Prices in US dollars, per member per month. Guests are free. Taxes may apply where you are.</p>
-        <a href="/features/team-monitoring" className="price-team">
-          <span className="price-team-ic"><Icon name="eye" size={18} /></span>
-          <span className="price-team-t"><b>Team monitoring is on every plan, Free included.</b> See who’s on track and who needs support, today’s standup, hours against estimates, and alerts before work slips.</span>
-          <span className="price-team-go">See how it works<Icon name="arrow-right" size={14} /></span>
-        </a>
-      </Section>
+      </section>
 
-      <Divider />
-      <Section labelledBy="free-h">
-        <SectionHead id="free-h" eyebrow="Free plans side by side" title="What you get before you pay." intro="Taskeni Free next to Trello Free and Asana Personal, as published on their pricing pages in November 2026." />
-        <div className="site-table-wrap" style={{ marginTop: 32 }}>
-          <table className="site-table">
-            <thead><tr><th scope="col" style={{ width: "34%" }}>On the free plan</th><th scope="col">Taskeni Free</th><th scope="col">Trello Free</th><th scope="col">Asana Personal</th></tr></thead>
-            <tbody>
-              {FREE_VS.map(([label, a, b, c]) => <tr key={label}><th scope="row">{label}</th><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}
-            </tbody>
-          </table>
+      <section className="site-sec" aria-labelledby="team-h">
+        <div className="site-sec-in pz-team" style={{ maxWidth: 1280 }}>
+          <div>
+            <h2 id="team-h" className="pz-h2">Team monitoring on every plan.</h2>
+            <p className="pz-lead">Free included. Owners and admins see who’s on track and who needs support, before work slips.</p>
+            <ul>
+              <li><Icon name="check" size={16} strokeWidth={2} />Today’s standup, board health, and hours against estimates</li>
+              <li><Icon name="check" size={16} strokeWidth={2} />High-load and at-risk alerts, and a Monday digest</li>
+              <li><Icon name="check" size={16} strokeWidth={2} />Private 1:1 notes</li>
+            </ul>
+            <a href="/features/team-monitoring" className="site-btn site-btn-light">See how it works<Icon name="arrow-right" size={16} /></a>
+          </div>
+          <TeamPreview />
         </div>
-        <p style={{ ...T.meta, marginTop: 14 }}>Checked November 2026. Sources and the full comparisons: <a href="/compare/trello">Taskeni vs Trello</a> and <a href="/compare/asana">Taskeni vs Asana</a>. Their plans may have changed since.</p>
-      </Section>
+      </section>
 
-      <Divider />
-      <Section labelledBy="compare-h">
-        <SectionHead id="compare-h" eyebrow="Compare plans" title="Everything in each plan." />
-        <div className="site-table-wrap" style={{ marginTop: 32 }}>
-          <table className="site-table">
-            <thead>
-              <tr><th scope="col" style={{ width: "40%" }}>Feature</th>{plans.map((p) => <th key={p.id} scope="col">{p.name}</th>)}</tr>
-            </thead>
-            {ROWS.map((g) => (
-              <tbody key={g.group}>
-                <tr><th scope="rowgroup" colSpan={4} style={{ background: "var(--s-page)", font: "var(--weight-medium) 13px/1 var(--font-core)", letterSpacing: ".04em", textTransform: "uppercase", color: "var(--s-ink-2)" }}>{g.group}</th></tr>
-                {g.rows.map((r) => (
-                  <tr key={r.label}><th scope="row">{r.label}</th>{plans.map((p) => <td key={p.id}><Cell v={r.values(p)} /></td>)}</tr>
-                ))}
+      <section className="site-sec" aria-labelledby="compare-h" id="compare" style={{ scrollMarginTop: 96 }}>
+        <div className="site-sec-in" style={{ maxWidth: 1180 }}>
+          <div className="pz-head">
+            <h2 id="compare-h" className="pz-h2" style={{ scrollMarginTop: 96 }}>Everything in each plan.</h2>
+            <p className="pz-lead">Prices are per member a month, billed yearly.</p>
+          </div>
+          <div className="pz-table-wrap">
+            <table className="pz-table pz-table-plans">
+              <thead>
+                <tr>
+                  <th scope="col" style={{ width: "40%" }}>Feature</th>
+                  {plans.map((p) => <th key={p.id} scope="col">{p.name}<span>{p.priceYearly ? `${money(p.priceYearly)} a member` : "Free"}</span></th>)}
+                </tr>
+              </thead>
+              {ROWS.map((g) => (
+                <tbody key={g.group}>
+                  <tr className="pz-group"><th scope="rowgroup" colSpan={4}>{g.group}</th></tr>
+                  {g.rows.map((r) => (
+                    <tr key={r.label}><th scope="row">{r.label}</th>{plans.map((p) => <td key={p.id}><Cell v={r.values(p)} /></td>)}</tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section className="site-sec" aria-labelledby="free-h">
+        <div className="site-sec-in" style={{ maxWidth: 1180 }}>
+          <div className="pz-head">
+            <h2 id="free-h" className="pz-h2">What you get before you pay.</h2>
+            <p className="pz-lead">Taskeni Free next to Trello Free and Asana Personal, as published on their pricing pages in November 2026.</p>
+          </div>
+          <div className="pz-table-wrap">
+            <table className="pz-table pz-table-vs">
+              <thead><tr><th scope="col" style={{ width: "34%" }}>On the free plan</th><th scope="col">Taskeni Free</th><th scope="col">Trello Free</th><th scope="col">Asana Personal</th></tr></thead>
+              <tbody>
+                {FREE_VS.map(([label, a, b, c]) => <tr key={label}><th scope="row">{label}</th><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}
               </tbody>
-            ))}
-          </table>
+            </table>
+          </div>
+          <p className="pz-meta" style={{ marginTop: 14 }}>Checked November 2026. Sources and the full comparisons: <a href="/compare/trello">Taskeni vs Trello</a> and <a href="/compare/asana">Taskeni vs Asana</a>. Their plans may have changed since.</p>
         </div>
-      </Section>
+      </section>
 
-      <Divider />
-      <Section labelledBy="ai-h">
-        <div className="site-two">
+      <section className="site-sec" aria-labelledby="ai-h">
+        <div className="site-sec-in pz-ai" style={{ maxWidth: 1180 }}>
           <div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/keni-ai-mark.svg" alt="" width={48} height={48} style={{ display: "block", marginBottom: 20 }} />
-            <SectionHead id="ai-h" eyebrow="Keni AI, priced in the open" title="Credits that follow what Keni AI actually costs." intro="Instead of a vague limit, every Keni AI request uses credits in line with its real cost, so a quick helper costs little and a long recap costs more." />
-            <div style={{ marginTop: 22 }}><ButtonLink href="/blog/how-we-price-ai" tone="light" icon="arrow-right">How we price Keni AI</ButtonLink></div>
+            <h2 id="ai-h" className="pz-h2">Keni AI credits follow what it costs.</h2>
+            <p className="pz-lead">Each Keni AI request uses credits in line with its real cost, so a quick helper costs little and a long recap costs more.</p>
+            <div style={{ marginTop: 24 }}><a href="/blog/how-we-price-ai" className="site-btn site-btn-light">How we price Keni AI<Icon name="arrow-right" size={16} /></a></div>
           </div>
-          <div style={{ display: "grid", gap: 10 }}>
+          <div className="pz-ai-cards">
             {[
               ["keni-ai", "Quick helpers", `About ${quickHelper} credits: turn notes into tasks, catch up on a task.`, "#F7E6DE"],
               ["file-text", "Recaps and bigger questions", `About ${longRecap} credits for a long weekly recap or a request with lots of context.`, "#A9D0D4"],
               ["repeat", "Monthly allowance", `Free: ${fmt(PLANS.free.aiCreditsPerWorkspace)} per workspace. Pro: ${fmt(PLANS.pro.aiCreditsPerMember)} per member. Business: ${fmt(PLANS.business.aiCreditsPerMember)} per member. Pooled across the workspace.`, "#B4D18E"],
               ["zap", "Top-ups", pack ? `From ${fmt(pack.credits)} credits for ${money(pack.priceUsd)}, used after the allowance. They don't expire.` : "Used after the allowance. They don't expire.", "#F0CDBF"],
             ].map(([icon, title, body, bg]) => (
-              <div key={title} className="site-card" style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: "var(--radius-control)", background: bg, flex: "0 0 auto" }}><Icon name={icon} size={16} color="#1E2120" /></span>
-                <div><h3 style={{ margin: 0, font: "var(--weight-medium) 16px/1.3 var(--font-core)" }}>{title}</h3><p style={{ ...T.body, marginTop: 4 }}>{body}</p></div>
+              <div key={title} className="pz-tile">
+                <span className="pz-tile-ic" style={{ background: bg }}><Icon name={icon} size={16} /></span>
+                <div><h3>{title}</h3><p>{body}</p></div>
               </div>
             ))}
           </div>
         </div>
-      </Section>
+      </section>
 
-      <Faq items={FAQ} />
+      <section className="site-sec" aria-labelledby="faq-h">
+        <div className="site-sec-in pz-qa" style={{ maxWidth: 1180 }}>
+          <div>
+            <h2 id="faq-h" className="pz-h2">Common questions</h2>
+            <div className="pz-qa-help">
+              <b>Still deciding?</b>
+              <span>A person reads every message.</span>
+              <a href="/contact" className="site-btn site-btn-dark site-btn-sm">Talk to a person<Icon name="arrow-right" size={14} /></a>
+            </div>
+          </div>
+          <div className="pz-qa-list">
+            {FAQ.map((f) => (
+              <details key={f.q}>
+                <summary>{f.q}</summary>
+                <div className="prose"><Markdown text={f.a} /></div>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="site-sec site-sec-ink" aria-labelledby="close-h">
+        <div className="site-sec-in pz-close" style={{ maxWidth: 880 }}>
+          <h2 id="close-h" className="pz-h2">Start on Free and move up when you need to.</h2>
+          <p className="pz-lead">{trialDays > 0 ? `No card for Free. Pro comes with a ${trialDays}-day free trial.` : "No card for Free. Change plans or cancel any time."}</p>
+          <div className="pz-close-btns">
+            <a href={SIGNUP} className="site-btn site-btn-white">Start free<Icon name="arrow-right" size={16} /></a>
+            <a href="/contact" className="site-btn site-btn-ghost">Talk to a person</a>
+          </div>
+        </div>
+      </section>
+
       <AppsBand />
-      <CtaBand />
     </>
   );
 }

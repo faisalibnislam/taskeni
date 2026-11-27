@@ -156,17 +156,13 @@ export function KeniCard() {
     <section className="kc" aria-labelledby="kc-h" ref={ref}>
       <div className="hm-wrap kc-grid">
         <div className="kc-left">
-          <p className="kc-eyebrow">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/keni-ai-mark.svg" alt="" width={24} height={24} />Keni AI
-          </p>
-          <h2 id="kc-h" className="kc-h2">Keni AI reads your boards, then waits for your OK.</h2>
-          <p className="kc-lead">Ask in plain words or press a button. Every change waits for Apply, and one Undo takes the whole batch back.</p>
+          <h2 id="kc-h" className="kc-h2">Keni AI reads your boards and waits for your OK.</h2>
+          <p className="kc-lead">Every change waits for Apply, and one Undo reverts the batch.</p>
           <div className="kc-tabs" role="tablist" aria-label="What Keni AI does">
             {SHOWN.map((c, k) => (
               <button key={c.id} type="button" role="tab" aria-selected={k === i} className="kc-tab" onClick={() => { setI(k); setT(0); setHeld(true); }}>
                 <span className="kc-tab-ic"><Icon name={c.icon} size={16} /></span>
-                <span className="kc-tab-txt"><b>{c.label}</b><span>{c.blurb}</span></span>
+                <span className="kc-tab-txt"><b>{c.label}</b></span>
                 {k === i && !held ? <span className="kc-tab-bar" style={{ transform: `scaleX(${progress})` }} /> : null}
               </button>
             ))}
@@ -174,7 +170,6 @@ export function KeniCard() {
           <ul className="kc-trust">
             <li><Icon name="shield" size={14} />Off until an owner or admin turns it on</li>
             <li><Icon name="rotate-ccw" size={14} />Never deletes anything</li>
-            <li><Icon name="sigma" size={14} />Metered in credits you can see</li>
           </ul>
         </div>
         <div className="kc-right" role="img" aria-label={`Keni AI open beside the Content calendar board: ${cap.label}. ${cap.blurb}.`}>

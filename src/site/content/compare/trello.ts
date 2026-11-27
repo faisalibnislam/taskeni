@@ -104,7 +104,7 @@ const page: Compare = {
   ],
   faq: [
     {
-      q: "Is Taskeni a good Trello alternative for small teams?",
+      q: "Is Taskeni a good Trello alternative for my team?",
       a: "If your team likes Trello boards but needs Table, Calendar, and Timeline views, time tracking, or subtasks and dependencies, Taskeni keeps the board workflow and adds those in the product itself, on the free plan. If one board and a couple of Power-Ups cover what you do, Trello may be all you need.",
     },
     {

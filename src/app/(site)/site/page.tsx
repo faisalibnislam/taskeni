@@ -13,7 +13,7 @@ import { COMPANY } from "@/shared/company";
 const DESCRIPTION = "Boards, five views, Keni AI, and apps for the Mac, Windows and more. Every view on every plan, free for up to 10 members.";
 
 export const metadata: Metadata = {
-  title: { absolute: "Taskeni: task management for small teams" },
+  title: { absolute: "Taskeni: task management for every team" },
   description: DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: { title: "Taskeni: all the work, every view, every screen", description: DESCRIPTION, url: "/" },
@@ -26,19 +26,17 @@ const APPS_FAQ = ["", ""];
 function appsFaq(apps: AppEntry[]): [string, string] {
   const { live, soon } = availability(apps);
   return ["Is there a Taskeni app for my computer and phone?",
-    `Yes for ${listNames(live)}: download ${live.length === 1 ? "it" : "them"} from the download page, in sync with the web. ` +
+    `Yes for ${listNames(live)}, synced with the web. ` +
     (soon.length ? `${listNames(soon)} ${soon.length === 1 ? "is" : "are"} coming soon. ` : "") +
-    "The Mac app adds a menu bar with quick add (⌃⌥Space), Today, Upcoming and your Inbox; Windows and Linux get a tray icon with quick add. Taskeni also runs in any browser at app.taskeni.app."];
+    "Taskeni also runs in any browser at app.taskeni.app."];
 }
 
 const FAQ = [
-  ["Is Taskeni a good Trello alternative?", "Yes. Taskeni uses the same boards, lists and cards, so your team keeps the way it already works. It adds Table, Calendar and Timeline views, subtasks with blocked-by links, time tracking, and the things Trello sells as Power-Ups, like votes, swimlanes, number totals and stale-work signals, on the free plan."],
-  ["How do I move from Trello to Taskeni?", "Export a Trello board as JSON (board menu → Print, export and share → Export as JSON), then choose Import from Trello in Taskeni. Lists, cards, descriptions, checklists, labels, dates and matched assignees come across. Invite your team first so assignees match by email. From Asana or anywhere else, import a CSV into a board."],
+  ["Is Taskeni a good Trello alternative?", "Yes. It has the same boards, lists and cards, plus Table, Calendar and Timeline views, subtasks, time tracking, votes and swimlanes on the free plan."],
+  ["How do I move from Trello to Taskeni?", "Export the board as JSON in Trello, then choose Import from Trello in Taskeni. Lists, cards, checklists, labels, dates and assignees come across. Anything else imports from a CSV."],
   APPS_FAQ,
-  ["How much does Taskeni cost?", "Free for up to 10 members, with every view. Pro and Business are billed per member, and guests are always free. Pro has a 14-day free trial. See the pricing page for the details."],
-  ["Is Keni AI on by default?", "No. Keni AI is off until a workspace owner or admin turns it on, and nothing from your workspace is sent to the model provider before that. When Keni AI suggests changes, nothing happens until you review them and click Apply. Use is metered in credits, and you can see the count."],
-  ["Can I invite clients or freelancers?", "Yes. Invite them as guests to a single board; guests only see the boards they're added to and don't count as members. On Pro, you can also share a read-only link to a board."],
-  ["Is my data secure?", "Taskeni supports two-step verification with backup codes, private boards, expiring invite links, signed webhooks and sign-in protection against repeated wrong passwords. You can export your workspace or personal data at any time."],
+  ["How much does Taskeni cost?", "Free for up to 10 members, with every view. Pro and Business are billed per member, guests are free, and Pro has a 14-day trial."],
+  ["Is Keni AI on by default?", "No. An owner or admin has to turn it on, and no workspace data reaches the model before then. Suggested changes wait until you click Apply."],
 ];
 
 export default async function HomePage() {
@@ -67,14 +65,14 @@ export default async function HomePage() {
           {
             "@type": "SoftwareApplication", name: "Taskeni", applicationCategory: "BusinessApplication", applicationSubCategory: "Project management",
             operatingSystem, url: SITE_URL, ...(releases[0] ? { softwareVersion: releases[0].version } : {}),
-            description: "Task management for small teams: boards with List, Table, Calendar and Timeline views, Keni AI, and apps for every screen.",
+            description: "Task management for teams of any size: boards with List, Table, Calendar and Timeline views, Keni AI, and apps for every screen.",
             offers, publisher: { "@id": SITE_URL + "/#org" },
           },
           ...(APP_STORE_URL ? [{ "@type": "MobileApplication", name: "Taskeni", operatingSystem: "iOS, iPadOS", applicationCategory: "BusinessApplication", installUrl: APP_STORE_URL, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, publisher: { "@id": SITE_URL + "/#org" } }] : []),
           { "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
         ],
       }} />
-      <Home prices={live} faq={faq} apps={apps} news={releases[0] ? { version: releases[0].version, title: releases[0].title } : null} />
+      <Home prices={live} faq={faq} apps={apps} />
     </>
   );
 }

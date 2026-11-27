@@ -1,0 +1,179 @@
+/*
+ * The compare pages: /compare and /compare/[slug].
+ * Type uses the app's roles (src/styles/skin.css, src/styles/tokens/typography.css). Corners stay at
+ * 8px or less. Surfaces are told apart by fill (white card, #F1F3F1 row, tints) or a soft shadow,
+ * never by an outline. Inside the site's main column --s-page is the white card and --s-panel the
+ * grey row (src/site/site.css).
+ */
+
+/* ───────── type ───────── */
+.cp-h1 { margin: 0; font: var(--type-display); letter-spacing: var(--tracking-display); color: var(--s-ink); text-wrap: balance; }
+.cp-h2 { margin: 0; max-width: 24ch; font: var(--type-title-xl); letter-spacing: var(--tracking-display); color: var(--s-ink); text-wrap: balance; }
+.cp-h4 { margin: 0; font: var(--type-h4); color: var(--s-ink); }
+.cp-lead { margin: 18px 0 0; max-width: 60ch; font: var(--type-body); font-size: var(--text-lg); color: var(--s-ink-2); text-wrap: pretty; }
+.cp-intro { margin: 14px 0 0; max-width: 62ch; font: var(--type-body); color: var(--s-ink-2); text-wrap: pretty; }
+.cp-label { margin: 0; font: var(--type-section); letter-spacing: var(--tracking-section); text-transform: uppercase; color: var(--s-ink-3); }
+.cp-meta { margin: 0; font: var(--type-meta); color: var(--s-ink-3); }
+
+/* ───────── tiles ───────── */
+.cp-mono { flex: 0 0 auto; display: inline-grid; place-items: center; border-radius: 8px; font-family: var(--font-core); font-weight: var(--weight-medium); line-height: 1; }
+.cp-mono-us { display: block; border-radius: 8px; }
+
+/* ───────── segmented switch: 32px buttons, 5px corners, 3px padding, 8px outside ───────── */
+.cp-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; max-width: 100%; padding: 3px; border-radius: 8px; background: var(--s-panel); }
+.cp-seg button { box-sizing: border-box; height: 32px; padding: 0 12px; border: 0; border-radius: 5px; background: transparent; color: var(--s-ink-2); font: var(--weight-medium) var(--text-sm)/1 var(--font-core); white-space: nowrap; cursor: pointer; transition: background 160ms var(--ease-standard), color 160ms var(--ease-standard); }
+.cp-seg button:hover { color: var(--s-ink); }
+.cp-seg button[aria-pressed="true"] { background: var(--card); color: var(--s-ink); box-shadow: 0 1px 2px rgba(30, 33, 32, .08), 0 2px 8px rgba(30, 33, 32, .06); }
+
+/* ───────── hero ───────── */
+.cp-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: end; margin-top: 22px; }
+.cp-hero-text .cp-h1 { max-width: 14ch; }
+.cp-hero-acts { margin-top: 28px; }
+.cp-price { display: flex; flex-direction: column; gap: 8px; }
+.cp-price-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 18px; border-radius: 8px; background: var(--s-panel); }
+.cp-price-row b { display: block; font: var(--type-card-title); color: var(--s-ink); }
+.cp-price-row p { margin: 4px 0 0; font: var(--type-body-sm); color: var(--s-ink-2); text-wrap: pretty; }
+.cp-price .cp-meta { padding: 4px 2px 0; }
+@media (max-width: 900px) { .cp-hero { grid-template-columns: minmax(0, 1fr); align-items: start; } }
+
+/* ───────── differences switcher ───────── */
+.cp-diff { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: clamp(20px, 3vw, 36px); align-items: start; margin-top: 36px; }
+.cp-diff-tabs { display: flex; flex-direction: column; gap: 4px; }
+.cp-diff-tab { position: relative; overflow: hidden; display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 14px 16px; border: 0; border-radius: 8px; background: transparent; color: var(--s-ink-2); font: var(--type-body); text-align: left; cursor: pointer; transition: background 160ms var(--ease-standard), color 160ms var(--ease-standard); }
+.cp-diff-tab:hover { background: var(--s-soft); color: var(--s-ink); }
+.cp-diff-tab[aria-selected="true"] { background: var(--s-panel); color: var(--s-ink); }
+.cp-diff-ic { flex: 0 0 auto; display: grid; place-items: center; width: 22px; height: 22px; margin-top: -1px; border-radius: 5px; background: var(--s-panel); color: var(--s-ink-3); transition: background 160ms var(--ease-standard), color 160ms var(--ease-standard); }
+.cp-diff-tab[aria-selected="true"] .cp-diff-ic { background: var(--s-ink); color: var(--s-on-ink, #FFFFFF); }
+.cp-diff-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--s-ink); transform-origin: left center; }
+.cp-diff-stage { padding: clamp(14px, 3vw, 36px); border-radius: 8px; transition: background 320ms var(--ease-standard); }
+.cp-diff-shot { animation: cp-in 360ms var(--ease-standard) both; }
+.cp-diff-cap { margin: 14px 2px 0; font: var(--type-meta); color: var(--s-ink-2); }
+.cp-diff-row { margin-top: 14px; padding: 16px 18px; border-radius: 8px; background: var(--card); box-shadow: none; }
+.cp-diff-feat { margin: 0 0 10px; font: var(--type-card-title); color: var(--s-ink); }
+.cp-diff-row dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0; }
+.cp-diff-row dt { font: var(--type-section); letter-spacing: var(--tracking-section); text-transform: uppercase; color: var(--s-ink-3); }
+.cp-diff-row dd { margin: 6px 0 0; font: var(--type-body-sm); color: var(--s-ink-2); }
+@keyframes cp-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* Narrow: the screen first, the lines under it, so a tap shows its screen right above. */
+@media (max-width: 960px) {
+  .cp-diff { grid-template-columns: minmax(0, 1fr); }
+  .cp-diff-stage { order: -1; }
+}
+@media (max-width: 520px) { .cp-diff-row dl { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+
+/* ───────── cells ───────── */
+.cp-cell { display: inline-flex; gap: 8px; align-items: flex-start; color: inherit; text-wrap: pretty; }
+.cp-cell > svg { margin-top: 1px; }
+.cp-cell-yes > svg { color: #5E7A2E; }
+.cp-cell-no > svg { color: #A3ABA6; }
+.cp-cell-no { color: var(--s-ink-3); }
+
+/* ───────── feature table ───────── */
+.cp-table-tools { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-top: 32px; }
+.cp-table-wrap { margin-top: 12px; overflow-x: auto; }
+.cp-table { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
+.cp-table th, .cp-table td { padding: 15px 18px; text-align: left; vertical-align: top; font: var(--type-body); color: var(--s-ink-2); }
+.cp-table thead th { padding-top: 0; padding-bottom: 8px; }
+.cp-th { display: inline-flex; gap: 10px; align-items: center; font: var(--type-card-title); color: var(--s-ink); }
+.cp-table tbody > tr > * { background: var(--s-panel); }
+.cp-table tbody > tr > :first-child { width: 30%; border-radius: 8px 0 0 8px; }
+.cp-table tbody > tr > :last-child { border-radius: 0 8px 8px 0; }
+/* Taskeni's column a shade lighter, so the eye can follow it down. */
+.cp-table tbody > tr > td:nth-child(2) { background: color-mix(in srgb, var(--s-panel) 55%, var(--card)); }
+.cp-table tbody th { font: var(--type-card-title); color: var(--s-ink); }
+.cp-note { display: block; margin-top: 4px; font: var(--type-meta); color: var(--s-ink-3); }
+@media (max-width: 720px) {
+  .cp-table, .cp-table tbody { display: block; }
+  .cp-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .cp-table tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-bottom: 6px; border-radius: 8px; background: var(--s-panel); }
+  .cp-table tbody > tr > * { display: block; width: auto !important; background: transparent !important; border-radius: 0 !important; }
+  .cp-table tbody th { grid-column: 1 / -1; padding-bottom: 4px; }
+  .cp-table td { padding-top: 8px; font: var(--type-body-sm); }
+  .cp-table td::before { content: attr(data-label); display: block; margin-bottom: 6px; font: var(--type-section); letter-spacing: var(--tracking-section); text-transform: uppercase; color: var(--s-ink-3); }
+}
+
+.cp-sources { margin-top: 20px; padding: 20px 22px; border-radius: 8px; background: var(--s-panel); }
+.cp-sources ul { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; padding-left: 18px; font: var(--type-body-sm); color: var(--s-ink-2); }
+.cp-sources .cp-meta { margin-top: 12px; }
+
+/* ───────── panels and lists ───────── */
+.cp-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-top: 32px; }
+.cp-panel { padding: clamp(20px, 3vw, 28px); border-radius: 8px; background: var(--s-panel); }
+.cp-panel-ink { background: var(--s-band); color: #EEF0EE; }
+.cp-panel-ink .cp-h4 { color: #FFFFFF; }
+.cp-panel-ink p { margin: 14px 0 0; font: var(--type-body); color: #BFC6C1; text-wrap: pretty; }
+.cp-list { display: flex; flex-direction: column; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.cp-list li { display: flex; gap: 10px; font: var(--type-body); color: var(--s-ink-2); text-wrap: pretty; }
+.cp-list li > svg { margin-top: 3px; color: var(--s-ink-3); }
+
+/* ───────── switching steps ───────── */
+.cp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 32px 0 0; padding: 0; list-style: none; }
+.cp-steps li { display: flex; flex-direction: column; padding: 22px; border-radius: 8px; background: var(--s-panel); }
+.cp-step-n { font: var(--type-metric-sm); color: #A3ABA6; }
+.cp-steps .cp-h4 { margin-top: 16px; }
+.cp-steps .prose { margin-top: 8px; font: var(--type-body); color: var(--s-ink-2); }
+.cp-steps .prose p { margin: 0; }
+
+/* ───────── questions ───────── */
+.cp-faq { display: flex; flex-direction: column; gap: 6px; max-width: 880px; margin-top: 28px; }
+.cp-faq details { padding: 18px 22px; border-radius: 8px; background: var(--s-panel); }
+.cp-faq summary { font: var(--type-h4); color: var(--s-ink); cursor: pointer; }
+.cp-faq .prose { margin-top: 10px; font: var(--type-body); }
+.cp-faq .prose p { margin: 0; }
+
+/* ───────── closing ───────── */
+.cp-cta { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; justify-content: space-between; }
+.cp-cta .cp-h2 { color: #FFFFFF; }
+.cp-cta p { margin: 12px 0 0; font: var(--type-body); color: #BFC6C1; }
+.cp-cta-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ───────── picker ───────── */
+.cp-pick-tools { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 28px; }
+.cp-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
+.cp-pick[data-small] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; margin-top: 24px; }
+.cp-pick > li { display: flex; }
+.cp-pick-card { display: flex; flex: 1; flex-direction: column; gap: 14px; padding: 20px; border-radius: 8px; background: var(--s-panel); color: var(--s-ink); text-decoration: none; transition: background 180ms var(--ease-standard), box-shadow 180ms var(--ease-standard); }
+.cp-pick-card:hover { background: var(--card); color: var(--s-ink); box-shadow: none; }
+.cp-pick[data-small] .cp-pick-card { gap: 12px; padding: 14px 16px; }
+.cp-pick-top { display: flex; gap: 12px; align-items: center; }
+.cp-pick-name { display: flex; flex-direction: column; font: var(--type-h4); color: var(--s-ink); }
+.cp-pick-vs { font: var(--type-meta); color: var(--s-ink-3); }
+.cp-pick-line { font: var(--type-body); color: var(--s-ink-2); text-wrap: pretty; }
+.cp-pick-quick { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; padding: 12px 14px; border-radius: 6px; background: var(--card); font: var(--type-body-sm); color: var(--s-ink-2); transition: background 180ms var(--ease-standard); }
+.cp-pick-card:hover .cp-pick-quick { background: var(--s-panel); }
+.cp-pick-k { font: var(--type-section); letter-spacing: var(--tracking-section); text-transform: uppercase; color: var(--s-ink-3); padding-top: 1px; }
+.cp-pick-none { display: block; color: var(--s-ink-3); }
+.cp-pick-go { display: inline-flex; gap: 6px; align-items: center; margin-top: auto; font: var(--type-label); color: var(--s-ink); }
+.cp-pick-card:hover .cp-pick-go svg { transform: translateX(2px); }
+.cp-pick-go svg { transition: transform 180ms var(--ease-standard); }
+
+/* ───────── every plan ───────── */
+.cp-plan { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); gap: clamp(28px, 4vw, 56px); align-items: start; }
+.cp-plan-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 28px 0 0; padding: 0; list-style: none; }
+.cp-plan-list li { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 8px; background: var(--s-panel); font: var(--type-body); color: var(--s-ink); }
+.cp-plan-list li > svg { color: var(--s-ink-2); }
+.cp-views { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.cp-views-stage { align-self: stretch; padding: clamp(14px, 3vw, 32px); border-radius: 8px; background: #A9D0D4; }
+.cp-views .cp-diff-cap { margin-top: 0; }
+@media (max-width: 960px) { .cp-plan { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 561px) and (max-width: 960px) { .cp-plan-list { grid-template-columns: 1fr 1fr; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-diff-shot { animation: none; }
+  .cp-diff-tab, .cp-diff-ic, .cp-diff-stage, .cp-pick-card, .cp-pick-quick, .cp-pick-go svg, .cp-seg button { transition: none; }
+}
+
+/* ───────── Keni AI in the dock (drawn on the 1440 × 900 app canvas, so plain pixel sizes) ───────── */
+.cp-keni { flex: 1; display: flex; flex-direction: column; min-height: 0; border-radius: 8px; background: #FFFFFF; box-shadow: none; font-family: var(--font-core); color: #1E2120; }
+.cp-keni-top { display: flex; gap: 10px; align-items: center; padding: 16px 18px; background: #F6F7F6; border-radius: 8px 8px 0 0; font-size: 14px; }
+.cp-keni-top b { font-weight: 500; }
+.cp-keni-top span { color: #636B66; font-size: 12px; }
+.cp-keni-body { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 20px 18px; overflow: hidden; }
+.cp-keni-ask { align-self: flex-end; max-width: 85%; margin: 0; padding: 10px 14px; border-radius: 8px; background: #1E2120; color: #FFFFFF; font-size: 14px; line-height: 1.45; }
+.cp-keni-read { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #636B66; font-size: 12px; }
+.cp-keni-read span { padding: 3px 7px; border-radius: 4px; background: #F1F3F1; color: #4F5652; }
+.cp-keni-answer { display: flex; gap: 10px; align-items: flex-start; }
+.cp-keni-answer p { margin: 0; font-size: 14px; line-height: 1.55; color: #1E2120; }
+.cp-keni-foot { padding: 14px 18px 16px; }
+.cp-keni-input { display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border-radius: 8px; background: #F1F3F1; color: #6F7772; font-size: 13px; }
+.cp-keni-foot p { margin: 8px 0 0; font-size: 11.5px; color: #636B66; }

@@ -52,7 +52,7 @@ async function HeaderApps() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        <DownloadButton apps={apps} className="site-btn site-btn-dark" style={{ height: 52, padding: "0 26px", fontSize: 17 }} iconSize={18}
+        <DownloadButton apps={apps} className="site-btn site-btn-dark"
           fallbackLabel="Open Taskeni in your browser" fallbackHref={APP_URL} />
       </div>
       <AppPills apps={apps} className="site-app-pills" soonClassName="site-soon" />
@@ -226,7 +226,7 @@ function MacDownload({ release }: { release: MacRelease | null }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        <a href="/download/mac" className="site-btn site-btn-dark" style={{ height: 52, padding: "0 26px", fontSize: 17 }} download>
+        <a href="/download/mac" className="site-btn site-btn-dark" download>
           <Icon name="download" size={18} color="var(--s-on-ink)" />Download for Mac
         </a>
         <ButtonLink href={APP_URL} tone="light">Use it in the browser</ButtonLink>
@@ -242,7 +242,7 @@ function IosGet() {
   if (!APP_STORE_URL && TESTFLIGHT_URL) {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div><a href={TESTFLIGHT_URL} className="site-btn site-btn-dark" style={{ height: 52, padding: "0 26px", fontSize: 17 }}>
+        <div><a href={TESTFLIGHT_URL} className="site-btn site-btn-dark">
           <Icon name="smartphone" size={18} color="var(--s-on-ink)" />Join the beta on TestFlight
         </a></div>
         <p style={T.meta}>Needs Apple&apos;s TestFlight app (free on the App Store). iOS and iPadOS 26.1 or later.</p>
@@ -250,7 +250,7 @@ function IosGet() {
     );
   }
   return APP_STORE_URL ? (
-    <a href={APP_STORE_URL} className="site-btn site-btn-dark" style={{ height: 52, padding: "0 26px", fontSize: 17 }}>
+    <a href={APP_STORE_URL} className="site-btn site-btn-dark">
       <Icon name="smartphone" size={18} color="var(--s-on-ink)" />Download on the App Store
     </a>
   ) : (

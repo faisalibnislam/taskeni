@@ -15,13 +15,13 @@ type Item = { href: string; label: string; icon: string; meta?: string; tint?: s
 
 /** The main pages, like the app's Home / My tasks / Inbox block. */
 export const NAV: Item[] = [
-  { href: "/", label: "Home", icon: "house" },
+  { href: "/", label: "Welcome", icon: "house" },
   { href: "/features", label: "Features", icon: "layout-grid" },
   { href: "/features/ai", label: "Keni AI", icon: "keni" },
-  { href: "/pricing", label: "Pricing", icon: "credit-card" },
   { href: "/compare", label: "Compare", icon: "columns-3" },
-  { href: "/features/team-monitoring", label: "Team monitoring", icon: "eye" },
+  { href: "/features/team-monitoring", label: "Monitoring", icon: "eye" },
   { href: "/teams", label: "Teams", icon: "briefcase" },
+  { href: "/pricing", label: "Pricing", icon: "credit-card" },
 ];
 
 const version = process.env.NEXT_PUBLIC_TASKENI_VERSION ?? "";

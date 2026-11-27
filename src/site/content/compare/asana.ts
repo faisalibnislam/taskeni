@@ -3,11 +3,11 @@ import type { Compare } from "../types";
 const page: Compare = {
   slug: "asana",
   name: "Asana",
-  titleSuffix: "an Asana alternative for small teams",
+  titleSuffix: "an Asana alternative",
   metaDescription:
     "Taskeni vs Asana: Timeline, custom fields, dependencies, and time tracking free for up to 10 members. Where Asana is stronger, and how to switch.",
   intro:
-    "Taskeni is a lighter alternative to Asana for teams of 3 to 50 who want timelines, dependencies, and time tracking without moving up a plan. Asana goes further on portfolios, goals, and enterprise controls.",
+    "Taskeni is a lighter alternative to Asana for teams who want timelines, dependencies, and time tracking without moving up a plan. Asana goes further on portfolios, goals, and enterprise controls.",
   chooseTaskeni: [
     "Your team is more than two people and you want to start free (Asana's free Personal plan is for 2 users)",
     "You want Timeline, custom fields, and dependencies without a Starter upgrade",
@@ -47,7 +47,7 @@ const page: Compare = {
     {
       feature: "Built-in AI",
       taskeni: "Keni AI: optional, off by default; metered in credits (100 a month on Free)",
-      them: "Paid plans include 5 AI requests per user a month (capped per account); extra requests $0.50–$0.60 each",
+      them: "Paid plans include 5 AI requests per user a month (capped per account); extra requests $0.50 to $0.60 each",
     },
     {
       feature: "MCP server and API",
@@ -102,7 +102,7 @@ const page: Compare = {
   faq: [
     {
       q: "Is Taskeni a good Asana alternative?",
-      a: "For teams of 3 to 50 who mostly need boards, timelines, dependencies, and time tracking, yes, and those are on Taskeni's free plan. If you rely on portfolios, goals, approvals, proofing, or enterprise security controls, Asana is the stronger fit.",
+      a: "For teams who mostly need boards, timelines, dependencies, and time tracking, yes, and those are on Taskeni's free plan. If you rely on portfolios, goals, approvals, proofing, or enterprise security controls, Asana is the stronger fit.",
     },
     {
       q: "Can I import from Asana?",

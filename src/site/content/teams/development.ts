@@ -7,7 +7,7 @@ const page: FeaturePage = {
   icon: "code",
   title: "Task management for development teams: sprints without the spreadsheet | Taskeni",
   metaDescription:
-    "Subtasks, blocked-by links, estimates, timers, task limits, GitHub pull requests, and an MCP server for Claude Code and Cursor. Free for small teams.",
+    "Subtasks, blocked-by links, estimates, timers, task limits, GitHub pull requests, and an MCP server for Claude Code and Cursor. Free for up to 10 people.",
   eyebrow: "For development teams",
   h1: "Sprints without the spreadsheet",
   intro:
