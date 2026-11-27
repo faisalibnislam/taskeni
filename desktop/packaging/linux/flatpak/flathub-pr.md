@@ -9,7 +9,7 @@ flathub/flathub, titled `Add app.taskeni.Taskeni`). The files come from
 Adds **Taskeni** (`app.taskeni.Taskeni`), task management for small teams: boards, lists, tables,
 a calendar and a timeline, with checklists, time tracking, reminders and comments.
 
-- **Submitted by the developer.** I'm the owner of Taskeni (Airly Studio, taskeni.app). The app id
+- **Submitted by the developer.** Taskeni is operated by Space Cherries LLC (taskeni.app; www.spacecherries.com), and I submit on its behalf. The app id
   is under our domain; I'll add the verification token at
   `https://taskeni.app/.well-known/org.flathub.VerifiedApps.txt`.
 - **Proprietary, packaged from our own release.** The source isn't public, so the manifest

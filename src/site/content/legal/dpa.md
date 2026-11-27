@@ -1,10 +1,10 @@
 ---
 title: Data processing summary
 description: How Taskeni processes personal data for business customers: roles, instructions, subprocessors, security, breaches, deletion, audits, and a signed DPA.
-date: 2026-10-16
+date: 2026-11-27
 ---
 
-Last updated: October 15, 2026
+Last updated: November 27, 2026
 
 Plain-language summary first; the full terms follow.
 
@@ -80,7 +80,7 @@ If a person contacts us directly about data in your workspace, we'll pass the re
 
 ## International transfers
 
-Taskeni is run from Bangladesh, and workspace data is stored in the United States. Where the GDPR or UK GDPR applies, transfers rely on the European Commission's Standard Contractual Clauses (with the UK addendum where needed), or another lawful mechanism.
+Taskeni is operated by [Space Cherries LLC](https://www.spacecherries.com) from the United States, and workspace data is stored in the United States. Where the GDPR or UK GDPR applies, transfers rely on the European Commission's Standard Contractual Clauses (with the UK addendum where needed), or another lawful mechanism.
 
 ## Deletion and return at the end
 
@@ -95,4 +95,4 @@ On reasonable request, we'll give you the information you need to show that we m
 
 ## How to get a signed DPA
 
-Email support@taskeni.app with "DPA" in the subject. Include your organization's legal name, its address, and the workspace it covers. We'll send you our DPA, which includes the Standard Contractual Clauses, to sign.
+Email support@taskeni.app with "DPA" in the subject. Include your organization's legal name, its address, and the workspace it covers. We'll send you our DPA, which includes the Standard Contractual Clauses, to sign. The processor party is Space Cherries LLC, 5242 Elbetee Lane, Alexandria, VA 22312, USA.

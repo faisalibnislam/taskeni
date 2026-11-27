@@ -1,24 +1,24 @@
 ---
 title: Terms of Service
 description: The terms for using Taskeni: your account, your content, acceptable use, plans, Keni AI, and what we are and aren't responsible for.
-date: 2026-10-16
+date: 2026-11-27
 ---
 
-Last updated: October 16, 2026
+Last updated: November 27, 2026
 
 Plain-language summary first; the full terms follow.
 
-- Taskeni is run by an independent developer. Questions go to support@taskeni.app.
+- Taskeni is operated by [Space Cherries LLC](https://www.spacecherries.com), 5242 Elbetee Lane, Alexandria, VA 22312, USA. Questions go to support@taskeni.app.
 - Your content stays yours. We use it only to run Taskeni for you.
 - Don't use Taskeni to break the law, harm people, or attack the service.
 - Taskeni has a Free plan. Paid plans renew automatically until you cancel, and are sold through Polar, our merchant of record.
 - Keni AI is optional and off until a workspace turns it on. Its output can be wrong, so review it before you apply it.
 - The Free plan has no uptime guarantee. You can export your data and delete your account at any time.
-- These terms are governed by the laws of Bangladesh.
+- These terms are governed by the laws of the Commonwealth of Virginia, USA.
 
 ## 1. Who we are and what these terms cover
 
-"Taskeni", "we", and "us" mean the Taskeni service and the independent developer who runs it. "You" means the person using Taskeni. If you use Taskeni for a company or other organization, "you" also means that organization, and you confirm you're allowed to accept these terms for it.
+Taskeni is operated by [Space Cherries LLC](https://www.spacecherries.com), a limited liability company at 5242 Elbetee Lane, Alexandria, VA 22312, USA. "Taskeni", "we", and "us" mean Space Cherries LLC and the Taskeni service it operates. "You" means the person using Taskeni. If you use Taskeni for a company or other organization, "you" also means that organization, and you confirm you're allowed to accept these terms for it.
 
 These terms cover the website at taskeni.app, the web app at app.taskeni.app, the Taskeni apps, the emails we send, and the developer features: the REST API, the MCP server, webhooks, the calendar feed, email-to-task, and request forms. Our [Privacy Policy](https://taskeni.app/legal/privacy) explains how we handle personal data. Business customers can also read our [data processing summary](https://taskeni.app/legal/dpa).
 
@@ -142,7 +142,7 @@ If you keep using Taskeni after the changes take effect, the new terms apply. If
 
 ## 14. Governing law and disputes
 
-These terms are governed by the laws of Bangladesh, without regard to conflict-of-law rules. The courts of Bangladesh have jurisdiction over disputes about these terms or Taskeni.
+These terms are governed by the laws of the Commonwealth of Virginia, USA, and the federal laws of the United States that apply there, without regard to conflict-of-law rules. The state and federal courts located in Fairfax County, Virginia have jurisdiction over disputes about these terms or Taskeni.
 
 Before starting a formal dispute, please email support@taskeni.app. We'll try to resolve it with you informally within 30 days.
 
@@ -159,3 +159,5 @@ If you're a consumer, you keep any protections that the mandatory laws of your c
 ## 16. Contact
 
 Email support@taskeni.app or use the form at [taskeni.app/contact](https://taskeni.app/contact).
+
+By post: Space Cherries LLC, 5242 Elbetee Lane, Alexandria, VA 22312, USA.

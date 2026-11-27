@@ -1,10 +1,10 @@
 ---
 title: Privacy Policy
 description: What personal data Taskeni collects, why, who processes it, how long we keep it, and how to export, correct, or delete it.
-date: 2026-10-22
+date: 2026-11-27
 ---
 
-Last updated: October 22, 2026
+Last updated: November 27, 2026
 
 Plain-language summary first; the full terms follow.
 
@@ -18,7 +18,7 @@ Plain-language summary first; the full terms follow.
 
 ## Who we are
 
-Taskeni is run by an independent developer. In this policy, "Taskeni", "we", and "us" mean that operator and the service. You can reach us at support@taskeni.app.
+Taskeni is operated by [Space Cherries LLC](https://www.spacecherries.com), 5242 Elbetee Lane, Alexandria, VA 22312, USA. In this policy, "Taskeni", "we", and "us" mean Space Cherries LLC and the Taskeni service it operates. You can reach us at support@taskeni.app.
 
 This policy covers the website at taskeni.app, the web app at app.taskeni.app, the Taskeni apps for iPhone, iPad, and Mac, the emails we send, and the developer features (REST API, MCP server, webhooks, calendar feed, email-to-task, and request forms).
 
@@ -116,7 +116,7 @@ We don't sell personal data, and we don't share it for advertising.
 
 ## International transfers
 
-Taskeni is run from Bangladesh, and your data is stored in the United States. Some providers may process data in other countries. Where the GDPR or UK GDPR applies, we rely on the European Commission's Standard Contractual Clauses (and the UK addendum) in our providers' data processing terms, or another lawful transfer mechanism.
+Taskeni is operated from the United States, and your data is stored in the United States. Some providers may process data in other countries. Where the GDPR or UK GDPR applies, we rely on the European Commission's Standard Contractual Clauses (and the UK addendum) in our providers' data processing terms, or another lawful transfer mechanism.
 
 ## How long we keep it
 
@@ -165,3 +165,5 @@ We may update this policy. We'll post the new version here with a new date. For 
 ## Contact
 
 Questions or requests: support@taskeni.app, or the form at [taskeni.app/contact](https://taskeni.app/contact).
+
+By post: Space Cherries LLC, 5242 Elbetee Lane, Alexandria, VA 22312, USA.

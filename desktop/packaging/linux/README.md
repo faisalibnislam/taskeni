@@ -133,7 +133,7 @@ Linux distributions can get a feed of their own later (an apt and a dnf reposito
    git add . && git commit -m "Add app.taskeni.Taskeni" && git push -u origin add-taskeni
    ```
 4. Open a pull request against **`new-pr`** (not `master`) titled `Add app.taskeni.Taskeni`.
-   In the description, say that you are the developer (Airly Studio), that the app is proprietary
+   In the description, say that you are the developer (Space Cherries LLC), that the app is proprietary
    and repackages our own published .deb (so no `extra-data` is needed), and what it adds beyond
    the website: tray with quick add, a global shortcut (portal), notifications (portal), taskeni://
    links, offline use, single instance. Flathub rejects plain web wrappers, so lead with these.

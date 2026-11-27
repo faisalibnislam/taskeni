@@ -119,8 +119,8 @@ export) is on every plan, Free included.
 
 ## Operator and legal
 
-Taskeni is run by an independent developer (no personal name is published). Contact:
-support@taskeni.app. Governing law: Bangladesh. Data is hosted by Convex (database, files,
+Taskeni is operated by Space Cherries LLC, 5242 Elbetee Lane, Alexandria, VA 22312, USA
+(www.spacecherries.com; since 2026-11-27). Contact: support@taskeni.app. Governing law: Virginia, USA. Data is hosted by Convex (database, files,
 functions; US region), Vercel (web app hosting), Resend (email), Google (Gemini AI, only when a
 workspace turns AI on), and Apple/Google push services for notifications. Payments go through
 Polar (polar.sh), the merchant of record and seller of record, which also handles sales tax and VAT.

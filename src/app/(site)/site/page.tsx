@@ -8,6 +8,7 @@ import { formatDate } from "@/site/content/load";
 import { livePrices, withLivePrices } from "@/site/livePrices";
 import { siteApps } from "@/site/appStatus";
 import { availability, listNames, type AppEntry } from "@/site/apps";
+import { COMPANY } from "@/shared/company";
 
 const DESCRIPTION = "Boards, five views, Keni AI, and apps for the Mac, Windows and more. Every view on every plan, free for up to 10 members.";
 
@@ -59,7 +60,9 @@ export default async function HomePage() {
       <JsonLd data={{
         "@context": "https://schema.org",
         "@graph": [
-          { "@type": "Organization", "@id": SITE_URL + "/#org", name: "Taskeni", url: SITE_URL, logo: SITE_URL + "/brand/taskeni-logo.svg", email: SUPPORT_EMAIL },
+          { "@type": "Organization", "@id": SITE_URL + "/#org", name: "Taskeni", legalName: COMPANY.name, url: SITE_URL, logo: SITE_URL + "/brand/taskeni-logo.svg", email: SUPPORT_EMAIL,
+            address: { "@type": "PostalAddress", streetAddress: COMPANY.street, addressLocality: COMPANY.city, addressRegion: COMPANY.region, postalCode: COMPANY.postalCode, addressCountry: COMPANY.countryCode },
+            parentOrganization: { "@type": "Organization", name: COMPANY.name, url: COMPANY.website } },
           { "@type": "WebSite", "@id": SITE_URL + "/#site", name: "Taskeni", url: SITE_URL, publisher: { "@id": SITE_URL + "/#org" } },
           {
             "@type": "SoftwareApplication", name: "Taskeni", applicationCategory: "BusinessApplication", applicationSubCategory: "Project management",
