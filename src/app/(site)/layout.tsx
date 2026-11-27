@@ -7,7 +7,8 @@ import { SiteFooter } from "@/site/SiteFooter";
 import { GlobalContextMenu } from "../GlobalContextMenu";
 import { SITE_URL } from "@/site/ui";
 
-/* Root layout for the marketing site (taskeni.app). The app has its own in (app)/layout.tsx. */
+/* Root layout for the marketing site (taskeni.app). The app has its own in (app)/layout.tsx.
+   The site is light only (owner, 2026-11-27): data-theme="light" keeps the shared app styles light too. */
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
@@ -25,13 +26,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#EEF0EE" }, { media: "(prefers-color-scheme: dark)", color: "#151817" }],
-  colorScheme: "light dark",
+  themeColor: "#EEF0EE",
+  colorScheme: "light",
 };
 
 export default function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang="en" data-theme="light" className={`${geist.variable} ${geistMono.variable}`}>
       <body>
         <a href="#main" className="skip-link">Skip to content</a>
         <div className="site-shell">

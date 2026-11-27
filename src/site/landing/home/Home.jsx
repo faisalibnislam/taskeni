@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Icon, SIGNUP } from '@/site/ui';
-import { availability, listNames } from '@/site/apps';
+import { availability } from '@/site/apps';
 import { DownloadButton } from '@/site/PlatformDownload';
 import { Scaled, useReducedMotion, money } from '../bits';
 import { PEOPLE, MENU_TODAY, QUICK_ADD, INFLOW } from './data';
@@ -77,12 +77,6 @@ function PhoneFrame({ children, label }) {
 /* ───────── hero: words top left, four facts, the app below ───────── */
 
 /** The four facts under the headline; the apps one names the apps that are out (src/site/apps.ts). */
-function facts(apps) {
-  const { live } = availability(apps);
-  const appsFact = live.length > 4 ? 'Apps for every screen' : live.length ? `Apps for ${listNames(live)}` : 'Works in any browser';
-  return ['Free for up to 10 people', 'Every view on every plan', appsFact, 'No card to start'];
-}
-
 function Hero({ apps }) {
   return (
     <section className="hm-hero" aria-labelledby="hm-h1">
@@ -96,13 +90,55 @@ function Hero({ apps }) {
               <DownloadButton apps={apps} className="hm-btn hm-btn-ghost" />
             </div>
           </div>
-          <ul className="hm-facts">{facts(apps).map((f) => <li key={f}><Icon name="check" size={14} strokeWidth={2.2} />{f}</li>)}</ul>
         </div>
       </div>
       <div className="hm-wrap hm-hero-shot">
         <DesktopWindow label="Taskeni on a computer: the Content calendar board, with cards moving from list to list"><BoardScreen /></DesktopWindow>
         <div className="hm-hero-phone"><Scaled width={300} height={620}><PhoneScreen /></Scaled></div>
       </div>
+    </section>
+  );
+}
+
+/* ───────── at a glance: four small cards, like the app's Home widgets ───────── */
+
+const VIEWS = ['Board', 'List', 'Table', 'Calendar', 'Timeline'];
+const VERSION = process.env.NEXT_PUBLIC_TASKENI_VERSION ?? '';
+
+function GlanceCard({ title, link, children, tone }) {
+  return (
+    <div className="hm-gl" data-tone={tone}>
+      <div className="hm-gl-head">
+        <h2 className="hm-gl-t">{title}</h2>
+        {link ? <a className="hm-gl-link" href={link.href}>{link.label}<Icon name="arrow-right" size={13} /></a> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Glance({ apps }) {
+  const others = availability(apps).live.filter((n) => n !== 'Mac');
+  return (
+    <section className="hm-glance" aria-label="Taskeni at a glance">
+      <GlanceCard title="Free plan" link={{ href: '/pricing', label: 'Pricing' }}>
+        <p className="hm-gl-big">10<span>people</span></p>
+        <p className="hm-gl-sub">Free for up to 10 people. No card to start.</p>
+      </GlanceCard>
+      <GlanceCard title="Every view" link={{ href: '/features/views', label: 'Views' }}>
+        <p className="hm-gl-big">5<span>views</span></p>
+        <ul className="hm-gl-chips">{VIEWS.map((v) => <li key={v}>{v}</li>)}</ul>
+      </GlanceCard>
+      <GlanceCard title="Your apps" link={{ href: '/download', label: 'All apps' }}>
+        <ul className="hm-gl-rows">
+          <li><a href="/download/mac"><Icon name="monitor" size={14} />Mac<span>Download</span></a></li>
+          <li><a href="/download"><Icon name="layout-grid" size={14} />{others.length ? `${others.length} more` : 'Browser'}<span>{others.length ? others.join(', ') : 'app.taskeni.app'}</span></a></li>
+        </ul>
+      </GlanceCard>
+      <GlanceCard title="Keni AI" tone="sun" link={{ href: '/features/ai', label: 'Meet Keni' }}>
+        <p className="hm-gl-quote">“Catch me up on what moved this week.”</p>
+        <p className="hm-gl-sub">Keni reads your boards and does the busywork. {VERSION ? <a href="/changelog">New in {VERSION}</a> : null}</p>
+      </GlanceCard>
     </section>
   );
 }
@@ -499,6 +535,7 @@ export default function Home({ prices, faq, apps }) {
   return (
     <div className="hm hm-cards">
       <Hero apps={apps} />
+      <Glance apps={apps} />
       <Tour />
       <KeniCard />
       <Inflow />
