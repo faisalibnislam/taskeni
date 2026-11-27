@@ -803,21 +803,11 @@
 }
 
 /* ───────── app shell look (2026-11-27): white cards like the app's Home ─────────
-   The hero and the apps card were ink; in the app's frame they're white cards with ink type, the
-   Keni highlight kept in the brand coral, and the screenshots on the app's light canvas. */
+   Every section is a white card; the hero stays the one ink card. The page doesn't clip sideways
+   (the shell does, outside its padding), so the cards' shadows aren't cut at their edges. */
+.hm.hm-cards { overflow: visible; }
 .hm-cards > section { background: var(--card); box-shadow: var(--card-shadow); }
-.hm-cards > .hm-hero { background: var(--card); }
-.hm-cards .hm-sky { background: transparent; color: var(--s-ink); }
-.hm-hero .hm-h1 { color: var(--s-ink); }
-.hm-hero .hm-hi { color: var(--s-hi); }
-.hm-hero .hm-lead { color: var(--s-ink-2); }
-.hm-hero :focus-visible { outline-color: var(--s-ink); }
-.hm-hero .hm-btn-ghost { color: var(--s-ink); border-color: var(--s-line-2); }
-.hm-hero .hm-btn-ghost:hover { background: var(--s-muted); color: var(--s-ink); }
 .hm-cards .hm-hero-shot { padding-top: 8px; }
-.hm-cards > .hm-hero::after { content: ""; display: block; height: 0; }
-.hm-cards .hm-hero-shot .as-window { box-shadow: 0 0 0 1px var(--s-line-2), 0 30px 60px -30px rgba(30, 33, 32, .35); }
-.hm-hero-phone { filter: drop-shadow(0 30px 40px rgba(30, 33, 32, .28)); }
 
 /* At a glance: four widgets in a row, each with the app's small uppercase title and a link. */
 .hm-cards > .hm-glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--frame-gap); background: transparent; box-shadow: none; overflow: visible; border-radius: 0; }
