@@ -28,7 +28,7 @@ const version = process.env.NEXT_PUBLIC_TASKENI_VERSION ?? "";
 /** Collapsible groups, like the app's starred boards and categories. */
 const GROUPS: { title: string; items: Item[] }[] = [
   {
-    title: "Apps",
+    title: "Download Apps",
     items: [
       { href: "/download/mac", label: "Mac", icon: "monitor", logo: "apple" },
       { href: "/download#windows", label: "Windows", icon: "monitor", logo: "windows" },
