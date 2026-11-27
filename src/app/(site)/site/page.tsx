@@ -74,7 +74,7 @@ export default async function HomePage() {
           { "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
         ],
       }} />
-      <Home prices={live} faq={faq} apps={apps} />
+      <Home prices={live} faq={faq} apps={apps} news={releases[0] ? { version: releases[0].version, title: releases[0].title } : null} />
     </>
   );
 }
