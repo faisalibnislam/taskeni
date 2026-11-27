@@ -1,0 +1,113 @@
+/*
+ * Teams, Download, Security and Contact pages (src/app/(site)/site/{teams,download,security,contact}).
+ * Everything is under .mp-*. Type comes from the app's type roles; surfaces are told apart by fill
+ * (white section cards, var(--s-panel) tiles inside them), never by an outline. Corners stay at
+ * 8px or under. Hover motion only runs when the visitor allows motion.
+ */
+
+/* ───────── type ───────── */
+.mp-title { margin: 14px 0 0; max-width: 18ch; font: var(--type-display); letter-spacing: var(--tracking-display); text-wrap: balance; }
+.mp-h2 { margin: 0; font: var(--type-title-xl); letter-spacing: var(--tracking-display); text-wrap: balance; }
+.mp-h3 { margin: 0; font: var(--type-h4); color: var(--s-ink); }
+.mp-h4 { margin: 0; font: var(--type-card-title); color: var(--s-ink); }
+.mp-lead { margin: 16px 0 0; max-width: 60ch; font: var(--type-body); color: var(--s-ink-2); text-wrap: pretty; }
+.mp-body { margin: 6px 0 0; font: var(--type-body-sm); color: var(--s-ink-2); text-wrap: pretty; }
+.mp-body a, .mp-lead a { color: var(--s-ink); }
+.mp-label { font: var(--type-section); letter-spacing: var(--tracking-section); text-transform: uppercase; color: var(--s-ink-3); }
+.mp-meta { margin: 0; font: var(--type-meta); color: var(--s-ink-3); }
+.mp-meta a { color: inherit; }
+.mp-head { max-width: 720px; }
+.mp-actions { margin-top: 26px; }
+.mp-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.mp-stack { display: flex; flex-direction: column; gap: 12px; }
+
+/* Markdown inside tiles: body type, tight spacing. */
+.mp-md { font: var(--type-body-sm); color: var(--s-ink-2); }
+.mp-md > * { margin: 0; }
+.mp-md > * + * { margin-top: 10px; }
+.mp-md ul, .mp-md ol { padding-left: 1.2em; }
+.mp-md li + li { margin-top: 6px; }
+.mp-md li::marker { color: var(--s-ink-3); }
+.mp-md a { color: var(--s-ink); }
+.mp-md strong { font-weight: 500; color: var(--s-ink); }
+.mp-md code { padding: 1px 5px; border-radius: 4px; background: var(--s-muted); font: 500 .92em/1.4 var(--font-mono); color: var(--s-ink); }
+
+/* ───────── tiles and grids ───────── */
+.mp-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); margin-top: 28px; }
+.mp-grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+/* Four across on wide cards, two on medium, one on phones: never three and one. */
+.mp-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1180px) { .mp-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .mp-grid-4 { grid-template-columns: minmax(0, 1fr); } }
+.mp-tile { min-width: 0; padding: 22px; border-radius: var(--radius-card); background: var(--s-panel); color: var(--s-ink); }
+a.mp-tile { display: flex; flex-direction: column; text-decoration: none; transition: background-color 160ms var(--ease-standard, ease); }
+a.mp-tile:hover { background: var(--s-muted); color: var(--s-ink); }
+.mp-mark { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-bottom: 16px; border-radius: 6px; background: var(--s-page); color: #1E2120; }
+.mp-mark[data-fill] { color: #1E2120; }
+.mp-dot { display: inline-block; width: 10px; height: 10px; margin-bottom: 14px; border-radius: 3px; }
+
+/* A list of short points: icon, title, one line. */
+.mp-points { display: grid; gap: 22px 28px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin: 28px 0 0; padding: 0; list-style: none; }
+.mp-points li { display: flex; gap: 12px; min-width: 0; }
+.mp-points li > svg { margin-top: 2px; color: var(--s-ink-2); }
+
+/* Numbered steps. */
+.mp-steps { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); margin: 20px 0 0; padding: 0; list-style: none; counter-reset: mp-step; }
+.mp-steps li { counter-increment: mp-step; padding: 20px; border-radius: var(--radius-card); background: var(--s-panel); }
+.mp-steps li::before { content: counter(mp-step); display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-bottom: 12px; border-radius: 5px; background: var(--s-page); font: var(--type-label); color: var(--s-ink); }
+
+/* ───────── app screens ───────── */
+.mp-shot { margin-top: 36px; padding: clamp(14px, 3vw, 36px); border-radius: var(--radius-card); background: #F7E6DE; }
+.mp-shot .as-window { box-shadow: none; }
+.mp-split { display: grid; gap: clamp(24px, 4vw, 56px); grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; }
+.mp-split[data-flip] > :first-child { order: 2; }
+.mp-split .mp-shot { margin-top: 0; }
+@media (max-width: 900px) {
+  .mp-split { grid-template-columns: minmax(0, 1fr); }
+  .mp-split[data-flip] > :first-child { order: 0; }
+}
+
+/* ───────── questions ───────── */
+.mp-faq { display: flex; flex-direction: column; gap: 8px; margin-top: 28px; }
+.mp-faq details { padding: 18px 22px; border-radius: var(--radius-card); background: var(--s-panel); }
+.mp-faq summary { cursor: pointer; font: var(--type-card-title); color: var(--s-ink); }
+.mp-faq details > div { margin-top: 10px; max-width: 70ch; }
+
+/* ───────── download ───────── */
+.mp-pills a { border-color: transparent; }
+.mp-dl-mark { display: flex; align-items: center; gap: 10px; }
+.mp-dl-mark .mp-mark { margin: 0; }
+.mp-dl-links { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; font: var(--type-body-sm); }
+.mp-dl-links a { color: var(--s-ink); }
+.mp-dl-tile { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 80px; }
+.mp-dl-tile .mp-body { margin: 0; }
+.mp-dl-tile .mp-btns { margin-top: 4px; }
+.mp-soon { align-self: flex-start; padding: 3px 8px; border-radius: 4px; background: var(--s-muted); font: var(--type-label); color: var(--s-ink-2); }
+
+/* ───────── security ───────── */
+.mp-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 0; padding: 0; list-style: none; }
+.mp-toc a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 5px; background: var(--s-panel); font: var(--weight-medium) var(--text-sm)/1 var(--font-core); color: var(--s-ink); text-decoration: none; }
+.mp-toc a:hover { background: var(--s-muted); color: var(--s-ink); }
+.mp-note { margin-top: 28px; padding: 22px; border-radius: var(--radius-card); background: #F7E6DE; color: #1E2120; }
+.mp-note .mp-md, .mp-note .mp-md a, .mp-note .mp-md strong { color: #1E2120; }
+
+/* ───────── contact ───────── */
+.mp-contact { display: grid; gap: 20px; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; margin-top: 36px; }
+@media (max-width: 900px) { .mp-contact { grid-template-columns: minmax(0, 1fr); } }
+.mp-form { display: grid; gap: 16px; padding: clamp(20px, 3vw, 28px); border-radius: var(--radius-card); background: var(--s-panel); }
+.mp-form-row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.mp-form label { display: block; margin-bottom: 6px; font: var(--type-card-title); color: var(--s-ink); }
+.mp-field { box-sizing: border-box; width: 100%; height: 44px; padding: 0 14px; border-radius: 5px; border: 1px solid var(--s-line-2); background: var(--card, #FFFFFF); font: var(--type-body); color: var(--s-ink); }
+textarea.mp-field { height: auto; padding: 12px 14px; resize: vertical; }
+select.mp-field { appearance: auto; }
+.mp-form-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.mp-form-error { margin: 0; font: var(--type-body-sm); color: #A93A27; }
+.mp-sent { padding: 28px; border-radius: var(--radius-card); background: #B4D18E; color: #1E2120; }
+.mp-sent p { margin: 8px 0 0; font: var(--type-body); color: #2E3A1C; }
+.mp-ways { display: grid; gap: 12px; }
+.mp-way { display: flex; gap: 14px; }
+.mp-way .mp-mark { flex: 0 0 auto; margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  a.mp-tile, .mp-toc a { transition: none; }
+}

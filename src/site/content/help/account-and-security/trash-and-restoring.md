@@ -1,10 +1,10 @@
 ---
 title: Trash, archive, and restoring
-description: Deleted tasks stay in Trash for 30 days. Archived tasks, lists, and boards stay until you restore them.
+description: Deleted tasks stay in Trash for 30 days before they're removed for good. Archived tasks, lists and boards stay until you restore them. Here's how.
 order: 6
 ---
 
-Taskeni gives you two ways to clear things away: archive, which hides something until you need it, and delete, which moves a task to Trash for 30 days.
+Archiving hides something until you need it again. Deleting moves a task to Trash, where it stays for 30 days.
 
 ## Restore a deleted task
 
@@ -16,7 +16,7 @@ The task comes back with its comments and files. If its list was removed in the 
 
 ## Delete a task for good
 
-In **Trash**, click **Delete forever** and confirm. The task, its comments, activity, and files are removed and can't be recovered. Owners, admins, and the person who deleted the task can do this.
+In **Trash**, click **Delete forever** and confirm. The task, its comments, activity and files are removed and can't be recovered. Owners, admins and the person who deleted the task can do this. Otherwise, tasks in Trash are deleted for good 30 days after they were removed.
 
 ## Restore archived tasks and lists
 
@@ -30,8 +30,7 @@ In **Trash**, click **Delete forever** and confirm. The task, its comments, acti
 
 ## Good to know
 
-- Tasks in Trash are deleted for good 30 days after they were removed, with their comments, activity, and files.
 - Trash shows deleted tasks from boards you can see.
-- Archived items aren't deleted. They stay until you restore them.
+- Archived items are never deleted automatically.
 - Deleting one occurrence of a recurring task leaves the rest of the schedule unchanged.
 - Deleted workspaces and accounts don't go to Trash and can't be restored.

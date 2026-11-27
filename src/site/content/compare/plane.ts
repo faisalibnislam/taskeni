@@ -3,7 +3,7 @@ import type { Compare } from "../types";
 const page: Compare = {
   slug: "plane",
   name: "Plane",
-  titleSuffix: "a hosted Plane alternative with tracking on the free plan",
+  titleSuffix: "a hosted Plane alternative",
   metaDescription:
     "Taskeni vs Plane: custom fields, dependencies, time tracking, and recurring tasks on the free plan. Where Plane is stronger, including self-hosting.",
   intro:
@@ -76,15 +76,15 @@ const page: Compare = {
   switchSteps: [
     {
       title: "Create a board per project",
-      body: "Sign up and add a board for each Plane project you're moving. Recreate its states as lists and its labels. Taskeni doesn't connect to Plane directly, so this part is by hand.",
+      body: "Add a board for each Plane project you're moving, with its states as lists and its labels. Taskeni doesn't connect to Plane, so this part is by hand.",
     },
     {
       title: "Invite the team",
-      body: "Invite teammates by email before importing so assignees can be matched, and add guests to the boards they need.",
+      body: "Invite teammates by email before importing so assignees match, and add guests.",
     },
     {
       title: "Bring open work items over with CSV",
-      body: "Export work items from Plane as CSV (which export options you have depends on your Plane plan), then use Import CSV on the matching Taskeni board. Taskeni matches columns by name: Title (or Name), List (or Status or State), Assignee or Assignee email, Start date, Due date, Labels, Priority, and Description. You see what will be skipped before you confirm.",
+      body: "Export work items from Plane as CSV (the options depend on your Plane plan) and use Import CSV on the matching board. Columns are matched by name: Title (or Name), List (or Status or State), Assignee or Assignee email, Start date, Due date, Labels, Priority, and Description. You see what will be skipped before you confirm.",
     },
     {
       title: "Add estimates and links",
@@ -94,19 +94,19 @@ const page: Compare = {
   faq: [
     {
       q: "Is Taskeni a good Plane alternative?",
-      a: "If you want a hosted tool where custom fields, dependencies, time tracking, and recurring tasks are on the free plan, and your team includes non-engineers, yes. If you need to self-host, want open-source code, or work in cycles and modules, Plane fits better.",
+      a: "If you want a hosted tool with custom fields, dependencies, time tracking, and recurring tasks on the free plan, and your team includes non-engineers, yes. To self-host, change the code, or work in cycles and modules, Plane fits better.",
     },
     {
       q: "Can I import from Plane?",
-      a: "Not directly. Export work items from Plane as CSV and use Import CSV on a Taskeni board. Titles, states, assignees, dates, labels, priority, and descriptions come across when the column names match.",
+      a: "Not directly. Export work items from Plane as CSV and use Import CSV on a board. Titles, states, assignees, dates, labels, priority, and descriptions come across when the column names match.",
     },
     {
       q: "How much does Plane cost compared to Taskeni?",
-      a: "Plane Pro is $6 and Business is $13 per seat/month billed yearly, and its free plan allows 12 users. Taskeni Pro is also $6 per member/month billed yearly, with a 14-day free trial, but Taskeni's free plan already includes custom fields, dependencies, time tracking, and recurring tasks. See [pricing](/pricing).",
+      a: "Plane Pro is $6 and Business $13 per seat/month billed yearly, and its free plan allows 12 users. Taskeni Pro is also $6 per member/month billed yearly (14-day free trial), and Taskeni Free already has custom fields, dependencies, time tracking, and recurring tasks. See [pricing](/pricing).",
     },
     {
       q: "Can I self-host Taskeni?",
-      a: "No. Taskeni is hosted only. Data is stored with Convex in the US region and served by Vercel; you can export workspace and personal data at any time. See [security](/security).",
+      a: "No. Taskeni is hosted only. Data is stored with Convex in the US region and served by Vercel, and you can export workspace and personal data at any time. See [security](/security).",
     },
   ],
 };

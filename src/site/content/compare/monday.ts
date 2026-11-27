@@ -7,7 +7,7 @@ const page: Compare = {
   metaDescription:
     "Taskeni vs monday.com: Timeline, Calendar, time tracking, and dependencies free for up to 10 members. Where monday.com is stronger, and how to switch.",
   intro:
-    "Taskeni is an alternative to monday.com for teams who want timelines, time tracking, and dependencies without moving up to Standard or Pro. monday.com goes further on dashboards, portfolios, and enterprise scale.",
+    "For teams who want timelines, time tracking, and dependencies without moving up to Standard or Pro. monday.com goes further on dashboards, portfolios, and enterprise scale.",
   chooseTaskeni: [
     "Your team is more than two people and you want to start free (monday.com Free is up to 2 seats and 3 boards)",
     "You want Timeline and Calendar views without the Standard plan",
@@ -78,37 +78,37 @@ const page: Compare = {
   switchSteps: [
     {
       title: "Recreate your boards",
-      body: "Sign up and add one board for each monday.com board you still use. Turn its status values into lists, its tags into labels, and the columns you rely on into custom fields. Taskeni doesn't connect to monday.com directly, so this part is by hand.",
+      body: "Add a board for each monday.com board you still use. Turn status values into lists, tags into labels, and the columns you rely on into custom fields. Taskeni doesn't connect to monday.com, so this part is by hand.",
     },
     {
       title: "Invite the team",
-      body: "Invite teammates by email before importing so owners can be matched to assignees. Add clients as guests to the boards they need.",
+      body: "Invite teammates by email before importing so owners match assignees. Add clients as guests.",
     },
     {
       title: "Bring items over with CSV",
-      body: "Export each board from monday.com to Excel (board menu → More actions → Export board to Excel) and save the table as CSV, then use Import CSV on the matching Taskeni board. Taskeni matches columns by name: Title (or Name or Task), List (or Status), Assignee or Owner, Start date, Due date, Labels (or Tags), Priority, and Description. You see what will be skipped before you confirm.",
+      body: "Export each board to Excel (board menu → More actions → Export board to Excel), save it as CSV, and use Import CSV on the matching board. Columns are matched by name: Title (or Name or Task), List (or Status), Assignee or Owner, Start date, Due date, Labels (or Tags), Priority, and Description. You see what will be skipped before you confirm.",
     },
     {
       title: "Add the tracking",
-      body: "Set estimates, link blocked-by tasks, and turn repeating items into recurring tasks. Open the Timeline to check the next few weeks.",
+      body: "Set estimates, link blocked-by tasks, and turn repeating items into recurring tasks.",
     },
   ],
   faq: [
     {
       q: "Is Taskeni a good monday.com alternative?",
-      a: "For small and mid-size teams that want boards, timelines, time tracking, and dependencies without seat minimums on the free plan, yes. If you need portfolios, resource management, high automation volume, or other monday.com products like CRM, monday.com fits better.",
+      a: "If you want boards, timelines, time tracking, and dependencies on a free plan without seat minimums, yes. For portfolios, resource management, high automation volume, or other monday.com products like CRM, monday.com fits better.",
     },
     {
       q: "Can I import from monday.com?",
-      a: "Not directly. Export a board to Excel, save it as CSV, and use Import CSV on a Taskeni board. Item names, status, owners, dates, tags, priority, and descriptions can come across when the column names match. Updates, files, and subitems stay in monday.com.",
+      a: "Not directly. Export a board to Excel, save it as CSV, and use Import CSV on a board. Item names, status, owners, dates, tags, priority, and descriptions come across when the column names match. Updates, files, and subitems stay in monday.com.",
     },
     {
       q: "How much does monday.com cost compared to Taskeni?",
-      a: "monday.com Basic is $9, Standard $12, and Pro $19 per seat/month billed yearly, starting at 3 seats, and time tracking and dependencies are on Pro. Taskeni is free for up to 10 members with every view, time tracking, and dependencies. Pro ($6 per member/month billed yearly) adds automations, reports, and client share links, and comes with a 14-day free trial. See [pricing](/pricing).",
+      a: "monday.com Basic is $9, Standard $12, and Pro $19 per seat/month billed yearly, from 3 seats, and time tracking and dependencies are on Pro. Taskeni is free for up to 10 members with every view, time tracking, and dependencies. Pro ($6 per member/month billed yearly, 14-day free trial) adds automations, reports, and client share links. See [pricing](/pricing).",
     },
     {
       q: "Can clients see progress without an account?",
-      a: "On Taskeni Pro, anyone who can edit a board can create a read-only share link. Visitors see lists and tasks without signing in, never comments, files, or time logs, and the link can expire or be revoked. See [client sharing](/features/client-sharing).",
+      a: "Yes, on Taskeni Pro. Anyone who can edit a board can create a read-only share link. Visitors see lists and tasks without signing in, but never comments, files, or time logs, and the link can expire or be revoked. See [client sharing](/features/client-sharing).",
     },
     {
       q: "How is AI charged in each?",

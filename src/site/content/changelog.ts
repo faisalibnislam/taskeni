@@ -117,7 +117,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     gitTag: "v1.2.04",
     title: "A new Mac menu bar, and no duplicate tasks after a dropped connection",
     tags: ["New", "Improved", "Fixed"],
-    body: `- **Mac:** A new menu bar window: one quick-add field that shows what it understood (dates, priority, labels, people) with a board picker, Today, Upcoming and Inbox tabs (⌘1–3), and actions on each task: complete, open, reschedule, copy its key or link.
+    body: `- **Mac:** A new menu bar window: one quick-add field that shows what it understood (dates, priority, labels, people) with a board picker, Today, Upcoming and Inbox tabs (⌘1, ⌘2, ⌘3), and actions on each task: complete, open, reschedule, copy its key or link.
 - **iPhone, iPad and Mac:** A task you add while the connection drops is never created twice. If the app retries after a timeout and the first try had in fact gone through, you get that task back instead of a copy.
 - **API:** \`POST /tasks\` takes a \`client_key\` (or an \`Idempotency-Key\` header) so scripts can retry a create safely.
 - **Website:** A new home page, dark mode that follows your system, and one download page for iPhone, iPad and Mac.`,
@@ -132,7 +132,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     tags: ["Improved", "Fixed"],
     body: `- **iPhone:** Add a task from the + in the top bar on any page. Quick Add keeps your draft and board when you close it, and no longer freezes when you change boards.
 - **Boards:** A change you just made no longer jumps back when the board refreshes, and if one fails only that task is put back. A new task that couldn't be saved stays on the board with Retry.
-- **Offline:** Tasks you add offline are sent once, not twice, when you're back online.
+- **Offline:** Tasks you add offline are sent only once when you're back online.
 - **Accounts:** Switching workspace or signing out clears the previous workspace's data, including the default board shown in Quick Add and the share sheet.
 - **iPad:** ⌘K opens Quick Find, and opening another board from the sidebar closes the previous board's task.
 - **Web:** Dialogs and the open task keep keyboard focus inside, give it back when they close, and Escape closes one layer at a time.`,
@@ -252,7 +252,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     body: `- **Plans.** Free is available now: up to 10 members (guests don't count), 3 guests per board, unlimited boards and tasks, and every view and integration. Pro and Business are coming soon. See [pricing](/pricing).
 - **Keni AI credits.** Keni AI is now measured in credits that follow what each request actually costs, instead of a fixed token cap. Free workspaces get 100 credits a month to try it. Owners and admins see this month's use in Settings → Workspace. We explain the details in [how we price Keni AI](/blog/how-we-price-ai).
 - **Faster workspaces.** Boards with long histories load faster: live updates now cover current work, and comments and history load separately.
-- **Fixed:** for a small number of people, the daily digest email could stop them from signing in. This is fixed.`,
+- **Fixed:** the daily digest email no longer stops some people from signing in.`,
   },
   {
     date: "2026-10-15",

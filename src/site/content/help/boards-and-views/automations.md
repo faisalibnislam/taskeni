@@ -1,10 +1,10 @@
 ---
 title: Board automations
-description: Set simple rules that run after a change, like assigning a reviewer when a task moves to Review. Pro and Business.
+description: Set rules that run after a change on a Taskeni board, like assigning a reviewer when a task moves to Review. Included on the Pro and Business plans.
 order: 6
 ---
 
-Automations handle the small, repeated steps on a board, such as assigning a reviewer or raising the priority of overdue work.
+Automations are included on Pro and Business. On Free, rules can't be saved or turned on. See [Plans and limits](/help/plans-and-billing/plans-and-limits).
 
 1. Open the board settings menu (the sliders button in the board header) → **Automations**.
 2. Start from one of the **Recipes**, or click **New rule**.
@@ -26,9 +26,8 @@ Automations handle the small, repeated steps on a board, such as assigning a rev
 - Click **Edit** to change it, or the trash button to delete it.
 - Each rule shows how many times it has run, and the error if its last run failed.
 
-## Good to know
+## How rules run
 
-- Automations are included on Pro and Business. On Free, rules can't be saved or turned on. See [Plans and limits](/help/plans-and-billing/plans-and-limits).
 - Rules run right after the change, and every run is logged in the task's activity.
 - Rules never trigger each other, so one rule can't set off a chain.
 - "The due date passes" is checked once an hour.

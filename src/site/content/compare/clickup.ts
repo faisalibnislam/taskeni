@@ -7,10 +7,10 @@ const page: Compare = {
   metaDescription:
     "Taskeni vs ClickUp: five views, custom fields, time tracking, and dependencies on the free plan, with fewer settings to learn. Where ClickUp is stronger.",
   intro:
-    "Taskeni is a smaller, focused alternative to ClickUp for teams that want the task-management core without the docs, chat, and whiteboards around it. ClickUp covers more ground; Taskeni keeps fewer moving parts.",
+    "For teams who want ClickUp's task-management core without the docs, chat, and whiteboards around it. ClickUp covers more ground, with more to set up.",
   chooseTaskeni: [
-    "You want boards, timelines, and time tracking, not a full workspace suite",
-    "You want custom fields, Timeline, and time tracking on the free plan rather than as trials",
+    "You want boards, timelines, and time tracking without a full workspace suite",
+    "You want custom fields, Timeline, and time tracking on the free plan (ClickUp Free has them as trials)",
     "You prefer two paid plans with a fixed Keni AI allowance over add-ons and higher tiers",
     "You want Keni AI, which stays off until a workspace owner turns it on",
     "You want fewer settings for new teammates to learn",
@@ -93,33 +93,33 @@ const page: Compare = {
   switchSteps: [
     {
       title: "Map your Spaces to boards",
-      body: "Sign up and create one board for each ClickUp List or project you still work in. Recreate its statuses as lists and add the labels and custom fields you actually use. Taskeni doesn't connect to ClickUp directly, so this part is by hand.",
+      body: "Add a board for each ClickUp List or project you still use, with its statuses as lists and the labels and custom fields you use. Taskeni doesn't connect to ClickUp, so this part is by hand.",
     },
     {
       title: "Invite the team",
-      body: "Invite teammates by email before importing so assignees can be matched. Add clients and freelancers as guests to the boards they need.",
+      body: "Invite teammates by email before importing so assignees match. Add clients and freelancers as guests.",
     },
     {
       title: "Bring open tasks over with CSV",
-      body: "Export your tasks from ClickUp to a spreadsheet (which exports you can use depends on your ClickUp plan) and save it as CSV, then use Import CSV on the matching Taskeni board. Taskeni matches columns by name: Title (or Name or Task), List (or Status), Assignee or Assignee email, Start date, Due date, Labels (or Tags), Priority, and Description. You see what will be skipped before you confirm.",
+      body: "Export tasks from ClickUp to a spreadsheet (the exports depend on your ClickUp plan), save it as CSV, and use Import CSV on the matching board. Columns are matched by name: Title (or Name or Task), List (or Status), Assignee or Assignee email, Start date, Due date, Labels (or Tags), Priority, and Description. You see what will be skipped before you confirm.",
     },
     {
       title: "Rebuild what a spreadsheet can't carry",
-      body: "Add blocked-by links, estimates, recurring schedules, and checklists on the tasks that need them. Comments, docs, and time entries stay in ClickUp.",
+      body: "Add blocked-by links, estimates, recurring schedules, and checklists where needed. Comments, docs, and time entries stay in ClickUp.",
     },
   ],
   faq: [
     {
       q: "Is Taskeni a good ClickUp alternative?",
-      a: "If your team uses ClickUp mainly for tasks, boards, timelines, and time tracking, Taskeni covers that core with fewer settings, and those features are on the free plan. If you also run docs, chat, whiteboards, and goals in ClickUp, Taskeni won't replace all of that.",
+      a: "If you use ClickUp mainly for tasks, boards, timelines, and time tracking, yes: Taskeni covers that with fewer settings, on the free plan. If you also run docs, chat, whiteboards, and goals in ClickUp, Taskeni won't replace those.",
     },
     {
       q: "Can I import from ClickUp?",
-      a: "Not directly. Export your tasks from ClickUp to a spreadsheet (the exports available depend on your ClickUp plan), save it as CSV, and use Import CSV on a Taskeni board. Titles, lists, assignees, dates, labels, priority, and descriptions come across when the column names match.",
+      a: "Not directly. Export tasks from ClickUp to a spreadsheet (the exports depend on your ClickUp plan), save it as CSV, and use Import CSV on a board. Titles, lists, assignees, dates, labels, priority, and descriptions come across when the column names match.",
     },
     {
       q: "How much does ClickUp cost compared to Taskeni?",
-      a: "ClickUp has a free plan and paid plans from about $7 to $9 per user/month billed yearly, with higher tiers and extra AI credits on top. Taskeni is free for up to 10 members with every view; Pro is $6 per member/month billed yearly, with a 14-day free trial, and Business is $12. See [pricing](/pricing).",
+      a: "ClickUp has a free plan and paid plans from about $7 to $9 per user/month billed yearly, with higher tiers and extra AI credits on top. Taskeni is free for up to 10 members with every view. Pro is $6 per member/month billed yearly (14-day free trial) and Business $12. See [pricing](/pricing).",
     },
     {
       q: "How is AI charged in each?",
@@ -127,7 +127,7 @@ const page: Compare = {
     },
     {
       q: "Does Taskeni have docs or chat?",
-      a: "No. Taskeni is task management: tasks hold descriptions and comments in Markdown, files, and image feedback pins, and it connects to Slack for conversation.",
+      a: "No. Tasks hold Markdown descriptions and comments, files, and image feedback pins, and Taskeni connects to Slack for conversation.",
     },
   ],
 };

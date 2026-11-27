@@ -3,15 +3,15 @@ import type { Compare } from "../types";
 const page: Compare = {
   slug: "basecamp",
   name: "Basecamp",
-  titleSuffix: "a Basecamp alternative with boards, timelines, and time tracking",
+  titleSuffix: "a Basecamp alternative with timelines",
   metaDescription:
     "Taskeni vs Basecamp: boards with Table and Timeline views, custom fields, dependencies, and time tracking, versus Basecamp's flat price per project.",
   intro:
-    "Basecamp keeps a project's messages, chat, to-dos, files, and schedule in one calm place at a flat price. Taskeni goes deeper on the tasks themselves: views, fields, dependencies, estimates, and reports.",
+    "Basecamp keeps a project's messages, chat, to-dos, files, and schedule in one place at a flat price. Taskeni goes deeper on the tasks: views, fields, dependencies, estimates, and reports.",
   chooseTaskeni: [
     "Your work lives in tasks that need views: Table, Timeline, and Calendar over the same board",
     "You want custom fields, blocked-by links, and estimates on tasks",
-    "You track time on every plan, not only from Basecamp Pro ($99 a month) up",
+    "You want time tracking on every plan (Basecamp has it from Pro, $99 a month)",
     "You have more than one active project and want to start free (Basecamp Free is one project)",
     "You want Keni AI, optional and built into the app, alongside an MCP server",
   ],
@@ -80,37 +80,37 @@ const page: Compare = {
   switchSteps: [
     {
       title: "Create a board per active project",
-      body: "Sign up and add one board for each Basecamp project you're still working in. Turn to-do lists or Card Table columns into lists. Taskeni doesn't connect to Basecamp, so this part is by hand.",
+      body: "Add a board for each Basecamp project you're still working in, with to-do lists or Card Table columns as lists. Taskeni doesn't connect to Basecamp, so this part is by hand.",
     },
     {
       title: "Invite the team and clients",
-      body: "Invite teammates by email. Add clients as guests to their boards, or on Pro, send them a read-only share link instead.",
+      body: "Invite teammates by email. Add clients as guests, or on Pro, send them a read-only share link.",
     },
     {
       title: "Move the open to-dos",
-      body: "Add open to-dos as tasks with their assignees and due dates. If you have them in a spreadsheet, Import CSV on a board matches columns by name: Title, List, Assignee, Start date, Due date, Labels, Priority, and Description.",
+      body: "Add open to-dos as tasks with their assignees and due dates. From a spreadsheet, Import CSV matches columns by name: Title, List, Assignee, Start date, Due date, Labels, Priority, and Description.",
     },
     {
       title: "Decide where conversation lives",
-      body: "Keep discussions on the tasks they're about, and connect Slack for anything wider. Leave finished projects and message history in Basecamp as your archive.",
+      body: "Keep discussions on their tasks and connect Slack for anything wider. Leave finished projects and message history in Basecamp.",
     },
   ],
   faq: [
     {
       q: "Is Taskeni a good Basecamp alternative?",
-      a: "If your team needs more from its tasks, such as Table and Timeline views, custom fields, dependencies, and time tracking, yes. If you value message boards, chat, and check-ins in each project and a flat price for a large group, Basecamp suits that better.",
+      a: "If you need Table and Timeline views, custom fields, dependencies, and time tracking, yes. If you want message boards, chat, and check-ins in each project and a flat price for a large group, Basecamp fits better.",
     },
     {
       q: "Can I import from Basecamp?",
-      a: "Not automatically. Recreate your active projects as boards and move the open to-dos. If you can get to-dos into a spreadsheet, Taskeni's CSV import adds them to a board in one step.",
+      a: "Not automatically. Recreate active projects as boards and move the open to-dos. To-dos in a spreadsheet can come across with CSV import.",
     },
     {
       q: "How much does Basecamp cost compared to Taskeni?",
-      a: "Basecamp charges a flat monthly price by active projects: $25 for 3, $59 for 10, $99 for 25, and $299 for unlimited, with no per-user fees. Taskeni is free for up to 10 members; Pro is $6 per member/month billed yearly, with a 14-day free trial. For a large team, Basecamp's flat price can be lower; for a team with many projects, Taskeni can be. See [pricing](/pricing).",
+      a: "Basecamp charges a flat monthly price by active projects: $25 for 3, $59 for 10, $99 for 25, and $299 for unlimited, with no per-user fees. Taskeni is free for up to 10 members, and Pro is $6 per member/month billed yearly (14-day free trial). A large team may pay less on Basecamp, and a team with many projects may pay less on Taskeni. See [pricing](/pricing).",
     },
     {
       q: "Does Taskeni have built-in AI?",
-      a: "Yes, Keni AI. It's optional, off until a workspace owner turns it on, and metered in credits. Basecamp has no built-in AI and connects to the assistant you already use; Taskeni also has an MCP server for that. See [Keni AI](/features/ai).",
+      a: "Yes, Keni AI. It's off until a workspace owner turns it on, and metered in credits. Basecamp has no built-in AI and connects to the assistant you already use, and Taskeni has an MCP server for that too. See [Keni AI](/features/ai).",
     },
   ],
 };

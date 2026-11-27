@@ -157,7 +157,7 @@ export function KeniCard() {
       <div className="hm-wrap kc-grid">
         <div className="kc-left">
           <h2 id="kc-h" className="kc-h2">Keni AI reads your boards and waits for your OK.</h2>
-          <p className="kc-lead">Every change waits for Apply, and one Undo reverts the batch.</p>
+          <p className="kc-lead">One Undo reverts the whole batch.</p>
           <div className="kc-tabs" role="tablist" aria-label="What Keni AI does">
             {SHOWN.map((c, k) => (
               <button key={c.id} type="button" role="tab" aria-selected={k === i} className="kc-tab" onClick={() => { setI(k); setT(0); setHeld(true); }}>

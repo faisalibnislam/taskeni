@@ -11,79 +11,79 @@ const page: FeaturePage = {
   eyebrow: "Keni AI",
   h1: "Keni AI reads the board and asks before it acts",
   intro:
-    "Ask Keni AI about your work, or have it propose changes. Nothing changes until you click Apply, and it stays off until a workspace owner or admin turns it on.",
+    "Ask Keni AI about your work or have it propose changes. Nothing changes until you click Apply.",
   mock: "task",
   highlights: [
     { title: "Off by default", body: "While Keni AI is off, no workspace data is sent to the model provider." },
-    { title: "You review first", body: "Suggestions and proposed changes wait for your click. One Undo reverts a batch." },
-    { title: "Never deletes", body: "Keni AI can't delete anything. It archives instead, and only proposes what your role allows." },
-    { title: "Metered openly", body: "Keni AI credits follow what each request actually costs. You can see the count." },
+    { title: "You review first", body: "Proposed changes wait for your click. One Undo reverts a batch." },
+    { title: "Never deletes", body: "It archives instead, and only proposes what your role allows." },
+    { title: "Metered openly", body: "Credits follow what each request costs, and you can see the count." },
   ],
   sections: [
     {
       title: "Keni AI where you already work",
       body: "Each helper sits next to the thing it helps with and shows its result for review.",
       bullets: [
-        "**Catch me up** on a task: a short summary of what changed since you last looked, with every point linked to the comment or event it came from.",
-        "**Catch me up** on Home: a briefing of what moved on your boards while you were away, most important first, with links to the tasks.",
-        "**Suggest steps:** three to eight concrete steps for a task. Tick the ones you want and add them as checklist items or subtasks.",
-        "**Find action items with Keni AI:** paste meeting notes or an email into quick add and get a list of action items with suggested owners, dates, and labels. Edit or untick any of them before anything is created.",
-        "**Weekly recap:** on Home's This week review, add a one-paragraph summary written from the week's numbers.",
+        "Catch me up on a task sums up what changed since you last looked, with each point linked to its source.",
+        "Catch me up on Home lists what moved on your boards while you were away, most important first.",
+        "Suggest steps breaks a task into three to eight steps you can add as checklist items or subtasks.",
+        "Find action items turns pasted notes or an email into tasks with suggested owners, dates and labels.",
+        "The weekly recap on Home adds a one-paragraph summary written from the week’s numbers.",
       ],
       mock: "home",
     },
     {
       title: "Ask Keni AI anything about your work",
       body:
-        "Press **⌘J** (or the Keni AI button) and Keni AI opens beside the page. Ask in plain language: it answers questions about work you can see (“what's overdue for Priya this week?”), remembers the earlier messages in the chat for follow-ups, and keeps your chats so you can come back to them on any device.\n\nIt can propose changes to tasks (move, reschedule, assign, label, describe, checklists, subtasks, blockers, estimates and time, custom fields, repeating schedules, new tasks), to boards, lists, and labels, and, on Pro and Business, board rules and share links. Owners and admins can also have it invite people, change roles, and update workspace settings.\n\nNothing changes until you review the list and click **Apply**, and one **Undo** reverts the batch. Invitations, role changes, settings, rules, and share links are marked in the list because Undo can't take them back. It never deletes anything (it archives instead, and archived items can be restored), never changes billing or ownership, and only sees what you can see. It's on every plan and uses Keni AI credits.",
+        "Press **⌘J** and Keni AI opens beside the page. Ask in plain language (“what's overdue for Priya this week?”), follow up, and pick the chat up later on any device.\n\nIt can propose changes to tasks, boards, lists and labels, and on Pro and Business to board rules and share links. Owners and admins can also have it invite people, change roles and update workspace settings.\n\nNothing changes until you click **Apply**, and one **Undo** reverts the batch. The list flags invitations, role changes, settings, rules and share links, since Undo can't reverse them. It never deletes (it archives, and you can restore), never touches billing or ownership, and only sees what you can see.",
     },
     {
       title: "Keni AI search finds what you meant",
       body:
-        "With Keni AI on, search finds tasks and comments by meaning as well as by words: “reset link lands on sign-in” finds the task called “Password redirect bug”. It works in ⌘K and on the search page, on every plan. While Keni AI is off, search stays keyword-only and nothing is sent to the model provider.",
+        "With Keni AI on, search matches by meaning as well as words: “reset link lands on sign-in” finds “Password redirect bug”. It works in ⌘K and on the search page, on every plan. With Keni AI off, search stays keyword-only.",
     },
     {
       title: "Keni AI credits: what they are and how they're counted",
       body:
-        "Keni AI use is measured in credits that follow what each request actually costs the model provider. A quick helper, like turning notes into tasks or a short catch-up, uses a fraction of a credit. A long recap or a question with lots of context uses several. Owners and admins see how many credits the workspace has used this month in Settings → Workspace.",
+        "Credits follow what each request costs the model provider. A quick helper uses a fraction of a credit, and a long recap uses several. Owners and admins see this month's usage in Settings → Workspace.",
       bullets: [
-        "**Free:** 100 Keni AI credits per workspace per month, as a trial.",
-        "**Pro:** 300 Keni AI credits per member per month, pooled across the workspace.",
-        "**Business:** 1,000 Keni AI credits per member per month, pooled.",
-        "Allowances renew on the 1st. Top-ups of 1,000 credits for $4 are sold on every plan, Free included; they’re used after the monthly allowance and never expire.",
+        "Free has 100 credits per workspace a month, as a trial.",
+        "Pro has 300 credits per member a month, pooled across the workspace.",
+        "Business has 1,000 credits per member a month, pooled.",
+        "Allowances renew on the 1st. Top-ups of 1,000 credits for $4 are sold on every plan, are used after the allowance and never expire.",
       ],
     },
     {
       title: "What gets sent, and what doesn't",
       body:
-        "A request sends only the text it needs: for a task catch-up, the task's title, description, and recent comments and activity; for notes into tasks, the notes you pasted plus the board's member names and labels. Content from your workspace is passed to the model as data to analyze, with instructions not to follow anything written inside it. Results that point at tasks or comments are checked against real ones before you see them. Read more in [how we price Keni AI](/blog/how-we-price-ai).",
+        "A request sends only the text it needs. A task catch-up sends the task's title, description and recent activity. Notes into tasks sends your notes plus the board's member names and labels. The model is told to treat that content as data and ignore instructions inside it, and any task or comment it cites is checked to exist before you see it. More in [how we price Keni AI](/blog/how-we-price-ai).",
     },
   ],
   related: ["mcp", "tasks", "notifications", "integrations"],
   faq: [
     {
       q: "Is Keni AI on by default?",
-      a: "No. Keni AI is off until a workspace owner or admin turns it on in Settings → Workspace. While it's off, no workspace data is sent to the model provider.",
+      a: "No. An owner or admin turns it on in Settings → Workspace. Until then, no workspace data is sent to the model provider.",
     },
     {
       q: "Which model does Keni AI use?",
-      a: "Keni AI runs on hosted models from a third-party provider: a fast, light model for short helpers, a larger one for longer jobs, and an embeddings model for Keni AI search. The provider is listed on our [subprocessors](/legal/subprocessors) page.",
+      a: "Hosted models from a third-party provider: a light one for short helpers, a larger one for longer jobs, and an embeddings model for search. The provider is on our [subprocessors](/legal/subprocessors) page.",
     },
     {
       q: "Is Keni AI unlimited on any plan?",
-      a: "No. Every request has a real cost, so every plan has a monthly allowance of Keni AI credits. When it runs out, Keni AI pauses until the 1st or until an owner adds a top-up, which is sold on every plan. The rest of Taskeni keeps working as usual.",
+      a: "No. Every plan has a monthly credit allowance. When it runs out, Keni AI pauses until the 1st or until an owner buys a top-up, and the rest of Taskeni keeps working.",
     },
     {
       q: "Can Keni AI delete tasks or change who has access?",
-      a: "It never deletes anything: when you ask, it can archive tasks, lists, or boards instead, and you can restore them. Only owners and admins can have it invite people or change roles, the same as in Settings, and it can never change billing or who owns the workspace. Nothing happens until you click Apply.",
+      a: "It never deletes. It can archive tasks, lists or boards, and you can restore them. Only owners and admins can have it invite people or change roles, and it can never change billing or ownership.",
     },
     {
       q: "Can I use my own AI assistant instead?",
-      a: "Yes. Connect Claude, ChatGPT, Cursor, or Claude Code through the [Taskeni MCP server](/features/mcp). That uses your assistant's own subscription, not Keni AI credits. You can also use **Copy as brief** on any task to paste its details into a chat.",
+      a: "Yes. Connect Claude, ChatGPT, Cursor or Claude Code through the [Taskeni MCP server](/features/mcp). It runs on your assistant's subscription and uses no Keni AI credits. **Copy as brief** on any task copies its details for a chat.",
     },
     {
       q: "Who can see the credit count?",
-      a: "Owners and admins see the numbers. Everyone sees a notice if the workspace has used its Keni AI credits for the month.",
+      a: "Owners and admins see the numbers. Everyone sees a notice when the month's credits are used up.",
     },
   ],
 };

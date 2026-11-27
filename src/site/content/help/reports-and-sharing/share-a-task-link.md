@@ -1,14 +1,12 @@
 ---
 title: Share a task link
-description: Copy a link to any task for teammates, or copy a Markdown brief of a task to paste into an AI chat.
+description: Copy a link to any task to send teammates straight to it, or copy a task as a Markdown brief to paste into an AI chat. People still need board access.
 order: 3
 ---
 
-Every task has its own link, so you can point a teammate straight to it from chat, email, or a document.
-
 1. Open the task.
 2. Click **Copy link**. It's also in the task menu (the **…** button) and in the command palette.
-3. Paste the link wherever you need it.
+3. Paste the link in chat, email or a document.
 
 ## Who can open it
 
@@ -20,6 +18,6 @@ Choose **Copy as brief** from the task menu or the command palette. Taskeni puts
 
 ## Good to know
 
-- In Slack, a pasted task link unfurls with its title, status, assignee, and due date when the Slack integration is connected and the board is visible to the whole workspace. See [Slack](/help/integrations/slack).
+- In Slack, a pasted task link unfurls with its title, status, assignee and due date when the Slack integration is connected and the board is visible to the whole workspace. See [Slack](/help/integrations/slack).
 - Typing a task key like TSK-12 in a description or comment links to that task automatically.
 - To share a board with someone outside your workspace, use a client share link or invite them as a guest. See [Client share links](/help/reports-and-sharing/client-share-links).

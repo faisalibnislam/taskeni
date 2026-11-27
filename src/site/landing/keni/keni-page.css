@@ -67,7 +67,7 @@
 .kp-pill .kp-prog { background: var(--kp-sun); }
 .kp-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--kp-ink); transform-origin: left center; transition: transform 80ms linear; }
 .kp-play {
-  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: var(--radius-control);
+  display: inline-flex; align-items: center; gap: 6px; height: var(--btn-h-sm, 32px); padding: 0 12px; border: 0; border-radius: var(--radius-control);
   background: transparent; color: var(--kp-ink-2); font: var(--type-label); cursor: pointer; transition: background-color 160ms ease;
 }
 .kp-play:hover { background: var(--kp-row); color: var(--kp-ink); }

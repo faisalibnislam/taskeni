@@ -100,7 +100,7 @@ function Calculator({ plans, yearly, setYearly, save }: { plans: Plan[]; yearly:
           <div className="pz-label" style={{ marginBottom: 10 }}>Billing</div>
           <BillingToggle yearly={yearly} setYearly={setYearly} save={save} />
         </div>
-        <p className="pz-meta">Guests are free on every plan and don’t count as members. Prices in US dollars; taxes may apply where you are.</p>
+        <p className="pz-meta">Guests are free and don’t count as members.</p>
       </div>
 
       <div className="pz-calc-out" aria-live="polite">
@@ -154,7 +154,7 @@ export function PricingPlans({ plans, trialDays }: { plans: Plan[]; trialDays: n
         <div className="site-sec-in" style={{ maxWidth: 1180 }}>
           <div className="pz-head">
             <h1 className="pz-title">Free for 10. Fair after that.</h1>
-            <p className="pz-lead">Every plan has every view, unlimited boards, the integrations and the apps. Paid plans add room for more people, automations, reports, client links and more Keni AI credits.</p>
+            <p className="pz-lead">Every plan has every view, unlimited boards and the apps. Paid plans add room for more people, automations, reports, client links and more Keni AI credits.</p>
           </div>
           <div className="pz-bar">
             <BillingToggle yearly={yearly} setYearly={setYearly} save={save} />
@@ -174,7 +174,7 @@ export function PricingPlans({ plans, trialDays }: { plans: Plan[]; trialDays: n
         <div className="site-sec-in" style={{ maxWidth: 1180 }}>
           <div className="pz-head">
             <h2 id="calc-h" className="pz-h2">What your team would pay.</h2>
-            <p className="pz-lead">Set how many members you have. Prices follow the billing period you pick.</p>
+            <p className="pz-lead">Set how many members you have.</p>
           </div>
           <Calculator plans={plans} yearly={yearly} setYearly={setYearly} save={save} />
         </div>

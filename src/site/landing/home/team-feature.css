@@ -1,7 +1,7 @@
 /* The Team monitoring feature page (team-feature.jsx). The site's type roles; the mocks bring
    their own look from ./team.css. */
 .tf-h2 { margin: 0; font: var(--type-title-xl); letter-spacing: var(--tracking-display); color: var(--s-ink); text-wrap: balance; }
-.tf-h3 { margin: 0; font: var(--type-h2); letter-spacing: var(--tracking-display); color: var(--s-ink); }
+.tf-h3 { margin: 0; font: var(--type-h4); letter-spacing: var(--tracking-tight); color: var(--s-ink); }
 .tf-center { text-align: center; }
 .tf-lead { margin: 14px 0 0; font: var(--weight-regular) var(--text-lg)/1.55 var(--font-core); color: var(--s-ink-2); text-wrap: pretty; }
 .tf-label { margin: 0 0 10px; font: var(--type-section); letter-spacing: var(--tracking-section); text-transform: uppercase; color: var(--s-ink-2); }

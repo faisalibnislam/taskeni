@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { blogPosts, formatDate, readingMinutes } from "@/site/content/load";
-import { CtaBand, FILLS, PageHeader, Section, T } from "@/site/ui";
+import { DocsHeader } from "@/site/docs/DocsHeader";
+import { CtaBand, Section } from "@/site/ui";
 
 export const metadata: Metadata = {
-  title: "Blog",
-  description: "Notes from the Taskeni team: how we build and price Taskeni, moving off Trello, connecting AI assistants with MCP, and running a launch on one board.",
+  title: { absolute: "Taskeni Blog: guides and how we build Taskeni" },
+  description: "Notes from the Taskeni team: how we price Keni AI, moving off Trello, connecting AI assistants with MCP, and running a product launch on one board.",
   alternates: { canonical: "/blog", types: { "application/rss+xml": "/blog/rss.xml" } },
 };
 
@@ -12,20 +13,22 @@ export default function BlogIndex() {
   const posts = blogPosts();
   return (
     <>
-      <PageHeader eyebrow="Blog" title="Notes on running a team's work." intro="Practical guides, and how we build and price Taskeni." />
-      <Section style={{ paddingTop: 48 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {posts.map((p, i) => (
-            <a key={p.slug} href={`/blog/${p.slug}`} className="site-card" style={{ display: "grid", gridTemplateColumns: "12px minmax(0, 1fr)", gap: 18, padding: 26 }}>
-              <span style={{ width: 12, height: 12, borderRadius: 4, background: FILLS[i % FILLS.length], marginTop: 10 }} />
-              <span>
-                <span style={{ display: "block", font: "400 26px/1.2 var(--font-display)", letterSpacing: "-0.02em" }}>{p.title}</span>
-                <span style={{ display: "block", ...T.body, marginTop: 8, fontSize: 16 }}>{p.description}</span>
-                <span style={{ display: "block", ...T.meta, marginTop: 10 }}>{formatDate(p.meta.date)} · {readingMinutes(p.body)} min read</span>
-              </span>
-            </a>
+      <DocsHeader title="Blog" intro={<>Guides to running work in Taskeni, and how we build and price it. Follow along with the <a href="/blog/rss.xml">RSS feed</a>.</>} />
+      <Section>
+        <ul className="docs-posts">
+          {posts.map((p) => (
+            <li key={p.slug}>
+              <a href={`/blog/${p.slug}`} className="docs-post">
+                <time className="docs-post-date" dateTime={p.meta.date}>{formatDate(p.meta.date)}</time>
+                <span>
+                  <h2 className="docs-post-title">{p.title}</h2>
+                  <span className="docs-post-desc">{p.description}</span>
+                  <span className="docs-post-meta">{readingMinutes(p.body)} min read</span>
+                </span>
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
       </Section>
       <CtaBand />
     </>

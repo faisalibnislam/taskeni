@@ -11,10 +11,10 @@ import { PLANS } from "@/shared/plans";
 import "./keni-page.css";
 
 const CONTROL = [
-  { icon: "rotate-ccw", title: "Some changes are marked", body: "Invitations, role changes, settings, rules and share links are marked in the list, because Undo can’t take them back." },
-  { icon: "archive", title: "It never deletes", body: "When you ask, it archives instead, and archived items can be restored. It never changes billing or who owns the workspace." },
-  { icon: "eye", title: "It sees what you see", body: "Answers come from the work you can open, and it only proposes what your role allows." },
-  { icon: "chart-column", title: "Credits you can see", body: "Owners and admins see this month’s Keni AI credits in Settings → Workspace." },
+  { icon: "rotate-ccw", title: "Some changes are flagged", body: "Undo can’t reverse invitations, role changes, settings, rules or share links, so the list flags them." },
+  { icon: "archive", title: "It never deletes", body: "It archives instead, and archived items can be restored. Billing and ownership are off limits." },
+  { icon: "eye", title: "It sees what you see", body: "It answers from work you can open and proposes only what your role allows." },
+  { icon: "chart-column", title: "Usage you can check", body: "Owners and admins see this month’s credits in Settings → Workspace." },
 ];
 
 export function KeniAiPage({ page }: { page: FeaturePage }) {
@@ -50,7 +50,7 @@ export function KeniAiPage({ page }: { page: FeaturePage }) {
         <div className="site-sec-in kp-in">
           <div className="kp-head">
             <h2 id="kp-explore-h" className="kp-h2">Each helper sits where you already work</h2>
-            <p className="kp-lead">Pick one and watch it run on a sample workspace. Where it proposes changes, untick any you don’t want and try Apply and Undo yourself.</p>
+            <p className="kp-lead">Pick one to watch it run on sample data. Untick any change you don’t want, then try Apply and Undo.</p>
           </div>
           <KeniExplorer />
         </div>
@@ -61,17 +61,17 @@ export function KeniAiPage({ page }: { page: FeaturePage }) {
         <div className="site-sec-in kp-in">
           <div className="kp-head">
             <h2 id="kp-control-h" className="kp-h2">You stay in control</h2>
-            <p className="kp-lead">Keni AI is off until a workspace owner or admin turns it on. After that it still asks before it changes anything.</p>
+            <p className="kp-lead">Even when it’s on, it asks before it changes anything.</p>
           </div>
           <div className="kp-control">
             <div className="kp-tile kp-tile-wide">
               <h3 className="kp-h4">Off until an owner or admin turns it on</h3>
-              <p className="kp-body">Try the switch. While Keni AI is off, nothing from your workspace is sent to the model provider.</p>
+              <p className="kp-body">Try the switch.</p>
               <KeniSwitch />
             </div>
             <div className="kp-tile kp-tile-wide">
               <h3 className="kp-h4">Try Apply, then Undo</h3>
-              <p className="kp-body">Keni AI proposes changes as a list, and nothing changes until you click Apply. One Undo (⌘Z) reverts the whole batch.</p>
+              <p className="kp-body">Changes come as a list. One Undo (⌘Z) reverts the whole batch.</p>
               <ApplyDemo />
             </div>
             {CONTROL.map((c) => (
@@ -97,10 +97,10 @@ export function KeniAiPage({ page }: { page: FeaturePage }) {
           <div className="kp-split">
             <div>
               <h2 id="kp-mcp-h" className="kp-h2">Bring your own assistant through MCP</h2>
-              <p className="kp-lead">Claude, ChatGPT, Cursor and Claude Code can work with your tasks through the Taskeni MCP server. They act as you and go through the same permission checks as the web app.</p>
+              <p className="kp-lead">Claude, ChatGPT, Cursor and Claude Code can work on your tasks through the Taskeni MCP server. They act as you, with your permissions.</p>
               <ul className="kp-facts">
-                <li><Icon name="check" size={16} />On every plan. It runs on your assistant’s own subscription, so it uses no Keni AI credits.</li>
-                <li><Icon name="check" size={16} />Ten tools: five read and five write. None of them can delete.</li>
+                <li><Icon name="check" size={16} />On every plan. It runs on your assistant’s subscription and uses no Keni AI credits.</li>
+                <li><Icon name="check" size={16} />Ten tools, five read and five write. None can delete.</li>
                 <li><Icon name="check" size={16} />Tasks an assistant creates say “via AI assistant” in their activity.</li>
               </ul>
               <div className="kp-actions-row"><ButtonLink href="/features/mcp" tone="light" icon="arrow-right">How the MCP server works</ButtonLink></div>
@@ -116,11 +116,11 @@ export function KeniAiPage({ page }: { page: FeaturePage }) {
           <div className="kp-split">
             <div>
               <h2 id="kp-credits-h" className="kp-h2">Credits you can count</h2>
-              <p className="kp-lead">Keni AI credits follow what each request costs the model provider. A quick helper uses a fraction of a credit, and a long recap uses several.</p>
+              <p className="kp-lead">Credits follow what each request costs the model provider. A quick helper uses a fraction of one, and a long recap uses several.</p>
               <ul className="kp-facts">
                 <li><Icon name="check" size={16} />Allowances renew on the 1st.</li>
                 <li><Icon name="check" size={16} />Keni AI search uses no credits.</li>
-                <li><Icon name="check" size={16} />Owners and admins see this month’s usage in Settings → Workspace. Everyone sees a notice if the allowance runs out.</li>
+                <li><Icon name="check" size={16} />Everyone sees a notice if the allowance runs out.</li>
               </ul>
               <div className="kp-actions-row"><ButtonLink href="/pricing" tone="light" icon="arrow-right">See pricing</ButtonLink></div>
             </div>
@@ -149,7 +149,7 @@ export function KeniAiPage({ page }: { page: FeaturePage }) {
         <div className="site-sec-in kp-in kp-cta">
           <Mark />
           <h2 id="kp-cta-h" className="kp-h2">Turn on Keni AI when your team is ready</h2>
-          <p className="kp-lead">Start free. The Free plan includes {PLANS.free.aiCreditsPerWorkspace} Keni AI credits a month for the workspace to try it.</p>
+          <p className="kp-lead">The Free plan includes {PLANS.free.aiCreditsPerWorkspace} credits a month for the workspace to try it.</p>
           <StartButtons align="center" secondary={{ href: "/pricing", label: "See pricing" }} />
         </div>
       </section>

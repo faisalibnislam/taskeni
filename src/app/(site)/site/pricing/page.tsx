@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CREDIT_USD, PLANS, PLAN_ORDER, type Plan } from "@/shared/plans";
 import { livePrices, withLivePrices, type LivePrices } from "@/site/livePrices";
 import { AppsBand } from "@/site/AppsBand";
-import { Icon, JsonLd, Markdown, SIGNUP, SUPPORT_EMAIL } from "@/site/ui";
+import { Icon, JsonLd, Markdown, SIGNUP } from "@/site/ui";
 import { PricingPlans } from "@/site/landing/pricing/PricingPlans";
 import { PaidTour } from "@/site/landing/pricing/PaidTour";
 import { TeamPreview } from "@/site/landing/pricing/TeamPreview";
@@ -11,13 +11,14 @@ import "@/site/landing/pricing/pricing.css";
 export async function generateMetadata(): Promise<Metadata> {
   const live = await livePrices();
   return {
-    title: "Pricing",
+    title: { absolute: PRICING_TITLE },
     description: `Taskeni is free for teams of up to 10. Pro is ${money(live.plans.pro.priceYearly)} and Business ${money(live.plans.business.priceYearly)} per member a month, billed yearly, with Keni AI credits included and top-ups at a fixed price.`,
     alternates: { canonical: "/pricing" },
-    openGraph: { title: "Taskeni pricing", url: "/pricing" },
+    openGraph: { title: PRICING_TITLE, url: "/pricing" },
   };
 }
 
+const PRICING_TITLE = "Taskeni pricing: free for teams of up to 10";
 const money = (n: number) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -95,13 +96,11 @@ const quickHelper = 0.4;
 const longRecap = 6;
 
 const faq = (live: LivePrices) => [
-  { q: "Is the Free plan really free?", a: "Yes. Up to 10 members, unlimited boards and tasks, every view, and the integrations. No card needed, and there's no trial clock." },
-  { q: "How does billing work?", a: `Pro and Business are billed per member, monthly or yearly, and guests are free. When someone joins, the next bill adds them for the rest of the period; when someone leaves, you get the difference back as a credit. Change plans, cancel, or download invoices any time from Settings → Plan & billing. Payments are handled by Polar, our merchant of record, who also takes care of sales tax and VAT.` },
-  { q: "How does the Pro trial work?", a: `Pro starts with a ${live.plans.pro.trialDays}-day free trial, once per workspace. You add a card at checkout and nothing is charged until the trial ends; cancel before then and you pay nothing. Questions? Email [${SUPPORT_EMAIL}](mailto:${SUPPORT_EMAIL}).` },
-  { q: "What are Keni AI credits?", a: `Keni AI runs on hosted models, and each request has a real cost. We measure it in Keni AI credits: one credit is about $${CREDIT_USD} of model cost. A quick helper, like turning notes into tasks, uses a fraction of a credit; a long recap or a question with lots of context uses several. The allowance renews on the 1st of each month.` },
-  { q: "What happens when we run out of Keni AI credits?", a: `Keni AI pauses until the 1st, and everything else keeps working. An owner or admin can buy a top-up on any plan: ${live.packs.map((p) => `${fmt(p.credits)} credits for ${money(p.priceUsd)}`).join(", ")}. Top-ups are used after the monthly allowance, and they don't expire.` },
-  { q: "Is Keni AI on by default?", a: "No. Keni AI is off until a workspace owner or admin turns it on. While it's off, nothing from your workspace is sent to the model provider." },
-  { q: "Do guests count as members?", a: "No. Guests see only the boards you add them to and don't count toward the Free plan's 10 members." },
+  { q: "Is the Free plan really free?", a: "Yes. Up to 10 members, unlimited boards and tasks, every view and the integrations. No card and no time limit." },
+  { q: "How does billing work?", a: `Pro and Business are billed per member, monthly or yearly, and guests are free. Someone who joins is added to the next bill for the rest of the period, and someone who leaves comes back to you as a credit. Change plans, cancel or download invoices in Settings → Plan & billing. Polar, our merchant of record, handles payment, sales tax and VAT.` },
+  { q: "How does the Pro trial work?", a: `Pro has a ${live.plans.pro.trialDays}-day free trial, once per workspace. You add a card at checkout and aren't charged until the trial ends, so cancelling before then costs nothing.` },
+  { q: "What are Keni AI credits?", a: `Each Keni AI request has a real model cost, and credits measure it: one credit is about $${CREDIT_USD}. Turning notes into tasks uses a fraction of a credit, and a long recap uses several. The allowance renews on the 1st.` },
+  { q: "What happens when we run out of Keni AI credits?", a: `Keni AI pauses until the 1st, and everything else keeps working. An owner or admin can buy a top-up on any plan: ${live.packs.map((p) => `${fmt(p.credits)} credits for ${money(p.priceUsd)}`).join(", ")}. Top-ups are used after the allowance and never expire.` },
   { q: "Can I leave with my data?", a: "Yes, on every plan. Export a workspace or your personal data whenever you like." },
 ];
 
@@ -122,20 +121,20 @@ export default async function PricingPage() {
       <PricingPlans plans={plans} trialDays={trialDays} />
 
       <section className="site-sec" aria-labelledby="tour-h">
-        <div className="site-sec-in" style={{ maxWidth: 1280 }}>
+        <div className="site-sec-in" style={{ maxWidth: 1180 }}>
           <div className="pz-head">
             <h2 id="tour-h" className="pz-h2">What paid plans add.</h2>
-            <p className="pz-lead">Everything here runs inside the boards you already have. Pick one to see it in the app.</p>
+            <p className="pz-lead">Pick one to see it in the app.</p>
           </div>
           <PaidTour />
         </div>
       </section>
 
       <section className="site-sec" aria-labelledby="team-h">
-        <div className="site-sec-in pz-team" style={{ maxWidth: 1280 }}>
+        <div className="site-sec-in pz-team" style={{ maxWidth: 1180 }}>
           <div>
             <h2 id="team-h" className="pz-h2">Team monitoring on every plan.</h2>
-            <p className="pz-lead">Free included. Owners and admins see who’s on track and who needs support, before work slips.</p>
+            <p className="pz-lead">Free included. Owners and admins see who’s on track and who needs support.</p>
             <ul>
               <li><Icon name="check" size={16} strokeWidth={2} />Today’s standup, board health, and hours against estimates</li>
               <li><Icon name="check" size={16} strokeWidth={2} />High-load and at-risk alerts, and a Monday digest</li>
@@ -178,7 +177,7 @@ export default async function PricingPage() {
         <div className="site-sec-in" style={{ maxWidth: 1180 }}>
           <div className="pz-head">
             <h2 id="free-h" className="pz-h2">What you get before you pay.</h2>
-            <p className="pz-lead">Taskeni Free next to Trello Free and Asana Personal, as published on their pricing pages in November 2026.</p>
+            <p className="pz-lead">Taskeni Free next to Trello Free and Asana Personal, from their pricing pages.</p>
           </div>
           <div className="pz-table-wrap">
             <table className="pz-table pz-table-vs">
@@ -188,7 +187,7 @@ export default async function PricingPage() {
               </tbody>
             </table>
           </div>
-          <p className="pz-meta" style={{ marginTop: 14 }}>Checked November 2026. Sources and the full comparisons: <a href="/compare/trello">Taskeni vs Trello</a> and <a href="/compare/asana">Taskeni vs Asana</a>. Their plans may have changed since.</p>
+          <p className="pz-meta" style={{ marginTop: 14 }}>Checked November 2026. Their plans may have changed since. Sources: <a href="/compare/trello">Taskeni vs Trello</a> and <a href="/compare/asana">Taskeni vs Asana</a>.</p>
         </div>
       </section>
 
@@ -198,15 +197,15 @@ export default async function PricingPage() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/keni-ai-mark.svg" alt="" width={48} height={48} style={{ display: "block", marginBottom: 20 }} />
             <h2 id="ai-h" className="pz-h2">Keni AI credits follow what it costs.</h2>
-            <p className="pz-lead">Each Keni AI request uses credits in line with its real cost, so a quick helper costs little and a long recap costs more.</p>
+            <p className="pz-lead">A quick helper costs little and a long recap costs more.</p>
             <div style={{ marginTop: 24 }}><a href="/blog/how-we-price-ai" className="site-btn site-btn-light">How we price Keni AI<Icon name="arrow-right" size={16} /></a></div>
           </div>
           <div className="pz-ai-cards">
             {[
-              ["keni-ai", "Quick helpers", `About ${quickHelper} credits: turn notes into tasks, catch up on a task.`, "#F7E6DE"],
-              ["file-text", "Recaps and bigger questions", `About ${longRecap} credits for a long weekly recap or a request with lots of context.`, "#A9D0D4"],
-              ["repeat", "Monthly allowance", `Free: ${fmt(PLANS.free.aiCreditsPerWorkspace)} per workspace. Pro: ${fmt(PLANS.pro.aiCreditsPerMember)} per member. Business: ${fmt(PLANS.business.aiCreditsPerMember)} per member. Pooled across the workspace.`, "#B4D18E"],
-              ["zap", "Top-ups", pack ? `From ${fmt(pack.credits)} credits for ${money(pack.priceUsd)}, used after the allowance. They don't expire.` : "Used after the allowance. They don't expire.", "#F0CDBF"],
+              ["keni-ai", "Quick helpers", `About ${quickHelper} credits to turn notes into tasks or catch up on a task.`, "#F7E6DE"],
+              ["file-text", "Recaps and bigger questions", `About ${longRecap} credits for a long recap or a question with lots of context.`, "#A9D0D4"],
+              ["repeat", "Monthly allowance", `${fmt(PLANS.free.aiCreditsPerWorkspace)} per workspace on Free, ${fmt(PLANS.pro.aiCreditsPerMember)} per member on Pro and ${fmt(PLANS.business.aiCreditsPerMember)} on Business, pooled.`, "#B4D18E"],
+              ["zap", "Top-ups", pack ? `From ${fmt(pack.credits)} credits for ${money(pack.priceUsd)}, used after the allowance. They never expire.` : "Used after the allowance. They never expire.", "#F0CDBF"],
             ].map(([icon, title, body, bg]) => (
               <div key={title} className="pz-tile">
                 <span className="pz-tile-ic" style={{ background: bg }}><Icon name={icon} size={16} /></span>

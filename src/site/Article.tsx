@@ -1,28 +1,43 @@
 import type { ReactNode } from "react";
-import { Breadcrumbs, headingsOf, Markdown, T } from "./ui";
+import "./docs/docs.css";
+import { Breadcrumbs, headingsOf, Markdown } from "./ui";
 
-/** A long-form page: breadcrumbs, title, meta line, the document, and an "On this page" list. */
-export function Article({ crumbs, eyebrow, title, meta, body, aside, footer }: { crumbs: { href: string; label: string }[]; eyebrow?: string; title: string; meta?: ReactNode; body: string; aside?: ReactNode; footer?: ReactNode }) {
+/**
+ * A long-form page (help article, blog post, legal document): breadcrumbs, the title, a meta line,
+ * the document, and an "On this page" list (or a custom `aside`). `eyebrow` is accepted for older
+ * callers and not shown: the site doesn't put labels above headings.
+ */
+export function Article({ crumbs, title, lead, meta, body, aside, footer, variant }: {
+  crumbs: { href: string; label: string }[];
+  /** @deprecated Not rendered. */
+  eyebrow?: string;
+  title: string;
+  lead?: ReactNode;
+  meta?: ReactNode;
+  body: string;
+  aside?: ReactNode;
+  footer?: ReactNode;
+  variant?: "legal";
+}) {
   const toc = headingsOf(body);
+  const nav = aside ?? (toc.length > 1 ? (
+    <>
+      <p className="docs-label">On this page</p>
+      <ul>
+        {toc.map((h) => <li key={h.id}><a href={`#${h.id}`}>{h.text}</a></li>)}
+      </ul>
+    </>
+  ) : null);
   return (
-    <div className="site-sec site-sec-head"><div className="site-sec-in" style={{ maxWidth: 1180 }}>
+    <div className={`site-sec site-sec-head${variant === "legal" ? " docs-legal" : ""}`}><div className="site-sec-in" style={{ maxWidth: 1180 }}>
       <Breadcrumbs items={crumbs} />
-      <div className="site-docs" style={{ marginTop: 24 }}>
-        <aside className="site-docs-nav" aria-label="On this page">
-          {aside ?? (toc.length > 1 ? (
-            <>
-              <div style={{ ...T.eyebrow, color: "var(--s-ink-3)" }}>On this page</div>
-              <ul style={{ listStyle: "none", margin: "12px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-                {toc.map((h) => <li key={h.id}><a className="site-muted-link" href={`#${h.id}`} style={{ font: "var(--type-body-sm)" }}>{h.text}</a></li>)}
-              </ul>
-            </>
-          ) : null)}
-        </aside>
-        <article style={{ maxWidth: 740, minWidth: 0 }}>
-          {eyebrow ? <div style={T.eyebrow}>{eyebrow}</div> : null}
-          <h1 style={{ ...T.h1, fontSize: "clamp(36px, 4.6vw, 56px)", marginTop: eyebrow ? 12 : 0, maxWidth: "20ch" }}>{title}</h1>
-          {meta ? <div style={{ ...T.meta, marginTop: 14 }}>{meta}</div> : null}
-          <div className="prose" style={{ marginTop: 32 }}><Markdown text={body} /></div>
+      <div className="docs-layout">
+        <aside className="docs-aside" aria-label={aside ? undefined : "On this page"}>{nav}</aside>
+        <article className="docs-article">
+          <h1 className="docs-title">{title}</h1>
+          {lead ? <p className="docs-lead">{lead}</p> : null}
+          {meta ? <div className="docs-meta">{meta}</div> : null}
+          <div className="docs-prose"><Markdown text={body} /></div>
           {footer}
         </article>
       </div>

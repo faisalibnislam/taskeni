@@ -7,7 +7,7 @@ const page: Compare = {
   metaDescription:
     "Taskeni vs Asana: Timeline, custom fields, dependencies, and time tracking free for up to 10 members. Where Asana is stronger, and how to switch.",
   intro:
-    "Taskeni is a lighter alternative to Asana for teams who want timelines, dependencies, and time tracking without moving up a plan. Asana goes further on portfolios, goals, and enterprise controls.",
+    "For teams who want timelines, dependencies, and time tracking without moving up a plan. Asana goes further on portfolios, goals, and enterprise controls.",
   chooseTaskeni: [
     "Your team is more than two people and you want to start free (Asana's free Personal plan is for 2 users)",
     "You want Timeline, custom fields, and dependencies without a Starter upgrade",
@@ -80,29 +80,25 @@ const page: Compare = {
   switchSteps: [
     {
       title: "Create your workspace and boards",
-      body: "Sign up and add one board for each Asana project you still use. Recreate its sections as lists, and add the labels and custom fields you rely on. Taskeni doesn't connect to Asana directly, so this part is by hand.",
+      body: "Add a board for each Asana project you still use, with its sections as lists and the labels and custom fields you rely on. Taskeni doesn't connect to Asana, so this part is by hand.",
     },
     {
       title: "Invite the team",
-      body: "Invite teammates by email before you import, so assignees can be matched. Add clients and contractors as guests to the boards they need.",
+      body: "Invite teammates by email before you import so assignees match. Add clients and contractors as guests.",
     },
     {
       title: "Bring open tasks over with CSV",
-      body: "Export a project from Asana as CSV, then use Import CSV on the matching Taskeni board. Taskeni matches columns by name: Title (or Name or Task), List (or Status), Assignee or Assignee email, Start date, Due date, Labels (or Tags), Priority, and Description (or Notes). Rename a column to List if you want tasks placed in the right list. You see what will be skipped before you confirm.",
+      body: "Export a project from Asana as CSV and use Import CSV on the matching board. Columns are matched by name: Title (or Name or Task), List (or Status), Assignee or Assignee email, Start date, Due date, Labels (or Tags), Priority, and Description (or Notes). Rename a column to List to place tasks in lists. You see what will be skipped before you confirm.",
     },
     {
       title: "Rebuild the rest",
-      body: "Add blocked-by links, estimates, and recurring schedules on the tasks that need them. Comments, attachments, and subtasks don't come across in a CSV, so copy over only what's still active.",
-    },
-    {
-      title: "Keep Asana as your archive",
-      body: "Leave finished projects in Asana for reference until you no longer need them.",
+      body: "Add blocked-by links, estimates, and recurring schedules where needed. Comments, attachments, and subtasks don't come across in a CSV, so copy over only what's still active.",
     },
   ],
   faq: [
     {
       q: "Is Taskeni a good Asana alternative?",
-      a: "For teams who mostly need boards, timelines, dependencies, and time tracking, yes, and those are on Taskeni's free plan. If you rely on portfolios, goals, approvals, proofing, or enterprise security controls, Asana is the stronger fit.",
+      a: "If you mostly need boards, timelines, dependencies, and time tracking, yes, and they're on Taskeni's free plan. For portfolios, goals, approvals, proofing, or enterprise security controls, Asana fits better.",
     },
     {
       q: "Can I import from Asana?",
@@ -110,15 +106,15 @@ const page: Compare = {
     },
     {
       q: "How much does Asana cost compared to Taskeni?",
-      a: "Asana Starter is $10.99 and Advanced is $24.99 per user/month billed yearly, and its free plan is for 2 users. Taskeni is free for up to 10 members with every view, custom fields, dependencies, and time tracking. Taskeni Pro ($6 per member/month billed yearly) adds automations, reports, and client share links, and comes with a 14-day free trial. See [pricing](/pricing).",
+      a: "Asana Starter is $10.99 and Advanced $24.99 per user/month billed yearly, and its free plan is for 2 users. Taskeni is free for up to 10 members with every view, custom fields, dependencies, and time tracking. Pro ($6 per member/month billed yearly, 14-day free trial) adds automations, reports, and client share links. See [pricing](/pricing).",
     },
     {
       q: "Can I get my data back out of Taskeni later?",
-      a: "Yes. You can export tasks to CSV from a board or the whole workspace, and export workspace and personal data at any time from settings.",
+      a: "Yes. Export tasks to CSV from a board or the whole workspace, or export workspace and personal data from settings.",
     },
     {
       q: "How does Keni AI compare with Asana AI?",
-      a: "Asana's paid plans include a small number of AI requests per user each month and charge per request after that. Taskeni's Keni AI is off until a workspace owner turns it on, and uses metered credits: 100 per workspace a month on Free, more on paid plans. See [Keni AI](/features/ai).",
+      a: "Asana's paid plans include a small number of AI requests per user each month and charge per request after that. Keni AI is off until a workspace owner turns it on and uses metered credits: 100 per workspace a month on Free, more on paid plans. See [Keni AI](/features/ai).",
     },
   ],
 };

@@ -506,7 +506,7 @@
 }
 
 /* ───────── Keni AI, compact ───────── */
-.hm-cards > .kc { padding: clamp(32px, 3.5vw, 48px) 0; background: var(--sun); color: #1E2120; }
+.hm-cards > .kc { padding: clamp(48px, 5vw, 72px) 0; background: var(--sun); color: #1E2120; }
 .kc :focus-visible { outline-color: #1E2120; }
 .kc-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(32px, 4vw, 56px); align-items: stretch; }
 .kc-left { display: flex; flex-direction: column; }
@@ -516,7 +516,7 @@
 .kc-tabs { display: flex; flex-direction: column; gap: 2px; margin-top: 18px; }
 .kc-tab { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 8px 12px; border: 0; border-radius: var(--radius-card); background: transparent; color: #1E2120; text-align: left; font: inherit; cursor: pointer; overflow: hidden; transition: background-color 200ms ease; }
 .kc-tab:hover { background: rgba(30, 33, 32, .06); }
-.kc-tab[aria-selected="true"] { background: rgba(255, 255, 255, .6); box-shadow: inset 0 0 0 1px rgba(30, 33, 32, .1); }
+.kc-tab[aria-selected="true"] { background: rgba(255, 255, 255, .6); }
 .kc-tab-ic { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius-control); background: rgba(30, 33, 32, .08); flex: 0 0 auto; }
 .kc-tab[aria-selected="true"] .kc-tab-ic { background: #1E2120; color: var(--sun); }
 .kc-tab-txt { display: flex; flex-direction: column; gap: 2px; padding-top: 5px; }
@@ -526,7 +526,7 @@
 .kc-trust li { display: flex; align-items: center; gap: 9px; }
 .kc-trust svg { color: #1E2120; }
 .kc-right { display: flex; align-items: center; }
-.kc-app { width: 100%; border-radius: var(--radius-card); overflow: hidden; background: #EEF0EE; box-shadow: 0 0 0 1px rgba(30, 33, 32, .12); }
+.kc-app { width: 100%; border-radius: var(--radius-card); overflow: hidden; background: #EEF0EE; }
 .kc-app > div { clip-path: inset(0 round var(--radius-card)); }
 .kc-console { display: flex; flex-direction: column; flex: 1; border-radius: var(--radius-card); background: #FFFFFF; color: #1E2120; overflow: hidden; box-shadow: none; }
 .kc-con-top { display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 16px; border-bottom: 1px solid rgba(30, 33, 32, .08); font: 400 13px/1 var(--font-core); color: #5B635E; }
@@ -575,7 +575,7 @@
 @keyframes as-pulse { 0% { box-shadow: 0 0 0 0 rgba(30, 33, 32, .45); } 100% { box-shadow: 0 0 0 12px rgba(30, 33, 32, 0); } }
 
 /* ───────── requests flowing into a list ───────── */
-.hm-flow-grid { display: grid; grid-template-columns: minmax(0, 320px) minmax(80px, 1fr) minmax(0, 440px); align-items: start; margin-top: 40px; }
+.hm-flow-grid { display: grid; grid-template-columns: minmax(0, 320px) minmax(80px, 1fr) minmax(0, 440px); align-items: start; margin-top: clamp(28px, 3.5vw, 44px); }
 .hm-feeds { display: flex; flex-direction: column; gap: 12px; }
 .hm-feeds li { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 12px; box-sizing: border-box; border-radius: var(--radius-card); background: var(--s-panel); box-shadow: 0 0 0 1px var(--s-line); transition: box-shadow 300ms ease, transform 300ms var(--ease); }
 .hm-feeds li[data-on] { box-shadow: 0 0 0 1.5px var(--s-ink); transform: translateX(4px); }
@@ -591,7 +591,8 @@
 .hm-flow-lines path[data-on] { stroke: var(--s-ink); stroke-dasharray: 6 6; animation: hm-flow 700ms linear infinite; }
 @keyframes hm-flow { to { stroke-dashoffset: -12; } }
 .hm-flow .hm-in-col { min-height: 0; height: 348px; overflow: hidden; }
-.hm-in-card2[data-new] { box-shadow: 0 0 0 1.5px #1E2120; }
+.hm-in-card2 { box-shadow: none; }
+.hm-in-card2[data-new] { box-shadow: 0 0 0 1.5px var(--sun); }
 .hm-in-src { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 7px 0 2px; border-radius: 5px; background: #F6F7F6; font: 500 11.5px/1 var(--font-core); color: #4F5652; }
 .hm-in-src .hm-feed-tile, .hm-in-src > span[aria-hidden] { width: 18px !important; height: 18px !important; border-radius: 5px !important; }
 
@@ -627,7 +628,7 @@
 /* ───────── questions ───────── */
 .hm-qa-grid { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
 .hm-qa-l { position: sticky; top: 120px; display: flex; flex-direction: column; gap: 24px; }
-.hm-qa-help { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 22px; border-radius: var(--radius-card); background: var(--s-panel); box-shadow: 0 0 0 1px var(--s-line); }
+.hm-qa-help { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 22px; border-radius: var(--radius-card); background: var(--card-row, var(--s-panel)); }
 .hm-qa-help b { font: 500 17px/1.3 var(--font-core); }
 .hm-qa-help span { font: 400 14.5px/1.5 var(--font-core); color: var(--s-ink-2); }
 .hm-qa-help .hm-btn { margin-top: 8px; }
@@ -656,7 +657,7 @@
 }
 
 /* ───────── pricing ───────── */
-.hm-bill { display: inline-flex; gap: 2px; margin-top: 32px; padding: 3px; border-radius: var(--radius-control); background: var(--s-muted); }
+.hm-bill { display: inline-flex; gap: 2px; margin-top: clamp(28px, 3.5vw, 44px); padding: 3px; border-radius: var(--radius-control); background: var(--s-muted); }
 .hm-bill button { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border: 0; border-radius: 4px; background: transparent; color: var(--s-ink-2); font: 500 14px/1 var(--font-core); cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
 .hm-bill button[aria-pressed="true"] { background: var(--s-panel); color: var(--s-ink); box-shadow: 0 2px 8px rgba(30, 33, 32, .08); }
 .hm-bill button span { padding: 3px 6px; border-radius: 4px; background: var(--sun); color: #1E2120; font: 600 11px/1 var(--font-core); }
@@ -708,7 +709,6 @@
   .hm-more { grid-template-columns: minmax(0, 1fr); }
   .hm-shot-bar span { display: none; }
   .hm-view-body { min-height: 0; }
-  .hm-btn { height: 46px; }
   /* One button per row: the download button names the visitor's platform after load ("Download
      for Android" is wider than "Get the apps"), and a row that wrapped then pushed the hero down
      (layout shift). Full-width rows also make bigger touch targets. */
@@ -821,7 +821,7 @@
 .hm-apps3 :focus-visible { outline-color: var(--s-ink); }
 .hm-apps3 .hm-btn-ghost { color: var(--s-ink); border-color: var(--s-line-2); }
 .hm-apps3 .hm-btn-ghost:hover { background: var(--s-muted); color: var(--s-ink); }
-.hm-apps3-mac { box-shadow: 0 0 0 1px var(--s-line-2); }
+.hm-apps3-mac { box-shadow: none; }
 .hm-apps3-phone { filter: none; }
 
 /* At a glance, v2: each widget shows something, like the app's Home widgets. Equal heights. */
@@ -837,7 +837,6 @@
 /* Glance layout: two widgets a row until the page is wide enough for four to breathe. */
 
 /* ───────── team monitoring: the owner's view ───────── */
-.hm-cards > .hm-team { padding: clamp(48px, 5vw, 80px) 0; }
 .hm-team-grid { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); grid-template-areas: "top top" "copy shot"; gap: clamp(28px, 3.5vw, 48px) clamp(24px, 3vw, 40px); align-items: center; max-width: 1360px; }
 .hm-team-top { grid-area: top; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 48px; flex-wrap: wrap; }
 .hm-team-top .hm-h2 { max-width: 13ch; margin: 0; text-wrap: balance; }

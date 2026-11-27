@@ -1,10 +1,10 @@
 ---
 title: Manage workspaces
-description: Create, switch, rename, and leave workspaces, transfer ownership, and delete a workspace you own.
+description: Create and switch Taskeni workspaces, change the name and time zone, transfer ownership, leave a workspace, or delete one you own for everyone.
 order: 4
 ---
 
-A workspace holds a team's boards, members, and settings. You can belong to several and switch between them.
+A workspace holds a team's boards, members and settings. You can belong to several and switch between them.
 
 ## Create or switch workspaces
 
@@ -17,11 +17,13 @@ A workspace holds a team's boards, members, and settings. You can belong to seve
 ## Change workspace settings
 
 1. Go to **Settings → General**.
-2. Change the picture, **Workspace name**, **Time zone**, or **New boards are visible to**. Changes save as you make them.
+2. Change the picture, **Workspace name**, **Time zone** or **New boards are visible to**. Changes save as you make them.
 
-The workspace time zone is used for recurring schedules and reminders. Only owners and admins can change these settings.
+Recurring schedules and reminders use the workspace time zone. Only owners and admins can change these settings.
 
 ## Transfer ownership
+
+Only the owner can do this.
 
 1. In **Settings → Members → Ownership**, choose a person under **Transfer to**.
 2. Click **Transfer ownership** and confirm.
@@ -30,18 +32,14 @@ They become the owner, and you stay on as an admin.
 
 ## Leave a workspace
 
-In **Settings → General**, click **Leave workspace**. You lose access to every board in it. An owner or admin can invite you back.
+In **Settings → General**, click **Leave workspace**. You lose access to every board in it, and an owner or admin can invite you back. The owner can't leave, so transfer ownership first.
 
 ## Delete a workspace
 
-1. In **Settings → General**, click **Delete workspace**.
-2. Confirm.
+Only the owner can delete a workspace, and you need to belong to at least one other workspace first. To remove everything, delete your account instead. See [Delete your account](/help/account-and-security/delete-your-account).
 
-Every board, list, task, comment, and uploaded file in the workspace is removed for everyone. This can't be undone.
+1. If you might need the data, export a copy first. See [Export your data](/help/account-and-security/export-your-data).
+2. In **Settings → General**, click **Delete workspace**.
+3. Confirm.
 
-## Good to know
-
-- Only the owner can delete a workspace or transfer ownership.
-- The owner can't leave. Transfer ownership first.
-- You need to belong to at least one other workspace before you can delete this one. To remove everything, delete your account instead. See [Delete your account](/help/account-and-security/delete-your-account).
-- Export a copy first if you might need the data. See [Export your data](/help/account-and-security/export-your-data).
+Every board, list, task, comment and uploaded file in the workspace is removed for everyone. This can't be undone.

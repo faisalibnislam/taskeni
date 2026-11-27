@@ -32,11 +32,11 @@ function appsFaq(apps: AppEntry[]): [string, string] {
 }
 
 const FAQ = [
-  ["Is Taskeni a good Trello alternative?", "Yes. It has the same boards, lists and cards, plus Table, Calendar and Timeline views, subtasks, time tracking, votes and swimlanes on the free plan."],
-  ["How do I move from Trello to Taskeni?", "Export the board as JSON in Trello, then choose Import from Trello in Taskeni. Lists, cards, checklists, labels, dates and assignees come across. Anything else imports from a CSV."],
+  ["Is Taskeni a good Trello alternative?", "Yes. It has the same boards, lists and cards, plus Table, Calendar and Timeline views, subtasks and time tracking on the free plan."],
+  ["How do I move from Trello to Taskeni?", "Export the board from Trello as JSON and choose Import from Trello in Taskeni. Lists, cards, checklists, labels, dates and assignees come across. Other tools import from CSV."],
   APPS_FAQ,
   ["How much does Taskeni cost?", "Free for up to 10 members, with every view. Pro and Business are billed per member, guests are free, and Pro has a 14-day trial."],
-  ["Is Keni AI on by default?", "No. An owner or admin has to turn it on, and no workspace data reaches the model before then. Suggested changes wait until you click Apply."],
+  ["Is Keni AI on by default?", "No. An owner or admin turns it on, and no workspace data reaches the model before then. Changes wait until you click Apply."],
 ];
 
 export default async function HomePage() {

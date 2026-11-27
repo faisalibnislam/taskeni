@@ -61,7 +61,7 @@ function Alerts() {
           <span className="tf-board-dot" aria-hidden="true" />
           <span className="tm-alert-t"><b>Website relaunch</b> is at risk: 4 of 13 open tasks are overdue<small>Team monitoring · 2 hours ago</small></span>
         </div>
-        <p className="tf-note">High load means {TEAM_AVG_OPEN * 1.5} or more open tasks when the team averages {TEAM_AVG_OPEN}. Alerts come as a notification and an email.</p>
+        <p className="tf-note">High load means {TEAM_AVG_OPEN * 1.5} or more open tasks when the team averages {TEAM_AVG_OPEN}.</p>
       </div>
       <div className="tf-alerts-col">
         <p className="tf-label">Every Monday at 8:00</p>
@@ -105,7 +105,7 @@ export function TeamFeaturePage({ page, all }) {
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: page.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }} />
 
       <PageHeader crumbs={crumbs} title={page.h1} intro={page.intro}
-        actions={<><StartButtons secondary={{ href: '/pricing', label: 'See pricing' }} /><p className="tf-plan"><Icon name="circle-check" size={14} />On every plan, Free included. Only owners and admins see the whole team.</p></>}>
+        actions={<><StartButtons secondary={{ href: '/pricing', label: 'See pricing' }} /><p className="tf-plan"><Icon name="circle-check" size={14} />On every plan, Free included.</p></>}>
         <div className="tf-hero-shot"><TeamScreen initial={{ tab: 'people', alert: true }} height={600} /></div>
       </PageHeader>
 
@@ -163,7 +163,7 @@ export function TeamFeaturePage({ page, all }) {
       <Section labelledBy="tf-end-h">
         <div className="tf-end">
           <h2 id="tf-end-h" className="tf-h2">Know where things stand before Monday’s meeting.</h2>
-          <p className="tf-lead">Add your team, keep working as you do, and the page fills itself in.</p>
+          <p className="tf-lead">Add your team and the page fills itself in.</p>
           <StartButtons align="center" secondary={{ href: '/pricing', label: 'See pricing' }} />
         </div>
       </Section>

@@ -99,7 +99,7 @@ function Hero({ apps }) {
       <div className="hm-hero-frame">
         <div className="hm-wrap hm-hero-copy">
           <h1 id="hm-h1" className="hm-h1">Less chasing. <span className="hm-hi">More shipping.</span></h1>
-          <p className="hm-lead">Taskeni is a task app for teams of any size. Plan on a board, switch to a table, calendar or timeline, and ask Keni AI what changed while you were away.</p>
+          <p className="hm-lead">Five views of the same tasks, and Keni AI to tell you what changed while you were away.</p>
           <div className="hm-ctas hm-ctas-c">
             <a className="hm-btn hm-btn-ink" href={SIGNUP}>Start free<Icon name="arrow-right" size={16} /></a>
             <DownloadButton apps={apps} className="hm-btn hm-btn-line" />
@@ -187,7 +187,7 @@ function Inflow() {
       <div className="hm-wrap">
         <Reveal className="hm-block-head">
           <h2 id="hm-in-h" className="hm-h2">Requests go straight onto a board.</h2>
-          <p className="hm-lead">Connect a form, an email address or Slack once, and requests land in a shared list.</p>
+          <p className="hm-lead">Connect a source once and new requests land in one list.</p>
         </Reveal>
         <Reveal className="hm-flow-grid" delay={120} role="img" aria-label="Requests from a form, an email, Slack, GitHub and an AI assistant landing in a Requests list">
           <ul className="hm-feeds" aria-hidden="true">
@@ -228,7 +228,7 @@ function Inflow() {
 /** The apps by platform (ids from src/site/apps.ts); a row whose apps aren't out yet says "Soon". */
 const DEVICE_LOGO = { ios: 'apple', mac: 'apple', windows: 'windows', linux: 'linux', android: 'android' };
 const DEVICES = [
-  [['ios'], 'smartphone', 'iPhone and iPad', 'Today at a glance. On iPad, Keni sits beside your work.'],
+  [['ios'], 'smartphone', 'iPhone and iPad', 'Today at a glance, and Keni AI beside your work on iPad.'],
   [['mac'], 'monitor', 'Mac', 'Quick add with ⌃⌥Space from the menu bar.'],
   [['windows', 'linux'], 'monitor', 'Windows and Linux', 'Quick add and Inbox in the tray.'],
   [['android'], 'smartphone', 'Android', 'Widgets, and share to Taskeni from any app.'],
@@ -341,40 +341,40 @@ function PhoneTask() {
 /** [icon, name, line, plan]. `brand` icons use the integration's own logo; plan marks what isn't on Free. */
 const FEATURE_GROUPS = [
   { title: 'Plan', tint: 'blue', href: '/features/planning', items: [
-    ['columns-3', 'Five views', 'Board, List, Table, Calendar and Timeline of the same tasks.'],
-    ['repeat', 'Recurring tasks', 'Weekly reports and monthly invoices come back on their own.'],
-    ['alarm-clock', 'Reminders', 'Sent to whoever owns the task, before the date.'],
+    ['columns-3', 'Five views', 'Board, List, Table, Calendar and Timeline.'],
+    ['repeat', 'Recurring tasks', 'Weekly and monthly work comes back on its own.'],
+    ['alarm-clock', 'Reminders', 'Sent to the task’s owner before the date.'],
     ['upload', 'Import from Trello or CSV', 'Lists, cards and checklists come across.'],
   ] },
   { title: 'Get it done', tint: 'green', href: '/features/tasks', items: [
-    ['circle-check', 'Subtasks and checklists', 'Break big work into steps people can finish.'],
-    ['link', 'Blocked-by links', 'See what’s waiting on what before it’s late.'],
+    ['circle-check', 'Subtasks and checklists', 'Split big work into steps.'],
+    ['link', 'Blocked-by links', 'See what’s waiting on what.'],
     ['sliders-horizontal', 'Custom fields', 'Numbers, dates, dropdowns and formulas.'],
-    ['message-square', 'Comments and mentions', 'The conversation stays on the task.'],
+    ['message-square', 'Comments and mentions', 'Discussion stays on the task.'],
   ] },
   { title: 'Track', tint: 'yellow', href: '/features/team-monitoring', items: [
-    ['eye', 'Team monitoring', 'Who’s on track, who’s overloaded, what’s blocked.'],
+    ['eye', 'Team monitoring', 'Who’s on track and who has too much.'],
     ['clock', 'Time tracking', 'Timers on any task, next to the estimate.'],
     ['chart-column', 'Reports', 'Cycle time, throughput and the overdue trend.', 'Pro'],
-    ['moon', 'Stale work and snooze', 'Spot what’s sitting still. Hide what can wait.'],
+    ['moon', 'Stale work and snooze', 'Spot idle tasks and hide what can wait.'],
   ] },
   { title: 'Automate', tint: 'peach', href: '/features/automations', items: [
-    ['keni-ai', 'Keni AI', 'Catch-ups, task breakdowns and meeting notes into tasks.'],
-    ['zap', 'Automations', 'Simple rules for the moves your team repeats.', 'Pro'],
-    ['mail', 'Email to task', 'Forward an email to a board and it becomes a task.'],
-    ['file-text', 'Request forms', 'A public form anyone can fill in, no account needed.'],
+    ['keni-ai', 'Keni AI', 'Catch-ups, suggested steps and notes into tasks.'],
+    ['zap', 'Automations', 'Rules for the moves you repeat.', 'Pro'],
+    ['mail', 'Email to task', 'Forward an email to a board.'],
+    ['file-text', 'Request forms', 'A public form. Visitors don’t need an account.'],
   ] },
   { title: 'Share', tint: 'lavender', href: '/features/client-sharing', items: [
     ['user-plus', 'Free guests', 'Clients and freelancers see only the boards they’re on.'],
     ['share-2', 'Share links', 'A read-only status page for any board.', 'Pro'],
-    ['lock', 'Private boards and two-step sign-in', 'Keep internal work internal.'],
+    ['lock', 'Private boards and two-step sign-in', 'Keep internal work private.'],
     ['bell', 'Notifications', 'In-app, push and a daily email digest.'],
   ] },
   { title: 'Connect', tint: 'red', href: '/features/integrations', items: [
     ['brand:slack', 'Slack', 'Turn any message into a task.'],
     ['brand:github', 'GitHub', 'Pull requests show up on the task they mention.'],
-    ['sparkles', 'Claude, ChatGPT and Cursor', 'Your assistant reads and updates tasks through MCP.'],
-    ['code', 'REST API, webhooks and iCal', 'Build on Taskeni or put due dates in your calendar.'],
+    ['sparkles', 'Claude, ChatGPT and Cursor', 'They read and update tasks through MCP.'],
+    ['code', 'REST API, webhooks and iCal', 'Build on Taskeni, or see due dates in your calendar.'],
   ] },
 ];
 
@@ -383,8 +383,7 @@ function More() {
     <section className="hm-sec hm-ft" aria-labelledby="hm-more-h">
       <div className="hm-wrap">
         <Reveal className="hm-block-head">
-          <h2 id="hm-more-h" className="hm-h2">Everything your team needs, in one app.</h2>
-          <p className="hm-lead">Teams of three and teams of three hundred plan, track and share their work the same way.</p>
+          <h2 id="hm-more-h" className="hm-h2">Everything else in Taskeni.</h2>
         </Reveal>
         <div className="hm-ft-grid">
           {FEATURE_GROUPS.map((g, k) => (
@@ -510,19 +509,19 @@ const noSubscribe = () => () => {};
    with the sample team. Every number is made up; every kind of number is one the page really has. */
 
 const TEAM_POINTS = [
-  { tab: 'people', icon: 'users', title: 'Who’s on track', body: 'Everyone sorted by on-time rate and overdue work.' },
-  { tab: 'today', icon: 'circle-check', title: 'Today’s standup', body: 'Done, due and blocked for each person, already written.' },
-  { tab: 'boards', icon: 'layout-grid', title: 'Every board’s health', body: 'Boards falling behind, and who’s spread too thin.' },
-  { tab: 'insights', icon: 'clock', title: 'Hours against estimates', body: 'Logged time next to the estimate, person by person.' },
+  { tab: 'people', icon: 'users', title: 'Who’s on track', body: 'Sorted by on-time rate and overdue work.' },
+  { tab: 'today', icon: 'circle-check', title: 'Today’s standup', body: 'Done, due and blocked, person by person.' },
+  { tab: 'boards', icon: 'layout-grid', title: 'Every board’s health', body: 'Which boards are falling behind.' },
+  { tab: 'insights', icon: 'clock', title: 'Hours against estimates', body: 'Logged time next to each estimate.' },
 ];
 
 function TeamMonitoring() {
   return (
     <section className="hm-sec hm-team" aria-labelledby="hm-team-h">
-      <TeamTour points={TEAM_POINTS} footer={<p className="hm-team-note"><Icon name="bell" size={14} />An alert when someone’s overloaded, checked every hour, and a digest every Monday.</p>}>
+      <TeamTour points={TEAM_POINTS} footer={<p className="hm-team-note"><Icon name="bell" size={14} />Overload alerts, checked hourly, and a Monday digest.</p>}>
         <h2 id="hm-team-h" className="hm-h2">See how everyone is doing without asking.</h2>
         <div className="hm-team-intro">
-          <p className="hm-lead">One page for owners and admins, built from the work itself. Nobody fills in a status report.</p>
+          <p className="hm-lead">One page for owners and admins, built from the work itself.</p>
           <div className="hm-ctas">
             <a className="hm-btn hm-btn-ink" href="/features/team-monitoring">See Team monitoring<Icon name="arrow-right" size={16} /></a>
             <a className="hm-btn hm-btn-line" href={SIGNUP}>Start free</a>

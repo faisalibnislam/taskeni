@@ -24,7 +24,7 @@ export function SiteFooter() {
         <div className="site-foot-cta">
           <h2>Your team’s next board starts here.</h2>
           <div className="site-foot-cta-r">
-            <p>Free for up to 10 people. No card. On the web and in an app for every screen.</p>
+            <p>Free for up to 10 members, and you can start without a card.</p>
             <div className="site-foot-btns">
               <a className="site-foot-start" href={SIGNUP}>Start free<Icon name="arrow-right" size={16} /></a>
               <a className="site-foot-ghost" href="/download"><Icon name="download" size={15} />Get the apps</a>
@@ -38,7 +38,7 @@ export function SiteFooter() {
               <img src="/brand/taskeni-mark.svg" alt="" width={28} height={28} />
               <span>Taskeni</span>
             </a>
-            <p className="site-foot-line">Every view, every plan, every screen. Task management for teams of any size.</p>
+            <p className="site-foot-line">Task management for teams of any size, on the web and in apps for every screen.</p>
             <a href="/contact" className="site-foot-btn">Talk to a person</a>
           </div>
           <nav aria-label="Site" className="site-foot-cols">

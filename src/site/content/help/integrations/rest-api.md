@@ -1,10 +1,11 @@
 ---
 title: REST API
-description: Use personal access tokens to read and update tasks from scripts and other tools, with the same permissions as the app.
+seoTitle: REST API and access tokens
+description: Create a personal access token and use Taskeni's REST API to list, create and update tasks from scripts and other tools, with your own app permissions.
 order: 6
 ---
 
-The REST API lets your scripts and tools list, create, and update tasks. A token acts as you and can only do what you can do in the app.
+A REST API token acts as you and can only do what you can do in the app. Each token works in one workspace.
 
 ## Create a token
 
@@ -34,15 +35,14 @@ curl -H "Authorization: Bearer tk_…" "<base URL>/tasks?mine=1&due=today"
 
 ## Limits and errors
 
-- Each token can make about 300 reads and 60 writes a minute. Over that, you get `429` with a `Retry-After` header.
+- Each token can make about 300 reads and 60 writes a minute. Past that you get `429` with a `Retry-After` header.
 - Errors come back as JSON: `{"error": {"message": "…"}}`.
 - You can have up to 25 tokens.
-- To retry a create safely, send the same `client_key` (or an `Idempotency-Key` header) each time: up to 100 letters, digits, `-`, `_`, `.` or `:`. If the first request went through, you get that task back instead of a second one. Keys are kept for 7 days.
+- To retry a create safely, send the same `client_key` (or an `Idempotency-Key` header) each time: up to 100 letters, digits, `-`, `_`, `.` or `:`. If the first request went through, you get that task back and no duplicate is made. Keys are kept for 7 days.
 
 ## Good to know
 
-- A token works in one workspace.
 - Tokens are stored hashed, so Taskeni can't show one again. If you lose it, revoke it and create a new one.
 - To stop a token, click **Revoke** next to it. Anything using it stops working right away.
 - The API is included on every plan.
-- For AI assistants, use the MCP server instead. See [Connect an AI assistant with MCP](/help/integrations/connect-an-ai-assistant-with-mcp).
+- For AI assistants, use the MCP server. See [Connect an AI assistant with MCP](/help/integrations/connect-an-ai-assistant-with-mcp).

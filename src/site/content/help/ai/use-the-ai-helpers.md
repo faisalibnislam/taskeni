@@ -1,15 +1,15 @@
 ---
 title: Use Keni AI in your work
-description: Catch up on a task or your boards, turn a task into steps, turn notes into tasks, and summarize your week with Keni AI.
+description: Use Keni AI in Taskeni to catch up on a task or your boards, turn a task into steps, pull tasks out of meeting notes, and summarize your week.
 order: 2
 ---
 
-Keni AI does the reading and drafting for you. You always see the result first and choose what to keep.
+You see every Keni AI result first and choose what to keep. These options appear only when Keni AI is on for your workspace. See [Turn on Keni AI](/help/ai/turn-on-ai-helpers).
 
 ## Catch up on a task
 
 1. Open a task and click **Catch me up**.
-2. Read the short summary of what changed since you last looked (or where the task stands).
+2. Read the short summary of what changed since you last looked, or where the task stands.
 3. Click the numbers next to a point to jump to the comment or change it came from.
 
 ## Catch up on your boards
@@ -28,7 +28,7 @@ Keni AI does the reading and drafting for you. You always see the result first a
 
 1. Press `Q` and paste meeting notes into quick add.
 2. Click **Find action items**.
-3. Review the tasks it found, with any assignees, due dates, priorities, and labels it picked up. Edit or untick them, then create them.
+3. Review the tasks it found, with any assignees, due dates, priorities and labels it picked up. Edit or untick them, then create them.
 
 ## Summarize the week
 
@@ -37,7 +37,6 @@ Keni AI does the reading and drafting for you. You always see the result first a
 
 ## Good to know
 
-- These options appear only when Keni AI is on for your workspace. See [Turn on Keni AI](/help/ai/turn-on-ai-helpers).
-- Each request uses Keni AI credits. A quick helper uses a fraction of a credit; a long recap uses several. See [Keni AI credits and allowances](/help/ai/ai-credits-and-allowances).
+- Each request uses Keni AI credits. A quick helper uses a fraction of a credit, and a long recap uses several. See [Keni AI credits and allowances](/help/ai/ai-credits-and-allowances).
 - If you send many requests in a short time, Taskeni asks you to wait a few seconds.
-- Keni AI summaries can miss things. The links back to the source make them easy to check.
+- Keni AI summaries can miss things. Use the links back to the source to check them.

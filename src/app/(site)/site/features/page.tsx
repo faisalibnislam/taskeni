@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
 import { FEATURES } from "@/site/content/features";
 import { FeatureIndex } from "@/site/FeatureTemplate";
-import { CtaBand, PageHeader, StartButtons } from "@/site/ui";
+import { PageHeader, StartButtons } from "@/site/ui";
 
 export const metadata: Metadata = {
-  title: "Features",
-  description: "Five views, subtasks and dependencies, time tracking, built-in Power-Ups, Keni AI, automations, reports, integrations, and apps for Mac, Windows, Linux, iPhone, iPad and Android.",
+  title: "Features: views, time tracking, Keni AI and apps",
+  description: "Five views, subtasks, time tracking, built-in Power-Ups, Keni AI, automations, reports, integrations, and apps for every screen. Most of it on Free.",
   alternates: { canonical: "/features" },
 };
 
 export default function FeaturesPage() {
   return (
     <>
-      <PageHeader eyebrow="Features" title="Everything your team runs on." intro="Views, tasks, planning, the Power-Ups Trello sells separately, Keni AI and the integrations. All part of Taskeni itself, on every plan unless marked." actions={<StartButtons secondary={{ href: "/pricing", label: "See pricing" }} />} />
+      <PageHeader title="Everything your team runs on" intro="Views, tasks, planning, the Power-Ups Trello teams add, Keni AI and the integrations are all part of Taskeni. Each card says which plan it needs." actions={<StartButtons secondary={{ href: "/pricing", label: "See pricing" }} />} />
       <FeatureIndex pages={FEATURES} base="/features" />
-      <CtaBand />
     </>
   );
 }

@@ -1,17 +1,16 @@
 ---
 title: Task templates
-description: Save a task as a template, then start new tasks with its description, checklists, subtasks, labels, and fields filled in.
+seoTitle: Task templates for repeat work
+description: Save a Taskeni task as a template, then start new tasks on that board with its description, checklists, subtasks, labels, and custom fields filled in.
 order: 5
 ---
-
-Templates save you from rewriting the same checklist or brief every time a familiar kind of task comes up.
 
 ## Save a template
 
 1. Open a task that's set up the way you want.
 2. Open the task menu (the **…** button) → **Save as template**.
 
-The template keeps the title, description, priority, labels, estimate, custom field values, checklists, and subtask titles.
+The template keeps the title, description, priority, labels, estimate, custom field values, checklists, and subtask titles. Checklist items start unchecked, and assignees and dates aren't copied.
 
 ## Use a template
 
@@ -19,9 +18,4 @@ The template keeps the title, description, priority, labels, estimate, custom fi
 2. Click **Use** next to the template.
 3. Taskeni creates the task in the board's first list and opens it.
 
-## Good to know
-
-- Templates belong to the board they were saved on.
-- To delete one, open **Task templates** and click **Remove**.
-- Checklist items start unchecked, and assignees and dates aren't copied.
-- To copy a whole board instead, use the board settings menu → **Duplicate board**.
+Templates belong to the board they were saved on. To delete one, open **Task templates** and click **Remove**. To copy a whole board, use the board settings menu → **Duplicate board**.

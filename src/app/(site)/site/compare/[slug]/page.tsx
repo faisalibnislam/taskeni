@@ -64,13 +64,13 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
 
       <Section labelledBy="why-h">
         <h2 id="why-h" className="cp-h2">When Taskeni fits better</h2>
-        <p className="cp-intro">Pick a reason to see that part of the app. The screens use sample data.</p>
+        <p className="cp-intro">Pick a reason to see it in the app, with sample data.</p>
         <DiffSwitcher name={c.name} items={diffsFor(c)} />
       </Section>
 
       <Section id="comparison" labelledBy="table-h">
         <h2 id="table-h" className="cp-h2">Feature by feature</h2>
-        <p className="cp-intro">{c.name} details come from public plan descriptions as of {c.asOf}. Plans change, so check the sources below for current terms.</p>
+        <p className="cp-intro">{c.name} details come from its public plans as of {c.asOf}. Check the sources for current terms.</p>
         <CompareTable name={c.name} rows={c.rows} pricing={c.pricing} tint={at} />
         <div className="cp-sources">
           <h3 className="cp-label">Sources (checked {c.asOf})</h3>
@@ -81,7 +81,7 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
 
       <Section labelledBy="them-h">
         <h2 id="them-h" className="cp-h2">When {c.name} fits better</h2>
-        <p className="cp-intro">{c.name} does some things Taskeni doesn&apos;t. If these matter most, it may be the better pick.</p>
+        <p className="cp-intro">If these matter most, {c.name} may be the better pick.</p>
         <div className="cp-two">
           <div className="cp-panel">
             <h3 className="cp-h4">{c.name} may suit you when</h3>

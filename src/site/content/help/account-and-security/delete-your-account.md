@@ -1,6 +1,6 @@
 ---
 title: Delete your account
-description: Permanently remove your sign-in and leave every workspace. Here's what's deleted and what stays.
+description: Permanently delete your Taskeni account and leave every workspace. What to do first, what gets deleted, and what stays for your teammates.
 order: 5
 ---
 
@@ -13,12 +13,12 @@ Deleting your account removes your sign-in and takes you off every workspace and
 
 ## What happens
 
-- Your sign-in, sessions, and notifications are deleted.
+- Your sign-in, sessions and notifications are deleted.
 - You're removed from every workspace and board, and from tasks you were assigned to.
 - Workspaces where you are the only member are deleted, with everything in them.
 - Comments you wrote stay, credited to "Deleted user", so your teammates' conversations still make sense.
 
 ## Good to know
 
-- To leave one workspace but keep your account, use **Leave workspace** instead. See [Manage workspaces](/help/team-and-permissions/manage-workspaces).
+- To leave one workspace and keep your account, use **Leave workspace**. See [Manage workspaces](/help/team-and-permissions/manage-workspaces).
 - Questions about your data? Email support@taskeni.app.

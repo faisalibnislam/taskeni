@@ -3,11 +3,11 @@ import type { Compare } from "../types";
 const page: Compare = {
   slug: "trello",
   name: "Trello",
-  titleSuffix: "a Trello alternative with every view built in",
+  titleSuffix: "a Trello alternative with every view",
   metaDescription:
     "Taskeni vs Trello: the same boards, plus Table, Calendar, Timeline, time tracking, and dependencies on the free plan. Import Trello boards from JSON.",
   intro:
-    "Taskeni is a Trello alternative for teams that like working on boards and want more views and tracking without adding Power-Ups. Here is how the two compare.",
+    "For teams who like Trello's boards and want more views and tracking without adding Power-Ups.",
   chooseTaskeni: [
     "You plan launches and need Table, Calendar, and Timeline views without a Premium upgrade",
     "You track hours against estimates",
@@ -23,7 +23,7 @@ const page: Compare = {
     "You need a native Android app",
   ],
   same:
-    "Boards, lists, cards, labels, checklists, due dates, comments, and dragging work from one column to the next. If your team knows Trello, it already knows most of Taskeni.",
+    "Boards, lists, cards, labels, checklists, due dates, comments, and dragging cards between columns. A team that knows Trello already knows most of Taskeni.",
   rows: [
     { feature: "Kanban boards with drag and drop", taskeni: true, them: "Yes, every plan" },
     { feature: "Boards", taskeni: "Unlimited on every plan", them: "10 per Workspace on Free; unlimited on Standard and up" },
@@ -87,41 +87,33 @@ const page: Compare = {
     },
     {
       title: "Invite the team first",
-      body: "Invite teammates by email before you import. Taskeni matches Trello members to workspace members by email or full name, so cards keep their assignees.",
+      body: "Invite teammates by email before you import. Trello members are matched by email or full name, so cards keep their assignees.",
     },
     {
       title: "Import each board",
-      body: "In Trello, open the board menu, choose Print, export and share, then Export as JSON. In Taskeni, go to Settings → Data & Trash → Import from Trello (or Import from Trello on the Boards page) and choose the file. Lists, cards, descriptions, checklists, labels, start and due dates come across; file attachments, comments, custom fields, Power-Ups, and archived lists stay in Trello.",
+      body: "In Trello, open the board menu and choose Print, export and share → Export as JSON. In Taskeni, choose Import from Trello (in Settings → Data & Trash or on the Boards page). Lists, cards, descriptions, checklists, labels, start and due dates come across. Attachments, comments, custom fields, Power-Ups, and archived lists stay in Trello.",
     },
     {
       title: "Add what Trello didn't have",
-      body: "Set estimates, link blocked-by tasks, and open the Timeline to see the next few weeks. Add clients and freelancers as guests to the boards they need.",
-    },
-    {
-      title: "Keep Trello as your archive",
-      body: "Once the open work is moving in Taskeni, leave finished boards in Trello for reference.",
+      body: "Set estimates, link blocked-by tasks, and open the Timeline. Add clients and freelancers as guests.",
     },
   ],
   faq: [
     {
       q: "Is Taskeni a good Trello alternative for my team?",
-      a: "If your team likes Trello boards but needs Table, Calendar, and Timeline views, time tracking, or subtasks and dependencies, Taskeni keeps the board workflow and adds those in the product itself, on the free plan. If one board and a couple of Power-Ups cover what you do, Trello may be all you need.",
+      a: "If you like Trello's boards but need Table, Calendar, and Timeline views, time tracking, or dependencies, yes: Taskeni has them on the free plan. If one board and a couple of Power-Ups cover your work, Trello may be all you need.",
     },
     {
       q: "Can I import my Trello boards?",
-      a: "Yes, one board at a time. Export the board from Trello as JSON (board menu → Print, export and share → Export as JSON), then choose the file in Taskeni under Settings → Data & Trash → Import from Trello. Lists, cards, descriptions, checklists, labels, dates, and matched assignees come across. Attachments, comments, custom fields, and Power-Up data stay in Trello.",
+      a: "Yes, one board at a time. Export the board from Trello as JSON, then choose it under Settings → Data & Trash → Import from Trello. Lists, cards, descriptions, checklists, labels, dates, and matched assignees come across. Attachments, comments, custom fields, and Power-Up data stay in Trello.",
     },
     {
       q: "How much does Trello cost compared to Taskeni?",
-      a: "Trello Standard is $5 and Premium is $10 per user/month billed yearly; Table, Calendar, and Timeline views need Premium. Taskeni's Free plan includes every view for up to 10 members. Taskeni Pro ($6 per member/month billed yearly) adds automations, reports, and client share links, and comes with a 14-day free trial. See [pricing](/pricing).",
-    },
-    {
-      q: "Will my team need training?",
-      a: "Very little. Boards, lists, and cards behave the way they do in Trello: drag a card to move it, open it for details, tick items on a checklist.",
+      a: "Trello Standard is $5 and Premium $10 per user/month billed yearly, and Table, Calendar, and Timeline need Premium. Taskeni Free has every view for up to 10 members. Pro ($6 per member/month billed yearly, 14-day free trial) adds automations, reports, and client share links. See [pricing](/pricing).",
     },
     {
       q: "Does Taskeni have something like Butler?",
-      a: "Automations are part of Taskeni Pro, which has a 14-day free trial. On the free plan, recurring tasks are built in, so you don't need a rule to recreate weekly work.",
+      a: "Automations are on Taskeni Pro, which has a 14-day free trial. Recurring tasks are on the free plan, so weekly work comes back without a rule.",
     },
   ],
 };

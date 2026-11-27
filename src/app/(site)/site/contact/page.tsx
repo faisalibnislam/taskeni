@@ -1,43 +1,48 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { ContactForm } from "@/site/ContactForm";
 import { ContactTopic } from "@/site/ContactTopic";
-import { Icon, PageHeader, Section, SUPPORT_EMAIL, T } from "@/site/ui";
-import { COMPANY } from "@/shared/company";
+import { CrumbsLd, PageTop } from "@/site/landing/pages/bits";
+import { Icon, SUPPORT_EMAIL } from "@/site/ui";
+import { COMPANY, COMPANY_ADDRESS } from "@/shared/company";
 
 export const metadata: Metadata = {
-  title: "Contact",
-  description: "Questions about Taskeni, plans, security, or your data? Write to us and a person will answer, usually within a working day.",
+  title: { absolute: "Contact Taskeni about support, plans and security" },
+  description: "Questions about Taskeni, plans, security or your data? Write to us and a person answers, usually within a working day. You can also email support directly.",
   alternates: { canonical: "/contact" },
 };
 
 const ENDPOINT = (process.env.NEXT_PUBLIC_CONVEX_SITE_URL || "") + "/contact";
+const CRUMBS = [{ href: "/", label: "Home" }, { href: "/contact", label: "Contact" }];
+
+const WAYS: { icon: string; title: string; body: ReactNode }[] = [
+  { icon: "mail", title: "Email", body: <>Write to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</> },
+  { icon: "book-open", title: "Help center", body: <>Step-by-step guides in the <a href="/help">help center</a>.</> },
+  { icon: "shield", title: "Security reports", body: <>How to report an issue is on the <a href="/security#report-a-security-issue">Security</a> page.</> },
+  { icon: "star", title: "Pro and Business", body: <>Upgrade in Settings → Plan &amp; billing. For questions about a plan or a larger team, pick the plan as the topic.</> },
+  { icon: "mail", title: "Mailing address", body: <>Taskeni is operated by <a href={COMPANY.website} rel="noopener">{COMPANY.name}</a>, {COMPANY_ADDRESS}.</> },
+];
 
 export default function ContactPage() {
   return (
     <>
-      <PageHeader eyebrow="Contact" title="Talk to a person." intro="Questions about Taskeni, plans, security, or your data. We usually reply within a working day." />
-      <Section style={{ paddingTop: 48 }}>
-        <div className="site-two" style={{ alignItems: "start" }}>
+      <CrumbsLd crumbs={CRUMBS} />
+      <PageTop crumbs={CRUMBS} title="Talk to a person" intro="Ask about Taskeni, plans, security or your data. We usually reply within a working day.">
+        <div className="mp-contact">
           <Suspense fallback={<ContactForm endpoint={ENDPOINT} />}>
             <ContactTopic endpoint={ENDPOINT} />
           </Suspense>
-          <div style={{ display: "grid", gap: 12 }}>
-            {[
-              ["mail", "Email", <>Write to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> from anywhere.</>],
-              ["book-open", "Help center", <>Step-by-step guides in the <a href="/help">help center</a>.</>],
-              ["shield", "Security reports", <>See <a href="/security">Security</a> for responsible disclosure.</>],
-              ["mail", "Mailing address", <>{COMPANY.name}<br />{COMPANY.street}<br />{COMPANY.city}, {COMPANY.region} {COMPANY.postalCode}<br />{COMPANY.country}<br />Taskeni is operated by <a href={COMPANY.website} rel="noopener">{COMPANY.name}</a>.</>],
-              ["star", "Pro and Business", <>Paid plans are on sale in Settings → Plan &amp; billing. For questions about Pro, Business, or a larger team, pick the plan in the form.</>],
-            ].map(([icon, title, body]) => (
-              <div key={String(title)} className="site-card" style={{ display: "flex", gap: 14 }}>
-                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: "var(--radius-control)", background: "var(--s-page)", flex: "0 0 auto" }}><Icon name={String(icon)} size={16} color="#1E2120" /></span>
-                <div><h2 style={{ margin: 0, font: "var(--weight-medium) 16px/1.3 var(--font-core)" }}>{title}</h2><p style={{ ...T.body, marginTop: 4 }}>{body}</p></div>
+          <div className="mp-ways">
+            {WAYS.map((w) => (
+              <div key={w.title} className="mp-tile mp-way">
+                <span className="mp-mark"><Icon name={w.icon} size={16} color="#1E2120" /></span>
+                <div><h2 className="mp-h4">{w.title}</h2><p className="mp-body" style={{ marginTop: 2 }}>{w.body}</p></div>
               </div>
             ))}
           </div>
         </div>
-      </Section>
+      </PageTop>
     </>
   );
 }

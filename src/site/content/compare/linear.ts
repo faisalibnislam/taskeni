@@ -3,7 +3,7 @@ import type { Compare } from "../types";
 const page: Compare = {
   slug: "linear",
   name: "Linear",
-  titleSuffix: "a Linear alternative for teams beyond engineering",
+  titleSuffix: "a Linear alternative for mixed teams",
   metaDescription:
     "Taskeni vs Linear: one tool for development, design, and marketing, with time tracking, a calendar, and Timeline on every plan. Where Linear is stronger.",
   intro:
@@ -93,37 +93,37 @@ const page: Compare = {
   switchSteps: [
     {
       title: "Set up boards for each team",
-      body: "Sign up and add a board for each Linear team or project you're moving. Recreate its workflow statuses as lists and its labels. Taskeni doesn't connect to Linear directly, so this part is by hand.",
+      body: "Add a board for each Linear team or project you're moving, with its workflow statuses as lists and its labels. Taskeni doesn't connect to Linear, so this part is by hand.",
     },
     {
       title: "Invite the team",
-      body: "Invite teammates by email before importing so assignees can be matched, and add contractors as guests on the boards they need.",
+      body: "Invite teammates by email before importing so assignees match, and add contractors as guests.",
     },
     {
       title: "Bring open issues over with CSV",
-      body: "In Linear, export a CSV from an issue view or project (members can export up to 250 issues at a time). Use Import CSV on the matching Taskeni board. Taskeni matches columns by name: Title, Status (to a list with the same name), Assignee or Assignee email, Start date, Due date, Labels, Priority, and Description. You see what will be skipped before you confirm.",
+      body: "In Linear, export a CSV from an issue view or project (members can export up to 250 issues at a time) and use Import CSV on the matching board. Columns are matched by name: Title, Status (to a list with the same name), Assignee or Assignee email, Start date, Due date, Labels, Priority, and Description. You see what will be skipped before you confirm.",
     },
     {
       title: "Connect GitHub and Slack",
-      body: "Link pull requests to tasks with the GitHub integration and send board updates to Slack. Then add estimates and blocked-by links where you need them.",
+      body: "Link pull requests to tasks with the GitHub integration and send board updates to Slack. Add estimates and blocked-by links where needed.",
     },
   ],
   faq: [
     {
       q: "Is Taskeni a good Linear alternative?",
-      a: "For a mixed team where developers share boards with designers and marketers, yes: Taskeni adds time tracking, a calendar, request forms, and a task timeline that non-engineers find familiar. For an engineering team that wants cycles, triage, SLAs, and code review in one tool, Linear is the stronger choice.",
+      a: "For a team where developers share boards with designers and marketers, yes: Taskeni adds time tracking, a calendar, request forms, and a task timeline. For an engineering team that wants cycles, triage, SLAs, and code review in one tool, Linear fits better.",
     },
     {
       q: "Can I import from Linear?",
-      a: "Not directly. Export issues from Linear as CSV and use Import CSV on a Taskeni board. Titles, status, assignees, dates, labels, priority, and descriptions come across when the column names match; comments and attachments stay in Linear.",
+      a: "Not directly. Export issues from Linear as CSV and use Import CSV on a board. Titles, status, assignees, dates, labels, priority, and descriptions come across when the column names match. Comments and attachments stay in Linear.",
     },
     {
       q: "How much does Linear cost compared to Taskeni?",
-      a: "Linear Basic is $10 and Business is $16 per user/month billed yearly, and its free plan allows 250 issues. Taskeni is free for up to 10 members with unlimited tasks; Pro is $6 per member/month billed yearly, with a 14-day free trial, and Business is $12. See [pricing](/pricing).",
+      a: "Linear Basic is $10 and Business $16 per user/month billed yearly, and its free plan allows 250 issues. Taskeni is free for up to 10 members with unlimited tasks. Pro is $6 per member/month billed yearly (14-day free trial) and Business $12. See [pricing](/pricing).",
     },
     {
       q: "Does Taskeni have something like Linear's command menu?",
-      a: "⌘K opens search from anywhere, and ⌘J opens Keni AI when it's turned on. Keni AI proposes changes like moving, assigning, or rescheduling tasks, and nothing changes until you click Apply.",
+      a: "⌘K opens search from anywhere, and ⌘J opens Keni AI when it's on. Keni AI proposes changes like moving, assigning, or rescheduling tasks, and waits for you to click Apply.",
     },
     {
       q: "Can AI coding tools work with Taskeni?",

@@ -3,17 +3,17 @@ import type { Compare } from "../types";
 const page: Compare = {
   slug: "notion",
   name: "Notion",
-  titleSuffix: "a ready-made task manager instead of a Notion setup",
+  titleSuffix: "a ready-made Notion alternative",
   metaDescription:
     "Taskeni vs Notion: a ready-made task manager with time tracking, workload, and reminders, versus building one from databases. Where Notion is stronger.",
   intro:
-    "Notion is a flexible workspace for docs and databases that teams can shape into a task tracker. Taskeni is task management from the start: boards, views, time tracking, and notifications without building the system first.",
+    "Notion is a workspace for docs and databases that teams can shape into a task tracker. Taskeni comes ready with boards, views, time tracking, and notifications.",
   chooseTaskeni: [
     "You want a task manager that works on day one, without designing databases and templates",
     "You track time against estimates (Notion has no built-in timer)",
     "You want workload, My tasks, reminders, and a weekly review built for tasks",
     "You want automations, reports, and client share links on one plan at $6 per member (Pro, billed yearly)",
-    "You want Keni AI on every plan, metered in credits, rather than tied to a Business plan",
+    "You want Keni AI on every plan, metered in credits (Notion's AI agent starts on Business)",
   ],
   chooseThem: [
     "Your team writes a lot: specs, wikis, and meeting notes belong next to the work",
@@ -81,29 +81,29 @@ const page: Compare = {
     },
     {
       title: "Create a board per task database",
-      body: "Sign up, add a board for each task database, and turn its status options into lists and its tags into labels. Add custom fields for the properties you still use. Taskeni doesn't connect to Notion directly, so this part is by hand.",
+      body: "Add a board for each task database, with its status options as lists, its tags as labels, and custom fields for the properties you still use. Taskeni doesn't connect to Notion, so this part is by hand.",
     },
     {
       title: "Bring tasks over with CSV",
-      body: "Export the database from Notion as Markdown & CSV and use the CSV file with Import CSV on the matching Taskeni board. Taskeni matches columns by name: Title (or Name or Task), List (or Status), Assignee or Assignee email, Start date, Due date, Labels (or Tags), Priority, and Description (or Notes). You see what will be skipped before you confirm.",
+      body: "Export the database as Markdown & CSV and use the CSV with Import CSV on the matching board. Columns are matched by name: Title (or Name or Task), List (or Status), Assignee or Assignee email, Start date, Due date, Labels (or Tags), Priority, and Description (or Notes). You see what will be skipped before you confirm.",
     },
     {
       title: "Invite the team and link back",
-      body: "Invite teammates by email and add guests to the boards they need. Paste Notion links into task descriptions where a spec lives in Notion.",
+      body: "Invite teammates by email and add guests. Paste Notion links into task descriptions where a spec lives in Notion.",
     },
   ],
   faq: [
     {
       q: "Is Taskeni a good Notion alternative?",
-      a: "For task management, yes: you get boards, five views, time tracking, workload, reminders, and notifications without building them from databases. Taskeni doesn't replace Notion as a place for docs and wikis, and many teams keep both.",
+      a: "For task management, yes: boards, five views, time tracking, workload, reminders, and notifications come ready. Taskeni doesn't replace Notion for docs and wikis, and many teams keep both.",
     },
     {
       q: "Can I import from Notion?",
-      a: "Not directly. Export a task database from Notion as Markdown & CSV, then use Import CSV on a Taskeni board. Titles, status, assignees, dates, tags, priority, and descriptions come across when the column names match. Page content inside each task stays in Notion.",
+      a: "Not directly. Export a task database as Markdown & CSV and use Import CSV on a board. Titles, status, assignees, dates, tags, priority, and descriptions come across when the column names match. Page content inside each task stays in Notion.",
     },
     {
       q: "How much does Notion cost compared to Taskeni?",
-      a: "Notion Plus is $10 and Business is $20 per member/month billed yearly, and Notion's AI agent is included from Business. Taskeni is free for up to 10 members with every view; Pro is $6 per member/month billed yearly and Business is $12, and Keni AI on every plan uses metered credits. See [pricing](/pricing).",
+      a: "Notion Plus is $10 and Business $20 per member/month billed yearly, and Notion's AI agent is included from Business. Taskeni is free for up to 10 members with every view. Pro is $6 and Business $12 per member/month billed yearly, and Keni AI uses metered credits on every plan. See [pricing](/pricing).",
     },
     {
       q: "Can I use Taskeni and Notion together?",

@@ -8,7 +8,7 @@
 /* ───────── type ───────── */
 .pz-title { margin: 0; max-width: 16ch; font: var(--type-display); letter-spacing: var(--tracking-display); text-wrap: balance; }
 .pz-h2 { margin: 0; font: var(--type-title-xl); letter-spacing: var(--tracking-display); text-wrap: balance; }
-.pz-lead { margin: 16px 0 0; max-width: 60ch; font: var(--type-body); color: var(--s-ink-2); text-wrap: pretty; }
+.pz-lead { margin: 16px 0 0; max-width: 60ch; font: var(--weight-regular) var(--text-lg)/var(--leading-normal) var(--font-core); color: var(--s-ink-2); text-wrap: pretty; }
 .pz-label { font: var(--type-section); letter-spacing: var(--tracking-section); text-transform: uppercase; color: var(--s-ink-3); }
 .pz-meta { margin: 0; font: var(--type-meta); color: var(--s-ink-3); }
 .pz-meta a { color: inherit; }
@@ -52,7 +52,7 @@
 .pz-calc { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; margin-top: 36px; }
 .pz-calc-in { display: flex; flex-direction: column; gap: 22px; padding: 28px; border-radius: var(--radius-card); background: var(--s-panel); }
 .pz-count { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-.pz-count input[type="number"] { width: 96px; height: 44px; box-sizing: border-box; padding: 0 12px; border: 0; border-radius: var(--radius-control); background: #FFFFFF; color: var(--s-ink); font: var(--type-metric-sm); text-align: center; -moz-appearance: textfield; appearance: textfield; }
+.pz-count input[type="number"] { width: 96px; height: var(--btn-h-md, 36px); box-sizing: border-box; padding: 0 12px; border: 0; border-radius: var(--radius-control); background: #FFFFFF; color: var(--s-ink); font: var(--type-metric-sm); text-align: center; -moz-appearance: textfield; appearance: textfield; }
 .pz-count input[type="number"]::-webkit-inner-spin-button, .pz-count input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .pz-count .site-btn { flex: 0 0 auto; }
 .pz-count em { font: var(--type-body-sm); font-style: normal; color: var(--s-ink-2); }
@@ -113,12 +113,12 @@
 /* ───────── team monitoring on every plan ───────── */
 .pz-team { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: center; }
 .pz-team ul { display: flex; flex-direction: column; gap: 10px; margin: 24px 0 26px; padding: 0; list-style: none; }
-.pz-team li { display: flex; gap: 10px; font: var(--type-body-sm); color: var(--s-ink-2); }
+.pz-team li { display: flex; gap: 10px; font: var(--type-body); color: var(--s-ink-2); }
 .pz-team li svg { margin-top: 2px; color: #5E7A2E; }
 @media (max-width: 960px) { .pz-team { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
 
 /* ───────── tables (each scrolls inside its own wrapper) ───────── */
-.pz-table-wrap { margin-top: 32px; overflow-x: auto; border-radius: var(--radius-card); background: var(--s-panel); }
+.pz-table-wrap { position: relative; margin-top: 32px; overflow-x: auto; border-radius: var(--radius-card); background: var(--s-panel); }
 .pz-table { width: 100%; min-width: 640px; border-collapse: collapse; font: var(--type-body-sm); color: var(--s-ink); }
 .pz-table th, .pz-table td { padding: 13px 18px; text-align: left; vertical-align: top; }
 .pz-table thead th { padding-top: 20px; padding-bottom: 16px; background: var(--s-panel); font: var(--type-card-title); vertical-align: bottom; }
@@ -151,7 +151,7 @@
 .pz-qa-help .site-btn { align-self: flex-start; }
 .pz-qa-list { display: flex; flex-direction: column; gap: 8px; }
 .pz-qa-list details { padding: 18px 22px; border-radius: var(--radius-card); background: var(--s-panel); }
-.pz-qa-list summary { cursor: pointer; font: var(--type-card-title); color: var(--s-ink); list-style: none; }
+.pz-qa-list summary { cursor: pointer; font: var(--type-h4); letter-spacing: var(--tracking-tight); color: var(--s-ink); list-style: none; }
 .pz-qa-list summary::-webkit-details-marker { display: none; }
 .pz-qa-list .prose { margin-top: 10px; font: var(--type-body-sm); }
 @media (max-width: 960px) { .pz-qa { grid-template-columns: minmax(0, 1fr); gap: 24px; } .pz-qa-help { margin-top: 18px; } }

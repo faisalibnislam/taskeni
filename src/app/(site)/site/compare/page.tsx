@@ -8,7 +8,7 @@ import { ViewsShowcase } from "@/site/landing/compare/ViewsShowcase";
 import "@/site/landing/compare/compare.css";
 
 export const metadata: Metadata = {
-  title: "Compare Taskeni",
+  title: { absolute: "Taskeni vs Trello, Asana, ClickUp and more" },
   description: "Taskeni compared with Trello, Asana, ClickUp, monday.com, Notion, Linear, Basecamp, and Plane: features, plans, and where each fits best.",
   alternates: { canonical: "/compare" },
 };
@@ -34,7 +34,7 @@ export default function CompareIndex() {
     <>
       <header className="site-sec site-sec-head"><div className="site-sec-in" style={{ maxWidth: 1180 }}>
         <h1 className="cp-h1" style={{ maxWidth: "16ch" }}>How Taskeni compares</h1>
-        <p className="cp-lead">Fair, dated comparisons with sources, including where the other tool is the better fit. Pick a tool for the full page.</p>
+        <p className="cp-lead">Dated comparisons with sources, including where the other tool fits better.</p>
         <Picker items={items} quick />
       </div></header>
 
@@ -42,7 +42,7 @@ export default function CompareIndex() {
         <div className="cp-plan">
           <div>
             <h2 id="plan-h" className="cp-h2">On every Taskeni plan</h2>
-            <p className="cp-intro">Free for up to 10 members, and guests don&apos;t count. These come with every plan, Free included.</p>
+            <p className="cp-intro">Free for up to 10 members, and guests don&apos;t count.</p>
             <ul className="cp-plan-list">
               {EVERY_PLAN.map(([icon, text]) => <li key={text}><Icon name={icon} size={18} />{text}</li>)}
             </ul>

@@ -11,7 +11,7 @@
 .cp-h2 { margin: 0; max-width: 24ch; font: var(--type-title-xl); letter-spacing: var(--tracking-display); color: var(--s-ink); text-wrap: balance; }
 .cp-h4 { margin: 0; font: var(--type-h4); color: var(--s-ink); }
 .cp-lead { margin: 18px 0 0; max-width: 60ch; font: var(--type-body); font-size: var(--text-lg); color: var(--s-ink-2); text-wrap: pretty; }
-.cp-intro { margin: 14px 0 0; max-width: 62ch; font: var(--type-body); color: var(--s-ink-2); text-wrap: pretty; }
+.cp-intro { margin: 16px 0 0; max-width: 62ch; font: var(--weight-regular) var(--text-lg)/var(--leading-normal) var(--font-core); color: var(--s-ink-2); text-wrap: pretty; }
 .cp-label { margin: 0; font: var(--type-section); letter-spacing: var(--tracking-section); text-transform: uppercase; color: var(--s-ink-3); }
 .cp-meta { margin: 0; font: var(--type-meta); color: var(--s-ink-3); }
 

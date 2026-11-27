@@ -1,10 +1,8 @@
 ---
 title: Buy Keni AI credits
-description: Buy extra Keni AI credits on any plan, from 1,000 credits for $4, when your monthly allowance runs out. Top-up credits never expire.
+description: Buy extra Keni AI credits on any plan when your monthly allowance runs out, from 1,000 credits for $4. Top-up credits never expire and are shared.
 order: 3
 ---
-
-Keni AI credit packs give your workspace more credits when the monthly allowance isn't enough.
 
 ## How top-ups work
 
@@ -16,11 +14,11 @@ Keni AI credit packs give your workspace more credits when the monthly allowance
 
 ## Buy a top-up
 
+Only owners and admins can buy top-ups.
+
 1. Go to **Settings → Plan & billing**.
 2. Under **Keni AI credits**, click the pack you want.
 3. Pay at checkout. The credits are added to the workspace when you come back.
-
-Only owners and admins can buy top-ups.
 
 ## Check your balance
 
@@ -29,4 +27,4 @@ Go to **Settings → Keni AI**. Owners and admins see the credits used this mont
 ## Good to know
 
 - Top-up credits are non-refundable once used.
-- When credits run out, only Keni AI pauses. Everything else keeps working. See [Keni AI credits and allowances](/help/ai/ai-credits-and-allowances).
+- When credits run out, only Keni AI pauses and the rest of Taskeni keeps working. See [Keni AI credits and allowances](/help/ai/ai-credits-and-allowances).

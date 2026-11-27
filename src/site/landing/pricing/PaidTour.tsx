@@ -256,7 +256,7 @@ type Tab = { id: string; icon: string; title: string; body: string; plans: strin
 const TABS: Tab[] = [
   {
     id: "automations", icon: "zap", title: "Board automations", plans: "Pro and Business",
-    body: "Rules that assign, label, move, date or nudge a task when it changes list, gets a label, finishes its checklist or runs late.",
+    body: "Rules that assign, label, move or nudge a task when it changes list, finishes its checklist or runs late.",
     label: "Taskeni's Automations panel on the Content calendar board, with four rules and how often each has run",
     scene: (run) => <Automations run={run} />,
   },
@@ -268,7 +268,7 @@ const TABS: Tab[] = [
   },
   {
     id: "share", icon: "link", title: "Read-only share links", plans: "Pro and Business",
-    body: "Show a client one board without an account. Names and the board guide are up to you, and links can expire or be revoked.",
+    body: "Show a client one board without an account. Links can expire or be revoked.",
     label: "Taskeni's Share with clients dialog: link expiry, optional names and guide, a new link being copied",
     scene: (run) => <Share run={run} />,
   },
@@ -280,7 +280,7 @@ const TABS: Tab[] = [
   },
   {
     id: "audit", icon: "file-text", title: "Audit log", plans: "Business",
-    body: "Who changed people, boards, sharing and integrations, and whether it came from the app, the API or an AI assistant. Export it as CSV.",
+    body: "Who changed people, boards, sharing and integrations, from the app, the API or an AI assistant. Exports as CSV.",
     label: "Taskeni's Audit log with recent changes to people and boards, their area and where they came from",
     scene: (run) => <Audit run={run} />,
   },

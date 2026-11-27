@@ -1,10 +1,10 @@
 ---
 title: Install Taskeni as an app
-description: Get the native iPhone, iPad, and Mac apps, or install Taskeni from your browser on any other device.
+description: Get the native Mac, iPhone, and iPad apps, or install Taskeni from Chrome, Edge, or Safari for its own window, icon, and unread badge on any device.
 order: 7
 ---
 
-On iPhone, iPad, and Mac, use the native apps (see below). On other devices, installing Taskeni from your browser gives it its own window, a dock or home-screen icon, and an unread badge.
+On iPhone, iPad, and Mac, use the native apps. On other devices, installing Taskeni from your browser gives it its own window, a dock or home-screen icon, and an unread badge where your system supports badges. It's the same Taskeni as in the browser, with the same account, data, and settings.
 
 ## On a computer (Chrome or Edge)
 
@@ -22,6 +22,8 @@ On iPhone, iPad, and Mac, use the native apps (see below). On other devices, ins
 1. Open app.taskeni.app in Safari and sign in.
 2. Tap the Share button, then **Add to Home Screen**.
 
+Browser notifications on iPhone and iPad only work after you add Taskeni to your Home Screen. See [Desktop and browser notifications](/help/notifications/desktop-notifications).
+
 ## On Android
 
 1. Open app.taskeni.app in Chrome and sign in.
@@ -29,10 +31,6 @@ On iPhone, iPad, and Mac, use the native apps (see below). On other devices, ins
 
 ## iPhone, iPad, and Mac apps
 
-The Mac app is available now, and the iPhone and iPad app is coming to the App Store soon: see [Download](/download). They include a native Home with what's overdue, due today, and due in the next 7 days, task details, your Inbox, search, quick add that works offline, widgets, Siri and Shortcuts, the Share sheet, push notifications, and a Live Activity for a running timer on iPhone. The Mac app adds quick add in the menu bar with a global shortcut.
+Apps for Mac, Windows, Linux and Android are out now, and the iPhone and iPad app is in public beta on TestFlight. See [Download](/download).
 
-## Good to know
-
-- The installed app shows your unread notification count on its icon where your system supports badges.
-- On iPhone and iPad, browser notifications only work after you add Taskeni to your Home Screen. See [Desktop and browser notifications](/help/notifications/desktop-notifications).
-- The installed app is the same Taskeni you use in the browser: same account, same data, same settings.
+The apps have a native Home with what's overdue, due today, and due in the next 7 days. They also include task details, your Inbox, search, quick add that works offline, widgets, Siri and Shortcuts, the Share sheet, push notifications, and a Live Activity for a running timer on iPhone. The Mac app adds quick add in the menu bar with a global shortcut.

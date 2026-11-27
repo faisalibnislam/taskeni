@@ -1,15 +1,15 @@
 ---
 title: Keyboard shortcuts
-description: Every keyboard shortcut in Taskeni, plus the ⌘K command palette for running actions without the mouse.
+description: Every keyboard shortcut in Taskeni for moving around, editing tasks, and selecting several at once, plus the ⌘K command palette for running actions.
 order: 4
 ---
 
-Shortcuts let you create, move, and update tasks without reaching for the mouse. Press `?` in the app to see this list at any time.
+Press `?` in the app to see this list. On Windows and Linux, use `Ctrl` wherever this page shows `⌘`. Shortcuts work on Board, List, Table, and My tasks, and never while you're typing in a field.
 
 ## Use the command palette
 
 1. Press `⌘K` on a Mac or `Ctrl+K` on Windows and Linux.
-2. Type to filter actions, boards, and tasks. Matches in task descriptions and comments show up too, and when Keni AI is on, **Keni AI search** find tasks by meaning.
+2. Type to filter actions, boards, and tasks. Matches in task descriptions and comments show up too, and when Keni AI is on, **Keni AI search** finds tasks by meaning.
 3. Use `↑` and `↓` to move, `Enter` to run, and `Esc` to close.
 
 With a task open or selected, the palette also offers **Mark done / reopen**, **Assign to me**, **Set due date**, **Move or copy to…**, **Labels**, **Set priority**, **Copy as brief**, and **Copy link**. On a board, it can switch views.
@@ -50,6 +50,8 @@ Press the first key, then the second.
 - `M`: Move to list
 - `⌘Enter`: Mark done / reopen
 
+In quick add and in the comment box, `⌘Enter` creates the task or posts the comment.
+
 ## Selection
 
 - `X`: Select (for bulk actions)
@@ -57,9 +59,4 @@ Press the first key, then the second.
 - `⌘A`: Select all tasks in view
 - `Esc`: Close, clear selection, go back
 
-## Good to know
-
-- On Windows and Linux, use `Ctrl` wherever this page shows `⌘`.
-- Shortcuts work on Board, List, Table, and My tasks, and never while you're typing in a field.
-- In quick add and in the comment box, `⌘Enter` creates the task or posts the comment.
-- You can also hold `Shift` or `⌘` and click cards or rows to select several. See [Select several tasks at once](/help/tasks/bulk-actions).
+You can also hold `Shift` or `⌘` and click cards or rows to select several. See [Select several tasks at once](/help/tasks/bulk-actions).

@@ -1,17 +1,15 @@
 ---
 title: Export your data
-description: Download a workspace as JSON, tasks as CSV, or your own personal data, at any time and on every plan.
+description: Download a Taskeni workspace as JSON, tasks as CSV, or your own personal data whenever you want. Exports are included on every plan, Free too.
 order: 4
 ---
-
-Your data is yours. You can take a copy out of Taskeni whenever you want.
 
 ## Export a workspace
 
 1. Go to **Settings → Data & Trash**.
 2. Click **Download a copy (JSON)**.
 
-The file holds the workspace's boards, lists, and tasks that you can see. Attachments aren't included.
+The file holds the workspace's boards, lists and tasks that you can see. Attachments aren't included. Completed tasks older than 60 days are only included for boards where you've clicked **Show older**.
 
 ## Export tasks to a spreadsheet
 
@@ -27,10 +25,9 @@ You get a JSON file with your profile, your workspaces and roles, the tasks assi
 
 ## Bring boards back in
 
-**Import a copy** in **Settings → Data & Trash** adds the boards from a Taskeni export to the current workspace as new boards. Comments, history, and files aren't part of an export.
+**Import a copy** in **Settings → Data & Trash** adds the boards from a Taskeni export to the current workspace as new boards. Comments, history and files aren't part of an export.
 
 ## Good to know
 
 - Exports are included on every plan, Free included.
-- Completed tasks older than 60 days are only in a workspace export for boards where you've clicked **Show older**.
 - Exports only include boards you can see. An owner or admin who is on every private board gets the most complete copy.

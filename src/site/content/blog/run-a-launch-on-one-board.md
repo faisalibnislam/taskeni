@@ -1,108 +1,82 @@
 ---
 title: How to run a product launch on one board
-description: A practical guide for marketing and design teams: set up lists, plan on a timeline, repeat routine work, take requests, share progress, and review after.
+description: A guide for marketing and design teams running a launch on one board: lists, a timeline, recurring work, request forms, sharing progress and a review.
 date: 2026-10-15
 tags: guides, marketing, design
 ---
 
-Launches go wrong in familiar ways. The date lives in a slide deck, the tasks live on a board, the design files live in a chat thread, and requests from sales arrive in DMs. Two weeks out, someone asks "are we on track?" and nobody can answer without an hour of digging.
+When the launch date is in a slide deck, the tasks on a board, the design files in a chat thread and sales requests in DMs, nobody can say whether you're on track without an hour of digging. This guide runs a launch from one board. The examples use Taskeni, but the structure works in most board tools, and we note where a step needs a paid plan.
 
-This guide walks through running a launch from one board: setup, planning, the routine work, requests, sharing progress, and the review afterwards. The examples use Taskeni, but the structure works in most board tools. Where a step needs a paid Taskeni plan, we say so.
+## 1. Make the lists stages of work
 
-## 1. Set up the lists around decisions, not departments
+One list per team tells you who owns a card but not how close it is to done. Use stages:
 
-A common mistake is one list per team: Design, Copy, Web, Social. Make the lists stages of work instead, so a card's position tells you how close it is to done.
+- Planning: ideas, briefs and anything not yet assigned.
+- In progress: someone is working on it.
+- Needs review: waiting for someone else's decision.
+- Published: live, sent or shipped.
 
-A setup that works for most launches:
+In Taskeni, the **Marketing campaign** template creates these four lists with Email, Social, Content and Launch labels. A design-heavy launch can add a second board from the **Design workflow** template (Ideas, In design, Review, Shipped).
 
-- **Planning:** ideas, briefs, and anything not yet assigned.
-- **In progress:** someone is working on it.
-- **Needs review:** waiting for a decision from someone else.
-- **Published:** live, sent, or shipped.
+Set Published as the completion list, so a card that lands there is marked done. Put a task limit on Needs review so the count turns red when reviews pile up on one approver.
 
-In Taskeni, the **Marketing campaign** template creates these four lists with Email, Social, Content, and Launch labels. Design-heavy launches can use the **Design workflow** template (Ideas, In design, Review, Shipped) on a second board.
-
-Two settings make the board stricter, in a good way:
-
-- **Set the last list as the completion list.** A card that lands in Published is marked done. Nobody has to remember to tick it, and the progress numbers stay honest.
-- **Put a task limit on Needs review.** If reviews pile up, the count turns red. Five things waiting on one approver is a scheduling problem, and the board should show it.
-
-Use labels for the channel (Email, Social, Web) and custom fields for anything you'd otherwise put in the description and search for later: the audience, the budget, a link to the final file. Custom fields show as columns in Table view, which is handy when someone asks "which emails are still unscheduled?"
+Use labels for the channel and custom fields for the audience, the budget or a link to the final file. Custom fields show as columns in Table view.
 
 ## 2. Plan backwards on a timeline
 
-Once the launch date is fixed, plan backwards from it. Give every task a start date and a due date, not just a due date. A due date alone tells you when something should be finished; a start date tells you when the work collides with everything else.
+Give every task a start date as well as a due date, so you can see when work collides.
 
-Then switch to **Timeline view**. Taskeni shows four weeks at a time, with each task as a bar and a line for today. Three things to look for:
+**Timeline view** shows four weeks at a time, each task as a bar, with a line for today. Look for one person with five bars in the same week, copy due the same day its page goes into review, and tasks that start in the final week, which are usually underestimated. **Calendar view** has month, week and agenda layouts, and you can drag a task to another day.
 
-- **Stacks.** Five bars in the same week for one designer is a problem you can fix now by moving dates or reassigning, not in launch week.
-- **Gaps before review.** If the copy is due the same day the page goes into review, there's no slack. Move one of them.
-- **Late starters.** Tasks that start in the final week of the launch are usually underestimated. Bring them forward.
+If the landing page can't start until the copy is approved, add the copy task under **Blocked by** on the landing page task. Both tasks show the link.
 
-For a closer look at a single week, **Calendar view** has month, week, and agenda layouts. Drag a task to another day to reschedule it.
+## 3. Set up the routine work once
 
-If the work depends on other work (the landing page can't start until the copy is approved), mark it. Open the landing page task and add the copy task under **Blocked by**. Both tasks then show the link, so the person waiting knows exactly what they're waiting for.
+Make the weekly social batch, the Monday status note and the newsletter recurring tasks. Taskeni repeats daily, on weekdays, weekly on chosen days, monthly or on a custom interval, and a series can end on a date or after a number of occurrences, such as "every Tuesday, ending after 6" for a six-week campaign.
 
-## 3. Write down the routine work once
+Each occurrence is created a week ahead as its own task with the original's checklist, and comments stay with their week. You can skip one occurrence, such as a holiday week, without changing the series.
 
-Every launch has work that repeats: the weekly social batch, the Monday status note, the newsletter, the post-launch metrics check. Recreating these by hand is how they get forgotten.
+Reminders go to the assignee on the due date, or one day, two days or a week before. Set a week's notice for the press release or the email send.
 
-Make each one a recurring task instead. Taskeni supports daily, weekday, weekly on chosen days, monthly, and custom intervals, and can end a series on a date or after a number of occurrences. That's useful for a six-week campaign: "every Tuesday, ending after 6".
+## 4. Take requests through a form
 
-Each occurrence is created a week ahead as its own task, with the original's checklist copied in. Comments stay with the week they were written in, so this week's approval doesn't get mixed up with last week's. If a holiday week needs skipping, skip that one occurrence and the rest of the series stays as it was.
+Requests from other teams that arrive in chat never reach the plan. Each Taskeni board can have a public **request form**. The requester fills in a title, details, an optional due date and a file, plus any custom fields you choose (say, Audience and Channel), with no account needed. Each request becomes a task in the list you pick, with the requester's email attached. They get a receipt and another email when the task is done.
 
-Add reminders to the tasks with hard dates. A reminder can go to the assignee on the due date, or one day, two days, or a week before. For the press release or the email send, a week's notice is worth setting.
+Every board also has an email address. Forward a request to it and it becomes a task, with the subject as the title and attachments as files.
 
-## 4. Take requests through a form, not a DM
+## 5. Keep reviews on the task
 
-During a launch, other teams will ask for things: a one-pager for sales, a banner for a partner, a last-minute social post. If those requests arrive in chat, they don't show up on the plan, and the plan stops being true.
+Attach the file to the task by pasting a screenshot or dropping it in. In the file preview, add a pin, click the exact spot and write the comment. Pins are numbered on the image, listed in the thread and resolved one by one as they're fixed.
 
-Give the board a **request form**. In Taskeni, each board can have a public form page. The requester fills in a title, the details, an optional due date, and a file, plus any custom fields you choose (say, "Audience" and "Channel"). No account is needed. Each request becomes a task in the list you pick, with the requester's email attached. They get a receipt, and another email when the task is done, so they stop asking "any update?"
+@mention the reviewer to notify them; the picker only offers people who can see the board. An Agree reaction approves something without adding another comment.
 
-For your own team, every board also has an email address. Forward a request email to it and it becomes a task, with the subject as the title and attachments as files.
+If you've turned on Keni AI, **Catch me up** on a long review thread summarizes what was decided and what's still open, with each point linked to its comment.
 
-## 5. Review where the work is
+## 6. Show stakeholders the plan
 
-Design and copy reviews eat launch schedules because feedback scatters. Keep it on the task:
+If leadership, a client or an agency needs to comment or approve, invite them as a guest. Guests see only the boards they're added to. Free allows 3 guests per board, and Pro and Business have no limit.
 
-- **Attach the file to the task.** Paste a screenshot or drop the file in.
-- **Pin feedback to the image.** In the file preview, add a pin, click the exact spot, and write the comment. Pins are numbered on the image and listed in the thread, and each one can be resolved when it's fixed.
-- **@mention the reviewer.** They get a notification, and the mention picker only offers people who can see the board.
-- **React instead of replying.** An Agree reaction says "approved" without another comment in the thread.
-
-If you've turned on Keni AI, **Catch me up** on a long review thread summarizes what was decided and what's still open, with each point linked to the comment it came from.
-
-## 6. Show stakeholders the plan without a status meeting
-
-Leadership, a client, or a partner agency usually needs to see progress but not take part in it. There are two ways to handle that.
-
-**Invite them as a guest** if they need to comment or approve. Guests see only the boards they're added to. On the Free plan each board can have 3 guests; Pro and Business have no limit.
-
-**Send a read-only share link** if they only need to look. On Pro and Business, anyone who can edit a board can create a link that shows its lists and tasks as a board or a list, with titles, due dates, labels, checklist progress, and optionally assignee names. Comments, files, and time logs are never shown. Visitors don't sign in. Set the link to expire after 7, 30, or 90 days, check the view count to see whether it was opened, and revoke it after launch.
-
-A share link replaces the weekly "where are we?" email with a page that's always current.
+If they only need to look, send a read-only share link (Pro and Business). Anyone who can edit a board can create one. It shows the lists and tasks as a board or a list, with titles, due dates, labels, checklist progress and, if you choose, assignee names. Comments, files and time logs are never shown, and visitors don't sign in. Links can expire after 7, 30 or 90 days, show a view count and can be revoked after launch.
 
 ## 7. Review the launch with real numbers
 
-After launch, before everyone moves on, spend 30 minutes on what happened. Taskeni's Home screen has a **This week** review that lists what was done, what went overdue, what started, and what's due next week, per board and per person. Copy it as Markdown into your retrospective notes.
+Spend 30 minutes on what happened. The **This week** review on Taskeni's Home screen lists what was done, what went overdue, what started and what's due next week, per board and per person. Copy it as Markdown into your notes.
 
-On Pro and Business, **reports** add three numbers for the board over the last 4, 12, or 26 weeks:
+On Pro and Business, reports cover the last 4, 12 or 26 weeks:
 
-- **Cycle time:** the median and 85th percentile days from when work started to done. If review tasks have a long 85th percentile, approvals were the bottleneck.
-- **Throughput:** tasks completed per week. Compare launch weeks with normal weeks.
-- **Overdue trend:** open overdue tasks at the end of each week. A rising line in the last two weeks means dates were set too tight.
+- Cycle time: the median and 85th percentile days from start to done. A long 85th percentile on review tasks points to approvals as the bottleneck.
+- Throughput: tasks completed per week, so you can compare launch weeks with normal ones.
+- Overdue trend: open overdue tasks at the end of each week. A line rising in the last two weeks means dates were too tight.
 
-Filter by assignee or label to see whether one channel or one person carried the load, and download any chart as CSV.
+Filter by assignee or label to see whether one channel or one person carried the load, and download any chart as CSV. Then archive the board, or save its best tasks as templates for next time.
 
-Then archive the launch board, or save its best tasks as templates for next time.
-
-## A checklist to copy
+## Checklist
 
 - Stage lists, with Published as the completion list and a task limit on Needs review.
 - Start and due dates on every task, checked in Timeline.
-- Blocked-by links, recurring tasks, and reminders on hard deadlines.
+- Blocked-by links, recurring tasks and reminders on hard deadlines.
 - A request form for other teams.
 - Feedback pinned on images, approvals as reactions.
 - A guest invite or share link for stakeholders, and a review after launch.
 
-The **Marketing campaign** template gets you most of the way. [Start free](https://app.taskeni.app/signup), or read more about [planning features](/features/planning) and [client sharing](/features/client-sharing).
+The **Marketing campaign** template covers most of this. [Start free](https://app.taskeni.app/signup), or read about [planning features](/features/planning) and [client sharing](/features/client-sharing).

@@ -37,7 +37,7 @@ export type Compare = {
 /* ───────── features & use cases: src/site/content/features/<slug>.ts, teams/<slug>.ts ───────── */
 
 /** Which illustration to show: one of the App Mock views, or none. */
-export type MockView = "board" | "list" | "table" | "timeline" | "mytasks" | "activity" | "home" | "task" | null;
+export type MockView = "board" | "list" | "table" | "calendar" | "timeline" | "mytasks" | "activity" | "home" | "task" | null;
 
 export type FeaturePage = {
   slug: string; // /features/<slug> or /teams/<slug>

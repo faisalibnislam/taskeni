@@ -1,6 +1,7 @@
 /*
- * Building blocks for the marketing site, in the landing design's language (cream ground, ink
- * #1E2120, Pastel fills, light display type). Server components unless noted.
+ * Building blocks for the marketing site. Type comes from the app's roles (see T and the .site-h1,
+ * .site-h2, .site-lead classes in site.css); surfaces are told apart by background, never by outline
+ * rings; corners stay at 8px or below. Server components unless noted.
  */
 import type { CSSProperties, ReactNode } from "react";
 import { ICONS } from "@/ds/icon/Icon.jsx";
@@ -61,13 +62,14 @@ export function Icon({ name, size = 16, color = "currentColor", strokeWidth = 1.
   );
 }
 
+/* Type from the app's roles (src/styles/tokens/typography.css, src/styles/skin.css). */
 export const T = {
-  h1: { margin: 0, font: "300 clamp(40px, 5.6vw, 72px)/1.03 var(--font-display)", letterSpacing: "-0.035em", textWrap: "balance" } as CSSProperties,
-  h2: { margin: 0, font: "300 clamp(32px, 4.4vw, 52px)/1.06 var(--font-display)", letterSpacing: "-0.03em", textWrap: "balance" } as CSSProperties,
-  h3: { margin: 0, font: "400 22px/1.2 var(--font-display)", letterSpacing: "-0.02em" } as CSSProperties,
-  lead: { margin: 0, font: "400 18px/1.55 var(--font-core)", color: "var(--s-ink-2)", textWrap: "pretty" } as CSSProperties,
-  body: { margin: 0, font: "var(--type-body-sm)", color: "var(--s-ink-2)", textWrap: "pretty" } as CSSProperties,
-  eyebrow: { font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--s-ink-2)" } as CSSProperties,
+  h1: { margin: 0, font: "var(--type-display)", letterSpacing: "var(--tracking-display)", textWrap: "balance" } as CSSProperties,
+  h2: { margin: 0, font: "var(--type-title-xl)", letterSpacing: "var(--tracking-display)", textWrap: "balance" } as CSSProperties,
+  h3: { margin: 0, font: "var(--type-h4)" } as CSSProperties,
+  lead: { margin: 0, font: "var(--weight-regular) var(--text-lg)/1.55 var(--font-core)", color: "var(--s-ink-2)", textWrap: "pretty" } as CSSProperties,
+  body: { margin: 0, font: "var(--type-body)", color: "var(--s-ink-2)", textWrap: "pretty" } as CSSProperties,
+  eyebrow: { font: "var(--type-section)", letterSpacing: "var(--tracking-section)", textTransform: "uppercase", color: "var(--s-ink-3)" } as CSSProperties,
   meta: { font: "var(--type-meta)", color: "var(--s-ink-3)" } as CSSProperties,
 };
 
@@ -101,15 +103,16 @@ export function StartButtons({ align = "flex-start", secondary }: { align?: CSSP
   );
 }
 
-/** Top of every inner page: breadcrumbs, eyebrow, H1, intro, optional actions. */
+/** Top of every inner page: breadcrumbs, H1, intro, optional actions. `eyebrow` is accepted for
+    older callers and not drawn: the site has no small labels above headings (owner, 2026-11-27). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function PageHeader({ crumbs, eyebrow, title, intro, actions, children }: { crumbs?: { href: string; label: string }[]; eyebrow?: string; title: ReactNode; intro?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
   return (
     <header className="site-sec site-sec-head"><div className="site-sec-in" style={{ maxWidth: 1180 }}>
       {crumbs?.length ? <Breadcrumbs items={crumbs} /> : null}
-      {eyebrow ? <div style={{ marginTop: crumbs?.length ? 22 : 0 }}><Eyebrow>{eyebrow}</Eyebrow></div> : null}
-      <h1 style={{ ...T.h1, marginTop: 14, maxWidth: "18ch" }}>{title}</h1>
-      {intro ? <p style={{ ...T.lead, marginTop: 18, maxWidth: "60ch" }}>{intro}</p> : null}
-      {actions ? <div style={{ marginTop: 26 }}>{actions}</div> : null}
+      <h1 className="site-h1" style={{ marginTop: crumbs?.length ? 28 : 0 }}>{title}</h1>
+      {intro ? <p className="site-lead" style={{ marginTop: 20 }}>{intro}</p> : null}
+      {actions ? <div style={{ marginTop: 28 }}>{actions}</div> : null}
       {children}
     </div></header>
   );
@@ -141,12 +144,13 @@ export function Section({ id, children, style, labelledBy }: { id?: string; chil
   );
 }
 
+/** A section's heading and intro. `eyebrow` is accepted for older callers and not drawn. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function SectionHead({ eyebrow, title, intro, id, center }: { eyebrow?: string; title: ReactNode; intro?: ReactNode; id?: string; center?: boolean }) {
   return (
     <div style={{ maxWidth: center ? 720 : 680, margin: center ? "0 auto" : undefined, textAlign: center ? "center" : undefined }}>
-      {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-      <h2 id={id} style={{ ...T.h2, marginTop: eyebrow ? 12 : 0 }}>{title}</h2>
-      {intro ? <p style={{ ...T.lead, marginTop: 14, fontSize: 17 }}>{intro}</p> : null}
+      <h2 id={id} className="site-h2">{title}</h2>
+      {intro ? <p className="site-lead" style={{ marginTop: 14 }}>{intro}</p> : null}
     </div>
   );
 }
@@ -154,13 +158,13 @@ export function SectionHead({ eyebrow, title, intro, id, center }: { eyebrow?: s
 export function Faq({ items, title = "Common questions" }: { items: { q: string; a: string }[]; title?: string }) {
   if (!items.length) return null;
   return (
-    <section aria-labelledby="faq-h" className="site-sec"><div className="site-sec-in" style={{ maxWidth: 880 }}>
-      <h2 id="faq-h" style={{ ...T.h2, textAlign: "center", marginBottom: 28 }}>{title}</h2>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <section aria-labelledby="faq-h" className="site-sec"><div className="site-sec-in site-faq" style={{ maxWidth: 1180 }}>
+      <h2 id="faq-h" className="site-h2">{title}</h2>
+      <div className="site-faq-list">
         {items.map((f) => (
-          <details key={f.q} style={{ padding: "18px 22px", borderRadius: "var(--radius-card)", background: "var(--s-panel)", border: "1px solid var(--s-line)" }}>
-            <summary style={{ cursor: "pointer", font: "var(--weight-medium) 17px/1.4 var(--font-core)", color: "var(--s-ink)" }}>{f.q}</summary>
-            <div className="prose" style={{ marginTop: 12, fontSize: 16 }}><Markdown text={f.a} /></div>
+          <details key={f.q} className="site-faq-item">
+            <summary>{f.q}</summary>
+            <div className="prose site-faq-a"><Markdown text={f.a} /></div>
           </details>
         ))}
       </div>

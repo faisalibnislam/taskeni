@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FEATURES } from "@/site/content/features";
 import { TEAMS } from "@/site/content/teams";
-import { FeatureTemplate } from "@/site/FeatureTemplate";
+import { TeamPage as Team } from "@/site/landing/pages/TeamPage";
 import { pageTitle } from "@/site/ui";
 
 export function generateStaticParams() {
@@ -20,5 +20,5 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const page = TEAMS.find((x) => x.slug === slug);
   if (!page) notFound();
-  return <FeatureTemplate page={page} all={[...FEATURES, ...TEAMS]} />;
+  return <Team page={page} all={[...FEATURES, ...TEAMS]} />;
 }

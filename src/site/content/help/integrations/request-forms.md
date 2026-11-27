@@ -1,10 +1,9 @@
 ---
 title: Request forms
-description: Share a public form so anyone can send a request to a board without an account. Each request becomes a task.
+seoTitle: Request forms for clients and teams
+description: Share a public request form so clients and other teams can send work to a board without an account. Each request becomes a task in the list you choose.
 order: 4
 ---
-
-A request form gives clients and other teams one place to send work, and turns each request into a task on your board.
 
 1. Open the board and open the board settings menu → **Request form**.
 2. Set the **Form title** and an **Intro** that tells people what to include.
@@ -14,7 +13,7 @@ A request form gives clients and other teams one place to send work, and turns e
 
 ## What requesters see
 
-Anyone with the link can send a request with no account. They enter their email, a title, details, an optional due date, one file, and any fields you chose.
+Anyone with the link can send a request without an account. They enter their email, a title, details, an optional due date, one file up to 10 MB, and any fields you chose.
 
 ## What happens next
 
@@ -25,8 +24,7 @@ Anyone with the link can send a request with no account. They enter their email,
 ## Good to know
 
 - Turn off **Accept requests** to close the form right away.
-- **New link** replaces the link; the old one stops working.
+- **New link** replaces the link, and the old one stops working.
 - Click **Preview** to see the form as requesters do.
-- Requesters can attach one file up to 10 MB.
-- Forms are rate-limited to stop spam, so one person can't send a flood of requests.
+- Forms are rate-limited, so one person can't send a flood of requests.
 - Guests can't set up request forms. Request forms are included on every plan.
