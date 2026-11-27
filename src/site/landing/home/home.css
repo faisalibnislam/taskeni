@@ -1022,3 +1022,22 @@
 .hm-team-grid { grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); }
 @media (max-width: 1100px) { .hm-team-grid { grid-template-columns: minmax(0, 1fr); } }
 .hm-apps3-dev li > span { gap: 3px; background: #FFFFFF; }
+
+/* Dark hero (owner, 2026-11-27): the hero card is ink; its own colour variables flip so the news
+   pill, view tabs, dot grid and buttons all follow. Start free takes the brand yellow. */
+.hm-cards > .hm-hero {
+  --s-page: #1E2120; --s-panel: #2A2E2C; --s-muted: #272C2A; --s-active: #313734;
+  --s-ink: #FFFFFF; --s-ink-2: #BFC6C1; --s-ink-3: #939C97; --s-on-ink: #1E2120;
+  --s-line: rgba(255, 255, 255, .1); --s-line-2: rgba(255, 255, 255, .16); --s-hi: #E3A58C;
+  background: radial-gradient(120% 80% at 50% 0%, #2B302D 0%, #1E2120 60%);
+  color: #FFFFFF;
+  box-shadow: var(--card-shadow);
+}
+.hm-hero :focus-visible { outline-color: #FFFFFF; }
+.hm-hero .hm-btn-ink { background: var(--sun); color: #1E2120; }
+.hm-hero .hm-btn-ink:hover { background: #FBEFA6; color: #1E2120; }
+.hm-hero .hm-btn-line { background: transparent; color: #FFFFFF; border-color: rgba(255, 255, 255, .3); }
+.hm-hero .hm-btn-line:hover { background: rgba(255, 255, 255, .08); color: #FFFFFF; }
+.hm-hero .hm-hero-win, .hm-hero .as-window { box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 40px 80px -30px rgba(0, 0, 0, .7); }
+.hm-hero .hm-glow { opacity: .32; }
+.hm-hero .hm-facts svg { color: #B4D18E; }
