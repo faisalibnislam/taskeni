@@ -1,10 +1,10 @@
 ---
 title: Security
 description: How Taskeni protects your account and your team's data, what we don't claim, and how to report a security issue.
-date: 2026-10-22
+date: 2026-11-27
 ---
 
-Last updated: October 22, 2026
+Last updated: November 27, 2026
 
 This page explains how Taskeni protects accounts and data, and how to tell us about a security problem. It sticks to what Taskeni does today.
 
@@ -80,3 +80,5 @@ We won't take legal action against good-faith research that follows these guidel
 ## Questions
 
 Email support@taskeni.app. Ready to try Taskeni? [Start free](https://app.taskeni.app/signup).
+
+Taskeni is operated by [Space Cherries LLC](https://www.spacecherries.com), 5242 Elbetee Lane, Alexandria, VA 22312, USA.

@@ -1,13 +1,15 @@
 /*
  * Every email Taskeni sends is built here, on one shared layout: a white card with the Taskeni logo
  * on white above a thin Keni-yellow line, one heading, short copy, at most one ink button, and a footer with why the
- * email came, Help · Privacy · Terms, and support. Light only (color-scheme light).
+ * email came, Help · Privacy · Terms, support, and the operator's name and postal address
+ * (src/shared/company.ts). Light only (color-scheme light).
  *
  * Email-safe by construction: table layout, inline styles (a small <style> block only adds mobile
  * padding), a hosted PNG logo (SVG and data: URIs fail in Gmail and Outlook), and an Outlook
  * fixed-width wrapper. Each template describes its content once as blocks; `render` turns that into
  * the HTML and the plain-text alternative, so the two never drift apart.
  */
+import { COMPANY, COMPANY_ADDRESS } from "../../src/shared/company";
 
 /** Which address a message goes out from (resolved against EMAIL_FROM's domain in ./email.ts). */
 export type Sender = "hello" | "notifications" | "no-reply";
@@ -167,7 +169,8 @@ ${eyebrow}${heading}${e.blocks.map(blockHtml).join("")}${action}
 <tr><td class="tk-foot" style="padding:22px 32px 8px;font-family:${FONT};font-size:12px;line-height:19px;color:${C.soft}">
 <p style="margin:0 0 10px">${e.reason}</p>
 ${links.length ? `<p style="margin:0 0 10px">${links.map(footerLink).join(sep)}</p>` : ""}
-<p style="margin:0;color:${C.faint}">© ${year} Taskeni${sep}<a href="mailto:${SUPPORT}" style="color:${C.faint};text-decoration:underline">${SUPPORT}</a></p>
+<p style="margin:0;color:${C.faint}">© ${year} ${esc(COMPANY.name)}${sep}<a href="mailto:${SUPPORT}" style="color:${C.faint};text-decoration:underline">${SUPPORT}</a></p>
+<p style="margin:6px 0 0;color:${C.faint}">Taskeni is operated by ${esc(COMPANY.name)}, ${esc(COMPANY_ADDRESS)}.</p>
 </td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
@@ -200,7 +203,8 @@ function text(e: Email) {
     htmlToPlain(e.reason),
     ...(e.links ?? []).map((l) => `${l.label}: ${l.url}`),
     e.internal ? "" : `Help: ${SITE}/help`,
-    `Taskeni · ${SUPPORT}`,
+    `© ${new Date().getFullYear()} ${COMPANY.name} · ${SUPPORT}`,
+    `Taskeni is operated by ${COMPANY.name}, ${COMPANY_ADDRESS}.`,
   ].filter(Boolean);
   return `${parts.join("\n\n")}\n\n—\n${foot.join("\n")}\n`;
 }

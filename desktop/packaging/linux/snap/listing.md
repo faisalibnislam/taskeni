@@ -42,7 +42,7 @@ A Taskeni account is required. The free plan has no time limit.
 
 Title: `Auto-connect taskeni:single-instance (dbus slot)`
 
-> Taskeni (snap `taskeni`, publisher Airly Studio) declares a session-bus `dbus` slot named
+> Taskeni (snap `taskeni`, publisher Space Cherries LLC) declares a session-bus `dbus` slot named
 > `app.taskeni.Taskeni.SingleInstance`. The app (Tauri 2, tauri-plugin-single-instance) owns that
 > name so a second launch, or a `taskeni://` link opened from the browser, is handed to the running
 > window instead of starting a second copy. The name is our app id under our domain (taskeni.app).

@@ -1,10 +1,10 @@
 ---
 title: Cookies and local storage
 description: Taskeni uses no advertising or tracking cookies. Here's what the app keeps in your browser, why, and how analytics works without cookies.
-date: 2026-10-22
+date: 2026-11-27
 ---
 
-Last updated: October 22, 2026
+Last updated: November 27, 2026
 
 ## The short version
 
@@ -40,3 +40,5 @@ You can clear Taskeni's data from your browser's settings at any time. Clearing 
 ## Questions
 
 Email support@taskeni.app. For how we handle personal data more broadly, see our [Privacy Policy](https://taskeni.app/legal/privacy).
+
+Taskeni is operated by [Space Cherries LLC](https://www.spacecherries.com), 5242 Elbetee Lane, Alexandria, VA 22312, USA.

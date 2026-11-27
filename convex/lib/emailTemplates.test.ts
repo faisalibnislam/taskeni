@@ -24,6 +24,13 @@ const all: Record<string, T.RenderedEmail> = {
 };
 
 describe("shared layout", () => {
+  test.each(Object.entries(all))("%s names the operator and its postal address", (name, m) => {
+    // A support reply's plain text is the reply itself, like a personal email; its HTML has the footer.
+    for (const part of name === "supportReply" ? [m.html] : [m.html, m.text]) {
+      expect(part).toContain("Space Cherries LLC");
+      expect(part).toContain("5242 Elbetee Lane, Alexandria, VA 22312, USA");
+    }
+  });
   test.each(Object.entries(all))("%s uses the layout and has a plain-text part", (_name, m) => {
     expect(m.subject.length).toBeGreaterThan(0);
     expect(m.html).toMatch(/^<!doctype html>/);

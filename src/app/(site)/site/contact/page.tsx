@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ContactForm } from "@/site/ContactForm";
 import { ContactTopic } from "@/site/ContactTopic";
 import { Icon, PageHeader, Section, SUPPORT_EMAIL, T } from "@/site/ui";
+import { COMPANY } from "@/shared/company";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -26,6 +27,7 @@ export default function ContactPage() {
               ["mail", "Email", <>Write to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> from anywhere.</>],
               ["book-open", "Help center", <>Step-by-step guides in the <a href="/help">help center</a>.</>],
               ["shield", "Security reports", <>See <a href="/security">Security</a> for responsible disclosure.</>],
+              ["mail", "Mailing address", <>{COMPANY.name}<br />{COMPANY.street}<br />{COMPANY.city}, {COMPANY.region} {COMPANY.postalCode}<br />{COMPANY.country}<br />Taskeni is operated by <a href={COMPANY.website} rel="noopener">{COMPANY.name}</a>.</>],
               ["star", "Pro and Business", <>Paid plans are on sale in Settings → Plan &amp; billing. For questions about Pro, Business, or a larger team, pick the plan in the form.</>],
             ].map(([icon, title, body]) => (
               <div key={String(title)} className="site-card" style={{ display: "flex", gap: 14 }}>

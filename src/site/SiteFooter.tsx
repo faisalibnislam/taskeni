@@ -1,5 +1,6 @@
 import { APP_URL, Icon, IOS_HREF, SIGNUP, SUPPORT_EMAIL } from "./ui";
 import { PLAY_STORE_URL } from "./apps";
+import { COMPANY, COMPANY_ADDRESS, copyright } from "@/shared/company";
 
 /*
  * The site-wide footer, one black card: the closing call to action (start free, get the apps),
@@ -52,9 +53,12 @@ export function SiteFooter() {
           </nav>
         </div>
         <div className="site-foot-legal">
-          <span>© 2026 Taskeni · <a className="site-foot-link" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></span>
+          <span>{copyright(2026)} · <a className="site-foot-link" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></span>
           <span className="site-foot-legal-links">{LEGAL.map(([href, label]) => <a key={href} className="site-foot-link" href={href}>{label}</a>)}</span>
         </div>
+        <p className="site-foot-operator">
+          Taskeni is operated by <a className="site-foot-link" href={COMPANY.website} rel="noopener">{COMPANY.name}</a>, {COMPANY_ADDRESS}.
+        </p>
       </div>
     </footer>
   );

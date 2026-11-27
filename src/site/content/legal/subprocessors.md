@@ -1,10 +1,10 @@
 ---
 title: Subprocessors
 description: The providers that host and run Taskeni, what each one does, what data it handles, and where. Updated when the list changes.
-date: 2026-10-22
+date: 2026-11-27
 ---
 
-Last updated: October 22, 2026
+Last updated: November 27, 2026
 
 These are the companies that process personal data for us so we can run Taskeni. Each one handles only the data it needs for its job, under a contract that limits how it can use that data.
 
@@ -65,4 +65,4 @@ Some data leaves Taskeni because you or your workspace asked for it. These servi
 
 When we add or replace a subprocessor, we update this page and its date first. Business customers who have signed our data processing agreement get at least 30 days' notice by email before a new subprocessor starts handling their data, and can object. To get these notices, email support@taskeni.app with "Subprocessor updates" in the subject.
 
-See also our [Privacy Policy](https://taskeni.app/legal/privacy) and [data processing summary](https://taskeni.app/legal/dpa).
+Taskeni is operated by [Space Cherries LLC](https://www.spacecherries.com), 5242 Elbetee Lane, Alexandria, VA 22312, USA. See also our [Privacy Policy](https://taskeni.app/legal/privacy) and [data processing summary](https://taskeni.app/legal/dpa).

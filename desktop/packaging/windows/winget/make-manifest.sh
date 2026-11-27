@@ -32,7 +32,7 @@ UpgradeBehavior: install
 ReleaseDate: $(date -u +%Y-%m-%d)
 AppsAndFeaturesEntries:
 - DisplayName: Taskeni
-  Publisher: Airly Studio
+  Publisher: Space Cherries LLC
   DisplayVersion: $SEMVER
 Installers:
 - Architecture: x64
@@ -54,15 +54,15 @@ cat > "$DIR/$ID.locale.en-US.yaml" <<YAML
 PackageIdentifier: $ID
 PackageVersion: $VERSION
 PackageLocale: en-US
-Publisher: Airly Studio
-PublisherUrl: https://taskeni.app
+Publisher: Space Cherries LLC
+PublisherUrl: https://www.spacecherries.com
 PublisherSupportUrl: https://taskeni.app/help
 PrivacyUrl: https://taskeni.app/legal/privacy
 PackageName: Taskeni
 PackageUrl: https://taskeni.app/download
 License: Proprietary
 LicenseUrl: https://taskeni.app/legal/terms
-Copyright: Copyright (c) Airly Studio
+Copyright: Copyright (c) Space Cherries LLC
 ShortDescription: Task management for cross-functional teams.
 Description: |-
   Taskeni is task management for teams of 3 to 50 people: boards with Board, List, Table, Calendar

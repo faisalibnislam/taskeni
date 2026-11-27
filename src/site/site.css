@@ -220,6 +220,8 @@ a.site-card:hover { color: var(--s-ink); box-shadow: var(--s-shadow); transform:
 .site-foot-legal { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: clamp(40px, 5vw, 64px); padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, .12); font: 400 13.5px/1.4 var(--font-core); color: #8C948F; }
 .site-foot-legal .site-foot-link { font-size: 13.5px; color: #A9B1AC; }
 .site-foot-legal-links { display: flex; gap: 18px; flex-wrap: wrap; }
+.site-foot-operator { margin: 12px 0 0; font: 400 13px/1.5 var(--font-core); color: #8C948F; }
+.site-foot-operator .site-foot-link { font-size: 13px; color: #A9B1AC; }
 .site-foot :focus-visible { outline-color: #FFFFFF; }
 @media (prefers-color-scheme: dark) { .site-foot { box-shadow: inset 0 0 0 1px var(--s-line-2); } }
 @media (max-width: 860px) {
