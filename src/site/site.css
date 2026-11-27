@@ -265,3 +265,23 @@ a.site-card:hover { color: var(--s-ink); box-shadow: var(--s-shadow); transform:
 .site-btn-card { white-space: normal; height: auto; min-height: 44px; padding: 10px 16px; max-width: 100%; text-align: left; line-height: 1.25; }
 .ss-logo { background: #FFFFFF; box-shadow: 0 0 0 1px var(--side-line); }
 .ss-keni { display: block; flex: 0 0 auto; border-radius: 4px; }
+
+/* ───────── compare index: the short version per tool ───────── */
+.cmp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 900px) { .cmp-grid { grid-template-columns: minmax(0, 1fr); } }
+.cmp-card { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: var(--radius-card); background: var(--s-panel); box-shadow: 0 0 0 1px var(--s-line); color: var(--s-ink); text-decoration: none; transition: box-shadow 160ms ease, background-color 160ms ease; }
+.cmp-card:hover { color: var(--s-ink); background: var(--card); box-shadow: 0 0 0 1px var(--s-line-2), 0 10px 30px -12px rgba(30, 33, 32, .22); }
+.cmp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cmp-title { font: 400 24px/1.15 var(--font-display); letter-spacing: -0.02em; }
+.cmp-title span { color: var(--s-ink-3); }
+.cmp-go { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; font: 500 13px/1 var(--font-core); color: var(--s-ink-2); }
+.cmp-card:hover .cmp-go { color: var(--s-ink); }
+.cmp-why { display: flex; gap: 8px; margin: 0; font: 400 14.5px/1.45 var(--font-core); color: var(--s-ink-2); }
+.cmp-why svg { margin-top: 3px; color: #5E7A2E; }
+.cmp-table { width: 100%; border-collapse: collapse; table-layout: fixed; font: 400 13px/1.4 var(--font-core); }
+.cmp-table th, .cmp-table td { padding: 9px 10px; text-align: left; vertical-align: top; border-top: 1px solid var(--s-line); }
+.cmp-table thead th { padding-top: 0; border-top: 0; font: 600 11px/1 var(--font-core); letter-spacing: .05em; text-transform: uppercase; color: var(--s-ink-3); }
+.cmp-table thead th:first-child { width: 24%; }
+.cmp-table tbody th { font-weight: 500; color: var(--s-ink); padding-left: 0; }
+.cmp-table td { color: var(--s-ink-2); }
+.cmp-table td:nth-child(2) { color: var(--s-ink); background: rgba(248, 231, 127, .18); }

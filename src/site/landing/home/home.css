@@ -820,15 +820,6 @@
 .hm-gl-big { margin: 6px 0 0; display: flex; align-items: baseline; gap: 8px; font: 300 52px/1 var(--font-display); letter-spacing: -0.04em; }
 .hm-gl-big span { font: 400 15px/1 var(--font-core); letter-spacing: 0; color: var(--s-ink-3); }
 .hm-gl-sub { margin: auto 0 0; font: 400 14px/1.45 var(--font-core); color: var(--s-ink-2); }
-.hm-gl-sub a { color: inherit; }
-.hm-gl-quote { margin: 6px 0 0; font: 400 21px/1.25 var(--font-display); letter-spacing: -0.02em; }
-.hm-gl-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 0; padding: 0; list-style: none; }
-.hm-gl-chips li { padding: 6px 9px; border-radius: var(--radius-md); background: var(--card-row); font: 500 12.5px/1 var(--font-core); color: var(--s-ink-2); }
-.hm-gl-rows { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
-.hm-gl-rows li > * { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: var(--radius-control); background: var(--card-row); color: var(--s-ink); text-decoration: none; font: 500 14px/1.2 var(--font-core); }
-.hm-gl-rows li > a:hover { background: var(--s-muted); color: var(--s-ink); }
-.hm-gl-rows li > * > span:last-child { margin-left: auto; font: 400 12.5px/1.2 var(--font-core); color: var(--s-ink-3); text-align: right; }
-.hm-gl-rows li > span > span:first-child { display: inline-flex; align-items: center; gap: 10px; margin: 0; font: inherit; color: inherit; }
 @media (max-width: 1200px) { .hm-cards > .hm-glance { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .hm-cards > .hm-glance { grid-template-columns: minmax(0, 1fr); } }
 
@@ -844,4 +835,78 @@
 .hm-apps3 .hm-btn-ghost:hover { background: var(--s-muted); color: var(--s-ink); }
 .hm-apps3-mac { box-shadow: 0 0 0 1px var(--s-line-2), 0 30px 60px -24px rgba(30, 33, 32, .45); }
 .hm-apps3-phone { filter: drop-shadow(0 30px 40px rgba(30, 33, 32, .3)); }
-.hm-gl-rows li > a > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+
+/* At a glance, v2: each widget shows something, like the app's Home widgets. Equal heights. */
+.hm-cards > .hm-glance { align-items: stretch; }
+.hm-gl { gap: 14px; padding: 18px 20px 18px; min-height: 248px; box-sizing: border-box; }
+.hm-gl-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--s-line); font: 400 13px/1.3 var(--font-core); color: var(--s-ink-3); }
+.hm-gl-foot b { font-weight: 600; color: var(--s-ink); font-variant-numeric: tabular-nums; }
+.hm-gl-big { margin: 2px 0 0; font-size: 46px; }
+
+/* Seats */
+.hm-seats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 220px; }
+.hm-seat { position: relative; aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--card); }
+.hm-seat img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hm-seat-open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--s-line-2); background-image: radial-gradient(circle, var(--s-line-2) 1.5px, transparent 2px); }
+
+/* Views: segmented control (icons, the name of the selected one) over a drawing */
+.hm-seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-control); background: var(--card-row); }
+.hm-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 0; min-width: 0; height: 30px; padding: 0 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--s-ink-3); font: 500 12.5px/1 var(--font-core); cursor: pointer; transition: background-color 140ms ease, color 140ms ease, flex-grow 200ms ease; }
+.hm-seg button span { display: none; }
+.hm-seg button[aria-selected="true"] { flex-grow: 2.6; background: var(--card); color: var(--s-ink); box-shadow: 0 1px 3px rgba(30, 33, 32, .12); }
+.hm-seg button[aria-selected="true"] span { display: inline; }
+.hm-seg button:hover { color: var(--s-ink); }
+.hm-mv-wrap { height: 86px; padding: 10px; border-radius: var(--radius-control); background: var(--card-row); box-sizing: border-box; }
+.hm-mv { height: 100%; }
+.hm-mv [data-t="0"] { background: var(--tint-peach-bg); } .hm-mv [data-t="1"] { background: var(--tint-blue-bg); }
+.hm-mv [data-t="2"] { background: var(--tint-green-bg); } .hm-mv [data-t="3"] { background: var(--tint-lavender-bg); }
+.hm-mv-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hm-mv-board > div { display: flex; flex-direction: column; gap: 5px; padding: 5px; border-radius: var(--radius-sm); background: #E3E7E4; }
+.hm-mv-board i { display: block; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(30, 33, 32, .06); }
+.hm-mv-list { display: flex; flex-direction: column; justify-content: space-between; }
+.hm-mv-list > div { display: flex; align-items: center; gap: 8px; }
+.hm-mv-list b { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--s-ink-3); flex: 0 0 auto; }
+.hm-mv-list b[data-on] { background: #5E7A2E; box-shadow: none; }
+.hm-mv-list i { height: 6px; border-radius: 3px; background: var(--s-active); }
+.hm-mv-list em { width: 26px; height: 10px; margin-left: auto; border-radius: 3px; }
+.hm-mv-table { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; grid-auto-rows: 1fr; gap: 1px; border-radius: var(--radius-sm); overflow: hidden; background: var(--s-line-2); }
+.hm-mv-table i { background: var(--card); } .hm-mv-table i[data-h] { background: #E3E7E4; }
+.hm-mv-cal { display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 1fr; gap: 3px; }
+.hm-mv-cal i { position: relative; border-radius: 3px; background: var(--card); }
+.hm-mv-cal em { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 5px; border-radius: 2px; }
+.hm-mv-time { display: flex; flex-direction: column; justify-content: space-between; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--s-line-2) calc(25% - 1px) 25%); }
+.hm-mv-time i { display: block; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(30, 33, 32, .08); }
+
+/* Apps: a 3 × 2 grid of logo tiles */
+.hm-appgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; flex: 1 1 auto; }
+.hm-appgrid a { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; height: 100%; box-sizing: border-box; padding: 10px; border-radius: var(--radius-control); background: var(--card-row); color: var(--s-ink); text-decoration: none; transition: background-color 140ms ease, box-shadow 140ms ease; }
+.hm-appgrid a:hover { background: var(--card); box-shadow: 0 0 0 1px var(--s-line-2), 0 4px 12px rgba(30, 33, 32, .08); color: var(--s-ink); }
+.hm-appgrid b { font: 500 13px/1.15 var(--font-core); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.hm-appgrid span { margin-top: auto; font: 500 11px/1 var(--font-core); color: var(--s-ink-3); }
+.hm-appgrid a[data-live] span { color: #5E7A2E; }
+.hm-appgrid a:not([data-live]) { opacity: .7; }
+
+/* Keni: a catch-up in chat bubbles */
+.hm-chat { display: flex; flex-direction: column; gap: 8px; }
+.hm-chat-me { align-self: flex-end; max-width: 85%; margin: 0; padding: 8px 11px; border-radius: var(--radius-card) var(--radius-card) 3px var(--radius-card); background: #1E2120; color: #FFFFFF; font: 400 13.5px/1.35 var(--font-core); }
+.hm-chat-keni { display: flex; gap: 8px; align-items: flex-start; }
+.hm-chat-keni img { flex: 0 0 auto; border-radius: 5px; margin-top: 2px; }
+.hm-chat-keni p { margin: 0; padding: 8px 11px; border-radius: 3px var(--radius-card) var(--radius-card) var(--radius-card); background: rgba(255, 255, 255, .72); font: 400 13.5px/1.4 var(--font-core); color: #1E2120; }
+.hm-chat-keni b { font-weight: 600; }
+.hm-chat-acts { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 30px; }
+.hm-chat-acts span { padding: 6px 9px; border-radius: var(--radius-control); background: #1E2120; color: #F8E77F; font: 500 12px/1 var(--font-core); }
+.hm-chat-acts span + span { background: rgba(30, 33, 32, .08); color: #1E2120; }
+.hm-gl-new { display: inline-flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(30, 33, 32, .12); font: 500 13px/1 var(--font-core); color: #1E2120; text-decoration: none; }
+.hm-gl-new:hover { color: #1E2120; text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .hm-seg button { transition: none; } }
+
+/* Glance layout: two widgets a row until the page is wide enough for four to breathe. */
+.hm-cards > .hm-glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1560px) { .hm-cards > .hm-glance { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .hm-cards > .hm-glance { grid-template-columns: minmax(0, 1fr); } }
+.hm-gl { min-height: 252px; }
+.hm-mv-wrap { flex: 1 1 auto; min-height: 92px; height: auto; display: flex; }
+.hm-mv-wrap > .hm-mv { flex: 1 1 auto; height: auto; }
+.hm-appgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.hm-appgrid a { flex-direction: row; align-items: center; gap: 10px; padding: 0 12px; min-height: 40px; }
+.hm-appgrid span { margin: 0 0 0 auto; }

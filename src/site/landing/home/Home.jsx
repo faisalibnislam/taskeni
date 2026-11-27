@@ -103,12 +103,11 @@ function Hero({ apps }) {
 
 /* ───────── at a glance: four small cards, like the app's Home widgets ───────── */
 
-const VIEWS = ['Board', 'List', 'Table', 'Calendar', 'Timeline'];
 const VERSION = process.env.NEXT_PUBLIC_TASKENI_VERSION ?? '';
 
-function GlanceCard({ title, link, children, tone }) {
+function GlanceCard({ title, link, children, tone, className = '' }) {
   return (
-    <div className="hm-gl" data-tone={tone}>
+    <div className={`hm-gl ${className}`} data-tone={tone}>
       <div className="hm-gl-head">
         <h2 className="hm-gl-t">{title}</h2>
         {link ? <a className="hm-gl-link" href={link.href}>{link.label}<Icon name="arrow-right" size={13} /></a> : null}
@@ -118,27 +117,100 @@ function GlanceCard({ title, link, children, tone }) {
   );
 }
 
+/* Free plan: ten seats, like the app's progress widgets; the first five taken by the sample team. */
+function Seats() {
+  const team = Object.values(PEOPLE);
+  return (
+    <>
+      <p className="hm-gl-big">$0<span>for up to 10 people</span></p>
+      <div className="hm-seats" role="img" aria-label="Ten seats on the Free plan, five of them taken">
+        {Array.from({ length: 10 }, (_, i) => team[i]
+          ? <span key={i} className="hm-seat" style={{ background: team[i].bg }}><img src={team[i].photo} alt="" loading="lazy" /></span>
+          : <span key={i} className="hm-seat hm-seat-open" />)}
+      </div>
+      <div className="hm-gl-foot"><span><b>5</b> of 10 seats used</span><span>No card</span></div>
+    </>
+  );
+}
+
+/* Every view: the app's segmented control over a small drawing of each view. */
+const VIEW_TABS = [['Board', 'columns-3'], ['List', 'list'], ['Table', 'table-2'], ['Calendar', 'calendar-days'], ['Timeline', 'sliders-horizontal']];
+function MiniView({ view }) {
+  if (view === 'Board') return (
+    <div className="hm-mv hm-mv-board">{[3, 2, 1].map((n, c) => <div key={c}>{Array.from({ length: n }, (_, i) => <i key={i} data-t={(c + i) % 4} />)}</div>)}</div>
+  );
+  if (view === 'List') return (
+    <div className="hm-mv hm-mv-list">{[72, 54, 64, 40].map((w, i) => <div key={i}><b data-on={i === 1 ? '' : undefined} /><i style={{ width: `${w}%` }} /><em data-t={i % 4} /></div>)}</div>
+  );
+  if (view === 'Table') return (
+    <div className="hm-mv hm-mv-table">{Array.from({ length: 16 }, (_, i) => <i key={i} data-h={i < 4 ? '' : undefined} />)}</div>
+  );
+  if (view === 'Calendar') return (
+    <div className="hm-mv hm-mv-cal">{Array.from({ length: 21 }, (_, i) => <i key={i}>{[3, 8, 9, 15, 18].includes(i) ? <em data-t={i % 4} /> : null}</i>)}</div>
+  );
+  return (
+    <div className="hm-mv hm-mv-time">{[[0, 45], [20, 40], [35, 50], [60, 30]].map(([l, w], i) => <div key={i}><i data-t={i % 4} style={{ marginLeft: `${l}%`, width: `${w}%` }} /></div>)}</div>
+  );
+}
+function Views() {
+  const [v, setV] = useState('Board');
+  return (
+    <>
+      <div className="hm-seg" role="tablist" aria-label="Views">
+        {VIEW_TABS.map(([name, icon]) => (
+          <button key={name} type="button" role="tab" aria-selected={v === name} title={name} onClick={() => setV(name)} onMouseEnter={() => setV(name)}>
+            <Icon name={icon} size={14} /><span>{name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="hm-mv-wrap" role="tabpanel" aria-label={`${v} view`}><MiniView view={v} /></div>
+      <div className="hm-gl-foot"><span><b>5</b> views per board</span><span>Every plan</span></div>
+    </>
+  );
+}
+
+/* Your apps: every platform with its logo, linked from the same config as the download page. */
+const APP_LOGO = { mac: 'apple', windows: 'windows', linux: 'linux', ios: 'apple', android: 'android' };
+const APP_SHORT = { mac: 'Mac', windows: 'Windows', linux: 'Linux', ios: 'iPhone and iPad', android: 'Android', web: 'Browser' };
+function AppGrid({ apps }) {
+  return (
+    <ul className="hm-appgrid">
+      {apps.map((a) => (
+        <li key={a.id}>
+          <a href={a.href} data-live={a.live ? '' : undefined}>
+            {APP_LOGO[a.id] ? <PlatformLogo kind={APP_LOGO[a.id]} size={18} /> : <Icon name="globe" size={18} />}
+            <b>{APP_SHORT[a.id] ?? a.name}</b>
+            <span>{!a.live ? 'Soon' : a.id === 'ios' && a.href.includes('testflight') ? 'Beta' : a.id === 'web' ? 'Open' : 'Get'}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/* Keni AI: a catch-up, as it reads in the app's Keni panel. Sample words, not a real workspace. */
+function KeniChat() {
+  return (
+    <div className="hm-chat">
+      <p className="hm-chat-me">Catch me up on this week.</p>
+      <div className="hm-chat-keni">
+        <img src="/brand/keni-ai-mark.svg" alt="" width={22} height={22} />
+        <p><b>12 done, 3 in review.</b> Website relaunch is 2 days behind: Marco has the hero animation.</p>
+      </div>
+      <div className="hm-chat-acts"><span>Nudge Marco</span><span>Move to Friday</span></div>
+    </div>
+  );
+}
+
 function Glance({ apps }) {
-  const others = availability(apps).live.filter((n) => n !== 'Mac');
   return (
     <section className="hm-glance" aria-label="Taskeni at a glance">
-      <GlanceCard title="Free plan" link={{ href: '/pricing', label: 'Pricing' }}>
-        <p className="hm-gl-big">10<span>people</span></p>
-        <p className="hm-gl-sub">Free for up to 10 people. No card to start.</p>
-      </GlanceCard>
-      <GlanceCard title="Every view" link={{ href: '/features/views', label: 'Views' }}>
-        <p className="hm-gl-big">5<span>views</span></p>
-        <ul className="hm-gl-chips">{VIEWS.map((v) => <li key={v}>{v}</li>)}</ul>
-      </GlanceCard>
-      <GlanceCard title="Your apps" link={{ href: '/download', label: 'All apps' }}>
-        <ul className="hm-gl-rows">
-          <li><a href="/download/mac"><PlatformLogo kind="apple" size={14} />Mac<span>Download</span></a></li>
-          <li><a href="/download"><Icon name="layout-grid" size={14} />{others.length ? `${others.length} more` : 'Browser'}<span>{others.length ? others.join(', ') : 'app.taskeni.app'}</span></a></li>
-        </ul>
-      </GlanceCard>
+      <GlanceCard title="Free plan" link={{ href: '/pricing', label: 'Pricing' }}><Seats /></GlanceCard>
+      <GlanceCard title="Every view" link={{ href: '/features/views', label: 'Views' }}><Views /></GlanceCard>
+      <GlanceCard title="Your apps" link={{ href: '/download', label: 'All apps' }}><AppGrid apps={apps} /></GlanceCard>
       <GlanceCard title="Keni AI" tone="sun" link={{ href: '/features/ai', label: 'Meet Keni' }}>
-        <p className="hm-gl-quote">“Catch me up on what moved this week.”</p>
-        <p className="hm-gl-sub">Keni reads your boards and does the busywork. {VERSION ? <a href="/changelog">New in {VERSION}</a> : null}</p>
+        <KeniChat />
+        {VERSION ? <a className="hm-gl-new" href="/changelog">New in {VERSION}<Icon name="arrow-right" size={12} /></a> : null}
       </GlanceCard>
     </section>
   );
