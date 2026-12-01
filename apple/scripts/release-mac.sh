@@ -14,7 +14,8 @@
 # Needs: Config/Team.xcconfig (team 7K32QQ2FX8), the Developer ID Application certificate, the
 # notarytool keychain profile (NOTARY_PROFILE, default airly-notary), the Sparkle EdDSA key
 # "taskeni" in the login Keychain (generate_keys --account taskeni), and for --publish the Vercel
-# CLI linked to the taskeni project. The build number is the commit count, as in install-mac.sh.
+# CLI linked to the taskeni project; for readable Sentry crash reports, a Sentry token (see
+# scripts/sentry-dsyms.sh). The build number is the commit count, as in install-mac.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -71,6 +72,7 @@ echo "▸ Archiving (Release, hardened runtime)…"
 xcodebuild -project Taskeni.xcodeproj -scheme Taskeni-macOS -configuration Release -derivedDataPath build/DerivedData \
   -archivePath "$ARCHIVE" -allowProvisioningUpdates \
   MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" archive -quiet
+scripts/sentry-dsyms.sh "$ARCHIVE" taskeni-mac
 
 echo "▸ Exporting with Developer ID…"
 xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$EXPORT" -exportOptionsPlist "$OUT/ExportOptions.plist" -allowProvisioningUpdates -quiet

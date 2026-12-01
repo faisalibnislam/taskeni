@@ -10,7 +10,8 @@
 #
 # Needs: Config/Team.xcconfig, Xcode signed in to the team (automatic signing creates the App IDs
 # and profiles), the app record for app.taskeni.ios in App Store Connect, and the App Store Connect
-# API key HS88CK5RQF in ~/.appstoreconnect/private_keys/ (validate/upload). The version is
+# API key HS88CK5RQF in ~/.appstoreconnect/private_keys/ (validate/upload), and for readable Sentry
+# crash reports a Sentry token (see scripts/sentry-dsyms.sh). The version is
 # ../VERSION (or --version 1.1.00); the hidden build number is the commit count.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -76,6 +77,7 @@ echo "▸ Archiving (Release)…"
 xcodebuild -project Taskeni.xcodeproj -scheme "$SCHEME" -configuration Release -derivedDataPath build/DerivedData \
   -destination 'generic/platform=iOS' -archivePath "$ARCHIVE" -allowProvisioningUpdates \
   MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" archive -quiet
+scripts/sentry-dsyms.sh "$ARCHIVE" taskeni-ios
 
 echo "▸ Exporting for App Store Connect…"
 xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$OUT" -exportOptionsPlist "$OUT/ExportOptions.plist" -allowProvisioningUpdates -quiet

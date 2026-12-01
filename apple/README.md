@@ -320,6 +320,13 @@ SENTRY_DSN = https:/$()/<public key>@o<org>.ingest.sentry.io/<project id>
 Then rebuild (Release builds by `scripts/release-mac.sh` and `scripts/testflight-ios.sh` pick it up
 from the same file). A malformed value is treated as empty.
 
+**Readable crash reports (debug symbols).** Both release scripts run `scripts/sentry-dsyms.sh` right
+after archiving, which uploads the archive's dSYMs to `taskeni-mac` or `taskeni-ios` with
+`sentry-cli`. It needs a Sentry auth token on this Mac: run `sentry-cli login` once (it saves the
+token in `~/.sentryclirc`), or export `SENTRY_AUTH_TOKEN`. Without a token the release still
+succeeds with a warning, and that build's crashes show addresses instead of code. Set
+`SENTRY_DSYMS_REQUIRED=1` to make a missing token or a failed upload stop the release.
+
 **What is sent:** crashes (including uncaught NSExceptions on the Mac), app hangs (2 s on the main
 thread), and SDK breadcrumbs (app lifecycle, system events, taps and screen names, network calls
 without query strings or fragments). Each event carries `environment` (`debug` or `release`),
