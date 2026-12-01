@@ -56,6 +56,9 @@ const nextConfig: NextConfig = {
       { source: "/:page(signin|signup)", has: onSite, destination: `${APP_URL}/:page`, permanent: false },
       // The site's internal paths, reached on the app's host, go to the real site.
       { source: "/site/:path*", has: [{ type: "host", value: "app\\.taskeni\\.app" }], destination: "https://taskeni.app/:path*", permanent: true },
+      // Crawlers guess /sitemap.xml on every host. On the app's host it would load the whole app
+      // (and its Convex connection) for a bot, so send them to the site's real sitemap instead.
+      { source: "/sitemap.xml", has: [{ type: "host", value: "app\\.taskeni\\.app" }], destination: "https://taskeni.app/sitemap.xml", permanent: true },
     ];
   },
   // The agent consent page must never be framed (clickjacking on the Allow button).
