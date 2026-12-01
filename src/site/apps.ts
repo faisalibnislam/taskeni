@@ -36,8 +36,19 @@ export type AppEntry = {
   note: string;
 };
 
+/**
+ * Apps on hold (owner, 2026-12-01: "we will only have web, iOS and Mac"). They're left out of every
+ * list, button and card on the site; their code and release feeds stay in the repo. Remove an id
+ * from here to bring that app back.
+ */
+export const PAUSED: Platform[] = ["windows", "linux", "android"];
+
 /** The apps, in the site's usual order (the visitor's own platform is moved first on the page). */
 export function appEntries(s: DesktopStatus): AppEntry[] {
+  return allEntries(s).filter((a) => !PAUSED.includes(a.id));
+}
+
+function allEntries(s: DesktopStatus): AppEntry[] {
   return [
     {
       id: "mac", name: "Mac", icon: "monitor", live: s.mac, href: s.mac ? "/download/mac" : "/download#mac",

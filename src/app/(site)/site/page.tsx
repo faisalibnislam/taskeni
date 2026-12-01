@@ -10,7 +10,7 @@ import { siteApps } from "@/site/appStatus";
 import { availability, listNames, type AppEntry } from "@/site/apps";
 import { COMPANY } from "@/shared/company";
 
-const DESCRIPTION = "Boards, five views, Keni AI, and apps for the Mac, Windows and more. Every view on every plan, free for up to 10 members.";
+const DESCRIPTION = "Boards, five views, Keni AI, and apps for Mac, iPhone and iPad. Every view on every plan, free for up to 10 members.";
 
 export const metadata: Metadata = {
   title: { absolute: "Taskeni: task management for every team" },

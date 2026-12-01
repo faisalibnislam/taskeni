@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { validateVersion } from "./src/shared/version";
 
 /**
@@ -43,7 +44,7 @@ const nextConfig: NextConfig = {
         // Static files (_next, brand, icons, the Google Search Console verification file), the
         // landing page's live demo (/demo, the app on sample data) and /.well-known (app links,
         // src/app/.well-known) stay where they are.
-        { source: "/:path((?!_next/|site(?:/|$)|demo(?:/|$)|brand/|icons/|og/|\\.well-known/|google[0-9a-f]+\\.html$).*)", has: onSite, destination: "/site/:path" },
+        { source: "/:path((?!_next/|site(?:/|$)|demo(?:/|$)|monitoring(?:/|$)|brand/|icons/|og/|\\.well-known/|google[0-9a-f]+\\.html$).*)", has: onSite, destination: "/site/:path" },
       ],
       afterFiles: [],
       fallback: [],
@@ -87,4 +88,17 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/*
+ * Sentry (src/sentry/options.ts). Events go through /monitoring on our own hosts so ad blockers don't
+ * drop them. Source maps are uploaded only when SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT are
+ * set (in Vercel); without them the build is unchanged apart from the tunnel route.
+ */
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  widenClientFileUpload: true,
+  tunnelRoute: "/monitoring",
+});

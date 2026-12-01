@@ -131,7 +131,7 @@ function Hero({ apps }) {
 const WORKS_WITH = [
   ['brand', 'slack', 'Slack'], ['brand', 'github', 'GitHub'], ['brand', 'claude', 'Claude'], ['brand', 'chatgpt', 'ChatGPT'],
   ['brand', 'cursor', 'Cursor'], ['icon', 'mail', 'Email to task'], ['icon', 'calendar-days', 'Calendar feeds'], ['brand', 'webhooks', 'Webhooks'],
-  ['icon', 'upload', 'Trello and CSV import'], ['icon', 'monitor', 'Mac, Windows, Linux'], ['icon', 'smartphone', 'iPhone, iPad, Android'],
+  ['icon', 'upload', 'Trello and CSV import'], ['icon', 'monitor', 'Mac'], ['icon', 'smartphone', 'iPhone and iPad'],
 ];
 
 function WorksWith() {
@@ -226,12 +226,11 @@ function Inflow() {
 /* ───────── apps: words left, the Mac menu bar and iPhone rising from the card's edge ───────── */
 
 /** The apps by platform (ids from src/site/apps.ts); a row whose apps aren't out yet says "Soon". */
-const DEVICE_LOGO = { ios: 'apple', mac: 'apple', windows: 'windows', linux: 'linux', android: 'android' };
+const DEVICE_LOGO = { ios: 'apple', mac: 'apple' };
 const DEVICES = [
   [['ios'], 'smartphone', 'iPhone and iPad', 'Today at a glance, and Keni AI beside your work on iPad.'],
   [['mac'], 'monitor', 'Mac', 'Quick add with ⌃⌥Space from the menu bar.'],
-  [['windows', 'linux'], 'monitor', 'Windows and Linux', 'Quick add and Inbox in the tray.'],
-  [['android'], 'smartphone', 'Android', 'Widgets, and share to Taskeni from any app.'],
+  [['web'], 'globe', 'Any browser', 'Windows, Linux, Android and Chromebooks: the same Taskeni at app.taskeni.app.'],
 ];
 
 function Apps({ apps }) {
@@ -240,10 +239,10 @@ function Apps({ apps }) {
     <section className="hm-apps3" aria-labelledby="hm-apps-h" id="apps">
       <div className="hm-wrap hm-apps3-grid">
         <div className="hm-apps3-copy">
-          <h2 id="hm-apps-h" className="hm-h2">Apps for every screen, synced with the web.</h2>
+          <h2 id="hm-apps-h" className="hm-h2">Apps for Mac, iPhone and iPad, synced with the web.</h2>
           <ul className="hm-apps3-dev">
             {DEVICES.map(([ids, , n, line]) => (
-              <li key={n}><span>{ids.map((id) => <PlatformLogo key={id} kind={DEVICE_LOGO[id]} size={ids.length > 1 ? 15 : 18} />)}</span><div><b>{n}{isLive(ids) ? null : <em className="hm-soon">Soon</em>}</b>{line}</div></li>
+              <li key={n}><span>{ids.map((id) => (DEVICE_LOGO[id] ? <PlatformLogo key={id} kind={DEVICE_LOGO[id]} size={18} /> : <Icon key={id} name="globe" size={18} />))}</span><div><b>{n}{isLive(ids) ? null : <em className="hm-soon">Soon</em>}</b>{line}</div></li>
             ))}
           </ul>
           <div className="hm-ctas">

@@ -100,6 +100,7 @@ final class AppModel {
         hasToken = t != nil
         tokenHint = t.map(TokenFormat.redacted)
         linkInfo = session.linkInfo
+        CrashReporter.setWorkspace(linkInfo?.workspaceId)
     }
 
     /// `{ type: "link" }` from the web app.

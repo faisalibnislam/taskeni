@@ -5,6 +5,7 @@
 import { useAuthActions } from '@convex-dev/auth/react';
 import { useAction, useConvex, useConvexAuth, useConvexConnectionState, useMutation, useQuery } from 'convex/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import * as Sentry from '@sentry/nextjs';
 import { api } from '../../convex/_generated/api';
 import AuthScreen from '@/auth-view/AuthScreen';
 import TaskeniApp from './controller';
@@ -108,6 +109,13 @@ export default function AppRoot() {
     const t = setTimeout(() => { offline.saveSnapshot(boot.userId, wsId, { boot, core, tasks: hotTasks, threads, notes, votes, placements, wsId }); }, 2000);
     return () => clearTimeout(t);
   }, [signedIn, boot, wsId, core, hotTasks, threads, notes, votes, placements]);
+
+  // Sentry (src/sentry/options.ts): errors carry the internal user and workspace ids, nothing else.
+  const sentryUser = signedIn && boot ? boot.userId : null;
+  useEffect(() => {
+    Sentry.setUser(sentryUser ? { id: sentryUser } : null);
+    Sentry.setTag('workspaceId', wsId || undefined);
+  }, [sentryUser, wsId]);
 
   // The saved copy, read once at start: undefined while reading, null when there is none.
   const [saved, setSaved] = useState(undefined);

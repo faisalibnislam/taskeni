@@ -1,10 +1,10 @@
 ---
 title: Subprocessors
 description: The providers that host and run Taskeni, what each one does, what data it handles, and where. Updated when the list changes.
-date: 2026-11-27
+date: 2026-12-01
 ---
 
-Last updated: November 27, 2026
+Last updated: December 1, 2026
 
 These are the companies that process personal data for us so we can run Taskeni. Each one handles only the data it needs for its job, under a contract that limits how it can use that data.
 
@@ -26,6 +26,12 @@ These are the companies that process personal data for us so we can run Taskeni.
 
 - **Purpose:** sends Taskeni's email (email verification, password reset codes, invitations, notifications, daily digests, and request form receipts) and receives email sent to board addresses for email-to-task.
 - **Data:** recipient email addresses and the content of those emails, emails sent to board addresses (sender, subject, text, and attachments), and delivery events such as bounces.
+- **Location:** United States.
+
+### Sentry
+
+- **Purpose:** error and crash reports from the Taskeni web app, the taskeni.app website, and the Taskeni apps for iPhone, iPad, and Mac, so we can find and fix bugs.
+- **Data:** what went wrong (the error, where in the code it happened, the app version, browser or device type, and the page path without its query string), plus your internal Taskeni user ID and workspace ID. Never your name, email address, IP address, passwords, or what you write in Taskeni, and no screen recordings.
 - **Location:** United States.
 
 ### Google (Gemini API)

@@ -1,9 +1,7 @@
-import { androidRelease } from "@/site/androidRelease";
-
-/* taskeni.app/download/android: the newest Android APK (the download page links here). */
-export async function GET() {
-  const release = await androidRelease();
+/* taskeni.app/download/android: the android app is paused (owner, 2026-12-01; PAUSED in src/site/apps.ts), so
+   old links land on the browser card of the download page. The download code is in git history
+   (before this change) for when the app comes back; its release feed on Blob is untouched. */
+export function GET() {
   // A relative Location keeps the visitor on the host they came from (the site, behind its rewrite).
-  if (!release) return new Response(null, { status: 302, headers: { Location: "/download#android" } });
-  return new Response(null, { status: 302, headers: { Location: release.apk.url, "Cache-Control": "public, max-age=60" } });
+  return new Response(null, { status: 302, headers: { Location: "/download#all" } });
 }

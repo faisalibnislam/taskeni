@@ -36,6 +36,11 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: "2.9.6"
+  # Crash and error reporting for the iPhone/iPad shell and the Mac app (README → Crash reporting).
+  # Starts only when SENTRY_DSN is set (Config/Team.xcconfig).
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa
+    from: "9.36.0"
 
 targets:
   # ───────────────────────── macOS ─────────────────────────
@@ -47,9 +52,12 @@ targets:
         excludes: ["*.entitlements"]
       # The windows show the web app; only the shared intents come from the iPhone/iPad code.
       - path: Shared
+      - path: CrashReporting
     dependencies:
       - package: TaskeniKit
       - package: Sparkle
+      - package: Sentry
+        product: Sentry
       - target: TaskeniShare-macOS
     info:
       path: macOS/Taskeni/Info.plist
@@ -74,6 +82,8 @@ targets:
         SUPublicEDKey: zEGvy22Aj+5Ad/QRzLnhaYsOQX75cCI8NiVFKdtbF/4=
         SUEnableAutomaticChecks: true
         SUScheduledCheckInterval: 86400
+        # Empty unless SENTRY_DSN is set in Config/Team.xcconfig; empty means no crash reporting.
+        SentryDSN: $(SENTRY_DSN)
     settings:
       base:
         PRODUCT_NAME: Taskeni
@@ -278,8 +288,11 @@ targets:
       - path: iOS/Common
       - path: Shared
       - path: Common/Engine/PushRegistrar.swift
+      - path: CrashReporting
     dependencies:
       - package: TaskeniKit
+      - package: Sentry
+        product: Sentry
       - target: TaskeniShare-iOS
       - target: TaskeniWidgets
     info:
@@ -323,6 +336,8 @@ targets:
             UIApplicationShortcutItemIconSymbolName: magnifyingglass
         TaskeniAppGroup: $(TASKENI_APP_GROUP)
         TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
+        # Empty unless SENTRY_DSN is set in Config/Team.xcconfig; empty means no crash reporting.
+        SentryDSN: $(SENTRY_DSN)
     settings:
       base:
         # Not "Taskeni": the native app's product, built into the same folder, keeps that name.
@@ -357,6 +372,9 @@ targets:
     dependencies:
       - target: Taskeni-macOS
       - package: TaskeniKit
+      - package: Sentry
+        product: Sentry
+        link: false
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

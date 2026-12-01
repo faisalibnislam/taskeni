@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { appEntries, availability, detectPlatform, listNames, ordered } from "./apps";
+import { appEntries, availability, detectPlatform, listNames, ordered, PAUSED } from "./apps";
 
 const apps = appEntries({ mac: true, windows: true, linux: false });
 
 describe("apps", () => {
-  it("knows what's out and links coming-soon apps to their card", () => {
-    expect(availability(apps)).toEqual({ live: ["Mac", "Windows", "iPhone", "iPad"], soon: ["Linux", "Android"] });
+  it("offers only the apps that aren't paused: Mac, iPhone and iPad, and the web", () => {
+    expect(PAUSED).toEqual(["windows", "linux", "android"]);
+    expect(apps.map((a) => a.id)).toEqual(["mac", "ios", "web"]);
+    expect(availability(apps)).toEqual({ live: ["Mac", "iPhone", "iPad"], soon: [] });
     const byId = Object.fromEntries(apps.map((a) => [a.id, a]));
     expect(byId.mac.href).toBe("/download/mac");
-    expect(byId.windows.href).toBe("/download/windows");
-    expect(byId.linux.href).toBe("/download#linux");
     expect(byId.ios).toMatchObject({ live: true, href: "https://testflight.apple.com/join/v23K6mRe", action: "Join the beta on TestFlight" });
-    expect(byId.android).toMatchObject({ live: false, href: "/download#android", action: "Coming soon to Google Play" });
     expect(byId.web).toMatchObject({ live: true, href: "https://app.taskeni.app" });
   });
 
@@ -26,8 +25,9 @@ describe("apps", () => {
     expect(detectPlatform("", "Windows")).toBe("windows");
   });
 
-  it("puts the visitor's app first", () => {
-    expect(ordered(apps, "linux").map((a) => a.id)).toEqual(["linux", "mac", "windows", "ios", "android", "web"]);
+  it("puts the visitor's app first, and leaves the order alone for a paused platform", () => {
+    expect(ordered(apps, "ios").map((a) => a.id)).toEqual(["ios", "mac", "web"]);
+    expect(ordered(apps, "windows").map((a) => a.id)).toEqual(["mac", "ios", "web"]);
     expect(ordered(apps, null)).toBe(apps);
   });
 
@@ -35,10 +35,5 @@ describe("apps", () => {
     expect(listNames(["Mac"])).toBe("Mac");
     expect(listNames(["Mac", "Windows"])).toBe("Mac and Windows");
     expect(listNames(["Linux", "iPhone", "iPad"])).toBe("Linux, iPhone and iPad");
-  });
-
-  it("makes Android a download once the APK feed lists one", () => {
-    const a = appEntries({ mac: true, windows: true, linux: false, android: true }).find((x) => x.id === "android")!;
-    expect(a).toMatchObject({ live: true, href: "/download/android", action: "Download for Android" });
   });
 });

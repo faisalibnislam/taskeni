@@ -20,6 +20,7 @@
     "@convex-dev/mcp": "^0.1.0-alpha.7",
     "@convex-dev/presence": "^0.4.0",
     "@convex-dev/rate-limiter": "^0.4.2",
+    "@sentry/nextjs": "11.21.0",
     "@vercel/analytics": "2.0.1",
     "convex": "^1.46.0",
     "jose": "^6.2.13",

@@ -64,8 +64,7 @@ const ROWS: { group: string; rows: Row[] }[] = [
     { label: "Nightly backups, kept 30 days", values: (p) => p.features.auditLog },
   ] },
   { group: "Apps", rows: [
-    { label: "Mac, Windows and Linux apps", values: () => true },
-    { label: "iPhone, iPad and Android apps", values: () => true },
+    { label: "Mac, iPhone and iPad apps", values: () => true },
   ] },
   { group: "Keni AI", rows: [
     { label: "Keni AI credits each month", values: (p) => (p.aiCreditsPerMember ? `${fmt(p.aiCreditsPerMember)} per member, pooled` : `${fmt(p.aiCreditsPerWorkspace)} per workspace`) },

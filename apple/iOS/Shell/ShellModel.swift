@@ -80,6 +80,7 @@ final class ShellModel {
     private func refreshLinkState() {
         server = session.server
         linkInfo = session.linkInfo
+        CrashReporter.setWorkspace(linkInfo?.workspaceId)
     }
 
     /// The web app signed out: forget this device's token, empty the widgets, end the timer.

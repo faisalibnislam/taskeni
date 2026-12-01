@@ -9,3 +9,8 @@ TASKENI_SIGN_IDENTITY = Apple Development
 TASKENI_APP_GROUP = group.app.taskeni
 TASKENI_KEYCHAIN_GROUP = $(AppIdentifierPrefix)app.taskeni.shared
 TASKENI_ENTITLEMENTS_SUFFIX = -Team
+
+// Optional: Sentry crash reporting for the iPhone/iPad shell and the Mac app (empty = off).
+// xcconfig treats "//" as a comment, so write the DSN's "https://" as "https:/$()/":
+// SENTRY_DSN = https:/$()/<public key>@o<org>.ingest.sentry.io/<project id>
+SENTRY_DSN =

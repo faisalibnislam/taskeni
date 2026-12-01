@@ -8,7 +8,6 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Icon, IOS_HREF, SIGNIN, SIGNUP } from "./ui";
-import { PLAY_STORE_URL } from "./apps";
 import { PlatformLogo, type PlatformKind } from "./PlatformLogo";
 
 type Item = { href: string; label: string; icon: string; meta?: string; tint?: string; logo?: PlatformKind };
@@ -32,10 +31,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Download Apps",
     items: [
       { href: "/download/mac", label: "Mac", icon: "monitor", logo: "apple" },
-      { href: "/download#windows", label: "Windows", icon: "monitor", logo: "windows" },
-      { href: "/download#linux", label: "Linux", icon: "monitor", logo: "linux" },
       { href: IOS_HREF, label: "iPhone and iPad", icon: "smartphone", logo: "apple", meta: IOS_HREF.includes("testflight") ? "Beta" : undefined },
-      { href: PLAY_STORE_URL || "/download#android", label: "Android", icon: "smartphone", logo: "android" },
       { href: "/download", label: "All apps", icon: "download", tint: "pink" },
     ],
   },

@@ -9,5 +9,8 @@ TASKENI_SIGN_IDENTITY = -
 TASKENI_APP_GROUP =
 TASKENI_KEYCHAIN_GROUP =
 TASKENI_ENTITLEMENTS_SUFFIX =
+// Sentry crash reporting (iPhone/iPad shell and Mac app). Empty = off. Set it in Team.xcconfig,
+// never here: this file is committed. See apple/README.md → Crash reporting.
+SENTRY_DSN =
 
 #include? "Team.xcconfig"

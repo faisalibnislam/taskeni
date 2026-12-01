@@ -3,7 +3,8 @@
 Native shells around the Taskeni web app (https://app.taskeni.app), plus native features: a Mac
 menu bar extra, an iOS Today list, quick add with the same natural-language syntax as the web app,
 widgets, a Live Activity, Shortcuts/Siri/Spotlight, share extensions and notifications.
-Swift 6 with strict concurrency, SwiftUI with AppKit/UIKit where needed. No third-party dependencies.
+Swift 6 with strict concurrency, SwiftUI with AppKit/UIKit where needed. Third-party packages:
+Sparkle (Mac updates) and Sentry (crash reporting, off unless a DSN is set).
 
 | Today | Quick add | Boards (web app) |
 | --- | --- | --- |
@@ -299,6 +300,47 @@ apple/scripts/release-mac.sh --notes notes.md --publish   # + upload: it's live
   deploy.
 - **Push**: the exported app must carry `aps-environment = production` (the script checks); the app
   reads its own entitlement to register the right APNs environment.
+
+## Crash reporting (Sentry)
+
+The iPhone/iPad shell (`Taskeni-iOSShell`) and the Mac app (`Taskeni-macOS`) link
+[sentry-cocoa](https://github.com/getsentry/sentry-cocoa) (`project.yml` → `packages`). The code is
+`CrashReporting/CrashReporter.swift`; it starts first thing at launch (`macOS/Taskeni/main.swift`,
+`TaskeniShellApp.init`). The extensions and the native `Taskeni-iOS` app don't use it.
+
+**Setting the DSN.** The build setting `SENTRY_DSN` becomes the Info.plist key `SentryDSN`. It is
+empty in `Config/Base.xcconfig`, and **empty means Sentry never starts and nothing is sent**. Set it
+only in the git-ignored `Config/Team.xcconfig` (never in a committed file). xcconfig treats `//` as a
+comment, so write the scheme as `https:/$()/`:
+
+```
+SENTRY_DSN = https:/$()/<public key>@o<org>.ingest.sentry.io/<project id>
+```
+
+Then rebuild (Release builds by `scripts/release-mac.sh` and `scripts/testflight-ios.sh` pick it up
+from the same file). A malformed value is treated as empty.
+
+**What is sent:** crashes (including uncaught NSExceptions on the Mac), app hangs (2 s on the main
+thread), and SDK breadcrumbs (app lifecycle, system events, taps and screen names, network calls
+without query strings or fragments). Each event carries `environment` (`debug` or `release`),
+`release` (`<bundle id>@<version>+<build>`), device model and OS, Sentry's anonymous install id, and
+the tag `workspaceId` while a workspace is linked.
+
+**What is not sent:** default PII is off (`sendDefaultPii = false`), and `beforeSend` also drops
+email, username, name, IP address, the device name and server name. No user id is set: the web
+app's `link` bridge message doesn't carry the internal user id. No session replay, screenshots or
+view hierarchy, no performance tracing (`tracesSampleRate = 0`), no failed-request capture, and no
+web content (the WKWebView's pages and JavaScript aren't instrumented). Query strings and fragments
+are stripped from every URL in breadcrumbs and events (they can carry tokens). In the Sentry project
+settings, also turn on **Prevent Storing of IP Addresses**, since the server can see the sender's
+address.
+
+**dSYMs.** Crash stacks need the dSYMs to be symbolicated. Upload them after each release archive with
+[`sentry-cli debug-files upload`](https://docs.sentry.io/cli/dif/) (needs a Sentry auth token in the
+environment, never in the repo), pointing it at the archive's `dSYMs` folder, or upload them by hand
+in Sentry. This isn't wired into the release scripts.
+
+**Checks:** `MacTests/CrashReporterTests.swift` covers the empty-DSN path (no start) and the scrubbing.
 
 ## Known limitations
 

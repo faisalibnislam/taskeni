@@ -31,6 +31,6 @@ Browser notifications on iPhone and iPad only work after you add Taskeni to your
 
 ## iPhone, iPad, and Mac apps
 
-Apps for Mac, Windows, Linux and Android are out now, and the iPhone and iPad app is in public beta on TestFlight. See [Download](/download).
+The Mac app is out now, and the iPhone and iPad app is in public beta on TestFlight. On Windows, Linux and Android, install Taskeni from your browser as described above. See [Download](/download).
 
 The apps have a native Home with what's overdue, due today, and due in the next 7 days. They also include task details, your Inbox, search, quick add that works offline, widgets, Siri and Shortcuts, the Share sheet, push notifications, and a Live Activity for a running timer on iPhone. The Mac app adds quick add in the menu bar with a global shortcut.

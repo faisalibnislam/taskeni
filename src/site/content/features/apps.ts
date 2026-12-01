@@ -7,9 +7,9 @@ const page: FeaturePage = {
   kind: "feature",
   nav: "Apps",
   icon: "smartphone",
-  title: "Apps for Mac, Windows, Linux, iPhone and Android | Taskeni",
+  title: "Apps for Mac, iPhone and iPad | Taskeni",
   metaDescription:
-    "Taskeni on every screen, in sync with the web: a Mac menu bar, a tray app for Windows and Linux, and iPhone, iPad and Android apps with widgets.",
+    "Taskeni on your Mac, iPhone and iPad, in sync with the web: a Mac menu bar, iPhone and iPad widgets, Siri and notifications, and any browser for everything else.",
   eyebrow: "Apps",
   h1: "Taskeni on every screen you work on",
   intro:
@@ -18,8 +18,7 @@ const page: FeaturePage = {
   highlights: [
     { title: "iPhone and iPad", body: "Every board and view, plus widgets, Siri, notifications and a Live Activity for the timer." },
     { title: "Mac", body: "Windows and tabs, and a menu bar with quick add, Today, Upcoming and your Inbox." },
-    { title: "Windows and Linux", body: "A tray icon, quick add from any app, notifications and automatic updates." },
-    { title: "Android", body: "For phones, tablets and foldables, with widgets and the Share sheet." },
+    { title: "Any browser", body: "Windows, Linux, Android and Chromebooks use the same Taskeni at app.taskeni.app." },
   ],
   sections: [
     {
@@ -37,20 +36,9 @@ const page: FeaturePage = {
         "[Download for Mac](/download#mac). Boards open in windows or tabs and reopen where you left them. The menu bar holds quick add (⌃⌥Space from any app), Today, Upcoming, your Inbox and the running timer. The app is signed and notarized by Apple and updates itself.",
     },
     {
-      title: "Windows and Linux",
+      title: "Windows, Linux, Android and the browser",
       body:
-        "[Download for Windows or Linux](/download#all). The tray icon has Open, Quick Add, Stop Timer and your boards, and the app checks for updates on its own.",
-      bullets: [
-        "Quick add from any app with Ctrl+Alt+Space.",
-        "Inbox notifications, with your unread count on the Windows taskbar icon.",
-        "An installer or MSI for Windows 10 and 11.",
-        "AppImage, .deb and .rpm for Linux on x86_64 and ARM64.",
-      ],
-    },
-    {
-      title: "Android and the browser",
-      body:
-        "[Download for Android](/download#android) on phones, tablets and foldables, with widgets for Today and the running timer, and the Share sheet. Until it's on Google Play, the app checks for a newer version each day.\n\nTaskeni also runs at [app.taskeni.app](https://app.taskeni.app) in any browser, Chromebooks included. In Chrome or Edge, install it from the address bar for its own window and notifications.",
+        "On Windows, Linux, Android and Chromebooks, Taskeni runs at [app.taskeni.app](https://app.taskeni.app) in any modern browser, with every board and view. In Chrome or Edge, install it from the address bar for its own window and notifications.",
     },
   ],
   related: ["notifications", "time-tracking", "ai", "views"],
@@ -68,8 +56,8 @@ const page: FeaturePage = {
       a: "Macs with Apple silicon or Intel, on macOS 26 Tahoe or later. [Download it here](/download#mac).",
     },
     {
-      q: "How do I install the Android app?",
-      a: "[Download it here](/download#android) for Android 12 or later. It isn't on Google Play yet, so Android asks you to allow installing it from your browser.",
+      q: "Is there a Windows, Linux or Android app?",
+      a: "Not right now. On those, use Taskeni in your browser at [app.taskeni.app](https://app.taskeni.app); it's the same Taskeni the apps run, and you can install it from Chrome or Edge for its own window.",
     },
     {
       q: "Does Taskeni work offline?",

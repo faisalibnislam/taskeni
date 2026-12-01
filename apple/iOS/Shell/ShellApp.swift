@@ -10,7 +10,14 @@ import UserNotifications
 struct TaskeniShellApp: App {
     @UIApplicationDelegateAdaptor(ShellAppDelegate.self) private var delegate
     @Environment(\.scenePhase) private var scenePhase
-    private let model = ShellModel.shared
+    private let model: ShellModel
+
+    init() {
+        // Crash reporting first, so a crash during launch is caught (only when the build has a DSN).
+        CrashReporter.start()
+        model = ShellModel.shared
+        CrashReporter.setWorkspace(model.linkInfo?.workspaceId)
+    }
 
     var body: some Scene {
         WindowGroup {

@@ -1,10 +1,10 @@
 ---
 title: Privacy Policy
 description: What personal data Taskeni collects, why, who processes it, how long we keep it, and how to export, correct, or delete it.
-date: 2026-11-27
+date: 2026-12-01
 ---
 
-Last updated: November 27, 2026
+Last updated: December 1, 2026
 
 Plain-language summary first; the full terms follow.
 
@@ -80,6 +80,7 @@ We send email through Resend. For invitations, we record whether the email was d
 
 - **Keni AI usage.** When Keni AI is on, we record which member used which Keni AI feature, which model ran, and how much it used, so we can count Keni AI credits. We don't keep the request or the answer.
 - **Service logs.** Our hosting providers record technical details such as IP address, browser type, requested pages, and errors.
+- **Error reports.** When something breaks in the web app, the website, or the iPhone, iPad, or Mac app, a report goes to Sentry: the error, where in the code it happened, the app version, browser or device type, the page path without its query string, and your internal user and workspace IDs. It doesn't include your name, email address, IP address, or what you write in Taskeni.
 - **Website analytics.** We use Vercel Web Analytics to count page views. It doesn't use cookies and doesn't identify you.
 
 ### Payments
@@ -97,6 +98,7 @@ If you're in the European Economic Area, the UK, or another place with similar l
 - **To send notification emails, daily digests, and push notifications.** Basis: contract, following the settings you choose. Push notifications also need your permission in the browser or app. You can turn any of these off.
 - **To run Keni AI** when a workspace owner or admin turns it on. When it's on, the content each request needs is sent to a third-party model provider listed on our [subprocessors](https://taskeni.app/legal/subprocessors) page. Basis: the workspace customer's instructions and our contract.
 - **To answer support requests.** Basis: contract, or legitimate interest.
+- **To find and fix bugs,** using error reports. Basis: legitimate interest in keeping the service working.
 - **To understand how Taskeni is used,** using page view counts and totals such as Keni AI credits used. Basis: legitimate interest in improving the service.
 - **To bill and meet legal duties,** such as tax records or lawful requests. Basis: legal obligation and contract.
 
