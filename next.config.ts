@@ -54,6 +54,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", has: [{ type: "host", value: "www\\.taskeni\\.app" }], destination: "https://taskeni.app/:path*", permanent: true },
       { source: "/:page(signin|signup)", has: onSite, destination: `${APP_URL}/:page`, permanent: false },
+      // Search Console showed these as 404s on the site (2026-12-02). Every page links the web app's
+      // manifest (src/app/manifest.ts), which only the app's host serves; and people try taskeni.app/mcp.
+      { source: "/manifest.webmanifest", has: onSite, destination: `${APP_URL}/manifest.webmanifest`, permanent: false },
+      { source: "/mcp", has: onSite, destination: "/features/mcp", permanent: true },
       // The site's internal paths, reached on the app's host, go to the real site.
       { source: "/site/:path*", has: [{ type: "host", value: "app\\.taskeni\\.app" }], destination: "https://taskeni.app/:path*", permanent: true },
       // Crawlers guess /sitemap.xml on every host. On the app's host it would load the whole app
