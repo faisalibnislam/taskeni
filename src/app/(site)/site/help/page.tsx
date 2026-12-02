@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { helpTree } from "@/site/content/help";
 import { DocsHeader } from "@/site/docs/DocsHeader";
 import { HelpSearch } from "@/site/HelpSearch";
-import { ButtonLink, FILLS, Icon, Section, SUPPORT_EMAIL } from "@/site/ui";
+import { BreadcrumbLd, ButtonLink, FILLS, Icon, Section, SUPPORT_EMAIL } from "@/site/ui";
 
 export const metadata: Metadata = {
   title: { absolute: "Taskeni Help Center: guides for every feature" },
@@ -15,6 +15,7 @@ export default function HelpIndex() {
   const entries = tree.flatMap((c) => c.articles.map((a) => ({ href: `/help/${c.slug}/${a.slug}`, title: a.title, description: a.description, category: c.title })));
   return (
     <>
+      <BreadcrumbLd items={[{ href: "/", label: "Home" }, { href: "/help", label: "Help" }]} />
       <DocsHeader title="How can we help?" intro={<>Search the guides or pick a topic below. You can also email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</>}>
         <HelpSearch entries={entries} />
       </DocsHeader>

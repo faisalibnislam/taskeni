@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { COMPARES } from "@/site/content/compare";
 import { TAGLINES } from "@/site/content/compare/taglines";
-import { Icon, Section, StartButtons } from "@/site/ui";
+import { BreadcrumbLd, Icon, Section, StartButtons } from "@/site/ui";
 import { quickFor } from "@/site/landing/compare/match";
 import { Picker } from "@/site/landing/compare/Picker";
 import { ViewsShowcase } from "@/site/landing/compare/ViewsShowcase";
@@ -32,6 +32,7 @@ export default function CompareIndex() {
   const items = COMPARES.map((c, i) => ({ slug: c.slug, name: c.name, tagline: TAGLINES[c.slug] ?? "", asOf: c.asOf, quick: quickFor(c), i }));
   return (
     <>
+      <BreadcrumbLd items={[{ href: "/", label: "Home" }, { href: "/compare", label: "Compare" }]} />
       <header className="site-sec site-sec-head"><div className="site-sec-in" style={{ maxWidth: 1180 }}>
         <h1 className="cp-h1" style={{ maxWidth: "16ch" }}>How Taskeni compares</h1>
         <p className="cp-lead">Dated comparisons with sources, including where the other tool fits better.</p>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CHANGELOG } from "@/site/content/changelog";
 import { formatDate } from "@/site/content/load";
 import { DocsHeader } from "@/site/docs/DocsHeader";
-import { CtaBand, Markdown, Section } from "@/site/ui";
+import { BreadcrumbLd, CtaBand, Markdown, Section } from "@/site/ui";
 import { RELEASE_LABELS } from "@/shared/version";
 
 export const metadata: Metadata = {
@@ -17,6 +17,7 @@ export default function ChangelogPage() {
   const latest = CHANGELOG.find((e) => e.version)?.version;
   return (
     <>
+      <BreadcrumbLd items={[{ href: "/", label: "Home" }, { href: "/changelog", label: "Changelog" }]} />
       <DocsHeader title="Changelog" intro={<>Every release for the web and the Taskeni apps, newest first.{latest ? <> The latest is version {latest}.</> : null} A Big Update adds features; a Small Update fixes and polishes.</>} />
       <Section>
         <ol className="docs-log">

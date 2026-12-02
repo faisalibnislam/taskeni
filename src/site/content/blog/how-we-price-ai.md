@@ -4,6 +4,7 @@ seoTitle: How we price Keni AI credits and plans
 description: Each Keni AI request has a real model cost. How we count it in credits, what each plan includes, how top-ups are priced, and what data gets sent.
 date: 2026-10-15
 tags: ai, pricing, transparency
+pages: /features/ai
 ---
 
 Keni AI is optional in Taskeni. It summarizes long threads, suggests steps for a task, turns meeting notes into tasks and writes a weekly recap, and soon it will answer questions about your work and search by meaning. Every request is a paid call to a model provider. Here's how we turn that cost into the credits on your plan.

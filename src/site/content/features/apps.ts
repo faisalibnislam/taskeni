@@ -9,7 +9,7 @@ const page: FeaturePage = {
   icon: "smartphone",
   title: "Apps for Mac, iPhone and iPad | Taskeni",
   metaDescription:
-    "Taskeni on your Mac, iPhone and iPad, in sync with the web: a Mac menu bar, iPhone and iPad widgets, Siri and notifications, and any browser for everything else.",
+    "Taskeni on your Mac, iPhone and iPad, in sync with the web: a Mac menu bar, iPhone and iPad widgets, Siri and notifications, and any browser for the rest.",
   eyebrow: "Apps",
   h1: "Taskeni on every screen you work on",
   intro:

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Article } from "@/site/Article";
+import { BreadcrumbLd } from "@/site/ui";
 import { formatDate, legalDocs } from "@/site/content/load";
 
 /* <title>s for search results: the document names alone are too short to say what they cover. */
@@ -31,8 +32,11 @@ export default async function LegalPage({ params }: { params: Promise<{ slug: st
   const d = docs().find((x) => x.slug === slug);
   if (!d) notFound();
   const others = docs().filter((x) => x.slug !== d.slug);
+  const crumbs = [{ href: "/", label: "Home" }, { href: `/legal/${d.slug}`, label: d.title }];
   return (
-    <Article variant="legal" crumbs={[{ href: "/", label: "Home" }, { href: `/legal/${d.slug}`, label: d.title }]} title={d.title} meta={d.meta.date ? <>Last updated {formatDate(d.meta.date)}</> : null} body={d.body}
+    <>
+    <BreadcrumbLd items={crumbs} />
+    <Article variant="legal" crumbs={crumbs} title={d.title} meta={d.meta.date ? <>Last updated {formatDate(d.meta.date)}</> : null} body={d.body}
       footer={
         <nav className="docs-legal-also" aria-label="Other legal documents">
           <p className="docs-label">Also see</p>
@@ -42,5 +46,6 @@ export default async function LegalPage({ params }: { params: Promise<{ slug: st
           </ul>
         </nav>
       } />
+    </>
   );
 }

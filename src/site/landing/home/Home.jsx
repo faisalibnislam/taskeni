@@ -99,7 +99,7 @@ function Hero({ apps }) {
       <div className="hm-hero-frame">
         <div className="hm-wrap hm-hero-copy">
           <h1 id="hm-h1" className="hm-h1">Less chasing. <span className="hm-hi">More shipping.</span></h1>
-          <p className="hm-lead">Five views of the same tasks, and Keni AI to tell you what changed while you were away.</p>
+          <p className="hm-lead">Task management for teams: five views of the same tasks, and Keni AI to tell you what changed while you were away.</p>
           <div className="hm-ctas hm-ctas-c">
             <a className="hm-btn hm-btn-ink" href={SIGNUP}>Start free<Icon name="arrow-right" size={16} /></a>
             <DownloadButton apps={apps} className="hm-btn hm-btn-line" />

@@ -9,6 +9,7 @@ import { DiffSwitcher } from "@/site/landing/compare/DiffSwitcher";
 import { CompareTable } from "@/site/landing/compare/CompareTable";
 import { Picker } from "@/site/landing/compare/Picker";
 import "@/site/landing/compare/compare.css";
+import { BlogLinks } from "@/site/BlogLinks";
 
 export function generateStaticParams() {
   return COMPARES.map((c) => ({ slug: c.slug }));
@@ -135,6 +136,8 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
           </div>
         </div>
       </Section>
+
+      <BlogLinks path={`/compare/${c.slug}`} />
 
       <Section labelledBy="more-h">
         <h2 id="more-h" className="cp-h2">Other comparisons</h2>

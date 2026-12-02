@@ -183,6 +183,17 @@ export function JsonLd({ data }: { data: object }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
 
+/** BreadcrumbList structured data for a page's trail (Home first, the page itself last). */
+export function BreadcrumbLd({ items }: { items: { href: string; label: string }[] }) {
+  return (
+    <JsonLd data={{
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: items.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.label, item: SITE_URL + (c.href === "/" ? "" : c.href) })),
+    }} />
+  );
+}
+
 /* ───────── Markdown for articles (server-rendered, no raw HTML) ───────── */
 
 type Inline = { type: string; value?: string; children?: Inline[]; href?: string; key?: string; name?: string };

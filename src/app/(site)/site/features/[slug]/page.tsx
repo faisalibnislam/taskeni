@@ -5,6 +5,7 @@ import { TEAMS } from "@/site/content/teams";
 import { FeatureTemplate } from "@/site/FeatureTemplate";
 import { KeniAiPage } from "@/site/landing/keni/KeniAiPage";
 import { pageTitle } from "@/site/ui";
+import { BlogLinks } from "@/site/BlogLinks";
 
 export function generateStaticParams() {
   return FEATURES.map((p) => ({ slug: p.slug }));
@@ -22,6 +23,7 @@ export default async function FeaturePage({ params }: { params: Promise<{ slug: 
   const page = FEATURES.find((x) => x.slug === slug);
   if (!page) notFound();
   // Keni AI has its own page with live, interactive mocks.
-  if (page.slug === "ai") return <KeniAiPage page={page} />;
-  return <FeatureTemplate page={page} all={[...FEATURES, ...TEAMS]} />;
+  const blog = <BlogLinks path={`/features/${page.slug}`} />;
+  if (page.slug === "ai") return <><KeniAiPage page={page} />{blog}</>;
+  return <><FeatureTemplate page={page} all={[...FEATURES, ...TEAMS]} />{blog}</>;
 }

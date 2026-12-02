@@ -4,6 +4,7 @@ seoTitle: Connect AI assistants to Taskeni with MCP
 description: What MCP is, how to connect an AI assistant to Taskeni with OAuth or an API key, the ten tools it gets, what it can't do, and prompts to try.
 date: 2026-10-15
 tags: guides, ai, mcp
+pages: /features/mcp, /features/integrations, /features/ai
 ---
 
 Copying a task into an AI chat and pasting the answer back means the assistant only knows what you pasted. The Model Context Protocol (MCP) lets it read and update your tasks directly.

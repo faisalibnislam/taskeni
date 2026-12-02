@@ -4,6 +4,7 @@ seoTitle: A Trello alternative: what teams outgrow
 description: Where teams tend to outgrow Trello, what to check in any replacement, and how Taskeni compares, with plan details checked in October 2026.
 date: 2026-10-15
 tags: guides, trello, comparisons
+pages: /compare/trello, /features/built-in, /features/views
 ---
 
 Many teams learn to work on boards in Trello, and for two or three people on one board it can be all they need. Teams start looking around when the board stops answering their questions. We make Taskeni, so weigh the later sections with that in mind; we've tried to say plainly where Trello is the better choice.

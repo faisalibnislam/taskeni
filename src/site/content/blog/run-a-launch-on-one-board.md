@@ -3,6 +3,7 @@ title: How to run a product launch on one board
 description: A guide for marketing and design teams running a launch on one board: lists, a timeline, recurring work, request forms, sharing progress and a review.
 date: 2026-10-15
 tags: guides, marketing, design
+pages: /teams/marketing, /teams/design, /features/planning, /features/client-sharing
 ---
 
 When the launch date is in a slide deck, the tasks on a board, the design files in a chat thread and sales requests in DMs, nobody can say whether you're on track without an hour of digging. This guide runs a launch from one board. The examples use Taskeni, but the structure works in most board tools, and we note where a step needs a paid plan.

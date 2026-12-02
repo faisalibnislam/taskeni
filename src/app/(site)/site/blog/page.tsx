@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { blogPosts, formatDate, readingMinutes } from "@/site/content/load";
 import { DocsHeader } from "@/site/docs/DocsHeader";
-import { CtaBand, Section } from "@/site/ui";
+import { BreadcrumbLd, CtaBand, Section } from "@/site/ui";
 
 export const metadata: Metadata = {
   title: { absolute: "Taskeni Blog: guides and how we build Taskeni" },
@@ -13,6 +13,7 @@ export default function BlogIndex() {
   const posts = blogPosts();
   return (
     <>
+      <BreadcrumbLd items={[{ href: "/", label: "Home" }, { href: "/blog", label: "Blog" }]} />
       <DocsHeader title="Blog" intro={<>Guides to running work in Taskeni, and how we build and price it. Follow along with the <a href="/blog/rss.xml">RSS feed</a>.</>} />
       <Section>
         <ul className="docs-posts">
