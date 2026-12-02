@@ -1,9 +1,10 @@
 "use client";
 
 /*
- * The site's frame, built like the app's: a sage sidebar card on the left (the mark, the site's pages in groups like the app's boards) and a
- * white top bar card over the content (search, Download for Mac, Ask Keni AI, Sign in, Sign up). Under 1024px the sidebar
- * becomes a sheet that the top bar's menu button opens.
+ * The site's frame, built like the app's: a sage sidebar card on the left holding everything (the mark, the site's
+ * pages in groups like the app's boards, and at the bottom Ask Keni AI, Sign in and Sign up; owner, 2026-12-02: no top
+ * bar, search or Download for Mac button on desktop; Mac is under Download Apps). Under 1024px the sidebar becomes a sheet, opened from a slim top bar
+ * (menu button, the mark, Sign in, Sign up).
  */
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -106,6 +107,13 @@ export function SiteNav() {
               </div>
             ))}
           </div>
+          <div className="ss-actions">
+            <a href="/features/ai" className="st-btn st-btn-sun"><Icon name="keni-ai" size={15} />Ask Keni AI</a>
+            <div className="ss-auth">
+              <a href={SIGNIN} className="st-btn st-btn-ghost">Sign in</a>
+              <a href={SIGNUP} className="st-btn st-btn-ink">Sign up</a>
+            </div>
+          </div>
         </div>
       </aside>
       <button type="button" className="ss-scrim" aria-label="Close menu" tabIndex={-1} data-open={open ? "true" : "false"} onClick={() => setOpen(false)} />
@@ -119,14 +127,7 @@ export function SiteNav() {
             <img src="/brand/taskeni-mark.svg" alt="" width={24} height={24} />
             <span>Taskeni</span>
           </a>
-          <a href="/help" className="st-search">
-            <Icon name="search" size={15} />
-            <span>Search help</span>
-            <kbd>⌘K</kbd>
-          </a>
           <div className="st-actions">
-            <a href="/download/mac" className="st-btn st-btn-ghost st-mac"><PlatformLogo kind="apple" size={15} />Download for Mac</a>
-            <a href="/features/ai" className="st-btn st-btn-sun"><Icon name="keni-ai" size={15} />Ask Keni AI</a>
             <a href={SIGNIN} className="st-btn st-btn-ghost">Sign in</a>
             <a href={SIGNUP} className="st-btn st-btn-ink">Sign up</a>
           </div>
