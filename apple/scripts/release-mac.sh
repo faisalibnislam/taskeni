@@ -93,12 +93,8 @@ if [ "$NOTARIZE" = 1 ]; then
 fi
 
 echo "▸ Making the disk image…"
-STAGE="$OUT/dmg"
-mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/Taskeni.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "Taskeni" -srcfolder "$STAGE" -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov "$DMG" -quiet
-rm -rf "$STAGE"
+# The designed installer window (Taskeni's branding); see scripts/dmg/make-dmg.sh.
+scripts/dmg/make-dmg.sh "$APP" "$DMG"
 codesign --sign "$IDENTITY" --timestamp "$DMG"
 
 if [ "$NOTARIZE" = 1 ]; then

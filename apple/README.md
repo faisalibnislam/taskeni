@@ -290,6 +290,13 @@ apple/scripts/release-mac.sh --notes notes.md --publish   # + upload: it's live
   only by `node scripts/release.mjs patch|update|major`, which also sets `MARKETING_VERSION` here.
   Apple reads it as three integers (`1.2.02` as 1.2.2), which orders the same way. The build
   number is the commit count, so release from a committed tree. Sparkle compares build numbers.
+- **Disk image**: `scripts/dmg/make-dmg.sh <Taskeni.app> <out.dmg>` makes the designed installer window in
+  the site's branding: the Taskeni logo, the app and Applications on a white card with a stepped hop between
+  them (like the mark), "Drag Taskeni to Applications" in Geist with the name over the mark's yellow, the
+  footer "© <year> Space Cherries LLC · taskeni.app", and the app icon as the volume icon. `render.swift` draws
+  the art (fonts/Geist.woff2 is OFL), `settings.py` is the dmgbuild layout (window 640×520, icons at (180,180)
+  and (460,180); keep both files in step). dmgbuild lives in a private venv in
+  `~/Library/Caches/macloving-release/dmgbuild-venv` and needs no Finder scripting.
 - **Notarization**: keychain profile `airly-notary` (override with `NOTARY_PROFILE`).
 - **Sparkle**: the EdDSA private key is "taskeni" in the login Keychain (`generate_keys --account
   taskeni`; back it up with `-x <file>`, losing it means installed copies can't be updated); the
