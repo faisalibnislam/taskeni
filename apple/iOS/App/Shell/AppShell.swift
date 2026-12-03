@@ -31,6 +31,7 @@ struct AppShell: View {
         .environment(engine)
         .environment(model)
         .tint(TK.textPrimary)
+        .preferredColorScheme(engine.state.prefs.str("theme") == "dark" ? .dark : engine.state.prefs.str("theme") == "light" ? .light : nil)
     }
 }
 
@@ -90,7 +91,9 @@ struct ScreenView: View {
         case .search: SearchScreen()
         case .members: MembersScreen()
         case .activity: ActivitiesScreen()
-        default: PlaceholderScreen(title: "\(route)")
+        case .settings(let tab): SettingsScreen(tab: tab)
+        case .reports: ReportsScreen()
+        case .team, .person: TeamScreen()
         }
     }
 }
