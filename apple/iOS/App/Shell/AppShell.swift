@@ -81,6 +81,7 @@ struct ScreenView: View {
         case .home: HomeScreen()
         case .my: MyTasksScreen()
         case .inbox: InboxScreen()
+        case .boards: BoardsScreen()
         default: PlaceholderScreen(title: "\(route)")
         }
     }
