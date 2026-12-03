@@ -44,6 +44,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "1C50B3F072033E4A2092E19B"
+               BuildableName = "Taskeni-iOSShellTests.xctest"
+               BlueprintName = "Taskeni-iOSShellTests"
+               ReferencedContainer = "container:Taskeni.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "89648D62F786CAD02952C460"
                BuildableName = "Taskeni-iOSShellUITests.xctest"
                BlueprintName = "Taskeni-iOSShellUITests"

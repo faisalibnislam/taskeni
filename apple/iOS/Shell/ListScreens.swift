@@ -86,7 +86,7 @@ private struct CountsRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(.background.secondary, in: .rect(cornerRadius: 12))
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 14))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

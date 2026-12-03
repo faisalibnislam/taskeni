@@ -1,3 +1,6 @@
+> **Superseded (2026-12-03):** this native app was removed. The iPhone and iPad app is now native
+> navigation and lists around the bundled web app: see `docs/IOS_HYBRID_PLAN.md` and `apple/README.md`.
+
 # iPhone and iPad app: native rebuild (2026-11)
 
 The iPhone and iPad app's interface was rebuilt from scratch as a native iOS 26 app that follows

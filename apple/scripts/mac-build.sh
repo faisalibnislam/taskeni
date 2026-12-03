@@ -11,7 +11,7 @@ dd="${TASKENI_DD:-/private/tmp/taskeni-dd-${apple:h:t}}"
 [[ -f Config/Team.xcconfig ]] || echo "warning: no apple/Config/Team.xcconfig (ad-hoc signing)"
 xcodegen -q || exit 1
 if [[ $1 == ios ]]; then
-  set -- -scheme Taskeni-iOS -destination 'generic/platform=iOS Simulator' build
+  set -- -scheme Taskeni-iOSShell -destination 'generic/platform=iOS Simulator' build
 else
   set -- -scheme Taskeni-macOS "$@"
 fi

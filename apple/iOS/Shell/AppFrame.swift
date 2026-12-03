@@ -98,21 +98,36 @@ struct AppFrame: View {
             Tab(value: AppTab.search, role: .search) {
                 stack(.search) { SearchScreen(model: model, nav: nav) }
             }
-            // iPad sidebar only: the starred boards, one tap away.
-            TabSection(String(localized: "Starred")) {
-                ForEach(starred) { board in
-                    Tab(board.name, systemImage: BoardStyle.symbol(board.icon), value: AppTab.board(board.id)) {
-                        stack(.board(board.id)) { WebScreen(model: model, nav: nav, path: "/b/\(board.id)", fallbackTitle: board.name) }
+            // iPad sidebar only: the workspace's boards, in the web sidebar's sections (Starred,
+            // categories, Boards). On iPhone they're on the Boards tab.
+            ForEach(sidebarSections) { section in
+                TabSection(section.title) {
+                    ForEach(section.boards) { board in
+                        Tab(board.name, systemImage: BoardStyle.symbol(board.icon), value: AppTab.board(board.id)) {
+                            stack(.board(board.id)) { WebScreen(model: model, nav: nav, path: "/b/\(board.id)", fallbackTitle: board.name) }
+                        }
                     }
                 }
+                .defaultVisibility(.hidden, for: .tabBar)
             }
-            .defaultVisibility(.hidden, for: .tabBar)
         }
         .tabViewStyle(.sidebarAdaptable)
+        // iPad opens with the sidebar, like Mail and Notes; narrow windows and iPhone get the tab bar.
+        .defaultAdaptableTabBarPlacement(.sidebar)
+        .tabViewSidebarHeader {
+            Text(engine.workspace?.name ?? "Taskeni")
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
-    private var starred: [EngineBoard] {
-        engine.boards?.sections.first(where: { $0.id == "starred" })?.boards ?? []
+    /// Each board once: Starred first, then the sections it isn't starred in.
+    private var sidebarSections: [BoardsFeed.Section] {
+        var seen = Set<String>()
+        return (engine.boards?.sections ?? []).compactMap { section in
+            let boards = section.boards.filter { seen.insert($0.id).inserted }
+            return boards.isEmpty ? nil : BoardsFeed.Section(id: section.id, title: section.title, boards: boards)
+        }
     }
 
     private func stack<Root: View>(_ tab: AppTab, @ViewBuilder root: () -> Root) -> some View {

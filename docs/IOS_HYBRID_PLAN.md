@@ -1,6 +1,6 @@
 # Taskeni for iPhone and iPad: native frame + web pages (plan)
 
-Status: plan, agreed with the owner on 2026-12-03. Nothing built yet.
+Status: built on 2026-12-03 (all phases) and sent to TestFlight. See "What was built" at the end.
 Model: Folevi's iOS rebuild (`folevi/docs/NATIVE_APP_PLAN.md`), adapted to Taskeni.
 
 ## Where we start
@@ -214,3 +214,35 @@ Headless first, without taking over the owner's screen:
 - Which tabs exactly (Home, My tasks, Inbox, Search, plus a Boards tab or boards inside Home?).
 - Whether Settings should get a native top level with web pages under it.
 - Whether the Mac app adopts the engine bridge after iOS ships.
+
+## What was built (2026-12-03)
+
+All phases in one pass, on the existing `Taskeni-iOSShell` target (same bundle ID, so it updates the
+TestFlight app in place):
+
+- **Bundle**: `ios-web/` (entry, page router for /signin, /signup, /verify, /invite and the sample
+  `/demo`, shims for `next/dynamic`, `next/navigation` and `@sentry/nextjs`) built by
+  `vite.ios.config.mts`; served by `AppScheme` at `taskeni-app://app`. Checked in the simulator:
+  secure context, WebCrypto, IndexedDB and localStorage all work at that origin.
+- **Engine**: `src/app-view/features/nativeEngine.js` (watches: home, my, inbox, boards, search, keni;
+  commands: go, openTask, toggleDone, markRead, archive, star, addTask, signOut, undo, keni.ask,
+  keni.apply, keni.discard, keni.new) and `apple/iOS/Shell/Engine.swift`.
+- **Native frame**: `AppFrame` (`TabView` with `.sidebarAdaptable`, sidebar by default on iPad with
+  every board), `ListScreens` (Home, My Tasks, Inbox with tabs and swipe actions, Boards, Search,
+  account menu), `KeniChat` (Keni AI and the New Task sheet), `WebScreen` (web pages under native bars),
+  `WebPlacement` (the one web view).
+- **Removed**: the old native app (`iOSApp/`, its tests and engine) and the `Taskeni-iOS` scheme.
+
+Different from the plan:
+
+- **Sign-in stays the web page** (full screen, before the native frame), not native screens: it
+  already runs Google and Apple sign-in natively and covers two-step codes, resets and invites.
+- **Native screens were written new** (smaller, on the engine's rows) rather than lifted from the old
+  app, whose views were tied to its own data layer; the old app was then deleted.
+- **Not done yet**: a launch snapshot (lists draw from the engine once the page is up, a second or
+  two), widget snapshots pushed from the engine (widgets still fetch over REST), shared contract
+  fixtures between Vitest and Swift (each side has its own tests), and moving pages between screens
+  on in-page links (a link inside a web page stays in that screen).
+- **Sign in again once**: the shell kept its session at app.taskeni.app; the bundled app has its own
+  origin, so testers sign in once after updating, and edits made offline in the old build and never
+  synced stay behind.

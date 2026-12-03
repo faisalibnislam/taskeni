@@ -206,59 +206,41 @@ Tokens are stored per API host, so Production and Local dev keep separate tokens
 
 ## iPhone and iPad app
 
-Native screens over the app API (`convex/mobile.ts`, `/api/v1/home`, `/boards/:id`, `/people`,
-`/notifications`, `/tasks/:id/detail`), with the web app embedded for boards and settings. iPhone uses
-a tab bar (Home · Boards · Inbox · Search) with a quick-add bar above it; iPad uses a sidebar with
-every board listed, and supports multiple windows (open a task in its own window).
+`Taskeni-iOSShell` (product `TaskeniShell`, bundle `app.taskeni.ios`): native navigation and list
+screens around the web app's pages, with one data layer in the page (docs/IOS_HYBRID_PLAN.md). The
+old all-native app (`iOSApp/`, scheme `Taskeni-iOS`) was removed on 2026-12-03.
 
-- **Home**: greeting, overdue / today / next 7 days counts (tap to jump), my tasks grouped by when
-  they're due, a glance at each board, and an in-context ask for notifications (never at launch).
-  Swipe right to complete, left to move to tomorrow or next week; long-press for reschedule,
-  priority, open board, copy link, share. Every change is optimistic with an Undo toast.
-- **Task detail**: title, status, due date and time, priority, assignees, labels, description
-  (Markdown), checklists, subtasks, blockers, files, comments with a composer, and history. Edits go
-  straight to the API; the tab bar hides so the composer has room.
-- **Inbox**: mentions, assignments, comments and reminders grouped by day, unread filter, mark all
-  read, tap to open the task.
-- **Search**: across every board as you type.
-- **Boards**: each board in the embedded web app (Board, List, Table, Calendar, Timeline), with
-  in-app navigation; links to tasks open the native task screen.
-- **Quick add**: the natural-language line with live chips (dates, times, priority, labels from the
-  chosen board, people from the workspace), a board picker, "add another", and the **offline queue**
-  (tasks typed offline are sent when the connection returns; refused ones stay with the error).
-- **Settings**: profile and plan, web settings (account, members, workspace, notifications,
-  integrations) opened inside the app, default board, push toggle, help, sign out. Tap the version
-  five times for server and token options.
-- **Share extension**: shared links and text become a task, with a due date and board picker.
-- **Widgets**: Due today (small, medium, large) with tick-to-complete, Lock Screen counts, Quick add
-  (Home Screen button and Control Center control).
-- **Live Activity**: the running timer on the Lock Screen and in the Dynamic Island, with Stop.
-- **Push**: APNs; taps open the task, and **Mark done** works from the notification.
-- **Shortcuts / Siri / Spotlight**: Add Task, Show Tasks Due Today, Open Task, Complete Task.
-- Keyboard shortcuts on iPad (⌘N new task, ⌘1–3 sections, ⌘F search, ⌘R refresh), drag and drop,
-  Dynamic Type, dark mode, VoiceOver labels and actions throughout.
+- **Bundled web app**: `npm run build:ios-web` (repo root) builds `ios-web/` with Vite into
+  `apple/iOS/WebApp` (git-ignored); the app serves it at `taskeni-app://app` (`iOS/Shell/AppScheme.swift`).
+  Release builds fail without it; Debug builds without it load app.taskeni.app instead. Never change
+  the origin: the offline store and unsent edits (IndexedDB) belong to it.
+- **One web view** per window (`WebController`), placed by `WebPlacement`: inside a web screen when one
+  shows, otherwise parked behind the native screens so the data keeps flowing.
+- **Engine**: `src/app-view/features/nativeEngine.js` in the page works out the native lists with the
+  web screens' own helpers and runs commands through the controller; `iOS/Shell/Engine.swift` watches
+  them (`taskeniEngine` message handler). Tests: `nativeEngine.test.js`, `iOS/ShellTests`.
+- **Native screens** (`AppFrame.swift`, `ListScreens.swift`, `KeniChat.swift`): tab bar on iPhone (Home,
+  My Tasks, Inbox, Boards, Search), sidebar on iPad with every board; New Task sheet; Keni AI chat
+  (ask, Apply, Undo, as on the web). Boards, tasks, settings, Team, Reports and the rest are web pages
+  under native navigation bars (`WebScreen`); the page hides its own chrome (`html[data-native-frame]`,
+  `src/styles/native-frame.css`) and shows billing read-only (no purchases in the App Store app).
+- **Signed out / onboarding**: the web page itself, full screen, until the engine says `ready`.
+- **Kept from the shell**: Google and Apple sign-in in the system sheet, widgets, the timer Live
+  Activity, push with Mark done, App Intents, home-screen quick actions, the share extension.
 
-### Debug launch options (Debug builds only)
+### Trying it without an account
 
-| Option | Effect |
-| --- | --- |
-| `--demo-data [--section home\|inbox\|search\|boards\|settings\|task\|quickadd]` | Sample workspace, no server; for screenshots |
-| `--server local` | Local dev servers (`localhost:3100` web, `127.0.0.1:3213` API) |
-| `--token tk_…` | Link with a device token (as minted by `devices:link`), skipping sign-in |
-| `--open /b/<board>[/t/<task>]` | Route as if that link was tapped |
-
-### UI tests
-
-`Taskeni-iOSUITests` runs real flows against the local backend (`npx convex dev`): open a task and
-come back, the due-date sheet, quick add, swipe to complete, search, Inbox and Settings. It needs a
-device token for a local account and skips without one:
+`--start-url "taskeni-app://app/demo?at=/home"` opens the website's sample workspace (no backend) in
+the native frame: every native screen and web page works on sample data; Keni AI can't answer there.
 
 ```sh
-TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -scheme Taskeni-iOS \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -derivedDataPath build/DerivedData
+npm run build:ios-web
+cd apple && xcodebuild -project Taskeni.xcodeproj -scheme Taskeni-iOSShell -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData build
+xcrun simctl install booted build/DerivedData/Build/Products/Debug-iphonesimulator/TaskeniShell.app
+xcrun simctl launch booted app.taskeni.ios --start-url "taskeni-app://app/demo?at=/home"
 ```
 
-Tests create their own tasks and mark them done afterwards.
+Unit tests: `xcodebuild test -scheme Taskeni-iOSShell -only-testing:Taskeni-iOSShellTests -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`.
 
 ## What needs a paid Apple Developer account
 

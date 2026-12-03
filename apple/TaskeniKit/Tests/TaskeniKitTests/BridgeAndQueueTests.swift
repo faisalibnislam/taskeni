@@ -87,6 +87,17 @@ struct BridgeTests {
             .contains(#""version":"\#(NativeBridge.version)""#))
     }
 
+    /// The iPhone/iPad native frame (docs/IOS_HYBRID_PLAN.md): the page hides its own navigation
+    /// and starts the engine for the native screens.
+    @Test func nativeFrame() {
+        let s = NativeBridge.bootstrapScript(platform: .ios, deviceId: "d", deviceName: "Phone", linkedWorkspaceId: nil, frame: true)
+        #expect(s.contains(#""frame":true"#))
+        #expect(s.contains(#"setAttribute("data-native-frame", "")"#))
+        #expect(s.contains(#"setAttribute("data-native-embed", "")"#))
+        let plain = NativeBridge.bootstrapScript(platform: .ios, deviceId: "d", deviceName: "Phone", linkedWorkspaceId: nil)
+        #expect(!plain.contains("frame"))
+    }
+
     @Test func macScripts() {
         let mac = NativeBridge.bootstrapScript(platform: .macos, deviceId: "d", deviceName: "Mac", linkedWorkspaceId: "ws_1")
         #expect(mac.contains(#"setAttribute("data-shell", "mac")"#))
