@@ -7,6 +7,7 @@ struct AppShell: View {
     let model: AppModel
     let engine: Engine
     @State private var router = Router()
+    @State private var toasts = Toasts()
 
     var body: some View {
         GeometryReader { geo in
@@ -20,7 +21,9 @@ struct AppShell: View {
             .environment(\.pageWidth, geo.size.width)
         }
         .background(TK.surfacePage.ignoresSafeArea())
+        .overlay(alignment: .bottom) { ToastStack(toasts: toasts).padding(.bottom, 90) }
         .environment(router)
+        .environment(toasts)
         .environment(engine)
         .environment(model)
         .sheet(isPresented: $router.moreOpen) { MoreSheet(engine: engine, router: router).presentationDetents([.medium]) }
@@ -38,6 +41,13 @@ struct PhoneShell: View {
         NavigationStack(path: $router.stack) {
             ScreenView(route: router.root)
                 .navigationDestination(for: Route.self) { ScreenView(route: $0) }
+        }
+        .overlay(alignment: .top) {
+            // The status bar area stays the page colour, fading out behind the floating bar.
+            LinearGradient(colors: [TK.surfacePage, TK.surfacePage.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 44)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
         }
         .overlay(alignment: .top) {
             TopBar(engine: engine, router: router, compact: true, showBack: !router.stack.isEmpty)
@@ -124,5 +134,46 @@ struct MoreSheet: View {
 
     private func item(_ label: String, _ go: @escaping () -> Void) -> some View {
         TKButton(label, variant: .secondary, size: .lg, fullWidth: true) { dismiss(); go() }
+    }
+}
+
+/// The toast stack (src/ds/overlays/Toast.jsx): 340 wide cards, 12 apart.
+struct ToastStack: View {
+    let toasts: Toasts
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ForEach(toasts.items) { t in
+                HStack(alignment: .top, spacing: 12) {
+                    TKIcon(icon(t.tone), size: 17).foregroundStyle(color(t.tone))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t.title).font(.custom("Geist-Medium", size: 13, relativeTo: .subheadline)).foregroundStyle(TK.textPrimary)
+                        if let d = t.description { Text(d).tkFont(.meta).foregroundStyle(TK.textSecondary) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let label = t.actionLabel, let action = t.action {
+                        TKButton(label, variant: .subtle, size: .sm) { action(); toasts.dismiss(t.id) }
+                    }
+                    TKIconButton("x", label: "Dismiss", size: .sm) { toasts.dismiss(t.id) }
+                }
+                .padding(.vertical, 12).padding(.leading, 16).padding(.trailing, 12)
+                .frame(maxWidth: 340)
+                .background(TK.surfaceDefault, in: .rect(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(TK.borderSubtle, lineWidth: 1))
+                .tkShadow(.popover)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(.horizontal, 16)
+        .animation(TKMotion.normal, value: toasts.items)
+    }
+
+    private func icon(_ tone: Toast.Tone) -> String {
+        switch tone { case .success: "circle-check"; case .warning, .error: "triangle-alert"; case .info: "info" }
+    }
+
+    private func color(_ tone: Toast.Tone) -> Color {
+        switch tone { case .success: TK.textSuccess; case .warning: TK.textWarning; case .error: TK.textDanger; case .info: TK.textInfo }
     }
 }
