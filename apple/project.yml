@@ -41,6 +41,10 @@ packages:
   Sentry:
     url: https://github.com/getsentry/sentry-cocoa
     from: "9.36.0"
+  # The native iPhone/iPad app's live connection to Convex (docs/IOS_NATIVE_PLAN.md).
+  ConvexMobile:
+    url: https://github.com/get-convex/convex-swift
+    from: "0.9.0"
 
 targets:
   # ───────────────────────── macOS ─────────────────────────
@@ -338,6 +342,100 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.ios.shell.uitests
         TARGETED_DEVICE_FAMILY: "1,2"
 
+  # The fully native iPhone/iPad app (docs/IOS_NATIVE_PLAN.md): a pixel copy of the web app in
+  # SwiftUI, talking to Convex directly. Replaces Taskeni-iOSShell (same bundle id).
+  Taskeni-iOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: iOS/App
+      - path: iOS/Taskeni/Resources
+      - path: iOS/Taskeni/Support
+      - path: iOS/Common
+      - path: Shared
+      - path: Common/Engine/PushRegistrar.swift
+      - path: CrashReporting
+      - path: App/Resources/Fonts
+        excludes: ["*.txt"]
+        buildPhase: resources
+    dependencies:
+      - package: TaskeniKit
+      - package: ConvexMobile
+      - package: Sentry
+        product: Sentry
+      - target: TaskeniShare-iOS
+      - target: TaskeniWidgets
+    info:
+      path: iOS/App/Info.plist
+      properties:
+        CFBundleDisplayName: Taskeni
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSHumanReadableCopyright: © 2026 Space Cherries LLC
+        LSRequiresIPhoneOS: true
+        UIAppFonts: [Geist-Light.ttf, Geist-Regular.ttf, Geist-Medium.ttf, Geist-SemiBold.ttf]
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchMark
+          UIImageRespectsSafeAreaInsets: true
+        UIApplicationSupportsIndirectInputEvents: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSSupportsLiveActivities: true
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Taskeni uses the camera when you take a photo to attach to a task.
+        NSPhotoLibraryUsageDescription: Taskeni opens your photos when you attach one to a task.
+        CFBundleURLTypes:
+          - CFBundleURLName: app.taskeni.link
+            CFBundleURLSchemes: [taskeni]
+        NSUserActivityTypes: [AddTaskIntent, ShowTasksDueTodayIntent, OpenTaskIntent, CompleteTaskIntent]
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: app.taskeni.newTask
+            UIApplicationShortcutItemTitle: New Task
+            UIApplicationShortcutItemIconSymbolName: plus
+          - UIApplicationShortcutItemType: app.taskeni.inbox
+            UIApplicationShortcutItemTitle: Inbox
+            UIApplicationShortcutItemIconSymbolName: tray
+          - UIApplicationShortcutItemType: app.taskeni.myTasks
+            UIApplicationShortcutItemTitle: My Tasks
+            UIApplicationShortcutItemIconSymbolName: checklist
+          - UIApplicationShortcutItemType: app.taskeni.search
+            UIApplicationShortcutItemTitle: Search
+            UIApplicationShortcutItemIconSymbolName: magnifyingglass
+        TaskeniAppGroup: $(TASKENI_APP_GROUP)
+        TaskeniKeychainGroup: $(TASKENI_KEYCHAIN_GROUP)
+        SentryDSN: $(SENTRY_DSN)
+    settings:
+      base:
+        PRODUCT_NAME: Taskeni
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.ios
+        PRODUCT_MODULE_NAME: TaskeniApp
+        # convex-swift's simulator library is arm64 only (no Intel simulator slice).
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: iOS/App/Taskeni$(TASKENI_ENTITLEMENTS_SUFFIX).entitlements
+        SUPPORTS_MACCATALYST: NO
+
+  Taskeni-iOSTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: iOS/AppTests
+    dependencies:
+      - target: Taskeni-iOS
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Taskeni.app/Taskeni"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        PRODUCT_BUNDLE_IDENTIFIER: app.taskeni.ios.tests
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+        TARGETED_DEVICE_FAMILY: "1,2"
+
   Taskeni-macOSTests:
     type: bundle.unit-test
     platform: macOS
@@ -368,6 +466,18 @@ schemes:
       targets:
         - Taskeni-macOSTests
         - package: TaskeniKit/TaskeniKitTests
+    archive:
+      config: Release
+  Taskeni-iOS:
+    build:
+      targets:
+        Taskeni-iOS: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - Taskeni-iOSTests
     archive:
       config: Release
   Taskeni-iOSShell:
