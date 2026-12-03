@@ -73,3 +73,82 @@ extension Engine {
         }
     }
 }
+
+extension Engine {
+    /// `notify`: a notification for someone, from me, on a task (newest first).
+    static func notify(_ s: inout AppState, _ userId: String, _ kind: String, _ t: Doc, _ text: String) {
+        s.notifications.insert(["id": .string(UID.make("n")), "userId": .string(userId), "kind": .string(kind), "taskId": .string(t.id),
+                                "boardId": t["boardId"] ?? .null, "actorId": .string(s.userId), "text": .string(text), "at": .nowMs, "read": false], at: 0)
+    }
+
+    /// `mentionsIn`: people whose first name follows an @.
+    static func mentions(in body: String, _ s: AppState) -> [String] {
+        s.users.values.compactMap { u in
+            let first = String(u.string("name").split(separator: " ").first ?? "")
+            guard !first.isEmpty, let re = try? Regex("@" + NSRegularExpression.escapedPattern(for: first) + "\\b").ignoresCase() else { return nil }
+            return body.contains(re) ? u.id : nil
+        }
+    }
+
+    /// `addComment`: posts as me, follows the task, notifies mentions and followers.
+    func addComment(_ taskId: String, _ body: String, toasts: Toasts? = nil) {
+        edit { s in
+            guard var t = s.tasks[taskId] else { return }
+            let me = s.userId
+            s.comments[taskId, default: []].append(["id": .string(UID.make("c")), "authorId": .string(me), "body": .string(body),
+                                                    "createdAt": .nowMs, "editedAt": .null, "reactions": .object([:]), "pin": .null])
+            var followers = t.strings("followers")
+            if !followers.contains(me) { followers.append(me) }
+            t["followers"] = .strings(followers)
+            t["updatedAt"] = .nowMs
+            s.tasks[taskId] = t
+            let mentioned = Engine.mentions(in: body, s)
+            for id in mentioned where id != me { Engine.notify(&s, id, "mention", t, "mentioned you on") }
+            for id in followers where id != me && !mentioned.contains(id) { Engine.notify(&s, id, "comment", t, "commented on") }
+        }
+        toasts?.push(Toast(tone: .success, title: "Comment posted"))
+    }
+
+    /// `setAssignees`.
+    func setAssignees(_ taskId: String, _ ids: [String]) {
+        edit { s in
+            guard var t = s.tasks[taskId] else { return }
+            let added = ids.filter { !t.strings("assigneeIds").contains($0) }
+            t["assigneeIds"] = .strings(ids)
+            var f = t.strings("followers")
+            for id in ids where !f.contains(id) { f.append(id) }
+            t["followers"] = .strings(f)
+            s.tasks[taskId] = t
+            for id in added where id != s.userId { Engine.notify(&s, id, "assigned", t, "assigned you to") }
+            Engine.logAct(&s, taskId, "changed the assignees")
+        }
+    }
+
+    /// `setDue`.
+    func setDue(_ taskId: String, _ iso: String?) {
+        edit { s in
+            guard s.tasks[taskId] != nil else { return }
+            s.tasks[taskId]?["dueDate"] = iso.map(JSONValue.string) ?? .null
+            Engine.logAct(&s, taskId, iso.map { "moved the due date to " + T.fmtShort($0) } ?? "cleared the due date")
+        }
+    }
+
+    /// Marks notifications read or not, archived, bookmarked (Inbox).
+    func setNotifications(_ ids: Set<String>, _ change: @escaping (inout Doc) -> Void) {
+        edit { s in
+            for i in s.notifications.indices where ids.contains(s.notifications[i].id) { change(&s.notifications[i]) }
+        }
+    }
+}
+
+/// `dueInfo` (HomeExtras.jsx): "2 days late", "Today", "Tomorrow", "In 3 days", or the date.
+func dueInfo(_ t: Doc, today: String = T.todayISO()) -> (status: String, label: String)? {
+    guard let due = t.str("dueDate"), !due.isEmpty else { return nil }
+    if t.bool("done") { return ("done", T.fmtShort(due)) }
+    let days = Calendar.current.dateComponents([.day], from: T.fromISO(today), to: T.fromISO(due)).day ?? 0
+    if days < 0 { return ("overdue", -days == 1 ? "1 day late" : "\(-days) days late") }
+    if days == 0 { return ("today", "Today") }
+    if days == 1 { return ("soon", "Tomorrow") }
+    if days <= 7 { return ("soon", "In \(days) days") }
+    return ("later", T.fmtShort(due))
+}

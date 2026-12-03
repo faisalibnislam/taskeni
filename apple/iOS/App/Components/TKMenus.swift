@@ -102,3 +102,82 @@ struct TKSortMenu<Key: Hashable>: View {
         .tkHitSlop()
     }
 }
+
+/// `DS.Tabs` (src/ds/navigation/Tabs.jsx): underlined tabs with counts, scrolling sideways when
+/// they don't fit (phones).
+struct TKTabs<Value: Hashable>: View {
+    let items: [(value: Value, label: String, count: Int?)]
+    @Binding var selection: Value
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(items, id: \.value) { it in
+                    let on = it.value == selection
+                    Button { selection = it.value } label: {
+                        HStack(spacing: 6) {
+                            Text(it.label)
+                            if let c = it.count {
+                                Text("\(c)").font(.custom("Geist-Medium", size: 11, relativeTo: .caption2))
+                                    .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
+                                    .background(on ? TK.surfaceInverse : TK.surfaceMuted, in: .capsule)
+                                    .foregroundStyle(on ? TK.textInverse : TK.textSecondary)
+                            }
+                        }
+                        .tkFont(.control(14))
+                        .foregroundStyle(on ? TK.textPrimary : TK.textSecondary)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 11)
+                        .overlay(alignment: .bottom) {
+                            if on { Rectangle().fill(TK.textPrimary).frame(height: 2).padding(.horizontal, 4).offset(y: 1) }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? [.isSelected] : [])
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+    }
+}
+
+/// `DS.Switch` with its label.
+struct TKSwitch: View {
+    let label: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) { Text(label).tkFont(.bodySm).foregroundStyle(TK.textPrimary) }
+            .toggleStyle(.switch)
+            .tint(TK.accent)
+            .fixedSize()
+            .controlSize(.mini)
+    }
+}
+
+/// `DS.SearchField`.
+struct TKSearchField: View {
+    let placeholder: String
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            TKIcon("search", size: 16).foregroundStyle(TK.textTertiary)
+            TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(TK.textPlaceholder))
+                .tkFont(.control(14, .regular))
+                .foregroundStyle(TK.textPrimary)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+            if !text.isEmpty {
+                Button { text = "" } label: { TKIcon("x", size: 14).foregroundStyle(TK.textTertiary) }
+                    .buttonStyle(.plain).tkHitSlop().accessibilityLabel(Text("Clear search"))
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .background(TK.surfaceDefault, in: .rect(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(TK.borderDefault, lineWidth: 1))
+        .tkShadow(.xs)
+    }
+}
