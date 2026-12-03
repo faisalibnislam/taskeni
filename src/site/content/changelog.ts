@@ -3,6 +3,32 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-03",
+    version: "1.5.08",
+    release: "update",
+    releasedAt: "2026-12-03T19:36:15+06:00",
+    gitTag: "v1.5.08",
+    title: "A native iPhone and iPad app",
+    body: `**Added**
+
+- A new, fully native iPhone and iPad app that looks and works like the web app: Home, My tasks, Inbox, every board view, task details, Quick add, Search, Members, Activities, Reports, Team monitoring, Keni AI and Settings.
+- On iPad, the web's sidebar layout, with Keni AI docked beside the page on wide screens.
+- The iPhone and iPad app keeps working offline and sends your edits when you're back online.
+- New Keni AI, Pricing, Compare and Team monitoring pages on taskeni.app.
+
+**Improved**
+
+- Signing in on iPhone and iPad shows an error after a short wait instead of hanging.
+- A redesigned taskeni.app, with shorter copy and better search results.
+- The Mac app downloads in a new, designed installer window.
+- Crash and error reports from the web, Mac and iPhone apps now reach us automatically, so we can fix problems faster.
+
+**Fixed**
+
+- Layout fixes in the web app on iPad.
+- Old links to the sitemap and app manifest no longer show a missing page.`,
+  },
+  {
     date: "2026-11-25",
     version: "1.4.08",
     release: "patch",
