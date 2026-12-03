@@ -86,6 +86,8 @@ struct ScreenView: View {
         case .boards: BoardsScreen()
         case .board(let id, let view): BoardScreen(boardId: id, initialView: view)
         case .task(let id): TaskScreen(taskId: id)
+        case .search: SearchScreen()
+        case .members: MembersScreen()
         default: PlaceholderScreen(title: "\(route)")
         }
     }
