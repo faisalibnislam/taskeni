@@ -12,6 +12,7 @@ struct AppShell: View {
     var body: some View {
         GeometryReader { geo in
             Group {
+                let _ = DispatchQueue.main.async { router.keniDocks = geo.size.width >= 1100 }
                 if geo.size.width < TKSize.compactMax {
                     PhoneShell(engine: engine, router: router)
                 } else {
@@ -23,7 +24,7 @@ struct AppShell: View {
         .background(TK.surfacePage.ignoresSafeArea())
         .overlay(alignment: .bottom) { ToastStack(toasts: toasts).padding(.bottom, 90) }
         .sheet(isPresented: $router.quickAddOpen) { QuickAddSheet() }
-        .sheet(isPresented: $router.keniOpen) { KeniChat().presentationDetents([.large]) }
+        .sheet(isPresented: Binding(get: { router.keniOpen && !router.keniDocks }, set: { router.keniOpen = $0 })) { KeniChat().presentationDetents([.large]) }
         .sheet(isPresented: $router.moreOpen) { MoreSheet(engine: engine, router: router).presentationDetents([.medium]) }
         // Last, so the sheets above (and every screen) see them.
         .environment(router)

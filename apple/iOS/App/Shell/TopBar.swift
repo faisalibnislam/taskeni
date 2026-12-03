@@ -54,7 +54,7 @@ struct TopBar: View {
     }
 
     private var search: some View {
-        Button { router.searchOpen = true } label: {
+        Button { router.go(.search) } label: {
             HStack(spacing: 8) {
                 TKIcon("search", size: 16).foregroundStyle(TK.textTertiary)
                 Text("Search").tkFont(.control(14, .regular)).foregroundStyle(TK.textPlaceholder)

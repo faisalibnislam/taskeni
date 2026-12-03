@@ -59,6 +59,8 @@ final class Router {
     var root: Route = .home
     var stack: [Route] = []
     var keniOpen = false
+    /// Keni AI docks beside the page (wide windows) instead of opening as a sheet.
+    var keniDocks = false
     var quickAddOpen = false
     var moreOpen = false
     var searchOpen = false

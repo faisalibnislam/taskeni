@@ -14,9 +14,15 @@ struct HomeScreen: View {
         let data = HomeData(engine.state)
         Page {
             VStack(alignment: .leading, spacing: 16) {
-                FlowRow(spacing: 16) {
-                    glance(data).frame(width: width < 700 ? max(0, width - 2 * TKSpace.pagePadX(width: width)) : nil)
-                    yourTasks(data).frame(width: width < 700 ? max(0, width - 2 * TKSpace.pagePadX(width: width)) : nil)
+                let avail = max(0, width - 2 * TKSpace.pagePadX(width: width))
+                if width < 700 {
+                    glance(data)
+                    yourTasks(data)
+                } else {
+                    HStack(alignment: .top, spacing: 16) {
+                        glance(data).frame(width: (avail - 16) / 3).frame(minHeight: 460, alignment: .top)
+                        yourTasks(data)
+                    }
                 }
                 HomeInboxCard()
                 MyHomeCards()
@@ -80,6 +86,7 @@ struct HomeScreen: View {
             }
         }
         .padding(12)
+        .frame(maxHeight: width < 700 ? nil : .infinity, alignment: .top)
         .background(TK.hero, in: .rect(cornerRadius: 8))
     }
 
