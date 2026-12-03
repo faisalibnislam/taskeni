@@ -1,6 +1,6 @@
 # Taskeni for iPhone and iPad: the fully native app
 
-Status: planning (2026-12-03). Replaces the hybrid in `docs/IOS_HYBRID_PLAN.md`, which shipped as
+Status: building (2026-12-03). Done so far: step 1 (target, tokens, Geist, Lucide icons, components), step 2 (engine, native sign-in, demo mode), step 3 on phone (router, top bar, bottom bar, More), Home part 1 (At a glance, Your tasks). Next: Home's Inbox preview and My home cards, My tasks, Inbox, All boards, Board views, Task detail, Quick add, Search; then the iPad sidebar shell. Replaces the hybrid in `docs/IOS_HYBRID_PLAN.md`, which shipped as
 TestFlight builds 831–832 and was dropped by the owner the same day ("very very bad").
 
 ## What the owner asked for
@@ -170,6 +170,14 @@ for behaviour, labels and copy.
    - Remove `Taskeni-iOSShell`, `iOS/Shell`, `iOS/WebApp`, `ios-web/`, `nativeEngine.js`,
      `native-frame.css` and the `build:ios-web` script.
    - Upload to TestFlight.
+
+## Working on it
+
+- Run the app on the web demo's sample workspace: launch with `-demo` (Debug builds), e.g.
+  `xcrun simctl launch <device> app.taskeni.ios -demo`.
+- Web reference for any screen: `npm run build:ios-web`, serve `apple/iOS/WebApp` and open
+  `/demo?at=/<path>` at 402 pt (phone) or 1180 pt (iPad) wide; measure with getComputedStyle.
+- Tests: `xcodebuild test -scheme Taskeni-iOS` (11 so far: tokens, sync rules).
 
 ## Open questions
 
