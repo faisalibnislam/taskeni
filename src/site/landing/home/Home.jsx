@@ -98,8 +98,8 @@ function Hero({ apps }) {
     <section className="hm-hero" aria-labelledby="hm-h1" ref={sec}>
       <div className="hm-hero-frame">
         <div className="hm-wrap hm-hero-copy">
-          <h1 id="hm-h1" className="hm-h1">Less chasing. <span className="hm-hi">More shipping.</span></h1>
-          <p className="hm-lead">Task management for teams: five views of the same tasks, and Keni AI to tell you what changed while you were away.</p>
+          <h1 id="hm-h1" className="hm-h1">Task management <span className="hm-hi">for your whole team.</span></h1>
+          <p className="hm-lead">Plan work on boards, then switch to a list, table, calendar or timeline. Keni AI tells you what changed while you were away. Free for up to 10 people.</p>
           <div className="hm-ctas hm-ctas-c">
             <a className="hm-btn hm-btn-ink" href={SIGNUP}>Start free<Icon name="arrow-right" size={16} /></a>
             <DownloadButton apps={apps} className="hm-btn hm-btn-line" />

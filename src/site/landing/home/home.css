@@ -752,7 +752,7 @@
 .hm-hero-frame { position: relative; padding: clamp(32px, 4vw, 56px) 0 clamp(28px, 3.5vw, 48px); }
 .hm-hero-copy { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; transform: translate3d(0, calc(var(--p, 0) * -56px), 0); opacity: calc(1 - var(--p, 0) * .6); }
 .hm-hero .hm-h1 { margin-top: 0; max-width: none; font-size: clamp(34px, 5.2vw, 72px); color: var(--s-ink); }
-@media (min-width: 900px) { .hm-hero .hm-h1 { white-space: nowrap; } }
+
 .hm-hero .hm-hi { color: var(--s-hi); }
 .hm-hero .hm-lead { max-width: 62ch; margin-top: 16px; }
 .hm-hero .hm-ctas { margin-top: 24px; }
