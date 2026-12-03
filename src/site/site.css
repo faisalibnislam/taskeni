@@ -327,6 +327,12 @@ a.site-card:hover { color: var(--s-ink); background: var(--s-muted); }
    Page titles use --type-display, section headings --type-title-xl, card titles --type-h4, body
    --type-body. No eyebrow labels above headings, no outline rings: surfaces differ by background
    (white section card, --s-panel tiles inside it). Corners stay at 8px or below. */
+/* Titles on the site are 20% smaller than the app's display roles (owner, 2026-12-03): page H1s
+   (--type-display) and section headings (--type-title-xl). Set on the frame, so the app keeps its own. */
+.site-shell {
+  --type-display: 300 clamp(35.2px, 2.72vw + 22.4px, 57.6px)/1 'Geist', sans-serif;
+  --type-title-xl: 300 clamp(28.8px, 2.08vw + 17.6px, 44.8px)/1.02 'Geist', sans-serif;
+}
 .site-h1 { margin: 0; max-width: 18ch; font: var(--type-display); letter-spacing: var(--tracking-display); color: var(--s-ink); text-wrap: balance; }
 .site-h2 { margin: 0; font: var(--type-title-xl); letter-spacing: var(--tracking-display); color: var(--s-ink); text-wrap: balance; }
 .site-h4 { margin: 0; font: var(--type-h4); color: var(--s-ink); }

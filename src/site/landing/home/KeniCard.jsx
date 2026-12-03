@@ -8,7 +8,7 @@
  * each capability finished. Styles: ./home.css (.kc-*).
  */
 import { useEffect, useRef, useState } from 'react';
-import { Icon } from '@/site/ui';
+import { Icon, SIGNUP } from '@/site/ui';
 import { AV, PHOTO, useReducedMotion } from '../bits';
 import { CAPS } from '../keni/data';
 import { Cropped, KeniDesk } from './AppScreens';
@@ -158,6 +158,10 @@ export function KeniCard() {
         <div className="kc-left">
           <h2 id="kc-h" className="kc-h2">Keni AI reads your boards and waits for your OK.</h2>
           <p className="kc-lead">One Undo reverts the whole batch.</p>
+          <div className="hm-ctas kc-ctas">
+            <a className="hm-btn hm-btn-ink" href="/features/ai">See Keni AI<Icon name="arrow-right" size={16} /></a>
+            <a className="hm-btn hm-btn-line" href={SIGNUP}>Start free</a>
+          </div>
           <div className="kc-tabs" role="tablist" aria-label="What Keni AI does">
             {SHOWN.map((c, k) => (
               <button key={c.id} type="button" role="tab" aria-selected={k === i} className="kc-tab" onClick={() => { setI(k); setT(0); setHeld(true); }}>
@@ -173,9 +177,10 @@ export function KeniCard() {
           </ul>
         </div>
         <div className="kc-right" role="img" aria-label={`Keni AI open beside the Content calendar board: ${cap.label}. ${cap.blurb}.`}>
-          {/* The app's right side: the board's edge and Keni AI docked beside it. */}
+          {/* The app's right side: two whole board columns and Keni AI docked beside them
+              (the crop starts just before a column, so no card is cut). */}
           <div className="kc-app" aria-hidden="true">
-            <Cropped x={700} y={0} width={740} height={660} canvas={[1440, 660]}>
+            <Cropped x={592} y={0} width={848} height={660} canvas={[1440, 660]}>
               <KeniDesk height={660}><Console key={cap.id} cap={cap} t={shownT} /></KeniDesk>
             </Cropped>
           </div>

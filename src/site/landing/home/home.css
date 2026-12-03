@@ -508,7 +508,8 @@
 /* ───────── Keni AI, compact ───────── */
 .hm-cards > .kc { padding: clamp(48px, 5vw, 72px) 0; background: var(--sun); color: #1E2120; }
 .kc :focus-visible { outline-color: #1E2120; }
-.kc-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(32px, 4vw, 56px); align-items: stretch; }
+/* Screen on the left, text and buttons on the right (owner, 2026-12-03); the text stays first in the page order. */
+.kc-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(32px, 4vw, 56px); align-items: stretch; }
 .kc-left { display: flex; flex-direction: column; }
 .kc-eyebrow { display: inline-flex; align-items: center; gap: 10px; font: 500 13px/1 var(--font-core); text-transform: uppercase; letter-spacing: .06em; color: #1E2120; }
 .kc-h2 { margin-top: 0; font: 300 clamp(28px, 3vw, 40px)/1.05 var(--font-display); letter-spacing: -0.04em; color: #1E2120; text-wrap: balance; }
@@ -525,8 +526,9 @@
 .kc-trust { display: flex; flex-direction: column; gap: 8px; margin-top: auto !important; padding-top: 16px !important; font: 400 13.5px/1.3 var(--font-core); color: #3E4541; }
 .kc-trust li { display: flex; align-items: center; gap: 9px; }
 .kc-trust svg { color: #1E2120; }
-.kc-right { display: flex; align-items: center; }
-.kc-app { width: 100%; border-radius: var(--radius-card); overflow: hidden; background: #EEF0EE; }
+.kc-right { order: -1; display: flex; align-items: center; }
+.kc-ctas { margin-top: 20px; }
+.kc-app { width: 100%; border-radius: var(--radius-card); overflow: hidden; background: #EEF0EE; box-shadow: 0 0 0 1px rgba(255, 255, 255, .75); }
 .kc-app > div { clip-path: inset(0 round var(--radius-card)); }
 .kc-console { display: flex; flex-direction: column; flex: 1; border-radius: var(--radius-card); background: #FFFFFF; color: #1E2120; overflow: hidden; box-shadow: none; }
 .kc-con-top { display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 16px; border-bottom: 1px solid rgba(30, 33, 32, .08); font: 400 13px/1 var(--font-core); color: #5B635E; }
@@ -598,7 +600,9 @@
 
 /* ───────── apps: a black card, words left, an iPad, iPhone and the Mac menu bar on the right ───────── */
 .hm-cards > .hm-apps3 { padding: 0; background: var(--s-band); color: #FFFFFF; }
-.hm-apps3-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+/* Devices on the left, text and buttons on the right (owner, 2026-12-03); the text stays first in the page order. */
+.hm-apps3-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.hm-apps3-grid > .hm-apps3-stage { order: -1; }
 .hm-apps3-copy { padding: clamp(48px, 5vw, 72px) 0; }
 .hm-apps3 .hm-label-sm { color: var(--sun); }
 .hm-apps3 .hm-h2 { font-size: clamp(32px, 3.4vw, 46px); color: #FFFFFF; }
@@ -650,6 +654,8 @@
 
 @media (max-width: 960px) {
   .kc-grid, .hm-apps3-grid, .hm-qa-grid { grid-template-columns: minmax(0, 1fr); }
+  .kc-right { order: 0; }
+  .hm-apps3-grid > .hm-apps3-stage { order: 0; }
   .hm-flow-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .hm-flow-lines { display: none; }
   .hm-qa-l { position: static; }
@@ -837,12 +843,13 @@
 /* Glance layout: two widgets a row until the page is wide enough for four to breathe. */
 
 /* ───────── team monitoring: the owner's view ───────── */
-.hm-team-grid { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); grid-template-areas: "top top" "copy shot"; gap: clamp(28px, 3.5vw, 48px) clamp(24px, 3vw, 40px); align-items: center; max-width: 1360px; }
-.hm-team-top { grid-area: top; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 48px; flex-wrap: wrap; }
-.hm-team-top .hm-h2 { max-width: 13ch; margin: 0; text-wrap: balance; }
-.hm-team-intro { max-width: 440px; }
+/* Desktop: the heading, intro, buttons, tour points and note stack on the left; the screen fills the right (owner, 2026-12-03). */
+.hm-team-grid { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); grid-template-areas: "top shot" "copy shot"; grid-template-rows: auto 1fr; gap: clamp(28px, 3vw, 36px) clamp(28px, 3.5vw, 48px); align-items: start; max-width: 1360px; }
+.hm-team-top { grid-area: top; }
+.hm-team-top .hm-h2 { margin: 0; text-wrap: balance; }
+.hm-team-intro { max-width: 440px; margin-top: 18px; }
 .hm-team-copy { grid-area: copy; min-width: 0; }
-.hm-team-shot { grid-area: shot; min-width: 0; }
+.hm-team-shot { grid-area: shot; min-width: 0; align-self: center; }
 .hm-team .hm-lead { margin: 0; color: var(--s-ink-2); text-wrap: pretty; }
 .hm-team-points { display: flex; flex-direction: column; gap: 2px; }
 .hm-team-point { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border: 0; border-radius: var(--radius-card); background: transparent; color: var(--s-ink); text-align: left; font: inherit; cursor: pointer; overflow: hidden; transition: background-color 200ms ease; }
@@ -895,7 +902,8 @@
 /* Type from the app (owner, 2026-11-27): the site uses the app's own type roles (src/styles/skin.css,
    src/styles/tokens/typography.css) instead of its own sizes. Light display type for titles, medium
    labels for controls, 14px body. */
-.hm .hm-hero .hm-h1 { font: var(--type-display); letter-spacing: var(--tracking-display); }
+/* The homepage hero keeps the full display size; every other title on the site is 20% smaller (site.css, owner 2026-12-03). */
+.hm .hm-hero .hm-h1 { font: 300 clamp(44px, 3.4vw + 28px, 72px)/1 'Geist', sans-serif; letter-spacing: var(--tracking-display); }
 .hm .hm-h2, .hm .kc-h2 { font: var(--type-title-xl); letter-spacing: var(--tracking-display); }
 .hm .hm-lead, .hm .kc-lead { font: var(--weight-regular) var(--text-lg)/var(--leading-normal) var(--font-core); letter-spacing: 0; }
 .hm .hm-qa-q, .hm .hm-qa-help b, .hm .hm-plan2-top b { font: var(--type-h4); letter-spacing: var(--tracking-tight); }
