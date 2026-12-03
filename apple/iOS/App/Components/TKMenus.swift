@@ -1,0 +1,104 @@
+import SwiftUI
+
+/// `DS.MultiSelect` / `DS.Select`: the field shell (36 tall, radius 5, border, shadow-xs) with the
+/// choice and a chevron; choosing uses the system menu, with checkmarks for what's picked.
+struct TKMultiSelect: View {
+    let placeholder: String
+    let options: [(value: String, label: String)]
+    @Binding var selection: [String]
+
+    var body: some View {
+        Menu {
+            ForEach(options, id: \.value) { o in
+                Button {
+                    if let i = selection.firstIndex(of: o.value) { selection.remove(at: i) } else { selection.append(o.value) }
+                } label: {
+                    if selection.contains(o.value) { Label(o.label, systemImage: "checkmark") } else { Text(o.label) }
+                }
+            }
+            if !selection.isEmpty {
+                Divider()
+                Button("Clear", role: .destructive) { selection = [] }
+            }
+        } label: {
+            TKFieldShell(text: summary, placeholder: selection.isEmpty)
+        }
+        .menuActionDismissBehavior(.disabled)
+        .accessibilityLabel(Text(placeholder))
+        .accessibilityValue(Text(selection.isEmpty ? "None" : summary))
+    }
+
+    private var summary: String {
+        let names = options.filter { selection.contains($0.value) }.map(\.label)
+        if names.isEmpty { return placeholder }
+        return names.count == 1 ? names[0] : "\(names.count) selected"
+    }
+}
+
+/// A single choice in the field shell.
+struct TKSelect<Value: Hashable>: View {
+    let options: [(value: Value, label: String)]
+    @Binding var selection: Value
+    var placeholder = "Choose"
+
+    var body: some View {
+        Menu {
+            Picker(placeholder, selection: $selection) {
+                ForEach(options, id: \.value) { Text($0.label).tag($0.value) }
+            }
+        } label: {
+            TKFieldShell(text: options.first { $0.value == selection }?.label ?? placeholder, placeholder: false)
+        }
+    }
+}
+
+/// The input shell look for menus (fieldShellStyle, size md).
+struct TKFieldShell: View {
+    let text: String
+    var placeholder = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(text).tkFont(.control(14, .regular)).foregroundStyle(placeholder ? TK.textPlaceholder : TK.textPrimary).lineLimit(1)
+            Spacer(minLength: 0)
+            TKIcon("chevron-down", size: 16).foregroundStyle(TK.textTertiary)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .background(TK.surfaceDefault, in: .rect(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(TK.borderDefault, lineWidth: 1))
+        .tkShadow(.xs)
+        .contentShape(.rect)
+    }
+}
+
+/// `sortControl`: "Sort: Due date" (secondary, sm, sliders icon) with a "Sort by" menu.
+struct TKSortMenu<Key: Hashable>: View {
+    let options: [(key: Key, label: String)]
+    @Binding var selection: Key
+
+    var body: some View {
+        Menu {
+            Section("Sort by") {
+                ForEach(options, id: \.key) { o in
+                    Button { selection = o.key } label: {
+                        if o.key == selection { Label(o.label, systemImage: "checkmark") } else { Text(o.label) }
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                TKIcon("sliders-horizontal", size: 14)
+                Text("Sort: " + (options.first { $0.key == selection }?.label ?? ""))
+            }
+            .tkFont(.control(13))
+            .foregroundStyle(TK.textPrimary)
+            .padding(.horizontal, 12)
+            .frame(height: 28)
+            .background(TK.surfaceDefault, in: .rect(cornerRadius: 4))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(TK.borderDefault, lineWidth: 1))
+            .tkShadow(.xs)
+        }
+        .tkHitSlop()
+    }
+}

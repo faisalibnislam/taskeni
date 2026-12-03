@@ -79,6 +79,7 @@ struct ScreenView: View {
     @ViewBuilder private var content: some View {
         switch route {
         case .home: HomeScreen()
+        case .my: MyTasksScreen()
         default: PlaceholderScreen(title: "\(route)")
         }
     }

@@ -20,6 +20,8 @@ struct AppState: Equatable, Sendable {
     var lists: [String: Doc] = [:]
     var series: [String: Doc] = [:]
     var tasks: [String: Doc] = [:]
+    /// The server's order of tasks (the web store's insertion order), for stable sorts.
+    var taskOrder: [String: Int] = [:]
     /// Comments per task, oldest first.
     var comments: [String: [Doc]] = [:]
     /// History per task, oldest first.
@@ -95,8 +97,9 @@ enum Sync {
         var prefs: Doc = ["sidebarCollapsed": false, "notify": ["assigned": true, "mentions": true, "comments": true, "deadlines": true]]
         for (k, v) in (p.prefs?.object ?? boot.doc("prefs")) { prefs[k] = v }
         s.prefs = prefs
-        for t in (p.tasks?.array ?? []).map(\.object) {
+        for (i, t) in (p.tasks?.array ?? []).map(\.object).enumerated() {
             s.tasks[t.id] = t
+            s.taskOrder[t.id] = i
             // A task placed on a board I can see whose home board I can't: a local stand-in board.
             let b = t.string("boardId")
             if s.boards[b] == nil { s.boards[b] = stubBoard(b, wsId: t.str("wsId") ?? s.currentWorkspaceId ?? "") }

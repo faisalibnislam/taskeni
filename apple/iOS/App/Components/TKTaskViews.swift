@@ -20,6 +20,9 @@ struct TKTaskRow: View {
                 .strikethrough(task.done)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let c = task.checklist {
+                HStack(spacing: 3) { TKIcon("circle-check", size: 13); Text(c) }.tkFont(.labelSm).foregroundStyle(TK.textTertiary)
+            }
             ForEach(task.labels.prefix(2), id: \.id) { TKTag(text: $0.name, tone: $0.tone, size: .sm) }
             if let due = task.due { TKDueBadge(date: due, status: task.dueStatus, size: .sm) }
             if let a = task.assignees.first { TKAvatar(name: a.name, src: a.avatar, color: a.color, size: .sm) } else { Color.clear.frame(width: 24, height: 24) }
