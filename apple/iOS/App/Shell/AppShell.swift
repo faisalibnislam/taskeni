@@ -1,23 +1,128 @@
 import SwiftUI
 
-/// The signed-in app: the web's compact layout on iPhone (bottom navigation), its sidebar layout on
-/// iPad. (Step 3 of docs/IOS_NATIVE_PLAN.md; for now a status view while the engine is checked.)
+/// The signed-in app. Under 600 pt wide (iPhone, narrow iPad windows): the web's compact layout,
+/// a floating top bar and bottom bar around one stack of screens. Wider: the web's sidebar layout
+/// (SidebarShell). The same size classes as src/shared/layout.ts.
 struct AppShell: View {
     let model: AppModel
     let engine: Engine
+    @State private var router = Router()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(engine.state.workspace?.string("name") ?? "Loading…").tkFont(.titleLg).foregroundStyle(TK.textPrimary)
-            Text("\(engine.state.boards.count) boards · \(engine.state.tasks.count) tasks · \(engine.state.notifications.count) notifications")
-                .tkFont(.body).foregroundStyle(TK.textSecondary)
-            Text(engine.online ? "Online" : "Offline").tkFont(.meta).foregroundStyle(TK.textTertiary)
-            if let e = engine.lastSyncError { Text(e).tkFont(.meta).foregroundStyle(TK.textDanger) }
-            TKButton("Sign out", variant: .secondary) { Task { await model.signOut() } }
-            Spacer()
+        GeometryReader { geo in
+            Group {
+                if geo.size.width < TKSize.compactMax {
+                    PhoneShell(engine: engine, router: router)
+                } else {
+                    SidebarShell(model: model, engine: engine, router: router, width: geo.size.width)
+                }
+            }
+            .environment(\.pageWidth, geo.size.width)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .background(TK.surfacePage.ignoresSafeArea())
+        .environment(router)
+        .environment(engine)
+        .environment(model)
+        .sheet(isPresented: $router.moreOpen) { MoreSheet(engine: engine, router: router).presentationDetents([.medium]) }
+        .tint(TK.textPrimary)
+    }
+}
+
+/// The phone layout: screens stack (native back swipe) under the floating top bar; the bottom bar
+/// floats 18 pt above the home indicator.
+struct PhoneShell: View {
+    let engine: Engine
+    @Bindable var router: Router
+
+    var body: some View {
+        NavigationStack(path: $router.stack) {
+            ScreenView(route: router.root)
+                .navigationDestination(for: Route.self) { ScreenView(route: $0) }
+        }
+        .overlay(alignment: .top) {
+            TopBar(engine: engine, router: router, compact: true, showBack: !router.stack.isEmpty)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+        }
+        .overlay(alignment: .bottom) {
+            MobileNav(router: router, unread: engine.state.notifications.contains { !$0.bool("read") && !$0.bool("archived") })
+                .padding(.bottom, 18)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The window's width: screens pick the web's layout for it (16/24/32 pt gutters and so on).
+    @Entry var pageWidth: CGFloat = 390
+}
+
+/// A screen of the app for a route.
+struct ScreenView: View {
+    let route: Route
+
+    var body: some View {
+        content
+            .toolbar(.hidden, for: .navigationBar)
+            .background(TK.surfacePage.ignoresSafeArea())
+    }
+
+    @ViewBuilder private var content: some View {
+        switch route {
+        case .home: HomeScreen()
+        default: PlaceholderScreen(title: "\(route)")
+        }
+    }
+}
+
+/// The page frame every screen uses: the web's `.tkpage` padding (92 top under the bar on phones,
+/// the gutter at the sides, 120 at the bottom for the floating bar), scrolling.
+struct Page<Content: View>: View {
+    @Environment(\.pageWidth) private var width
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) { content }
+                .padding(.horizontal, TKSpace.pagePadX(width: width))
+                .padding(.top, 92)
+                .padding(.bottom, 120)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollIndicators(.hidden)
+    }
+}
+
+struct PlaceholderScreen: View {
+    let title: String
+    var body: some View {
+        Page { Text(title).tkFont(.titleLg).foregroundStyle(TK.textPrimary) }
+    }
+}
+
+/// The phone's More menu (controller.jsx onMobileNav 'more').
+struct MoreSheet: View {
+    let engine: Engine
+    let router: Router
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let role = T.roleOf(engine.state, engine.state.userId)
+        VStack(alignment: .leading, spacing: 16) {
+            Text("More").tkFont(.h4).foregroundStyle(TK.textPrimary)
+            VStack(spacing: 8) {
+                item("Members") { router.go(.members) }
+                item("Settings") { router.go(.settings("menu")) }
+                item("Reports") { router.go(.reports) }
+                if role == "owner" || role == "admin" { item("Team monitoring") { router.go(.team(nil)) } }
+                TKButton("Search", variant: .primary, size: .lg, fullWidth: true) { dismiss(); router.go(.search) }
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(TK.surfaceDefault)
+    }
+
+    private func item(_ label: String, _ go: @escaping () -> Void) -> some View {
+        TKButton(label, variant: .secondary, size: .lg, fullWidth: true) { dismiss(); go() }
     }
 }
