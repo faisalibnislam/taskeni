@@ -1,0 +1,231 @@
+import Combine
+import ConvexMobile
+import Foundation
+import Observation
+import TaskeniKit
+
+extension JSONValue: @retroactive ConvexEncodable {}
+
+/// The native app's data engine: the web app's own live queries (convex/app.ts) in, the web's
+/// `sync:apply` ops out, the same store in between (AppRoot.jsx + controller.jsx, ported).
+///
+/// Screens read `state` and change it with `edit { … }`; each edit is diffed against what the
+/// server last confirmed into ops, applied at once on screen, saved in the outbox and sent.
+/// Every server snapshot rebuilds the store and replays the unconfirmed ops on top.
+@MainActor
+@Observable
+final class Engine {
+    enum Phase: Equatable {
+        /// Nothing yet (first launch, or waiting for the server with no saved copy).
+        case loading
+        /// The store is up: from the server, or from the copy saved on this device.
+        case ready
+        /// The session asks for the authenticator code.
+        case secondStep(email: String)
+        /// Signed out (the device was unlinked, or the session ended).
+        case signedOut
+    }
+
+    private(set) var phase: Phase = .loading
+    private(set) var state = AppState()
+    /// The store came from this device's saved copy and the server hasn't answered yet.
+    private(set) var fromSavedCopy = false
+    private(set) var online = false
+    private(set) var pendingCount = 0
+    private(set) var lastSyncError: String?
+
+    @ObservationIgnored let http: KitClient
+    @ObservationIgnored nonisolated(unsafe) private let live: ConvexClientWithAuth<String>
+    @ObservationIgnored private let outbox: Outbox
+    @ObservationIgnored private let cache: SnapshotCache
+    @ObservationIgnored private var parts = ServerParts()
+    @ObservationIgnored private var shadow = AppState()
+    @ObservationIgnored private var subscriptions: [String: AnyCancellable] = [:]
+    @ObservationIgnored private var flushing = false
+    @ObservationIgnored private var wsSubscribed: String?
+    /// Tasks finished or archived more than 60 days ago are "cold" (loaded per board on request).
+    @ObservationIgnored let cutoff: Double = {
+        let start = Calendar.current.startOfDay(for: Date())
+        return start.timeIntervalSince1970 * 1000 - 60 * 86_400_000
+    }()
+
+    init(http: KitClient, deploymentURL: String, storage: URL) {
+        self.http = http
+        live = ConvexClientWithAuth(deploymentUrl: deploymentURL, authProvider: DeviceAuthProvider(http: http))
+        outbox = Outbox(file: storage.appendingPathComponent("outbox.json"))
+        cache = SnapshotCache(directory: storage)
+        pendingCount = outbox.count
+        outbox.onChange = { [weak self] in self?.pendingCount = self?.outbox.count ?? 0 }
+    }
+
+    // MARK: start and stop
+
+    /// Opens the saved copy at once (if any), then connects and subscribes.
+    func start() async {
+        if let saved = cache.load(), saved.isComplete {
+            parts = saved
+            rebuild()
+            fromSavedCopy = true
+            phase = .ready
+        }
+        watchConnection()
+        switch await live.loginFromCache() {
+        case .success:
+            subscribe("boot", "app:bootstrap", [:]) { $0.boot = $1 }
+            subscribe("prefs", "app:myPrefs", [:]) { $0.prefs = $1 }
+            subscribe("notes", "app:myNotifications", [:]) { $0.notes = $1 }
+            flush()
+        case .failure(let error):
+            if case KitClient.Failure.signedOut = error { phase = .signedOut; return }
+            // Offline: the saved copy stays on screen; the connection retries when the app is next opened.
+            lastSyncError = error.localizedDescription
+        }
+    }
+
+    func stop() async {
+        subscriptions.values.forEach { $0.cancel() }
+        subscriptions = [:]
+        await live.logout()
+    }
+
+    // MARK: edits
+
+    /// Changes the store like the web controller does (`S.x = …; this.touch()`): the change shows
+    /// at once and its ops go to the outbox.
+    func edit(_ change: (inout AppState) -> Void) {
+        var next = state
+        change(&next)
+        guard next != state else { return }
+        let ops = Sync.diff(shadow, next)
+        state = next
+        shadow = next
+        if !ops.isEmpty {
+            outbox.enqueue(ops)
+            flush()
+        }
+    }
+
+    /// Switches workspace: the subscriptions follow, and the choice is saved for next time.
+    func switchWorkspace(_ id: String) {
+        guard id != state.currentWorkspaceId else { return }
+        edit { $0.currentWorkspaceId = id }
+        parts.wsId = id
+        parts.core = nil; parts.tasks = nil; parts.comments = nil; parts.activity = nil; parts.votes = nil; parts.placements = nil
+        subscribeWorkspace(id)
+    }
+
+    // MARK: calls
+
+    func query(_ name: String, _ args: [String: JSONValue] = [:]) async throws -> JSONValue {
+        try await http.query(name, args)
+    }
+
+    @discardableResult
+    func mutation(_ name: String, _ args: [String: JSONValue] = [:]) async throws -> JSONValue {
+        try await http.mutation(name, args)
+    }
+
+    @discardableResult
+    func action(_ name: String, _ args: [String: JSONValue] = [:]) async throws -> JSONValue {
+        try await http.action(name, args)
+    }
+
+    /// A live query of a feature screen (Keni's chats, Reports…), as an async stream.
+    func watch(_ name: String, _ args: [String: JSONValue]) -> AsyncStream<JSONValue> {
+        AsyncStream { continuation in
+            nonisolated(unsafe) let c = live.subscribe(to: name, with: args.mapValues { $0 as ConvexEncodable? }, yielding: JSONValue.self)
+                .receive(on: DispatchQueue.main)
+                .sink(receiveCompletion: { _ in continuation.finish() }, receiveValue: { continuation.yield($0) })
+            continuation.onTermination = { _ in c.cancel() }
+        }
+    }
+
+    // MARK: internals
+
+    private func subscribe(_ key: String, _ name: String, _ args: [String: JSONValue], _ assign: @escaping (inout ServerParts, JSONValue) -> Void) {
+        subscriptions[key]?.cancel()
+        subscriptions[key] = live.subscribe(to: name, with: args.mapValues { $0 as ConvexEncodable? }, yielding: JSONValue.self)
+            .receive(on: DispatchQueue.main)
+            .sink(receiveCompletion: { [weak self] completion in
+                if case .failure(let e) = completion { self?.lastSyncError = "\(e)" }
+            }, receiveValue: { [weak self] value in
+                guard let self else { return }
+                assign(&self.parts, value)
+                self.received(key)
+            })
+    }
+
+    private func received(_ key: String) {
+        if key == "boot" {
+            let boot = parts.boot ?? .null
+            if boot["signedIn"].bool != true { phase = .signedOut; return }
+            if boot["mfaRequired"].bool == true { phase = .secondStep(email: boot["email"].string ?? ""); return }
+            let ws = parts.wsId ?? boot["currentWorkspaceId"].string
+            if let ws, ws != wsSubscribed { parts.wsId = ws; subscribeWorkspace(ws) }
+        }
+        if key == "core", parts.core == .null, parts.wsId != nil {
+            // The workspace is gone (deleted, or I was removed): fall back to the server's choice.
+            parts.wsId = parts.boot?["currentWorkspaceId"].string
+        }
+        guard parts.isComplete else { return }
+        rebuild()
+        fromSavedCopy = false
+        phase = .ready
+        cache.saveSoon(parts)
+    }
+
+    private func subscribeWorkspace(_ ws: String) {
+        wsSubscribed = ws
+        let w: JSONValue = .string(ws)
+        subscribe("core", "app:workspaceCore", ["wsId": w]) { $0.core = $1 }
+        subscribe("tasks", "app:workspaceTasks", ["wsId": w, "cutoff": .number(cutoff)]) { $0.tasks = $1 }
+        subscribe("comments", "app:workspaceComments", ["wsId": w]) { $0.comments = $1 }
+        subscribe("activity", "app:workspaceActivity", ["wsId": w, "since": .number(cutoff)]) { $0.activity = $1 }
+        subscribe("votes", "app:workspaceVotes", ["wsId": w]) { $0.votes = $1 }
+        subscribe("placements", "app:workspacePlacements", ["wsId": w]) { $0.placements = $1 }
+    }
+
+    /// buildState + the unconfirmed ops (the web's ingest).
+    private func rebuild() {
+        var s = Sync.buildState(parts)
+        Sync.apply(outbox.pendingOps, to: &s)
+        shadow = s
+        if s != state { state = s }
+    }
+
+    private func flush() {
+        guard !flushing, let batch = outbox.batches.first else { return }
+        flushing = true
+        Task {
+            do {
+                try await http.mutation("sync:apply", ["ops": .array(batch.ops.map(\.json)), "batchId": .string(batch.id)])
+                outbox.confirm(batch.id)
+                lastSyncError = nil
+                flushing = false
+                flush()
+            } catch KitClient.Failure.function(let message) {
+                // The server refused the change (permissions, validation): drop it and say why.
+                outbox.discard(batch.id)
+                lastSyncError = message
+                rebuild()
+                flushing = false
+                flush()
+            } catch {
+                // Offline or the server is down: the batch stays and goes when the connection returns.
+                lastSyncError = error.localizedDescription
+                flushing = false
+            }
+        }
+    }
+
+    private func watchConnection() {
+        subscriptions["ws"] = live.watchWebSocketState()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] state in
+                guard let self else { return }
+                let now = state == .connected
+                if now && !self.online { self.flush() }
+                self.online = now
+            }
+    }
+}

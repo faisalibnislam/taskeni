@@ -141,6 +141,13 @@ public actor ConvexClient {
 
     // MARK: session
 
+    /// The session's sign-in token and when it expires, renewed when under a minute is left.
+    /// The native app hands it to its live (WebSocket) connection and asks again before expiry.
+    public func sessionToken() async throws -> (token: String, expires: Date) {
+        let token = try await validJWT()
+        return (token, jwtExpiry)
+    }
+
     private func validJWT() async throws -> String {
         if let jwt, jwtExpiry > Date().addingTimeInterval(60) { return jwt }
         if let signingIn { return try await signingIn.value }
