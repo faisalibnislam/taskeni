@@ -1,6 +1,15 @@
 {
-  "originHash" : "205e645a8d5fd19fd5a2900a611d5504cfb4b8d8b8d09b9cacd645860705fee2",
+  "originHash" : "ca783c57b6e647285d1d077d84f62b57196a4aa30afe8ec353480d011ed5b4c7",
   "pins" : [
+    {
+      "identity" : "convex-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/get-convex/convex-swift",
+      "state" : {
+        "revision" : "84c43590635c1b50a4465e2be1c0bb43f0fd7481",
+        "version" : "0.9.0"
+      }
+    },
     {
       "identity" : "sentry-cocoa",
       "kind" : "remoteSourceControl",

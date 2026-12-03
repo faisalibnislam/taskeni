@@ -15,9 +15,9 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "DF69DE941A1EE4985C9DA8A1"
-               BuildableName = "Taskeni-iOSShell.app"
-               BlueprintName = "Taskeni-iOSShell"
+               BlueprintIdentifier = "E08F390A0EB26966E2528EF5"
+               BuildableName = "Taskeni-iOS.app"
+               BlueprintName = "Taskeni-iOS"
                ReferencedContainer = "container:Taskeni.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -32,9 +32,9 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "DF69DE941A1EE4985C9DA8A1"
-            BuildableName = "Taskeni-iOSShell.app"
-            BlueprintName = "Taskeni-iOSShell"
+            BlueprintIdentifier = "E08F390A0EB26966E2528EF5"
+            BuildableName = "Taskeni-iOS.app"
+            BlueprintName = "Taskeni-iOS"
             ReferencedContainer = "container:Taskeni.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
@@ -44,20 +44,9 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "1C50B3F072033E4A2092E19B"
-               BuildableName = "Taskeni-iOSShellTests.xctest"
-               BlueprintName = "Taskeni-iOSShellTests"
-               ReferencedContainer = "container:Taskeni.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "89648D62F786CAD02952C460"
-               BuildableName = "Taskeni-iOSShellUITests.xctest"
-               BlueprintName = "Taskeni-iOSShellUITests"
+               BlueprintIdentifier = "886B901AAF878A16B62DB15E"
+               BuildableName = "Taskeni-iOSTests.xctest"
+               BlueprintName = "Taskeni-iOSTests"
                ReferencedContainer = "container:Taskeni.xcodeproj">
             </BuildableReference>
          </TestableReference>
@@ -79,9 +68,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "DF69DE941A1EE4985C9DA8A1"
-            BuildableName = "Taskeni-iOSShell.app"
-            BlueprintName = "Taskeni-iOSShell"
+            BlueprintIdentifier = "E08F390A0EB26966E2528EF5"
+            BuildableName = "Taskeni-iOS.app"
+            BlueprintName = "Taskeni-iOS"
             ReferencedContainer = "container:Taskeni.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -98,9 +87,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "DF69DE941A1EE4985C9DA8A1"
-            BuildableName = "Taskeni-iOSShell.app"
-            BlueprintName = "Taskeni-iOSShell"
+            BlueprintIdentifier = "E08F390A0EB26966E2528EF5"
+            BuildableName = "Taskeni-iOS.app"
+            BlueprintName = "Taskeni-iOS"
             ReferencedContainer = "container:Taskeni.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

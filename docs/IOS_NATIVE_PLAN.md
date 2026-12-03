@@ -1,6 +1,6 @@
 # Taskeni for iPhone and iPad: the fully native app
 
-Status: building (2026-12-03). Done on iPhone: foundation, engine, native sign-in, shell, Home (all cards), My tasks, Inbox, All boards + New board, board (header, filters, paged columns with drag and drop, List, Table, Calendar, Timeline, Guide), task detail, Quick add. Next: Search, Members, Activities, Reports, Team, Keni AI, Settings, Onboarding, then the iPad sidebar shell, push and widgets, removing the hybrid.
+Status: on TestFlight (2026-12-03, build 852). Every screen is native on iPhone and iPad; the hybrid is removed. Left: real-device sign-in and sync checks, dark-mode pass, native Audit/Integrations/API settings tabs, the remaining Keni change kinds.
 TestFlight builds 831–832 and was dropped by the owner the same day ("very very bad").
 
 ## What the owner asked for
