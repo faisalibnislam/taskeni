@@ -464,13 +464,3 @@ struct CatchUpButton: View {
         .tkHitSlop()
     }
 }
-
-/// The Inbox preview card on Home (features/HomeExtras HomeInbox). Filled in with the Inbox port.
-struct HomeInboxCard: View {
-    var body: some View { EmptyView() }
-}
-
-/// My home's cards (features/home/MyHome.jsx). Filled in next.
-struct MyHomeCards: View {
-    var body: some View { EmptyView() }
-}
