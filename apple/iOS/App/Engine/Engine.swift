@@ -49,8 +49,12 @@ final class Engine {
         return start.timeIntervalSince1970 * 1000 - 60 * 86_400_000
     }()
 
-    init(http: KitClient, deploymentURL: String, storage: URL) {
+    /// The web demo's sample workspace, offline and local (DemoData).
+    @ObservationIgnored let isDemo: Bool
+
+    init(http: KitClient, deploymentURL: String, storage: URL, demo: Bool = false) {
         self.http = http
+        isDemo = demo
         live = ConvexClientWithAuth(deploymentUrl: deploymentURL, authProvider: DeviceAuthProvider(http: http))
         outbox = Outbox(file: storage.appendingPathComponent("outbox.json"))
         cache = SnapshotCache(directory: storage)
@@ -62,6 +66,13 @@ final class Engine {
 
     /// Opens the saved copy at once (if any), then connects and subscribes.
     func start() async {
+        if isDemo, let demo = DemoData.parts() {
+            parts = demo
+            rebuild()
+            phase = .ready
+            online = true
+            return
+        }
         if let saved = cache.load(), saved.isComplete {
             parts = saved
             rebuild()
@@ -86,6 +97,14 @@ final class Engine {
         subscriptions.values.forEach { $0.cancel() }
         subscriptions = [:]
         await live.logout()
+    }
+
+    /// Signing out: stop, and the saved copy and any unsent edits leave this device.
+    func signOutLocally() async {
+        await stop()
+        outbox.clear()
+        cache.clear()
+        await http.signOut()
     }
 
     // MARK: edits
@@ -194,6 +213,7 @@ final class Engine {
     }
 
     private func flush() {
+        if isDemo { outbox.clear(); return }
         guard !flushing, let batch = outbox.batches.first else { return }
         flushing = true
         Task {

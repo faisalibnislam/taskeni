@@ -1,0 +1,379 @@
+import SwiftUI
+import TaskeniKit
+
+/// Signing in, natively, as the web's AuthScreen (src/auth-view/AuthScreen.tsx and
+/// generated/AuthReady.jsx): the same steps, copy, checks and messages, the same card.
+struct AuthFlow: View {
+    enum Step: Equatable { case signin, signup, forgot, reset, twofa }
+
+    let model: AppModel
+    @State private var step: Step = .signin
+    @State private var name = ""
+    @State private var email = ""
+    @State private var password = ""
+    @State private var password2 = ""
+    @State private var code = ""
+    @State private var resetCode = ""
+    @State private var terms = false
+    @State private var busy = false
+    @State private var error = ""
+    @State private var notice = ""
+    @State private var cooldown = 0
+    @Environment(\.openURL) private var openURL
+
+    static let emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    static let passwordRule = "Use 8 or more characters, with at least one letter and one number."
+
+    static func strongEnough(_ pw: String) -> Bool {
+        pw.count >= 8 && pw.contains(where: \.isLetter) && pw.contains(where: \.isNumber)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                HStack(spacing: 6) {
+                    Image("TaskeniMark").resizable().frame(width: 32, height: 32)
+                    Image("TaskeniWordmark").resizable().renderingMode(.template).scaledToFit()
+                        .frame(width: 81, height: 19).foregroundStyle(TK.textPrimary)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "Taskeni"))
+                .accessibilityAddTraits(.isHeader)
+
+                card
+                    .frame(maxWidth: 420)
+
+                HStack(spacing: 6) {
+                    Text(alt.text).foregroundStyle(TK.textSecondary)
+                    Button(alt.label, action: alt.action)
+                        .buttonStyle(.plain)
+                        .tkFont(TKType.control(13).with(weight: .medium))
+                        .foregroundStyle(TK.textPrimary)
+                        .underline(true, pattern: .solid)
+                        .tkHitSlop()
+                }
+                .tkFont(.bodySm)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 40)
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: UIScreen.main.bounds.height - 100)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(TK.surfacePage.ignoresSafeArea())
+        .task(id: cooldown) {
+            guard cooldown > 0 else { return }
+            try? await Task.sleep(for: .seconds(1))
+            cooldown -= 1
+        }
+    }
+
+    // MARK: the card
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .tkFont(TKType.h2.with(tracking: -0.055))
+                .foregroundStyle(TK.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Text(subtitle)
+                .tkFont(.bodySm)
+                .foregroundStyle(TK.textSecondary)
+                .padding(.top, 8)
+                .padding(.bottom, 22)
+                .fixedSize(horizontal: false, vertical: true)
+            if !error.isEmpty {
+                message(error, fill: TK.surfaceDangerSubtle, ink: TK.textDanger).accessibilityAddTraits(.isStaticText)
+            }
+            if !notice.isEmpty { message(notice, fill: TK.surfaceSuccessSubtle, ink: TK.textPrimary) }
+            if step == .signin || step == .signup {
+                oauthButtons
+            }
+            VStack(alignment: .leading, spacing: 14) {
+                fields
+                if step == .signup { termsRow }
+                if step == .signin {
+                    linkButton("Forgot password?") { password = ""; go(.forgot) }
+                }
+                if step == .reset {
+                    linkButton(cooldown > 0 ? "Resend code in \(cooldown) s" : "Resend code", disabled: busy || cooldown > 0, action: resend)
+                }
+                TKButton(submitLabel, variant: .primary, size: .lg, fullWidth: true, action: submit)
+                    .disabled(busy)
+                    .padding(.top, 4)
+            }
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tkCard(radius: 14)
+        .animation(TKMotion.fast, value: error)
+    }
+
+    private func message(_ text: String, fill: Color, ink: Color) -> some View {
+        Text(text)
+            .tkFont(.bodySm)
+            .foregroundStyle(ink)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(fill, in: .rect(cornerRadius: 8))
+            .padding(.bottom, 16)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var oauthButtons: some View {
+        VStack(spacing: 10) {
+            Button { continueWith("google") } label: {
+                HStack(spacing: 10) {
+                    TKIcon("brand-google", size: 18)
+                    Text("Continue with Google")
+                }
+                .tkFont(.control(15))
+                .foregroundStyle(Color(hex: 0x1F1F1F))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Color.white, in: .rect(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x747775), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .disabled(busy)
+            Button { continueWithApple() } label: {
+                HStack(spacing: 8) {
+                    TKIcon("brand-apple", size: 18)
+                    Text("Continue with Apple")
+                }
+                .tkFont(.control(15))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Color.black, in: .rect(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .disabled(busy)
+            if step == .signup {
+                Text("By continuing with Google or Apple, you agree to the Terms of Service and Privacy Policy.")
+                    .font(.custom("Geist-Regular", size: 12.5, relativeTo: .caption))
+                    .foregroundStyle(TK.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 12) {
+                Rectangle().fill(TK.borderSubtle).frame(height: 1)
+                Text("or").tkFont(.label).foregroundStyle(TK.textTertiary)
+                Rectangle().fill(TK.borderSubtle).frame(height: 1)
+            }
+            .padding(.vertical, 8)
+            .accessibilityHidden(true)
+        }
+        .padding(.bottom, 10)
+    }
+
+    @ViewBuilder private var fields: some View {
+        switch step {
+        case .signin:
+            TKInput("Email", placeholder: "you@company.com", text: $email, kind: .email)
+            TKInput("Password", placeholder: "Your password", text: $password, kind: .password, onSubmit: submit)
+        case .signup:
+            TKInput("Full name", placeholder: "Alex Morgan", text: $name, kind: .name)
+            TKInput("Work email", placeholder: "you@company.com", text: $email, kind: .email)
+            TKInput("Password", placeholder: "At least 8 characters", text: $password, kind: .password, hint: Self.passwordRule,
+                    onSubmit: submit, isNewPassword: true)
+        case .forgot:
+            TKInput("Email", placeholder: "you@company.com", text: $email, kind: .email, onSubmit: submit)
+        case .reset:
+            TKInput("Code from the email", placeholder: "12345678", text: $resetCode, kind: .code)
+            TKInput("New password", placeholder: "At least 8 characters", text: $password, kind: .password, hint: Self.passwordRule,
+                    isNewPassword: true)
+            TKInput("Confirm new password", placeholder: "Type it again", text: $password2, kind: .password, onSubmit: submit,
+                    isNewPassword: true)
+        case .twofa:
+            TKInput("Verification or backup code", placeholder: "123 456", text: $code, kind: .code, onSubmit: submit)
+        }
+    }
+
+    private var termsRow: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Button { terms.toggle(); error = "" } label: {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 6).fill(terms ? TK.textPrimary : TK.surfaceDefault)
+                    RoundedRectangle(cornerRadius: 6).strokeBorder(terms ? TK.textPrimary : TK.borderStrong, lineWidth: 1.5)
+                    if terms { TKIcon("check", size: 13).foregroundStyle(TK.textInverse) }
+                }
+                .frame(width: 20, height: 20)
+                .padding(.top, 1)
+            }
+            .buttonStyle(.plain)
+            .tkHitSlop()
+            .accessibilityLabel(Text("Agree to the terms"))
+            .accessibilityAddTraits(terms ? [.isSelected] : [])
+            Text("I agree to the [Terms of Service](https://taskeni.app/terms) and [Privacy Policy](https://taskeni.app/privacy).")
+                .tkFont(.bodySm)
+                .foregroundStyle(TK.textSecondary)
+                .tint(TK.textPrimary)
+        }
+    }
+
+    private func linkButton(_ label: String, disabled: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(label, action: action)
+            .buttonStyle(.plain)
+            .tkFont(.label)
+            .foregroundStyle(disabled ? TK.textTertiary : TK.textSecondary)
+            .underline(!disabled)
+            .disabled(disabled)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.top, -4)
+            .tkHitSlop()
+    }
+
+    // MARK: copy
+
+    private var title: String {
+        switch step {
+        case .signin: "Sign in to Taskeni"
+        case .signup: "Create your account"
+        case .forgot: "Reset your password"
+        case .reset: "Check your email"
+        case .twofa: "Two-step verification"
+        }
+    }
+
+    private var subtitle: String {
+        switch step {
+        case .signin: "Welcome back. Pick up where your team left off."
+        case .signup: "Set up your workspace in about a minute."
+        case .forgot: "Enter the email you sign in with and we'll send you a code."
+        case .reset: "If \(email.isEmpty ? "that address" : email) has a Taskeni account, we sent it an 8-digit code. It expires in 15 minutes. Then choose a new password."
+        case .twofa: "Enter the 6-digit code from your authenticator app. Lost your phone? Use one of your backup codes instead."
+        }
+    }
+
+    private var submitLabel: String {
+        switch step {
+        case .signin: busy ? "Signing in…" : "Sign in"
+        case .signup: busy ? "Creating account…" : "Create account"
+        case .forgot: busy ? "Sending…" : "Send code"
+        case .reset: busy ? "Saving…" : "Save password"
+        case .twofa: busy ? "Checking…" : "Verify"
+        }
+    }
+
+    private var alt: (text: String, label: String, action: () -> Void) {
+        switch step {
+        case .signin: ("New to Taskeni?", "Create an account", { go(.signup) })
+        case .signup: ("Already have an account?", "Sign in", { go(.signin) })
+        case .forgot: ("Remembered it?", "Back to sign in", { go(.signin) })
+        case .reset: ("Wrong address?", "Use a different email", { go(.forgot) })
+        case .twofa: ("Not you?", "Use a different account", { code = ""; password = ""; go(.signin) })
+        }
+    }
+
+    // MARK: actions
+
+    private func go(_ next: Step) {
+        error = ""
+        notice = ""
+        withAnimation(TKMotion.fast) { step = next }
+    }
+
+    private func submit() {
+        guard !busy else { return }
+        let mail = email.trimmingCharacters(in: .whitespaces).lowercased()
+        // The web's checks, before anything is sent.
+        switch step {
+        case .forgot, .signin:
+            if mail.wholeMatch(of: Self.emailPattern) == nil { error = "Enter the email address you sign in with."; return }
+            if step == .signin && password.isEmpty { error = "Enter your password."; return }
+        case .signup:
+            if name.trimmingCharacters(in: .whitespaces).isEmpty { error = "Add your name so teammates know who you are."; return }
+            if mail.wholeMatch(of: Self.emailPattern) == nil { error = "Enter a valid work email."; return }
+            if !Self.strongEnough(password) { error = Self.passwordRule; return }
+            if !terms { error = "Agree to the Terms of Service and Privacy Policy to continue."; return }
+        case .reset:
+            let digits = resetCode.filter { !$0.isWhitespace }
+            if digits.count != 8 || !digits.allSatisfy(\.isNumber) { error = "Enter the 8-digit code from the email."; return }
+            if !Self.strongEnough(password) { error = Self.passwordRule; return }
+            if password != password2 { error = "The two passwords don't match."; return }
+        case .twofa:
+            if code.trimmingCharacters(in: .whitespaces).isEmpty { error = "Enter the code from your authenticator app."; return }
+        }
+        run { [step, name, password, resetCode, code] auth in
+            switch step {
+            case .signin: return try await auth.signIn(email: mail, password: password)
+            case .signup: return try await auth.signUp(name: name.trimmingCharacters(in: .whitespaces), email: mail, password: password)
+            case .forgot:
+                try await auth.requestReset(email: mail)
+                return nil
+            case .reset: return try await auth.reset(email: mail, code: resetCode.filter { !$0.isWhitespace }, newPassword: password)
+            case .twofa: return try await auth.verifySecondStep(code.trimmingCharacters(in: .whitespaces))
+            }
+        } after: {
+            if step == .forgot {
+                email = mail
+                resetCode = ""; password = ""; password2 = ""
+                cooldown = 30
+                go(.reset)
+            }
+        }
+    }
+
+    private func resend() {
+        guard !busy, cooldown == 0 else { return }
+        run { [email] auth in
+            try await auth.requestReset(email: email)
+            return nil
+        } after: {
+            notice = "We sent a new code. Use the newest one."
+            cooldown = 30
+        }
+    }
+
+    private func continueWith(_ provider: String) {
+        guard !busy else { return }
+        run { auth in
+            let (url, verifier) = try await auth.oauthStart(provider)
+            let callback = try await OAuthSheet.run(url: url)
+            return try await auth.oauthFinish(callback: callback, verifier: verifier)
+        }
+    }
+
+    private func continueWithApple() {
+        guard !busy else { return }
+        run { auth in
+            let result = try await AppleSignIn.run()
+            return try await auth.appleNative(identityToken: result.identityToken, rawNonce: result.nonce, name: result.name)
+        }
+    }
+
+    /// One sign-in step: busy while it runs, a time limit, the web's wording for failures, then on.
+    private func run(_ work: @escaping @Sendable (NativeAuth) async throws -> NativeAuth.Stage?, after: (() -> Void)? = nil) {
+        busy = true
+        error = ""
+        notice = ""
+        let auth = model.auth
+        Task {
+            defer { busy = false }
+            do {
+                let stage = try await AppModel.withTimeout { try await work(auth) }
+                if let stage {
+                    if let next = try await model.proceed(stage) { go(next) }
+                } else {
+                    after?()
+                }
+            } catch NativeAuth.Failure.cancelled {
+                // Closed the Google or Apple sheet: nothing to say.
+            } catch {
+                self.error = Self.message(for: error, step: step)
+            }
+        }
+    }
+
+    static func message(for error: Error, step: Step) -> String {
+        let text = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        if step == .reset, text.contains("didn't work") { return "That code didn't work or has expired." }
+        if step == .twofa, text.contains("didn't work") {
+            return "That code didn't work. Codes change every 30 seconds, so enter the newest one."
+        }
+        if text.contains("don't match") { return "That email and password don't match. Try again or reset your password." }
+        if text.localizedCaseInsensitiveContains("already exists") { return "An account already uses that email. Sign in instead." }
+        return text.isEmpty ? "Couldn't complete that. Check your connection and try again." : text
+    }
+}

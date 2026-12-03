@@ -56,7 +56,12 @@ enum TKIconCache {
     static func icon(_ name: String) -> SVGIcon? {
         lock.lock(); defer { lock.unlock() }
         if let hit = cache[name] { return hit }
-        guard let markup = LucideIcons.markup[name], let icon = try? SVGIcon(markup: markup) else { return nil }
+        let markup: String? = switch name {
+        case "brand-google": BrandLogos.google
+        case "brand-apple": BrandLogos.apple
+        default: LucideIcons.markup[name]
+        }
+        guard let markup, let icon = try? SVGIcon(markup: markup) else { return nil }
         cache[name] = icon
         return icon
     }

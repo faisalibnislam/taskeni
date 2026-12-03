@@ -358,6 +358,9 @@ targets:
       - path: App/Resources/Fonts
         excludes: ["*.txt"]
         buildPhase: resources
+      # The web demo's sample workspace: the app's demo mode (-demo) for development and UI tests.
+      - path: ../src/app-view/demo/snapshot.json
+        buildPhase: resources
     dependencies:
       - package: TaskeniKit
       - package: ConvexMobile
