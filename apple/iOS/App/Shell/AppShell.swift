@@ -23,6 +23,7 @@ struct AppShell: View {
         .background(TK.surfacePage.ignoresSafeArea())
         .overlay(alignment: .bottom) { ToastStack(toasts: toasts).padding(.bottom, 90) }
         .sheet(isPresented: $router.quickAddOpen) { QuickAddSheet() }
+        .sheet(isPresented: $router.keniOpen) { KeniChat().presentationDetents([.large]) }
         .sheet(isPresented: $router.moreOpen) { MoreSheet(engine: engine, router: router).presentationDetents([.medium]) }
         // Last, so the sheets above (and every screen) see them.
         .environment(router)
@@ -88,6 +89,7 @@ struct ScreenView: View {
         case .task(let id): TaskScreen(taskId: id)
         case .search: SearchScreen()
         case .members: MembersScreen()
+        case .activity: ActivitiesScreen()
         default: PlaceholderScreen(title: "\(route)")
         }
     }
