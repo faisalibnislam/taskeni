@@ -181,3 +181,42 @@ struct TKSearchField: View {
         .tkShadow(.xs)
     }
 }
+
+/// A date in a property row: the date as text (or "Add date"), a calendar popover to change it.
+struct TKDateButton: View {
+    let label: String
+    let iso: String?
+    let set: (String?) -> Void
+    @State private var open = false
+    @State private var date = Date()
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button { date = iso.map(T.fromISO) ?? Date(); open = true } label: {
+                Text(iso.map { T.fmtLong($0) } ?? "Add date")
+                    .tkFont(.bodySm)
+                    .foregroundStyle(iso == nil ? TK.textTertiary : TK.textPrimary)
+            }
+            .buttonStyle(.plain)
+            .popover(isPresented: $open) {
+                VStack(spacing: 8) {
+                    DatePicker(label, selection: $date, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .tint(TK.textPrimary)
+                    HStack {
+                        if iso != nil { TKButton("Clear", variant: .subtle, size: .sm) { set(nil); open = false } }
+                        Spacer()
+                        TKButton("Done", variant: .primary, size: .sm) { set(T.toISO(date)); open = false }
+                    }
+                }
+                .padding(16)
+                .frame(minWidth: 320)
+                .presentationCompactAdaptation(.popover)
+            }
+            if iso != nil {
+                Button { set(nil) } label: { TKIcon("x", size: 12).foregroundStyle(TK.textTertiary) }
+                    .buttonStyle(.plain).tkHitSlop().accessibilityLabel(Text("Clear \(label.lowercased())"))
+            }
+        }
+    }
+}

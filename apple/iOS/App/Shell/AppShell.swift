@@ -26,6 +26,7 @@ struct AppShell: View {
         .environment(toasts)
         .environment(engine)
         .environment(model)
+        .sheet(isPresented: $router.quickAddOpen) { QuickAddSheet() }
         .sheet(isPresented: $router.moreOpen) { MoreSheet(engine: engine, router: router).presentationDetents([.medium]) }
         .tint(TK.textPrimary)
     }
@@ -82,6 +83,8 @@ struct ScreenView: View {
         case .my: MyTasksScreen()
         case .inbox: InboxScreen()
         case .boards: BoardsScreen()
+        case .board(let id, let view): BoardScreen(boardId: id, initialView: view)
+        case .task(let id): TaskScreen(taskId: id)
         default: PlaceholderScreen(title: "\(route)")
         }
     }

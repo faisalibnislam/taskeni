@@ -118,3 +118,97 @@ extension Engine {
         return map
     }
 }
+
+extension Engine {
+    /// `moveTask`: a card to a list and position; moving into or out of the completion list
+    /// completes or reopens it, as on the web.
+    func moveTask(_ id: String, to listId: String, index: Int?, toasts: Toasts? = nil) {
+        var why: String?, fromName = "", toName = ""
+        edit { s in
+            guard var t = s.tasks[id], let to = s.lists[listId], to.str("boardId") == t.str("boardId") else { return }
+            let board = s.boards[to.string("boardId")] ?? [:]
+            let from = s.lists[t.string("listId")] ?? to
+            fromName = from.string("name"); toName = to.string("name")
+            var siblings = Engine.columnCards(s, listId).filter { $0.id != id }
+            let at = max(0, min(index ?? siblings.count, siblings.count))
+            t["listId"] = .string(listId)
+            siblings.insert(t, at: at)
+            for (i, x) in siblings.enumerated() {
+                if x.id == id { t["order"] = .num(i) } else { s.tasks[x.id]?["order"] = .num(i) }
+            }
+            let completion = board.str("completionListId")
+            if completion == listId && !t.bool("done") {
+                t["done"] = true; t["completedAt"] = .nowMs
+                s.tasks[id] = t
+                Engine.logAct(&s, id, "completed this task by moving it to " + toName)
+                why = "completed"
+            } else if completion == from.id && completion != listId && t.bool("done") {
+                t["done"] = false; t["completedAt"] = .null
+                s.tasks[id] = t
+                Engine.logAct(&s, id, "reopened this task by moving it to " + toName)
+                why = "reopened"
+            } else {
+                s.tasks[id] = t
+                if from.id != listId { Engine.logAct(&s, id, "moved this from \(fromName) to \(toName)") }
+            }
+            s.tasks[id]?["updatedAt"] = .nowMs
+        }
+        if let why {
+            toasts?.push(Toast(tone: .success, title: why == "completed" ? "Task completed" : "Task reopened",
+                               description: why == "completed" ? "\(toName) is this board’s completion list, so moving a task in completes it."
+                                   : "\(fromName) is this board’s completion list, so moving a task out reopens it."))
+        } else if fromName != toName {
+            toasts?.push(Toast(tone: .success, title: "Task moved to " + toName))
+        }
+    }
+
+    /// Adds a task to a list (the column composer, Quick add).
+    @discardableResult
+    func addTask(board: String, list: String, title: String, extra: Doc = [:], toasts: Toasts? = nil) -> String {
+        var id = ""
+        edit { s in id = Engine.addTask(&s, board: board, list: list, title: title, extra: extra) }
+        toasts?.push(Toast(tone: .success, title: "Task added to " + (state.lists[list]?.string("name") ?? "the list")))
+        return id
+    }
+
+    func addList(board: String, name: String) {
+        edit { s in
+            guard var b = s.boards[board] else { return }
+            let id = UID.make("l")
+            var order = b.strings("listOrder")
+            s.lists[id] = ["id": .string(id), "boardId": .string(board), "wsId": b["wsId"] ?? .null, "name": .string(name),
+                           "order": .num(order.count), "archived": false]
+            order.append(id)
+            b["listOrder"] = .strings(order)
+            s.boards[board] = b
+        }
+    }
+
+    func renameList(_ id: String, _ name: String) { edit { s in s.lists[id]?["name"] = .string(name) } }
+
+    func archiveList(_ id: String) {
+        edit { s in
+            guard let l = s.lists[id] else { return }
+            s.lists[id]?["archived"] = true
+            if var b = s.boards[l.string("boardId")] {
+                b["listOrder"] = .strings(b.strings("listOrder").filter { $0 != id })
+                s.boards[l.string("boardId")] = b
+            }
+            for (tid, t) in s.tasks where t.str("listId") == id && !t.bool("archived") {
+                s.tasks[tid]?["archived"] = true
+                s.tasks[tid]?["archivedWithList"] = .string(id)
+            }
+        }
+    }
+
+    func patchBoard(_ id: String, _ fields: Doc) { edit { s in for (k, v) in fields { s.boards[id]?[k] = v } } }
+
+    func patchTask(_ id: String, _ fields: Doc, log: String? = nil) {
+        edit { s in
+            guard s.tasks[id] != nil else { return }
+            for (k, v) in fields { s.tasks[id]?[k] = v }
+            s.tasks[id]?["updatedAt"] = .nowMs
+            if let log { Engine.logAct(&s, id, log) }
+        }
+    }
+}

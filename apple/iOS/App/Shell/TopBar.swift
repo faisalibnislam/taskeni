@@ -16,10 +16,9 @@ struct TopBar: View {
         HStack(spacing: 8) {
             if compact {
                 if showBack {
-                    TKIconButton("chevron-left", label: "Back", size: .lg) { router.back() }
-                } else {
-                    workspace
+                    TKIconButton("chevron-left", label: "Back", size: .md) { router.back() }
                 }
+                workspace
                 Spacer(minLength: 0)
                 TKIconButton("keni-ai", label: "Ask Keni AI", variant: .keni, size: .lg) { router.keniOpen = true }
                 TKIconButton("plus", label: "Add a task", variant: .primary, size: .lg) { router.quickAddOpen = true }
