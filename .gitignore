@@ -93,3 +93,6 @@ graphify-out/
 .claude/*-screens/
 .claude/*.jpg
 .claude/*.png
+
+# The bundled web app for iPhone and iPad (npm run build:ios-web)
+/apple/iOS/WebApp

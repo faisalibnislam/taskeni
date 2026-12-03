@@ -3,9 +3,9 @@ import TaskeniKit
 import UIKit
 import UserNotifications
 
-/// Taskeni for iPhone, iPad and iPhone Duo: the web app in a thin native shell
-/// (docs/CROSS_PLATFORM.md). One window; it resizes freely (Split View, Stage Manager, the Duo's
-/// two displays) and the web layout follows the window's width.
+/// Taskeni for iPhone, iPad and iPhone Duo: native navigation and lists around the web app's
+/// pages, with one data layer in the page (docs/IOS_HYBRID_PLAN.md). One window; it resizes freely
+/// (Split View, Stage Manager, the Duo's two displays): tabs when narrow, a sidebar when wide.
 @main
 struct TaskeniShellApp: App {
     @UIApplicationDelegateAdaptor(ShellAppDelegate.self) private var delegate
@@ -62,9 +62,9 @@ enum QuickAction {
         let model = ShellModel.shared
         switch item.type {
         case "app.taskeni.newTask": model.newTask()
-        case "app.taskeni.inbox": model.web.show(path: "/inbox")
-        case "app.taskeni.myTasks": model.web.show(path: "/my")
-        case "app.taskeni.search": model.web.show(path: "/search")
+        case "app.taskeni.inbox": model.show(path: "/inbox")
+        case "app.taskeni.myTasks": model.show(path: "/my")
+        case "app.taskeni.search": model.show(path: "/search")
         default: break
         }
     }
@@ -128,7 +128,7 @@ final class ShellAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificatio
         }
         await MainActor.run {
             let model = ShellModel.shared
-            if let path, path.hasPrefix("/") { model.web.show(path: path) } else if let key { Task { await model.openTask(key) } }
+            if let path, path.hasPrefix("/") { model.show(path: path) } else if let key { Task { await model.openTask(key) } }
         }
     }
 }

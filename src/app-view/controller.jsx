@@ -39,6 +39,7 @@ import { planOf } from '@/shared/plans';
 import { sortByVotes, voteCount, voterLine } from '@/shared/votes';
 import { cleanLaneBy, groupByLane, LANE_NONE, laneChange, laneChoices, laneKeyOf, lanesFor } from '@/shared/lanes';
 import { homeChip, placementOn, placementsOfTask, PRIVATE_HOME } from '@/shared/placements';
+import { attachEngine, inNativeFrame, NATIVE_ROUTES, postEngineNavigate } from './features/nativeEngine';
 
 /** The message a Convex function threw with `ConvexError("…")`, or a generic fallback. */
 function errorText(err) {
@@ -111,6 +112,8 @@ export default class TaskeniApp extends React.Component {
     this.measure();
     this.restoreOutbox(this.props.data && this.props.data.boot && this.props.data.boot.userId);
     this.ingest();
+    // The iPhone/iPad app's native screens read their lists from here (features/nativeEngine.js).
+    if (inNativeFrame()) { this._engine = attachEngine(this); this._engine.changed(); }
   }
   /* Edits saved on this device but never confirmed by the server (an earlier visit went offline or
      closed mid-save) go first, ahead of anything made now (src/app-view/offline.js). */
@@ -130,6 +133,7 @@ export default class TaskeniApp extends React.Component {
   }
   componentWillUnmount() {
     this._disposed = true;
+    if (this._engine) this._engine.detach();
     window.removeEventListener('popstate', this._pop);
     window.removeEventListener('resize', this._resize);
     window.removeEventListener('taskeni-native', this._fold);
@@ -215,6 +219,12 @@ export default class TaskeniApp extends React.Component {
   }
   go(h) {
     const target = h.startsWith('/') ? h : '/' + h;
+    // In the app, Home, My tasks, Inbox, Boards and Search are native screens: a link to one from a
+    // web page goes to the app (the app's own 'go' command sets _nativeGo to come here).
+    if (this._engine && !this._nativeGo && NATIVE_ROUTES.includes(target.split(/[/?#]/)[1] || 'home')) {
+      postEngineNavigate(target);
+      return;
+    }
     if (location.pathname + location.search !== target) history.pushState(null, '', target);
     this._pop();
   }
@@ -1370,6 +1380,7 @@ export default class TaskeniApp extends React.Component {
     this._rects = rects;
   }
   componentDidUpdate(prevProps) {
+    if (this._engine) this._engine.changed();
     if (prevProps.data !== this.props.data) {
       this.ingest();
       // Live again after starting from the data saved on this device: send what waited.
@@ -3679,7 +3690,8 @@ export default class TaskeniApp extends React.Component {
       }]);
 
       vals.app = {
-        isMobile, showSidebar: !isMobile, collapsed: collapsed, fold: !!this.state.fold,
+        // In the app's native frame the app draws the navigation (sidebar, tab bar) itself.
+        isMobile, showSidebar: !isMobile && !this._engine, collapsed: collapsed, fold: !!this.state.fold,
         railWidth: collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)',
         navProps: { style: { width: '100%', height: 'auto', flex: '1 1 auto', minHeight: 0, border: 'none', borderRight: 'none' } },
         wsInitial: (ws.name || 'T').slice(0, 1).toUpperCase(), wsName: ws.name || '',

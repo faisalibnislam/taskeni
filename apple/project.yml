@@ -289,6 +289,24 @@ targets:
       - path: Shared
       - path: Common/Engine/PushRegistrar.swift
       - path: CrashReporting
+      # The web app bundled in the app (npm run build:ios-web; docs/IOS_HYBRID_PLAN.md), served at
+      # taskeni-app://app. Git-ignored and built before archiving (scripts/testflight-ios.sh).
+      - path: iOS/WebApp
+        type: folder
+        optional: true
+        buildPhase: resources
+    preBuildScripts:
+      - name: Check the bundled web app
+        basedOnDependencyAnalysis: false
+        script: |
+          # Release builds must carry the bundled web app; Debug builds fall back to the server.
+          if [ ! -f "${SRCROOT}/iOS/WebApp/index.html" ]; then
+            if [ "${CONFIGURATION}" = "Release" ]; then
+              echo "error: apple/iOS/WebApp is missing. Run: npm run build:ios-web"
+              exit 1
+            fi
+            echo "warning: apple/iOS/WebApp is missing (npm run build:ios-web); this build loads the web app from the server."
+          fi
     dependencies:
       - package: TaskeniKit
       - package: Sentry
@@ -308,7 +326,7 @@ targets:
           UIImageName: LaunchMark
           UIImageRespectsSafeAreaInsets: true
         UIApplicationSupportsIndirectInputEvents: true
-        # One window holding the one web view; it still resizes freely (no UIRequiresFullScreen).
+        # One window: native frame and the one web view; it still resizes freely (no UIRequiresFullScreen).
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

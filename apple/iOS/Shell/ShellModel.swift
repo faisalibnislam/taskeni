@@ -24,12 +24,45 @@ final class ShellModel {
     var notice: Notice?
 
     @ObservationIgnored private(set) lazy var web = WebController(model: self)
+    /// The native screens' line to the page's engine, and where they are.
+    let engine = Engine()
+    let nav = Navigator()
+    /// The native New Task sheet.
+    var quickAddOpen = false
     @ObservationIgnored private var lastWidgetTasks: [TaskSummary]?
     @ObservationIgnored private var lastWidgetRefresh: Date?
 
     private init() {
         server = session.server
         linkInfo = session.linkInfo
+        engine.isTrusted = { [unowned self] url in self.isPageOrigin(url) }
+        engine.onNavigate = { [unowned self] path in self.nav.open(path) }
+    }
+
+    // MARK: - where pages come from
+
+    /// The web app's pages: the copy bundled in the app (production; docs/IOS_HYBRID_PLAN.md), or
+    /// the server's (local dev, a custom server, or a build without the bundle).
+    var pageBase: URL {
+        if server.mode == .production && AppScheme.isAvailable && !ShellLaunch.serverPages { return AppScheme.base }
+        return server.appURL
+    }
+
+    var usesBundle: Bool { pageBase == AppScheme.base }
+
+    func pageURL(path: String) -> URL {
+        ServerConfig(mode: server.mode, appURL: pageBase, apiURL: server.apiURL).appURL(path: path)
+    }
+
+    /// The page's own origin: where bridge and engine messages may come from.
+    func isPageOrigin(_ url: URL) -> Bool {
+        ServerConfig.origin(of: url) == ServerConfig.origin(of: pageBase)
+    }
+
+    /// Shows a page of the app: a native screen or a web page in the native frame once the app is
+    /// signed in, otherwise the web view's own page (sign-in, onboarding).
+    func show(path: String) {
+        if engine.isReady { nav.open(path) } else { web.show(path: path) }
     }
 
     var isLinked: Bool { session.isLinked }
@@ -55,6 +88,7 @@ final class ShellModel {
                 await PushRegistrar.shared.registerIfPossible()
             }
         case .unlinked:
+            engine.signedOut()
             Task { await signedOut() }
         case .timerStarted(let info):
             ShellLog.shell.notice("Timer started on \(info.taskKey, privacy: .public)")
@@ -114,30 +148,33 @@ final class ShellModel {
     func open(_ url: URL) {
         if OAuthSignIn.shared.handleCallback(url) { return }
         if url.scheme == "http" || url.scheme == "https" {
-            if server.isAppOrigin(url) { web.show(path: Self.pathAndQuery(of: url)) } else { web.safariURL = url }
+            if server.isAppOrigin(url) { show(path: Self.pathAndQuery(of: url)) } else { web.safariURL = url }
             return
         }
         guard let link = DeepLink(url: url) else { return }
         switch link {
         case .quickAdd: newTask()
-        case .openPath(let path): web.show(path: path)
+        case .openPath(let path): show(path: path)
         case .openTask(let key): Task { await openTask(key) }
         case .addTask(let title, let description): Task { await addSharedTask(title: title, description: description) }
         }
     }
 
     func openTask(_ key: String) async {
-        guard let api = session.api() else { web.show(path: "/home"); return }
+        guard let api = session.api() else { show(path: "/home"); return }
         do {
             let task = try await api.task(key)
-            web.show(path: Self.pathAndQuery(of: server.taskURL(boardId: task.boardId, taskId: task.id)))
+            show(path: Self.pathAndQuery(of: server.taskURL(boardId: task.boardId, taskId: task.id)))
         } catch {
             notice = Notice(title: String(localized: "Couldn't Open \(key)"), message: error.localizedDescription)
         }
     }
 
-    /// The web app's own new-task dialog (Quick Add widget, Control Center, home-screen action).
-    func newTask() { web.newTask() }
+    /// New Task (Quick Add widget, Control Center, home-screen action, the + buttons): the native
+    /// sheet once signed in, otherwise the web app's own dialog.
+    func newTask() {
+        if engine.isReady { quickAddOpen = true } else { web.newTask() }
+    }
 
     /// A task from the share extension's "Open in Taskeni" hand-off: added through the API on the
     /// default board, then opened.
@@ -151,7 +188,7 @@ final class ShellModel {
                 return
             }
             let task = try await api.createTask(NewTask(board: board, title: title, description: description))
-            web.show(path: Self.pathAndQuery(of: server.taskURL(boardId: task.boardId, taskId: task.id)))
+            show(path: Self.pathAndQuery(of: server.taskURL(boardId: task.boardId, taskId: task.id)))
             await refreshWidgets(force: true)
         } catch {
             notice = Notice(title: String(localized: "Couldn't Add the Shared Task"), message: error.localizedDescription)
@@ -207,6 +244,9 @@ enum ShellLog {
 enum ShellLaunch {
     static let arguments = ProcessInfo.processInfo.arguments
     static var isUITest: Bool { arguments.contains("--ui-test") }
+
+    /// `--server-pages`: load the web app from the server even when the build bundles it (debugging).
+    static var serverPages: Bool { arguments.contains("--server-pages") }
 
     /// `--start-url <url>`: load this page instead of the server's app URL (tests, screenshots).
     static var startURL: URL? {

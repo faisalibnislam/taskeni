@@ -13,14 +13,17 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
     private var session: ASWebAuthenticationSession?
     /// The web view that started the sign-in (the code goes back to it).
     private weak var waiting: WebController?
-    private var appURL: URL?
+    /// Where the page that started the sign-in lives (the bundled app, or the server in dev): the
+    /// code comes back to it.
+    private var returnBase: URL?
 
-    /// Starts the sign-in for `backendURL` (the backend's `/api/auth/signin/<provider>`).
-    /// `onCancel` runs when the person closes the sheet, so the page can reset its button.
-    func start(_ backendURL: URL, from controller: WebController, appURL: URL, onCancel: @escaping @MainActor () -> Void) {
+    /// Starts the sign-in for `backendURL` (the backend's `/api/auth/signin/<provider>`) through the
+    /// web app's start page on `startBase` (the server). `onCancel` runs when the person closes the
+    /// sheet, so the page can reset its button.
+    func start(_ backendURL: URL, from controller: WebController, startBase: URL, returnBase: URL, onCancel: @escaping @MainActor () -> Void) {
         session?.cancel()
         waiting = controller
-        self.appURL = appURL
+        self.returnBase = returnBase
         // The completion runs off the main thread; hop back before touching anything.
         let completion: @Sendable (URL?, (any Error)?) -> Void = { url, error in
             Task { @MainActor in
@@ -30,7 +33,7 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
                 onCancel()
             }
         }
-        let session = ASWebAuthenticationSession(url: OAuthHandoff.startURL(for: backendURL, appURL: appURL),
+        let session = ASWebAuthenticationSession(url: OAuthHandoff.startURL(for: backendURL, appURL: startBase),
                                                  callback: .customScheme(OAuthHandoff.callbackScheme),
                                                  completionHandler: completion)
         session.presentationContextProvider = self
@@ -44,8 +47,8 @@ final class OAuthSignIn: NSObject, ASWebAuthenticationPresentationContextProvidi
     /// Returns false if the URL wasn't a usable sign-in callback.
     @discardableResult
     func handleCallback(_ url: URL) -> Bool {
-        guard OAuthHandoff.isCallback(url), let controller = waiting, let appURL,
-              let target = OAuthHandoff.returnURL(from: url, appURL: appURL) else { return false }
+        guard OAuthHandoff.isCallback(url), let controller = waiting, let returnBase,
+              let target = OAuthHandoff.returnURL(from: url, appURL: returnBase) else { return false }
         waiting = nil
         controller.finishSignIn(loading: target)
         return true

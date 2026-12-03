@@ -1,0 +1,14 @@
+/* The iPhone and iPad app's native frame (docs/IOS_HYBRID_PLAN.md): the app draws the tab bar,
+   sidebar and navigation bar itself, so the page shows only its content. The app's bootstrap script
+   sets data-native-frame on <html> before the page runs. */
+html[data-native-frame] [data-tk-topbar],
+html[data-native-frame] .tk-tabbar,
+html[data-native-frame] .tk-sidebar-wrap,
+html[data-native-frame] .tk-mac-topgutter { display: none !important; }
+/* The app's navigation bar sits above the page, so the room screens keep for the floating top bar goes. */
+html[data-native-frame] .tk-shell { padding-top: 0 !important; }
+html[data-native-frame] .tkscroll > div:first-child { padding-top: 12px !important; }
+html[data-native-frame] .tkscroll [style*="padding-top: 92px"] { padding-top: 12px !important; }
+/* No prices, plan upgrades or buy links in the App Store app (App Review 3.1.1); upgrades happen on the web. */
+html[data-native-frame] [data-tk-upgrade],
+html[data-native-frame] [data-tk-price] { display: none !important; }

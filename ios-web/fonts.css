@@ -1,0 +1,10 @@
+/* Geist, which the design names directly (on the web, next/font serves it under the same name).
+   Variable weight, Latin; OFL (fonts/Geist-OFL.txt). */
+@font-face {
+  font-family: "Geist";
+  src: url("./fonts/Geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+html { font-family: "Geist", system-ui, sans-serif; }

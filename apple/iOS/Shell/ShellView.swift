@@ -3,9 +3,10 @@ import TaskeniKit
 import UIKit
 import WebKit
 
-/// The whole window: the web app, edge to edge when the page covers the safe areas itself and
-/// inside them until it does, so nothing sits under the status bar, the home indicator, the
-/// camera or an iPhone Duo's fold. The launch mark stays until the first page is up.
+/// The whole window. Signed in, the native frame (`AppFrame`: tabs or the iPad sidebar, native
+/// lists, web pages under native bars; docs/IOS_HYBRID_PLAN.md). Until then (signing in, a new
+/// account's onboarding) the web page itself, edge to edge when it covers the safe areas and inside
+/// them until it does. The launch mark stays until the first page is up.
 struct ShellView: View {
     @Bindable var web: WebController
     @Bindable var model: ShellModel
@@ -13,9 +14,14 @@ struct ShellView: View {
     var body: some View {
         ZStack {
             background.ignoresSafeArea()
-            WebViewHost(webView: web.webView)
-                // The web view moves its own content above the keyboard.
-                .ignoresSafeArea(web.coversSafeArea ? .all : .keyboard)
+            if model.engine.isReady {
+                AppFrame(model: model, nav: model.nav)
+                    .transition(.opacity)
+            } else {
+                WebSlot(webView: web.webView)
+                    // The web view moves its own content above the keyboard.
+                    .ignoresSafeArea(web.coversSafeArea ? .all : .keyboard)
+            }
             if !web.hasLoadedOnce {
                 if let error = web.loadError {
                     LoadErrorView(message: error) { web.reload() }
@@ -33,11 +39,15 @@ struct ShellView: View {
         .animation(TKMotion.crossfade, value: web.hasLoadedOnce)
         .animation(TKMotion.crossfade, value: web.signInPhase)
         .animation(TKMotion.crossfade, value: web.loadError)
+        .animation(TKMotion.crossfade, value: model.engine.isReady)
         .sheet(item: $web.safariURL) { url in
             SafariView(url: url).ignoresSafeArea()
         }
         .sheet(item: $web.shareURL) { url in
             ShareSheet(items: [url]).ignoresSafeArea()
+        }
+        .sheet(isPresented: $model.quickAddOpen) {
+            QuickAddSheet(engine: model.engine)
         }
         .alert(String(localized: "Couldn't Sign In"), isPresented: Binding(get: { web.signInError != nil }, set: { if !$0 { web.signInError = nil } })) {
             Button(String(localized: "OK"), role: .cancel) {}
@@ -49,9 +59,9 @@ struct ShellView: View {
         } message: {
             Text(model.notice?.message ?? "")
         }
-        // The page keeps its own Light/Dark setting: the status bar, alerts and sheets follow
-        // the page, so the clock stays readable over a dark page on a phone set to light.
-        .preferredColorScheme(pageScheme)
+        // Before the native frame, the page keeps its own Light/Dark setting (the status bar, alerts
+        // and sheets follow it); the native frame follows the system, as other iOS apps do.
+        .preferredColorScheme(model.engine.isReady ? nil : pageScheme)
     }
 
     /// Light or dark from the page's background (nil until the first page is up: the system's).
@@ -67,13 +77,6 @@ struct ShellView: View {
         if let color = web.pageBackground { return Color(uiColor: color) }
         return Color("Background")
     }
-}
-
-/// The WKWebView, placed by SwiftUI (it is created once and kept by `WebController`).
-struct WebViewHost: UIViewRepresentable {
-    let webView: WKWebView
-    func makeUIView(context: Context) -> WKWebView { webView }
-    func updateUIView(_ view: WKWebView, context: Context) {}
 }
 
 /// The same picture as the launch screen (UILaunchScreen), so launching shows no jump; a spinner

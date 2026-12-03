@@ -19,6 +19,7 @@
 @import "../styles/keni.css";
 @import "../styles/responsive.css";
 @import "../styles/mac-shell.css";
+@import "../styles/native-frame.css";
 
 @theme inline {
   --font-sans: "Geist", system-ui, sans-serif;

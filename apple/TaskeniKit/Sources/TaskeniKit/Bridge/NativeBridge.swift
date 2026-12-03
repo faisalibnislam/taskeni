@@ -30,9 +30,12 @@ public enum NativeBridge {
     /// for the window buttons (they sit inside its sidebar; see `src/styles/mac-shell.css`).
     /// `shellVersion`: the app's own MAJOR.UPDATE.PATCH (docs/CROSS_PLATFORM.md; the page shows it in
     /// Settings when it differs from the web's). `features` replaces the platform's default list.
+    /// `frame`: the iPhone/iPad app's native frame (docs/IOS_HYBRID_PLAN.md). The app draws the
+    /// navigation itself and its native screens read their lists from the page's engine
+    /// (src/app-view/features/nativeEngine.js), so the page shows only its content.
     public static func bootstrapScript(platform: Platform, deviceId: String, deviceName: String, linkedWorkspaceId: String?, embed: Bool = false,
-                                       shellVersion: String? = nil, features: [String]? = nil) -> String {
-        let payload: [String: Any] = [
+                                       shellVersion: String? = nil, features: [String]? = nil, frame: Bool = false) -> String {
+        var payload: [String: Any] = [
             "platform": platform.rawValue,
             "version": shellVersion ?? version,
             "deviceId": deviceId,
@@ -43,9 +46,11 @@ public enum NativeBridge {
             // "appleNative" (iPhone/iPad): Sign in with Apple in the app's own sheet (`appleSignIn`).
             "features": features ?? (platform == .ios ? ["oauth", "appleNative"] : ["oauth"]),
         ]
+        if frame { payload["frame"] = true }
         let json = (try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        var mark = embed ? "document.documentElement.setAttribute(\"data-native-embed\", \"\");" : ""
+        var mark = embed || frame ? "document.documentElement.setAttribute(\"data-native-embed\", \"\");" : ""
+        if frame { mark += "document.documentElement.setAttribute(\"data-native-frame\", \"\");" }
         if platform == .macos { mark += "document.documentElement.setAttribute(\"data-shell\", \"mac\");" }
         return "window.TaskeniNative = Object.freeze(\(json));" + mark
     }

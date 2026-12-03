@@ -76,6 +76,20 @@
         ".email-previews"
       ],
       "port": 4410
+    },
+    {
+      "name": "ios-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--config",
+        "vite.ios.config.mts",
+        "--port",
+        "4310",
+        "--strictPort"
+      ],
+      "port": 4310
     }
   ]
 }

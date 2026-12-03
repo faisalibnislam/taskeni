@@ -50,12 +50,15 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         config.allowsInlineMediaPlayback = true
         config.dataDetectorTypes = [.link, .phoneNumber]
         config.defaultWebpagePreferences.preferredContentMode = .recommended
+        // The web app bundled in the app, at taskeni-app://app (docs/IOS_HYBRID_PLAN.md).
+        if AppScheme.isAvailable { config.setURLSchemeHandler(AppScheme(), forURLScheme: AppScheme.scheme) }
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
 
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        webView.allowsBackForwardNavigationGestures = true
+        // The app's navigation bars and back gestures move between screens; the page keeps one entry.
+        webView.allowsBackForwardNavigationGestures = false
         webView.allowsLinkPreview = false
         webView.isOpaque = false
         webView.backgroundColor = .clear
@@ -69,6 +72,8 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         webView.isInspectable = true
         #endif
         webView.configuration.userContentController.add(WeakScriptHandler(self), name: NativeBridge.handlerName)
+        webView.configuration.userContentController.add(WeakScriptHandler(model.engine), name: Engine.handlerName)
+        model.engine.webView = webView
 
         observations = [
             webView.observe(\.url) { [weak self] wv, _ in MainActor.assumeIsolated { self?.remember(wv.url) } },
@@ -97,11 +102,11 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
     func start() {
         guard webView.url == nil else { return }
         if let url = ShellLaunch.startURL { load(url); return }
-        let server = model.server
-        if let last = model.session.prefs.lastURL.flatMap(URL.init(string:)), server.isAppOrigin(last) {
-            load(last)
+        // The page last open, on this build's page origin (an older build kept app.taskeni.app pages).
+        if let last = model.session.prefs.lastURL.flatMap(URL.init(string:)), model.isPageOrigin(last) || model.server.isAppOrigin(last) {
+            load(model.pageURL(path: ShellModel.pathAndQuery(of: last)))
         } else {
-            load(server.appURL(path: "/home"))
+            load(model.pageURL(path: "/home"))
         }
     }
 
@@ -114,8 +119,8 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
     /// Shows `path` of the web app: in-app (the web app routes on `navigate`, keeping its state)
     /// once a page is up, otherwise as a page load.
     func show(path: String) {
-        let url = model.server.appURL(path: path)
-        guard hasLoadedOnce, let current = webView.url, model.server.isAppOrigin(current) else {
+        let url = model.pageURL(path: path)
+        guard hasLoadedOnce, let current = webView.url, model.isPageOrigin(current) else {
             if webView.isLoading && !hasLoadedOnce { afterLoad.append { [weak self] in self?.show(path: path) } } else { load(url) }
             return
         }
@@ -144,7 +149,10 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
                                                   shellVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
                                                   // Google/Apple sign-in in the system sheet, which closes itself on the
                                                   // redirect (oauthRedirect); Sign in with Apple natively (appleNative).
-                                                  features: ["oauth", "oauthRedirect", "appleNative"])
+                                                  features: ["oauth", "oauthRedirect", "appleNative"],
+                                                  // The native frame: the app draws the navigation and
+                                                  // the lists (src/app-view/features/nativeEngine.js).
+                                                  frame: true)
         ucc.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
@@ -167,7 +175,7 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
 
     /// Remembers the page so the next launch opens where the person left off (not sign-in pages).
     private func remember(_ url: URL?) {
-        guard let url, model.server.isAppOrigin(url) else { return }
+        guard let url, model.isPageOrigin(url) else { return }
         let path = url.path
         if ["/signin", "/signup", "/oauth", "/verify", "/invite", "/connect"].contains(where: { path.hasPrefix($0) }) { return }
         model.session.prefs.lastURL = url.absoluteString
@@ -197,7 +205,7 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
     /// sign-in page the code came back to.
     func finishSignIn(loading url: URL) {
         markFinishing()
-        guard hasLoadedOnce, let current = webView.url, model.server.isAppOrigin(current),
+        guard hasLoadedOnce, let current = webView.url, model.isPageOrigin(current),
               let json = try? JSONSerialization.data(withJSONObject: [url.absoluteString]),
               let literal = String(data: json, encoding: .utf8) else {
             load(url)
@@ -223,7 +231,7 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         comps.scheme = origin.protocol
         comps.host = origin.host
         if origin.port != 0 { comps.port = origin.port }
-        guard let pageURL = comps.url, model.server.isAppOrigin(pageURL), let msg = BridgeMessage(body: message.body) else { return }
+        guard let pageURL = comps.url, model.isPageOrigin(pageURL), let msg = BridgeMessage(body: message.body) else { return }
         model.handle(msg, from: pageURL)
     }
 
@@ -237,6 +245,7 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
             model.open(url)
             return (.cancel, preferences)
         }
+        if scheme == AppScheme.scheme { return (model.usesBundle ? .allow : .cancel, preferences) }
         if !["http", "https", "about", "blob", "data", "javascript"].contains(scheme) {
             await UIApplication.shared.open(url) // mailto:, tel:, maps…
             return (.cancel, preferences)
@@ -246,9 +255,20 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         // "Continue with Google": Google refuses web views, so it runs in the system sign-in sheet.
         if isMainFrame && OAuthHandoff.isStart(url) && !server.isAppOrigin(url) {
             beginSignIn()
-            OAuthSignIn.shared.start(url, from: self, appURL: server.appURL) { [weak self] in
+            OAuthSignIn.shared.start(url, from: self, startBase: server.appURL, returnBase: model.pageBase) { [weak self] in
                 self?.endSignIn()
                 self?.reload()
+            }
+            return (.cancel, preferences)
+        }
+        // With the bundled app, a link to an app.taskeni.app page opens that page in the app; the
+        // pages that only the server has (sign-in hand-offs, shared boards and forms, admin) open in Safari.
+        if isMainFrame && model.usesBundle && server.isAppOrigin(url) {
+            let path = ShellModel.pathAndQuery(of: url)
+            if ["/oauth", "/s/", "/f/", "/connect", "/admin", "/api/"].contains(where: { path.hasPrefix($0) }) {
+                safariURL = url
+            } else {
+                model.show(path: path)
             }
             return (.cancel, preferences)
         }
@@ -278,6 +298,13 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         let waiting = afterLoad
         afterLoad = []
         waiting.forEach { $0() }
+        #if DEBUG
+        // What the bundled page can use at its own origin (WebCrypto, IndexedDB, the Convex socket).
+        let check = "JSON.stringify({origin: location.origin, secure: window.isSecureContext, subtle: !!(window.crypto && crypto.subtle), idb: !!window.indexedDB, ls: (()=>{try{localStorage.setItem('tk:probe','1');return true}catch(e){return false}})()})"
+        webView.evaluateJavaScript(check) { result, _ in
+            ShellLog.shell.notice("Page check: \(String(describing: result), privacy: .public)")
+        }
+        #endif
         // Edge to edge only when the page asks for it (viewport-fit=cover) and so places its
         // content with env(safe-area-inset-*) itself.
         let probe = "(document.querySelector('meta[name=viewport]')||{}).content||''"
@@ -302,11 +329,18 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
             : ns.localizedDescription
     }
 
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    /// WebKit ended the page's process (memory pressure in the background): reload it. The engine
+    /// says `ready` again and the native screens' lists come back; edits were already in IndexedDB.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        model.engine.pageReloading()
+        webView.reload()
+    }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if let url = action.request.url {
-            if model.server.isInternal(url) && url.scheme?.hasPrefix("http") == true { webView.load(URLRequest(url: url)) } else { safariURL = url }
+            if model.server.isAppOrigin(url) && model.usesBundle { model.show(path: ShellModel.pathAndQuery(of: url)) }
+            else if model.server.isInternal(url) && url.scheme?.hasPrefix("http") == true { webView.load(URLRequest(url: url)) }
+            else { safariURL = url }
         }
         return nil
     }
