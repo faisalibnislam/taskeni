@@ -22,7 +22,8 @@ struct ShellView: View {
                     // The web view moves its own content above the keyboard.
                     .ignoresSafeArea(web.coversSafeArea ? .all : .keyboard)
             }
-            if !web.hasLoadedOnce {
+            // With the last session's lists restored, they show at once; the page starts behind them.
+            if !web.hasLoadedOnce && !model.engine.isReady {
                 if let error = web.loadError {
                     LoadErrorView(message: error) { web.reload() }
                         .transition(.opacity)

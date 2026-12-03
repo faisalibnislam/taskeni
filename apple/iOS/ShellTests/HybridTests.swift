@@ -79,6 +79,41 @@ struct EngineTests {
         #expect(engine.home == nil)
     }
 
+    /// The last lists are saved, shown at the next launch before the page is up, and gone on sign-out.
+    @Test func launchSnapshot() {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("EngineSnapshot-\(UUID().uuidString)", isDirectory: true)
+        let first = Engine()
+        first.snapshotDirectory = dir
+        send(first, ###"{"type":"ready","onboarding":false,"me":{"id":"u","name":"Dana Fisk","initials":"DF","avatar":null},"workspace":{"id":"ws","name":"Airly"}}"###)
+        send(first, ###"{"type":"update","name":"home","data":{"greeting":"Good morning, Dana","date":"2026-12-03","counts":{"open":1,"overdue":0,"today":1,"unread":0},"overdue":[],"dueToday":[],"upcoming":[],"boards":[]}}"###)
+        send(first, ###"{"type":"update","name":"inbox","data":{"tab":"mentions","unread":0,"cards":[]}}"###)
+        #expect(first.isLive)
+
+        let next = Engine()
+        next.snapshotDirectory = dir
+        #expect(next.restoreSnapshot())
+        #expect(next.isReady)
+        #expect(!next.isLive, "shown from the snapshot until the page says ready")
+        #expect(next.home?.counts.today == 1)
+        #expect(next.me?.name == "Dana Fisk")
+        #expect(next.inbox == nil, "only the Activity tab is kept")
+
+        // The page asks to sign in: the saved lists go.
+        next.pageIsSignedOut()
+        #expect(!next.isReady)
+        let after = Engine()
+        after.snapshotDirectory = dir
+        #expect(!after.restoreSnapshot())
+    }
+
+    @Test func homeFeedsTheWidgets() {
+        let engine = Engine()
+        var got: HomeFeed?
+        engine.onHome = { got = $0 }
+        send(engine, ###"{"type":"update","name":"home","data":{"greeting":"Hi","date":"2026-12-03","counts":{"open":0,"overdue":0,"today":0,"unread":0},"overdue":[],"dueToday":[],"upcoming":[],"boards":[]}}"###)
+        #expect(got?.date == "2026-12-03")
+    }
+
     @Test func pageAndNavigate() {
         let engine = Engine()
         var asked: String?

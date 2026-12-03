@@ -37,6 +37,13 @@ final class ShellModel {
         linkInfo = session.linkInfo
         engine.isTrusted = { [unowned self] url in self.isPageOrigin(url) }
         engine.onNavigate = { [unowned self] path in self.nav.open(path) }
+        engine.onHome = { [unowned self] home in self.widgetsFromEngine(home) }
+        // iPhone: the last lists show at once on the next launch, while the page starts.
+        if usesNativeFrame {
+            engine.snapshotDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+                .appendingPathComponent("EngineSnapshot", isDirectory: true)
+            if session.isLinked && !ShellLaunch.isUITest && ShellLaunch.startURL == nil { engine.restoreSnapshot() } else { engine.clearSnapshot() }
+        }
     }
 
     /// iPhone: the native frame (tabs, native lists, web pages under native bars). iPad: the web
@@ -229,6 +236,22 @@ final class ShellModel {
         SharedStore.saveSnapshot(WidgetSnapshot(today: home.today, tasks: tasks, appURL: server.appURL))
         guard tasks != lastWidgetTasks else { return }
         lastWidgetTasks = tasks
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// The widgets' snapshot from the page's own Home data (iPhone, while the app runs): overdue and
+    /// due today, the same tasks the REST refresh picks. Reloads the widgets only when that changed.
+    private func widgetsFromEngine(_ home: HomeFeed) {
+        guard isLinked else { return }
+        let tasks = (home.overdue + home.dueToday).filter { !$0.done }.map { row in
+            TaskSummary(id: row.id, key: row.key ?? "", title: row.title, board: row.boardName, boardId: row.boardId,
+                        list: row.listName ?? "", assignees: row.assignees.map(\.name), priority: row.priority ?? "none",
+                        dueDate: row.due, done: row.done, url: server.appURL(path: row.path).absoluteString)
+        }
+        lastWidgetRefresh = Date()
+        guard tasks != lastWidgetTasks else { return }
+        lastWidgetTasks = tasks
+        SharedStore.saveSnapshot(WidgetSnapshot(today: home.date, tasks: tasks, appURL: server.appURL))
         WidgetCenter.shared.reloadAllTimelines()
     }
 

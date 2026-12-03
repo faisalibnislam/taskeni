@@ -61,6 +61,13 @@ final class WebSlotView: UIView {
         if window != nil { WebPlacement.shared.attach(self, webView: webView) } else { WebPlacement.shared.detach(self, webView: webView) }
     }
 
+    #if DEBUG
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        ShellLog.shell.notice("SLOT \(self.isParking ? "parking" : "main") bounds \(self.bounds.width)x\(self.bounds.height) web \(self.webView.superview === self ? "here" : "away") win \(self.window?.bounds.width ?? -1)")
+    }
+    #endif
+
     func adopt(_ webView: WKWebView) {
         still?.removeFromSuperview()
         still = nil

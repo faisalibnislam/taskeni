@@ -16,8 +16,11 @@ import WebKit
 final class Engine: NSObject, WKScriptMessageHandler {
     static let handlerName = "taskeniEngine"
 
-    /// Signed in, past onboarding, with the workspace loaded: the native screens can show.
+    /// Signed in, past onboarding, with the workspace loaded: the native screens can show. True from
+    /// launch when the last session's lists were saved (`restoreSnapshot`), before the page is up.
     private(set) var isReady = false
+    /// The page's engine is attached and answering (commands wait for this).
+    private(set) var isLive = false
     /// Signed in but still choosing a first board: the web page shows onboarding.
     private(set) var onboarding = false
     private(set) var me: EnginePerson?
@@ -34,6 +37,11 @@ final class Engine: NSObject, WKScriptMessageHandler {
 
     /// A link inside a web page to a screen that's native here (Home, Inbox…).
     @ObservationIgnored var onNavigate: ((String) -> Void)?
+    /// New Home data (the widgets' snapshot comes from it).
+    @ObservationIgnored var onHome: ((HomeFeed) -> Void)?
+    /// Where the last lists are kept for the next launch (nil: not kept).
+    @ObservationIgnored var snapshotDirectory: URL?
+    @ObservationIgnored private var liveWaiters: [CheckedContinuation<Void, Error>] = []
     /// Whether a message came from the app's own page (main frame, the page origin).
     @ObservationIgnored var isTrusted: (URL) -> Bool = { _ in false }
     @ObservationIgnored weak var webView: WKWebView?
@@ -61,6 +69,8 @@ final class Engine: NSObject, WKScriptMessageHandler {
     @discardableResult
     func command(_ name: String, _ args: [String: Any] = [:]) async throws -> EngineResult {
         guard webView != nil else { throw EngineError.notReady }
+        // Shown from the launch snapshot, the page may still be starting: wait for it.
+        if !isLive { try await waitUntilLive() }
         let id = nextId
         nextId += 1
         return try await withCheckedThrowingContinuation { (c: CheckedContinuation<EngineResult, Error>) in
@@ -70,6 +80,19 @@ final class Engine: NSObject, WKScriptMessageHandler {
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(90))
                 self?.pending.removeValue(forKey: id)?.resume(throwing: EngineError.timedOut)
+            }
+        }
+    }
+
+    private func waitUntilLive() async throws {
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            liveWaiters.append(c)
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(25))
+                guard let self, !self.liveWaiters.isEmpty else { return }
+                let waiting = self.liveWaiters
+                self.liveWaiters = []
+                waiting.forEach { $0.resume(throwing: EngineError.notReady) }
             }
         }
     }
@@ -121,16 +144,29 @@ final class Engine: NSObject, WKScriptMessageHandler {
             workspace = decode(obj["workspace"], as: EngineWorkspace.self)
             onboarding = obj["onboarding"] as? Bool ?? false
             isReady = !onboarding
+            isLive = true
+            save("session", ["me": obj["me"] ?? NSNull(), "workspace": obj["workspace"] ?? NSNull()])
             // A new page (first load, a reload, another workspace): every list again.
             for (name, args) in watches { send(["type": "watch", "name": name, "args": args]) }
+            let waiting = liveWaiters
+            liveWaiters = []
+            waiting.forEach { $0.resume() }
         case "update":
             guard let name = obj["name"] as? String else { return }
             let value = obj["data"]
             switch name {
-            case "home": home = decode(value, as: HomeFeed.self)
-            case "my": myTasks = decode(value, as: MyTasksFeed.self)
-            case "inbox": inbox = decode(value, as: InboxFeed.self)
-            case "boards": boards = decode(value, as: BoardsFeed.self)
+            case "home":
+                home = decode(value, as: HomeFeed.self)
+                if let home { onHome?(home); save(name, value) }
+            case "my":
+                myTasks = decode(value, as: MyTasksFeed.self)
+                if myTasks != nil { save(name, value) }
+            case "inbox":
+                inbox = decode(value, as: InboxFeed.self)
+                if inbox?.tab == "activity" { save(name, value) }
+            case "boards":
+                boards = decode(value, as: BoardsFeed.self)
+                if boards != nil { save(name, value) }
             case "search": search = decode(value, as: SearchFeed.self)
             case "keni": keni = decode(value, as: KeniFeed.self)
             default: break
@@ -156,17 +192,67 @@ final class Engine: NSObject, WKScriptMessageHandler {
     /// The page is loading again (WebKit ended its process): the lists stay on screen until the
     /// engine says `ready` and sends them again; commands in flight fail.
     func pageReloading() {
+        isLive = false
         for c in pending.values { c.resume(throwing: EngineError.notReady) }
         pending = [:]
     }
 
-    /// The page signed out: back to the web page (sign-in) until the engine is ready again.
+    /// The page signed out: back to the web page (sign-in) until the engine is ready again, and the
+    /// saved lists are gone from this device.
     func signedOut() {
         isReady = false
+        isLive = false
         onboarding = false
+        clearSnapshot()
         home = nil; myTasks = nil; inbox = nil; boards = nil; search = nil; keni = nil
         for c in pending.values { c.resume(throwing: EngineError.notReady) }
         pending = [:]
+        let waiting = liveWaiters
+        liveWaiters = []
+        waiting.forEach { $0.resume(throwing: EngineError.notReady) }
+    }
+
+    // MARK: - launch snapshot
+
+    /// The last lists, kept so the next launch draws them at once while the page starts (they're
+    /// replaced as soon as the engine sends fresh ones). Removed on sign-out.
+    private func save(_ name: String, _ value: Any?) {
+        guard let dir = snapshotDirectory, let value, JSONSerialization.isValidJSONObject(value),
+              let data = try? JSONSerialization.data(withJSONObject: value) else { return }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? data.write(to: dir.appendingPathComponent(name + ".json"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// Shows the last session's lists right away. Returns false when there's nothing to show (first
+    /// launch, signed out), so the page decides as before.
+    @discardableResult
+    func restoreSnapshot() -> Bool {
+        guard let dir = snapshotDirectory else { return false }
+        func load<T: Decodable>(_ name: String, as: T.Type) -> T? {
+            guard let data = try? Data(contentsOf: dir.appendingPathComponent(name + ".json")) else { return nil }
+            return try? JSONDecoder().decode(T.self, from: data)
+        }
+        struct Session: Decodable { var me: EnginePerson?; var workspace: EngineWorkspace? }
+        guard let session = load("session", as: Session.self), session.me != nil, let home = load("home", as: HomeFeed.self) else { return false }
+        me = session.me
+        workspace = session.workspace
+        self.home = home
+        myTasks = load("my", as: MyTasksFeed.self)
+        inbox = load("inbox", as: InboxFeed.self)
+        boards = load("boards", as: BoardsFeed.self)
+        isReady = true
+        return true
+    }
+
+    func clearSnapshot() {
+        guard let dir = snapshotDirectory else { return }
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    /// The page turned out signed out (its sign-in page loaded while the saved lists showed).
+    func pageIsSignedOut() {
+        guard isReady && !isLive else { return }
+        signedOut()
     }
 }
 

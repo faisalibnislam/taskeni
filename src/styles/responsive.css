@@ -109,3 +109,12 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
 @media (max-width: 599px) { :root { --pad-page-x: 16px; } }
 :root[data-size="compact"] { --pad-page-x: 16px; }
 @media (min-width: 600px) and (max-width: 1023px) { :root { --pad-page-x: 24px; } }
+
+/* A narrow top bar (an iPad or a small window with Keni AI docked beside the page): the save status
+   hides and Ask Keni AI and Add a task keep only their icons, so the bar never spills over the sidebar. */
+[data-tk-topbar] { container: tk-topbar / inline-size; }
+@container tk-topbar (max-width: 600px) {
+  [data-tk-topbar] [role="status"] { display: none !important; }
+  .tk-topbar-btn > span:last-child:not(:first-child) { display: none !important; }
+  .tk-topbar-btn { padding-left: 10px !important; padding-right: 10px !important; }
+}

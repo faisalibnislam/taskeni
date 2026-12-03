@@ -61,12 +61,12 @@ export default function ShowApp({ v }) {
               <KeniLive><DS.IconButton icon="keni-ai" size="lg" label="Ask Keni AI" variant="keni" onClick={v.app?.onAssistant} /></KeniLive>
             ) : (
               <KeniLive>
-                <DS.Button iconLeft="keni-ai" iconSize={20} size="md" variant="keni" title={'Ask Keni AI (' + keyLabel('mod+j') + ')'} onClick={v.app?.onAssistant}>
+                <DS.Button iconLeft="keni-ai" iconSize={20} size="md" variant="keni" className="tk-topbar-btn" aria-label="Ask Keni AI" title={'Ask Keni AI (' + keyLabel('mod+j') + ')'} onClick={v.app?.onAssistant}>
                   Ask Keni AI
                 </DS.Button>
               </KeniLive>
             )}
-            <DS.Button iconLeft="plus" size="md" variant="secondary" onClick={v.app?.onQuickAdd} {...v.app?.darkBtn}>
+            <DS.Button iconLeft="plus" size="md" variant="secondary" className="tk-topbar-btn" aria-label="Add a task" onClick={v.app?.onQuickAdd} {...v.app?.darkBtn}>
               Add a task
             </DS.Button>
             {v.app?.showSidebar ? (

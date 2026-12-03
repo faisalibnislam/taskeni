@@ -37,6 +37,8 @@ function rebase(snap) {
   return walk(snap);
 }
 
+const EMPTY_PAGE = { page: [], isDone: true, continueCursor: '', splitCursor: null, pageStatus: null };
+
 const demoError = () => Promise.reject({ data: DEMO_NOTE });
 
 /** Sample answers for the few queries the screens ask the server directly. */
@@ -49,9 +51,11 @@ function cannedQuery(name) {
 }
 
 const fakeConvex = {
-  watchQuery(query) {
+  watchQuery(query, args) {
     const name = (query && query[FN]) || '';
-    return { onUpdate: () => () => {}, localQueryResult: () => cannedQuery(name), localQueryLogs: () => undefined, journal: () => undefined };
+    // Paginated lists (Keni's chats, the audit log) are one empty, finished page.
+    const result = args && args.paginationOpts ? EMPTY_PAGE : cannedQuery(name);
+    return { onUpdate: () => () => {}, localQueryResult: () => result, localQueryLogs: () => undefined, journal: () => undefined };
   },
   query: (query) => Promise.resolve(cannedQuery((query && query[FN]) || '')),
   // Background writes (presence, read markers) quietly succeed; actions are user-started, so they explain.

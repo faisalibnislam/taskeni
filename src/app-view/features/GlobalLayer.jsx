@@ -309,7 +309,8 @@ export function GlobalLayer({ app }) {
       <div id="tk-focus-live" className="tk-sr-only" aria-live="polite" />
       <AppEffects app={app} />
       <AppContextMenus app={app} open={(o) => setOverlay(o)} selected={live} toggleSelect={(id) => toggleSelect(id, false)} clearSelection={() => setSelected([])} />
-      <NativeBridge app={app} />
+      {/* The demo's sample workspace never links the app or feeds its widgets. */}
+      {app.props.demo ? null : <NativeBridge app={app} />}
       <FileDrop app={app} />
       {live.length ? <BulkBar app={app} ids={live} onPick={(kind) => setOverlay({ kind, ids: live })} onClear={() => setSelected([])} /> : null}
       {overlay && overlay.kind === 'palette' ? <Palette app={app} actions={paletteActions} onClose={close} onAsk={(text) => setOverlay({ kind: 'assistant', q: text })} initialQuery={overlay.q || ''} /> : null}

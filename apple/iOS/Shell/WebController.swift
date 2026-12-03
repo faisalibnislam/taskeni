@@ -49,7 +49,9 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         config.applicationNameForUserAgent = "Mobile/15E148" + NativeBridge.userAgentSuffix(.ios)
         config.allowsInlineMediaPlayback = true
         config.dataDetectorTypes = [.link, .phoneNumber]
-        config.defaultWebpagePreferences.preferredContentMode = .recommended
+        // Mobile on iPad too: the page is responsive and sizes itself to the window. iPad's desktop mode
+        // (.recommended) can lay it out at 980pt and scale it, which collapsed the sidebar and Keni AI.
+        config.defaultWebpagePreferences.preferredContentMode = .mobile
         // The web app bundled in the app, at taskeni-app://app (docs/IOS_HYBRID_PLAN.md).
         if AppScheme.isAvailable { config.setURLSchemeHandler(AppScheme(), forURLScheme: AppScheme.scheme) }
         webView = WKWebView(frame: .zero, configuration: config)
@@ -74,6 +76,9 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
         #endif
         webView.configuration.userContentController.add(WeakScriptHandler(self), name: NativeBridge.handlerName)
         webView.configuration.userContentController.add(WeakScriptHandler(model.engine), name: Engine.handlerName)
+        #if DEBUG
+        webView.configuration.userContentController.add(PageLog(), name: "taskeniDebug")
+        #endif
         model.engine.webView = webView
 
         observations = [
@@ -155,6 +160,19 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
                                                   // the lists (src/app-view/features/nativeEngine.js).
                                                   frame: model.usesNativeFrame)
         ucc.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #if DEBUG
+        // The page's errors in the app's log (Console.app / `log stream`), for testing in the simulator.
+        let errors = """
+        (function(){var h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.taskeniDebug;if(!h)return;
+        var send=function(k,m){try{h.postMessage(k+': '+String(m).slice(0,600))}catch(e){}};
+        window.addEventListener('error',function(e){send('error',(e.message||'')+' @ '+(e.filename||'')+':'+(e.lineno||''))});
+        window.addEventListener('unhandledrejection',function(e){send('rejection',e.reason&&(e.reason.stack||e.reason.message)||e.reason)});
+        var str=function(a){try{return a&&a.stack||(typeof a==='object'?JSON.stringify(a):String(a))}catch(e){return String(a)}};
+        var sz=function(k){send(k,innerWidth+'x'+innerHeight)};sz('size0');addEventListener('resize',function(){sz('resize')});setTimeout(function(){sz('t1 vv'+(window.visualViewport?visualViewport.scale.toFixed(2):'?'));var m=document.querySelector('meta[name=viewport]');send('meta',m&&m.content);if(m&&innerWidth<1000){var c=m.content;m.setAttribute('content','width=device-width');m.setAttribute('content',c);setTimeout(function(){sz('after')},400)}},2500);
+        var ce=console.error;console.error=function(){try{send('console.error',Array.prototype.map.call(arguments,str).join(' '))}catch(e){}return ce.apply(console,arguments)};})();
+        """
+        ucc.addUserScript(WKUserScript(source: errors, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #endif
     }
 
     func reload() {
@@ -176,6 +194,9 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
 
     /// Remembers the page so the next launch opens where the person left off (not sign-in pages).
     private func remember(_ url: URL?) {
+        #if DEBUG
+        ShellLog.shell.notice("Page URL: \(url?.absoluteString ?? "nil", privacy: .public)")
+        #endif
         guard let url, model.isPageOrigin(url) else { return }
         let path = url.path
         if ["/signin", "/signup", "/oauth", "/verify", "/invite", "/connect"].contains(where: { path.hasPrefix($0) }) { return }
@@ -295,6 +316,10 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         loadError = nil
         hasLoadedOnce = true
+        // The saved lists showed, but the page is asking to sign in: this session ended elsewhere.
+        if let path = webView.url?.path, ["/signin", "/signup", "/verify", "/invite"].contains(where: { path.hasPrefix($0) }) {
+            model.engine.pageIsSignedOut()
+        }
         pageBackground = webView.themeColor ?? webView.underPageBackgroundColor
         let waiting = afterLoad
         afterLoad = []
@@ -415,3 +440,12 @@ final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
         target?.userContentController(c, didReceive: message)
     }
 }
+
+#if DEBUG
+/// Debug builds: the page's errors, in the app's log.
+final class PageLog: NSObject, WKScriptMessageHandler {
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        ShellLog.shell.error("Page \(String(describing: message.body), privacy: .public)")
+    }
+}
+#endif
