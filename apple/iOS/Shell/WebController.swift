@@ -57,8 +57,9 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
 
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        // The app's navigation bars and back gestures move between screens; the page keeps one entry.
-        webView.allowsBackForwardNavigationGestures = false
+        // iPhone: the app's navigation bars and back gestures move between screens (the page keeps
+        // one entry). iPad: the web app's own layout, with the swipe back through its pages.
+        webView.allowsBackForwardNavigationGestures = !model.usesNativeFrame
         webView.allowsLinkPreview = false
         webView.isOpaque = false
         webView.backgroundColor = .clear
@@ -152,7 +153,7 @@ final class WebController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownl
                                                   features: ["oauth", "oauthRedirect", "appleNative"],
                                                   // The native frame: the app draws the navigation and
                                                   // the lists (src/app-view/features/nativeEngine.js).
-                                                  frame: true)
+                                                  frame: model.usesNativeFrame)
         ucc.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 

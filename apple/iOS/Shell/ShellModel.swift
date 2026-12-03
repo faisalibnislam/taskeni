@@ -39,6 +39,10 @@ final class ShellModel {
         engine.onNavigate = { [unowned self] path in self.nav.open(path) }
     }
 
+    /// iPhone: the native frame (tabs, native lists, web pages under native bars). iPad: the web
+    /// app's own tablet layout, its sidebar and top bar included (owner, 2026-12-03).
+    let usesNativeFrame = UIDevice.current.userInterfaceIdiom == .phone
+
     // MARK: - where pages come from
 
     /// The web app's pages: the copy bundled in the app (production; docs/IOS_HYBRID_PLAN.md), or

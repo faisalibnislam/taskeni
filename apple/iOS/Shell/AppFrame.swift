@@ -1,7 +1,7 @@
 import SwiftUI
 import TaskeniKit
 
-/// The app's tabs: native list screens, plus (in the iPad sidebar) the starred boards.
+/// The app's tabs: native list screens. `board` is a board shown at a stack's root.
 enum AppTab: Hashable {
     case home, my, inbox, boards, search
     case board(String)
@@ -54,8 +54,8 @@ final class Navigator {
     }
 }
 
-/// Signed in: the native tab bar (a sidebar on iPad, `sidebarAdaptable`) with a navigation stack per
-/// tab. The web view waits in the parking slot behind until a web page is pushed.
+/// Signed in on iPhone: the native tab bar with a navigation stack per tab. The web view waits in the
+/// parking slot behind until a web page is pushed. (iPad shows the web app's own tablet layout.)
 struct AppFrame: View {
     @Bindable var model: ShellModel
     @Bindable var nav: Navigator
@@ -98,35 +98,6 @@ struct AppFrame: View {
             Tab(value: AppTab.search, role: .search) {
                 stack(.search) { SearchScreen(model: model, nav: nav) }
             }
-            // iPad sidebar only: the workspace's boards, in the web sidebar's sections (Starred,
-            // categories, Boards). On iPhone they're on the Boards tab.
-            ForEach(sidebarSections) { section in
-                TabSection(section.title) {
-                    ForEach(section.boards) { board in
-                        Tab(board.name, systemImage: BoardStyle.symbol(board.icon), value: AppTab.board(board.id)) {
-                            stack(.board(board.id)) { WebScreen(model: model, nav: nav, path: "/b/\(board.id)", fallbackTitle: board.name) }
-                        }
-                    }
-                }
-                .defaultVisibility(.hidden, for: .tabBar)
-            }
-        }
-        .tabViewStyle(.sidebarAdaptable)
-        // iPad opens with the sidebar, like Mail and Notes; narrow windows and iPhone get the tab bar.
-        .defaultAdaptableTabBarPlacement(.sidebar)
-        .tabViewSidebarHeader {
-            Text(engine.workspace?.name ?? "Taskeni")
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    /// Each board once: Starred first, then the sections it isn't starred in.
-    private var sidebarSections: [BoardsFeed.Section] {
-        var seen = Set<String>()
-        return (engine.boards?.sections ?? []).compactMap { section in
-            let boards = section.boards.filter { seen.insert($0.id).inserted }
-            return boards.isEmpty ? nil : BoardsFeed.Section(id: section.id, title: section.title, boards: boards)
         }
     }
 

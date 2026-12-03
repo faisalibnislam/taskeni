@@ -219,8 +219,10 @@ old all-native app (`iOSApp/`, scheme `Taskeni-iOS`) was removed on 2026-12-03.
 - **Engine**: `src/app-view/features/nativeEngine.js` in the page works out the native lists with the
   web screens' own helpers and runs commands through the controller; `iOS/Shell/Engine.swift` watches
   them (`taskeniEngine` message handler). Tests: `nativeEngine.test.js`, `iOS/ShellTests`.
-- **Native screens** (`AppFrame.swift`, `ListScreens.swift`, `KeniChat.swift`): tab bar on iPhone (Home,
-  My Tasks, Inbox, Boards, Search), sidebar on iPad with every board; New Task sheet; Keni AI chat
+- **iPhone only** (`ShellModel.usesNativeFrame`): iPad shows the web app's own tablet layout in the
+  bundled app (owner, 2026-12-03).
+- **Native screens** (`AppFrame.swift`, `ListScreens.swift`, `KeniChat.swift`): tab bar (Home, My Tasks,
+  Inbox, Boards, Search); New Task sheet; Keni AI chat
   (ask, Apply, Undo, as on the web). Boards, tasks, settings, Team, Reports and the rest are web pages
   under native navigation bars (`WebScreen`); the page hides its own chrome (`html[data-native-frame]`,
   `src/styles/native-frame.css`) and shows billing read-only (no purchases in the App Store app).

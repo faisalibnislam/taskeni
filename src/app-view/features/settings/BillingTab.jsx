@@ -16,7 +16,10 @@ import { Actions, Loading, Meta, run, useConfirm, useWs } from './shared';
 
 const money = (usd) => '$' + (Number.isInteger(usd) ? usd : usd.toFixed(2));
 const day = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
-const isNative = () => typeof document !== 'undefined' && document.documentElement.hasAttribute('data-native-embed');
+// The App Store apps never sell plans (App Review 3.1.1): the iPhone/iPad app (window.TaskeniNative,
+// platform "ios", with or without its native frame) and the native embeds show the plan only.
+const isNative = () => typeof document !== 'undefined' && (document.documentElement.hasAttribute('data-native-embed')
+  || (typeof window !== 'undefined' && !!window.TaskeniNative && window.TaskeniNative.platform === 'ios'));
 /** Live price per member a month (the admin panel can change it), falling back to the code defaults. */
 const perMember = (status, plan, interval) => {
   const p = (status.prices && status.prices[plan]) || PLANS[plan];

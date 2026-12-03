@@ -25,7 +25,7 @@ the web app still doing all data work and drawing the heavy screens.
 | Data | Through the web view, like Folevi: one JavaScript data layer (Convex live queries, the IndexedDB offline store and outbox); native screens ask it over a bridge. No native data layer |
 | Web code | Bundled in the app (a static export served from inside the app), like Folevi; not loaded from app.taskeni.app |
 | Old native app | Reuse its screens and design pieces where they fit, then delete `iOSApp/` and the shell target |
-| iPad | Native sidebar layout; the phone layout when the window is narrow |
+| iPad | The web app's own tablet layout (its sidebar, top bar, Home dashboard) in the bundled app; changed from a native sidebar on 2026-12-03 after the owner tried it |
 | Mac | Out of scope; the Mac app stays the web-view app. Shared Swift code stays Mac-ready |
 | Purchases | No prices, plan upgrades or buy links in the app; people upgrade on the web |
 | Rollout | Phases, each one a TestFlight build the owner tries before the next |
@@ -246,3 +246,8 @@ Different from the plan:
 - **Sign in again once**: the shell kept its session at app.taskeni.app; the bundled app has its own
   origin, so testers sign in once after updating, and edits made offline in the old build and never
   synced stay behind.
+
+**iPad (owner, 2026-12-03, after trying build 831):** the native iPad layout (stretched lists and a
+sidebar without the web's Reports, Team monitoring, Activities and Members) was dropped. iPad shows the
+web app's own tablet layout in the bundled app (`ShellModel.usesNativeFrame` is iPhone only), with the
+web's swipe back; billing stays read-only there (`BillingTab`, any `TaskeniNative` on iOS).
