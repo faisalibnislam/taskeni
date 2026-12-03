@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Builds the iPhone and iPad app for TestFlight: a Release archive signed by team 7K32QQ2FX8,
 # exported for App Store Connect (production push, App Group, widgets and share extension). The app is
-# Taskeni-iOSShell: native navigation and lists around the web app bundled inside it
-# (docs/IOS_HYBRID_PLAN.md), so the web app is built first (npm run build:ios-web).
+# Taskeni-iOS: the fully native SwiftUI app talking to Convex directly (docs/IOS_NATIVE_PLAN.md).
 #
-#   scripts/testflight-ios.sh            archive + export build/testflight/TaskeniShell.ipa, and
+#   scripts/testflight-ios.sh            archive + export build/testflight/Taskeni.ipa, and
 #                                        validate it with App Store Connect (nothing is uploaded)
 #   scripts/testflight-ios.sh --upload   …then upload it; it appears in TestFlight after processing
 #
@@ -16,7 +15,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-UPLOAD=0; VERSION=""; SCHEME="Taskeni-iOSShell"; PRODUCT="TaskeniShell"
+UPLOAD=0; VERSION=""; SCHEME="Taskeni-iOS"; PRODUCT="Taskeni"
 while [ $# -gt 0 ]; do
   case "$1" in
     --upload) UPLOAD=1 ;;
@@ -46,10 +45,7 @@ TEAM="$(sed -n 's/^TASKENI_TEAM *= *//p' Config/Team.xcconfig | tr -d '[:space:]
 echo "▸ Taskeni for iPhone and iPad $VERSION ($SCHEME, build $BUILD_NUMBER)"
 rm -rf "$OUT" && mkdir -p "$OUT"
 
-echo "▸ Building the bundled web app…"
-(cd .. && npm run build:ios-web >/dev/null)
-[ -f iOS/WebApp/index.html ] || { echo "The bundled web app (iOS/WebApp) didn't build." >&2; exit 1; }
-# The shell signs with manually managed App Store profiles: its Associated Domains capability
+# The app signs with manually managed App Store profiles: its Associated Domains capability
 # (app links) isn't in the Xcode-managed ones, and this Mac can't regenerate those (no Xcode
 # account; the API key's Developer role can't cloud-sign). They live in the developer portal as
 # "Taskeni iOS App Store", "Taskeni iOS Share App Store" and "Taskeni iOS Widgets App Store" and
