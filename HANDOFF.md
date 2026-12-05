@@ -412,6 +412,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-12-06 — **Variant B hero: headline on three lines** (For teams / that get / things done.) and every app mock on the page straight, no tilt (owner).
 - 2026-12-06 — **Variant B: Taskeni yellow footer, no gradients** (owner): footer `#F8E77F`; hero, feature cards, security and closing cards are flat colours (closing card blush). The hero text sits on the plain dark card (no band behind it, owner); the app mocks are smaller and higher so they stay clear of it at 1440/820/390 px.
 - 2026-12-06 — **Variant B footer shows the real Taskeni logo** (`/brand/taskeni-logo.svg`, mark and wordmark, linked home) in place of the typed word (owner's request).
 - 2026-12-06 — **Landing variant B at `/home-b`**: teamtailor.com's layout in Taskeni's palette and content (`src/site/landing/tailor/`), noindex, beside the unchanged home page; own nav pill and footer. Checked at 1440/820/390 px; lint, typecheck and 986 tests pass. Not merged or deployed.

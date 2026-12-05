@@ -94,7 +94,7 @@ function Hero() {
           <div className="tl-hero-phone"><Scaled width={300} height={620}><PhoneScreen /></Scaled></div>
         </div>
         <div className="tl-hero-copy">
-          <h1 id="tl-h1" className="tl-h1">For teams that get things done.</h1>
+          <h1 id="tl-h1" className="tl-h1 tl-h1-hero"><span>For teams</span> <span>that get</span> <span>things done.</span></h1>
           <p className="tl-hero-side">Boards, five views and Keni AI, on every screen. Free for up to 10 people.</p>
         </div>
       </div>
