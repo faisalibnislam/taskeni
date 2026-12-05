@@ -90,8 +90,10 @@ function Hero() {
     <section className="tl-hero" aria-labelledby="tl-h1">
       <div className="tl-hero-card">
         <div className="tl-hero-media" aria-hidden="true">
-          <div className="tl-hero-win"><DesktopWindow label=""><BoardScreen /></DesktopWindow></div>
-          <div className="tl-hero-phone"><Scaled width={300} height={620}><PhoneScreen /></Scaled></div>
+          <div className="tl-hero-win">
+            <div className="tl-shot"><Scaled width={1440} height={900}><BoardScreen /></Scaled></div>
+            <div className="tl-hero-phone"><Scaled width={300} height={620}><PhoneScreen /></Scaled></div>
+          </div>
         </div>
         <div className="tl-hero-copy">
           <h1 id="tl-h1" className="tl-h1 tl-h1-hero"><span>For teams that get</span> <span>things done.</span></h1>
