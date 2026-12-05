@@ -403,7 +403,10 @@ function Footer() {
           ))}
         </nav>
       </div>
-      <div className="tl-foot-word" aria-hidden="true">Taskeni</div>
+      <a href="/" className="tl-foot-word" aria-label="Taskeni home">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/taskeni-logo.svg" alt="Taskeni" width={1884} height={512} />
+      </a>
       <div className="tl-foot-legal">
         <span>{copyright(2026)} · <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></span>
         <span>Operated by <a href={COMPANY.website} rel="noopener">{COMPANY.name}</a></span>
