@@ -90,6 +90,18 @@
         "--strictPort"
       ],
       "port": 4310
+    },
+    {
+      "name": "taskeni-home-b",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3107"
+      ],
+      "port": 3107
     }
   ]
 }
