@@ -5,12 +5,12 @@
  * teamtailor.com's section rhythm, in Taskeni's own palette, type and product mocks. Nothing of
  * Teamtailor's is reused: no text, logos, photos or illustrations. Where their page shows customer
  * logos, testimonials, ratings and certifications, this one shows things that are true of Taskeni
- * (the tools it works with, a statement about the product, the five views, the real security points
+ * (the tools it works with, a statement about the product, the real security points
  * from src/site/content/legal/security.md, the team pages).
  *
  * Order: top bar that turns into a floating pill on scroll → full-bleed hero card → "works with"
  * strip → centred intro with four stage tabs over a product window → large statement → demo card →
- * sticky feature list beside stacked cards → big number → security card → horizontal team cards →
+ * sticky feature list beside stacked cards → security card → horizontal team cards →
  * closing card → tinted footer.
  *
  * The site layout's sidebar, top bar and footer are hidden on this page by tailor.css (.tl-page),
@@ -94,7 +94,7 @@ function Hero() {
           <div className="tl-hero-phone"><Scaled width={300} height={620}><PhoneScreen /></Scaled></div>
         </div>
         <div className="tl-hero-copy">
-          <h1 id="tl-h1" className="tl-h1 tl-h1-hero"><span>For teams</span> <span>that get</span> <span>things done.</span></h1>
+          <h1 id="tl-h1" className="tl-h1 tl-h1-hero"><span>For teams that get</span> <span>things done.</span></h1>
           <p className="tl-hero-side">Boards, five views and Keni AI, on every screen. Free for up to 10 people.</p>
         </div>
       </div>
@@ -266,24 +266,6 @@ function Features() {
   );
 }
 
-/* ───────── a big number, with the five views as badges (in place of a review score) ───────── */
-
-const VIEW_BADGES = [['columns-3', 'Board'], ['list', 'List'], ['table-2', 'Table'], ['calendar-days', 'Calendar'], ['chart-column', 'Timeline']];
-
-function BigNumber() {
-  return (
-    <section className="tl-number" aria-labelledby="tl-num-h">
-      <p className="tl-num" id="tl-num-h">5 views</p>
-      <p className="tl-num-sub">On every plan, including Free.<br />Switch views and the tasks stay the same.</p>
-      <ul className="tl-badges">
-        {VIEW_BADGES.map(([icon, name]) => (
-          <li key={name}><span className="tl-badge-ic"><Icon name={icon} size={20} strokeWidth={1.8} /></span><b>{name}</b><span>Every plan</span></li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /* ───────── security: a dark card, heading top left, three points along the bottom ───────── */
 
 const SECURITY = [
@@ -424,7 +406,6 @@ export default function TailorHome() {
       <Intro />
       <Statement />
       <Features />
-      <BigNumber />
       <Security />
       <Teams />
       <Closing />
