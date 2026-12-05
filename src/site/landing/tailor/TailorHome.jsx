@@ -14,7 +14,11 @@
  * closing card → tinted footer.
  *
  * The site layout's sidebar, top bar and footer are hidden on this page by tailor.css (.tl-page),
- * so the variant has its own frame. Not in the sitemap and noindex: it's a variant for review.
+ * so the variant has its own frame.
+ *
+ * Requests, "Everything else", Pricing and Common questions are the live home page's own sections
+ * (exported from ../home/Home.jsx), so their content stays the same as taskeni.app's; tailor.css
+ * (.tl-home) only sets their spacing and type to match this page. Not in the sitemap and noindex: it's a variant for review.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Icon, IOS_HREF, SIGNIN, SIGNUP, SUPPORT_EMAIL } from '@/site/ui';
@@ -23,6 +27,7 @@ import { BrandIcon } from '@/app-view/features/settings/BrandIcon';
 import { BoardScreen, DesktopWindow, HomeScreen, IPadScreen, PhoneScreen, ViewScreen } from '../home/AppScreens';
 import { TeamScreen } from '../home/TeamScreen';
 import { PEOPLE } from '../home/data';
+import { Inflow, More, Pricing, Questions } from '../home/Home';
 import { COMPANY, copyright } from '@/shared/company';
 import '@/styles/keni.css';
 import './tailor.css';
@@ -110,13 +115,15 @@ const WORKS_WITH = [
   ['brand', 'slack', 'Slack'], ['brand', 'github', 'GitHub'], ['brand', 'claude', 'Claude'], ['brand', 'chatgpt', 'ChatGPT'],
   ['brand', 'cursor', 'Cursor'], ['icon', 'mail', 'Email to task'], ['icon', 'calendar-days', 'Calendar feeds'], ['brand', 'webhooks', 'Webhooks'],
 ];
+/** Colour tiles for the two entries that are Taskeni features rather than another company's logo. */
+const TILE = { mail: '#2F6FEB', 'calendar-days': '#E5484D' };
 
 function Logos() {
   return (
     <section className="tl-logos" aria-label="Works with">
       <ul>
         {WORKS_WITH.map(([kind, id, name]) => (
-          <li key={name}>{kind === 'brand' ? <BrandIcon kind={id} size={22} /> : <Icon name={id} size={20} />}<span>{name}</span></li>
+          <li key={name}>{kind === 'brand' ? <BrandIcon kind={id} size={26} /> : <span className="tl-logo-tile" style={{ background: TILE[id] }}><Icon name={id} size={15} /></span>}<span>{name}</span></li>
         ))}
       </ul>
     </section>
@@ -192,7 +199,6 @@ function Statement() {
         Most teams don’t need another tool to manage. They need one place where the work is clear:{' '}
         <span className="tl-w1">who’s on it,</span> <span className="tl-w2">what’s next,</span> <span className="tl-w3">and when it ships.</span>
       </p>
-      <p className="tl-statement-by">Why we built Taskeni</p>
       <div className="tl-demo">
         <div className="tl-demo-shot" aria-hidden="true"><Scaled width={1440} height={900}><HomeScreen /></Scaled></div>
         <a href="/demo" className="tl-demo-btn"><span className="tl-demo-play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor" /></svg></span>Try the live demo</a>
@@ -399,7 +405,12 @@ function Footer() {
   );
 }
 
-export default function TailorHome() {
+/** Live home page sections, inside the .hm .hm-cards scope their styles need (cards; Requests and Pricing on ink). */
+function FromHome({ children }) {
+  return <div className="hm hm-cards tl-home">{children}</div>;
+}
+
+export default function TailorHome({ prices, faq }) {
   return (
     <div className="tl-page">
       <Nav />
@@ -408,8 +419,10 @@ export default function TailorHome() {
       <Intro />
       <Statement />
       <Features />
+      <FromHome><Inflow /></FromHome>
       <Security />
       <Teams />
+      <FromHome><More /><Pricing prices={prices} /><Questions faq={faq} /></FromHome>
       <Closing />
       <Footer />
     </div>

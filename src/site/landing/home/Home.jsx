@@ -176,7 +176,7 @@ function FeedMark({ mark, size = 36 }) {
   return <BrandIcon kind={mark} size={size} />;
 }
 
-function Inflow() {
+export function Inflow() {
   const ref = useRef(null);
   const { step } = useSteps(ref, INFLOW.length + 2, 1500, INFLOW.length);
   const shown = Math.min(step, INFLOW.length);
@@ -377,7 +377,7 @@ const FEATURE_GROUPS = [
   ] },
 ];
 
-function More() {
+export function More() {
   return (
     <section className="hm-sec hm-ft" aria-labelledby="hm-more-h">
       <div className="hm-wrap">
@@ -410,7 +410,7 @@ function More() {
 
 /* ───────── pricing teaser ───────── */
 
-function Pricing({ prices }) {
+export function Pricing({ prices }) {
   const [yearly, setYearly] = useState(true);
   const trial = prices.plans.pro.trialDays;
   const plans = PLAN_ORDER.map((id) => PLANS[id]).map((p) => {
@@ -462,7 +462,7 @@ function Pricing({ prices }) {
 
 /* ───────── FAQ and close ───────── */
 
-function Questions({ faq }) {
+export function Questions({ faq }) {
   return (
     <section className="hm-sec hm-qa" aria-labelledby="hm-faq-h">
       <div className="hm-wrap hm-qa-grid">

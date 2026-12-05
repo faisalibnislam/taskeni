@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import TailorHome from "@/site/landing/tailor/TailorHome";
+import { livePrices } from "@/site/livePrices";
+import { siteApps } from "@/site/appStatus";
+import { homeFaq } from "@/site/landing/home/faq";
 
 /*
  * Landing variant B, for review beside the current home page (/). Laid out after teamtailor.com's
@@ -13,6 +16,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-export default function HomeVariantB() {
-  return <TailorHome />;
+export default async function HomeVariantB() {
+  const [prices, apps] = await Promise.all([livePrices(), siteApps()]);
+  return <TailorHome prices={prices} faq={homeFaq(apps)} />;
 }
