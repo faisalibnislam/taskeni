@@ -412,6 +412,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-12-06 — **Variant B hero: board shot pinned to the card's top edge and enlarged** (owner): flush with the top and right edges (only its bottom-left corner rounded), up to 80% of the card's width, still sized by the hero's height so it stops about 20px above the headline. Larger on tablets too.
 - 2026-12-06 — **Variant B hero: frameless screenshot, sized by the hero's height** (owner): no browser window bar, and the board shot's width is capped by the hero's height so it never reaches the words at the bottom on wide or short screens (checked 1920×1080, 1440×900, 1280×720, 820, 390). The phone is anchored to the shot.
 - 2026-12-06 — **Variant B: "5 views" section removed; hero headline back to two lines** (owner). Security card phone smaller and higher so it clears the three points; closing card shorter on tablets.
 - 2026-12-06 — **Variant B hero: headline on three lines** (For teams / that get / things done.) and every app mock on the page straight, no tilt (owner).
