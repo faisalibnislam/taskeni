@@ -28,7 +28,7 @@ import { BoardScreen, DesktopWindow, HomeScreen, IPadScreen, PhoneScreen, ViewSc
 import { TeamScreen } from '../home/TeamScreen';
 import { PEOPLE } from '../home/data';
 import { Inflow, More, Pricing, Questions } from '../home/Home';
-import { COMPANY, copyright } from '@/shared/company';
+import { copyright } from '@/shared/company';
 import '@/styles/keni.css';
 import './tailor.css';
 
@@ -102,7 +102,7 @@ function Hero() {
         </div>
         <div className="tl-hero-copy">
           <h1 id="tl-h1" className="tl-h1 tl-h1-hero"><span>For teams that get</span> <span>things done.</span></h1>
-          <p className="tl-hero-side">Boards, five views and Keni AI, on every screen. Free for up to 10 people.</p>
+          <p className="tl-hero-side">Boards, five views and Keni AI, on every screen. Free for up to 10 members.</p>
         </div>
       </div>
     </section>
@@ -165,7 +165,7 @@ function Intro() {
       <div className="tl-panel tl-intro">
         <div className="tl-intro-head">
           <h2 id="tl-intro-h" className="tl-h2">The task manager behind work that ships</h2>
-          <p className="tl-lead">Plan on a board, then switch to a list, table, calendar or timeline. Same tasks, every view, on every plan.</p>
+          <p className="tl-lead">Plan on a board, then switch to a list, table, calendar or timeline. The same tasks in every view.</p>
           <div className="tl-ctas">
             <a href={SIGNUP} className="tl-btn tl-btn-sun">Start free</a>
             <a href="/features" className="tl-btn tl-btn-plain">See all features</a>
@@ -286,7 +286,10 @@ function Security() {
   return (
     <section className="tl-pad" aria-labelledby="tl-sec-h">
       <div className="tl-secure">
-        <div className="tl-secure-media" aria-hidden="true"><div className="tl-secure-phone"><Scaled width={300} height={620}><PhoneScreen /></Scaled></div></div>
+        <div className="tl-secure-media" aria-hidden="true">
+          <div className="tl-secure-shot"><Scaled width={1440} height={900}><ViewScreen view="Table" /></Scaled></div>
+          <div className="tl-secure-phone"><Scaled width={300} height={620}><PhoneScreen /></Scaled></div>
+        </div>
         <div className="tl-secure-top">
           <h2 id="tl-sec-h" className="tl-h2">Careful with your work, and clear about how</h2>
           <p>Every change is checked against the person’s role and board access before it’s saved.</p>
@@ -312,7 +315,6 @@ const TEAM_CARDS = [
   { href: '/teams/design', tag: 'Design', title: 'Image feedback pinned to the pixel, and reviews that don’t get lost in chat', tint: 'peach', icon: 'palette', who: ['MR', 'AC'] },
   { href: '/teams/marketing', tag: 'Marketing', title: 'A content calendar the whole team can see, from first idea to live', tint: 'yellow', icon: 'megaphone', who: ['DF', 'PR'] },
   { href: '/teams/agencies', tag: 'Agencies', title: 'A board per client, guests who only see their work, and hours against estimates', tint: 'green', icon: 'briefcase', who: ['AC', 'MR', 'JW'] },
-  { href: '/features/ai', tag: 'Keni AI', title: 'Ask what changed while you were away, and apply the fixes in one click', tint: 'lavender', icon: 'keni-ai', who: ['DF'] },
   { href: '/compare', tag: 'Compare', title: 'How Taskeni stacks up against Trello, Asana, ClickUp, monday.com and Notion', tint: 'pink', icon: 'columns-3', who: ['JW', 'DF'] },
 ];
 
@@ -355,7 +357,7 @@ function Closing() {
         <div className="tl-close-media" aria-hidden="true"><div className="tl-close-win"><DesktopWindow label=""><ViewScreen view="Timeline" /></DesktopWindow></div></div>
         <div className="tl-close-copy">
           <h2 id="tl-close-h" className="tl-h1 tl-h1-close">A clear board can<br />change how a team works</h2>
-          <p>Taskeni keeps every task, view and conversation in one place, so the team spends its time on the work and not on chasing it. Free for up to 10 members.</p>
+          <p>Every task, view and conversation stays together, so the team spends its time on the work and not on chasing it.</p>
           <a href={SIGNUP} className="tl-btn tl-btn-sun">Start free</a>
         </div>
       </div>
@@ -395,11 +397,10 @@ function Footer() {
       </div>
       <a href="/" className="tl-foot-word" aria-label="Taskeni home">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/taskeni-logo.svg" alt="Taskeni" width={1884} height={512} />
+        <img src="/brand/taskeni-wordmark.svg" alt="Taskeni" width={1294} height={301} />
       </a>
       <div className="tl-foot-legal">
         <span>{copyright(2026)} · <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></span>
-        <span>Operated by <a href={COMPANY.website} rel="noopener">{COMPANY.name}</a></span>
       </div>
     </footer>
   );
