@@ -63,7 +63,10 @@
 .tl-brand { display: inline-flex; align-items: center; gap: 9px; font: 500 20px/1 var(--font-display); letter-spacing: -0.03em; }
 .tl-menu-btn { display: none; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 6px; background: rgba(30, 33, 32, .06); color: var(--tl-ink); font: 500 14px/1 var(--font-core); cursor: pointer; }
 .tl-menu-btn svg { transition: transform 200ms; }
-.tl-nav[data-open] .tl-menu-btn svg { transform: rotate(180deg); }
+.tl-nav[data-open="menu"] .tl-menu-btn svg, .tl-nav[data-open="features"] .tl-feat-btn svg { transform: rotate(180deg); }
+/* Features: a link-styled button that opens the feature panel under it. */
+.tl-feat-btn { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; }
+.tl-feat-btn svg { transition: transform 200ms; }
 /* Scrolled (and always on phones): a floating pill — Menu, the mark, the main button. */
 .tl-nav[data-scrolled] .tl-bar { width: min(520px, calc(100% - 24px)); height: 56px; margin-top: 12px; padding: 0 8px; border-radius: 8px; box-shadow: 0 10px 30px rgba(30, 33, 32, .12), 0 0 0 1px var(--tl-line); }
 .tl-nav[data-scrolled] .tl-bar-link, .tl-nav[data-scrolled] .tl-signin, .tl-nav[data-scrolled] .tl-brand span { display: none; }
@@ -98,12 +101,15 @@
 .tl-foot-legal-links { display: flex; flex-wrap: wrap; gap: 16px; }
 .tl-foot-op { margin-top: 12px !important; font: 400 13px/1.5 var(--font-core); color: var(--tl-ink-2); }
 .tl-foot-op a { text-decoration: underline !important; text-underline-offset: 3px; }
+.tl-menu.tl-feat { align-self: flex-start; width: min(600px, calc(100% - 48px)); margin-left: 24px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tl-nav[data-scrolled] .tl-feat { display: none; }
 .tl-foot :focus-visible, .tl-nav :focus-visible { outline-color: var(--tl-ink); }
 
 @media (max-width: 1023px) {
   .tl-bar-link { display: none; }
   .tl-menu-btn { display: inline-flex; }
   .tl-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tl-menu.tl-feat { display: none; }
   .tl-foot-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
@@ -112,7 +118,7 @@
   .tl-menu { grid-template-columns: 1fr 1fr; }
   .tl-foot-cols { grid-template-columns: 1fr 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { .tl-bar, .tl-btn, .tl-menu-btn svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tl-bar, .tl-btn, .tl-menu-btn svg, .tl-feat-btn svg { transition: none; } }
 
 /* ───────── inner pages in the variant B look ─────────
    Page titles and section headings use the landing page's light display type; the page header is a soft
