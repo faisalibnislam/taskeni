@@ -596,6 +596,98 @@ export function IPadScreen() {
   );
 }
 
+/* ───────── Settings › Security, and the cards that sit beside it on the home page ─────────
+   Drawn from the app's Settings page (src/app-view/features/settings/SettingsPage.jsx): the same
+   tabs in the same groups, and the Security tab's Password, Two-step verification and Signed-in
+   devices sections. */
+
+const SET_TABS = [
+  ['You', [['user', 'Profile', 'blue'], ['sliders-horizontal', 'Preferences', 'green'], ['bell', 'Notifications', 'peach'], ['lock', 'Security', 'green'], ['folder', 'Your account', 'lavender']]],
+  ['Workspace', [['settings', 'General', 'gray'], ['users', 'Members', 'blue'], ['star', 'Plan & billing', 'yellow'], ['keni-ai', 'Keni AI', 'yellow'], ['table-2', 'Data & Trash', 'green'], ['eye', 'Audit log', 'gray']]],
+  ['Connections', [['link', 'Integrations', 'peach'], ['zap', 'API & agents', 'lavender']]],
+];
+
+function SetSection({ title, help, action, children }) {
+  return (
+    <section className="as-set-sec">
+      <div className="as-set-sec-h"><div><h4>{title}</h4>{help ? <p>{help}</p> : null}</div>{action}</div>
+      {children}
+    </section>
+  );
+}
+
+export function SecurityScreen() {
+  return (
+    <Desktop>
+      <div className="as-set">
+        <nav className="as-set-nav">
+          <h3>Settings</h3>
+          {SET_TABS.map(([g, tabs]) => (
+            <div key={g}>
+              <div className="as-set-g">{g}</div>
+              {tabs.map(([i, n, tone]) => (
+                <div key={n} className="as-set-tab" data-on={n === 'Security' ? '' : undefined}>
+                  <span className="as-set-ic" style={{ background: `var(--tint-${tone}-bg)`, color: `var(--tint-${tone}-fg)` }}><Icon name={i} size={13} /></span>{n}
+                </div>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="as-set-body">
+          <h3 className="as-set-title">Security</h3>
+          <SetSection title="Password" help="Changed 3 weeks ago." action={<span className="as-btn">Change password</span>} />
+          <SetSection title="Two-step verification" help="Sign-in asks for a 6-digit code from your authenticator app. 10 backup codes left." action={<span className="as-set-on"><Icon name="check" size={12} strokeWidth={2.4} />On</span>}>
+            <div className="as-set-btns"><span className="as-btn"><Icon name="lock" size={13} />Turn off</span><span className="as-btn">New backup codes</span></div>
+          </SetSection>
+          <SetSection title="Signed-in devices" help="Sessions end after 30 days. Changing your password signs out your other devices." action={<span className="as-btn"><Icon name="arrow-right" size={13} />Sign out everywhere</span>}>
+            <ul className="as-set-devs">
+              <li><Icon name="monitor" size={16} /><b>Mac app</b><span>This device</span></li>
+              <li><Icon name="smartphone" size={16} /><b>iPhone</b><span>2 hours ago</span></li>
+              <li><Icon name="globe" size={16} /><b>Safari on iPad</b><span>Yesterday</span></li>
+            </ul>
+          </SetSection>
+        </div>
+      </div>
+    </Desktop>
+  );
+}
+
+const ROLES = [['DF', 'Owner', 'Every board'], ['PN', 'Admin', 'Every board'], ['MR', 'Member', '4 boards'], ['JW', 'Guest', 'Product launch only']];
+
+/** Members and their roles: who can see and change what. */
+export function RolesCard() {
+  return (
+    <div className="as as-set-card">
+      <div className="as-set-card-h"><Icon name="users" size={15} />Members</div>
+      {ROLES.map(([w, role, access]) => (
+        <div key={w} className="as-set-role"><Av w={w} size={28} /><span><b>{PEOPLE[w][0]}</b><small>{access}</small></span><em data-role={role}>{role}</em></div>
+      ))}
+    </div>
+  );
+}
+
+/** Settings › Your account: download your data, or delete the account. */
+export function AccountCard() {
+  return (
+    <div className="as as-set-card">
+      <div className="as-set-card-h"><Icon name="folder" size={15} />Your account</div>
+      <div className="as-set-row"><span><b>Download my data</b><small>Profile, tasks and comments, as JSON</small></span><span className="as-btn"><Icon name="download" size={13} />Download</span></div>
+      <div className="as-set-row"><span><b>Delete your account</b><small>This can’t be undone</small></span><span className="as-btn as-btn-danger"><Icon name="trash" size={13} />Delete</span></div>
+    </div>
+  );
+}
+
+/** Settings › Keni AI with the switch off, as every workspace starts. */
+export function KeniOffCard() {
+  return (
+    <div className="as as-set-card">
+      <div className="as-set-card-h"><Icon name="keni-ai" size={15} />Keni AI</div>
+      <div className="as-set-switch"><span className="as-set-toggle" aria-hidden="true" />Turn on Keni AI for this workspace</div>
+      <p className="as-set-note">While it’s off, nothing from this workspace is sent anywhere.</p>
+    </div>
+  );
+}
+
 /* ───────── framed and scaled for the page ───────── */
 
 /** A screen in a plain desktop window, scaled to the width it's given. */

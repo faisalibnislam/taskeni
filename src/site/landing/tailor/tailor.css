@@ -93,7 +93,14 @@
 /* A table of the Product launch board, pinned to the card's right edge, with the iPhone over its corner. */
 .tl-secure-media { position: absolute; top: 88px; right: 0; width: min(56%, calc((100% - 520px) / 1.12), 860px); pointer-events: none; }
 .tl-secure-shot { border-radius: 6px 0 0 6px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); }
-.tl-secure-phone { position: absolute; left: -12%; top: 22%; width: 22%; }
+/* Settings › Security, with Members (roles and board access) over its left edge, and Your account
+   (download, delete) and Keni AI (off) over its foot. */
+.tl-secure-roles { position: absolute; left: -16%; top: 22%; width: 34%; }
+.tl-secure-account { position: absolute; left: 6%; bottom: -9%; width: 34%; }
+.tl-secure-keni { position: absolute; right: 6%; bottom: -6%; width: 34%; }
+/* The shadow sits on the wrapper: the scaled frame inside clips anything outside the card. */
+.tl-secure-crop { display: none; }
+.tl-secure-roles, .tl-secure-account, .tl-secure-keni { border-radius: 6px; overflow: hidden; box-shadow: 0 18px 40px rgba(0, 0, 0, .3); }
 .tl-secure-top { position: relative; max-width: 440px; }
 .tl-secure-top p { margin-top: 16px !important; color: rgba(255, 255, 255, .78); font: 400 15px/1.5 var(--font-core); }
 .tl-secure-cols { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
@@ -139,7 +146,7 @@
   .tl-secure { gap: 40px; min-height: 0; }
   .tl-secure-media { position: relative; top: auto; width: auto; order: 1; margin-right: calc(-1 * clamp(24px, 3vw, 40px)); }
   .tl-secure-cols { order: 2; }
-  .tl-secure-phone { display: none; }
+  .tl-secure-roles, .tl-secure-keni, .tl-secure-account { display: none; }
 }
 
 /* ───────── phone ───────── */
@@ -151,6 +158,8 @@
   .tl-stages { grid-template-columns: 1fr 1fr; gap: 24px 12px; }
   .tl-card { aspect-ratio: auto; min-height: 420px; }
   .tl-secure-cols { grid-template-columns: 1fr; gap: 20px; }
+  .tl-secure-shot { display: none; }
+  .tl-secure-crop { display: block; border-radius: 6px 0 0 6px; overflow: hidden; }
   .tl-secure-link { position: relative; top: auto; right: auto; margin-top: 24px; }
   .tl-secure { min-height: 0; gap: 48px; }
   .tl-demo-btn { height: 44px; padding: 0 16px 0 6px; gap: 8px; font-size: 14px; }

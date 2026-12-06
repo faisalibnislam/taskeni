@@ -20,7 +20,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon, SIGNUP } from '@/site/ui';
 import { Scaled, useReducedMotion } from '../bits';
 import { BrandIcon } from '@/app-view/features/settings/BrandIcon';
-import { BoardScreen, DesktopWindow, HomeScreen, IPadScreen, PhoneScreen, ViewScreen } from '../home/AppScreens';
+import { AccountCard, BoardScreen, Cropped, DesktopWindow, HomeScreen, IPadScreen, KeniOffCard, PhoneScreen, RolesCard, SecurityScreen, TaskScreen, ViewScreen } from '../home/AppScreens';
 import { TeamScreen } from '../home/TeamScreen';
 import { PEOPLE } from '../home/data';
 import { Inflow, More, Pricing, Questions } from '../home/Home';
@@ -221,13 +221,22 @@ const SECURITY = [
   { chips: ['Export', 'Delete'], body: 'Export a whole workspace as JSON, or delete your account, whenever you like.' },
 ];
 
+/** Drawn heights of the side cards (AppScreens RolesCard, KeniOffCard, AccountCard) at 340px wide. */
+const ROLES_H = 255;
+const KENI_H = 124;
+const ACCOUNT_H = 180;
+
 function Security() {
   return (
     <section className="tl-pad" aria-labelledby="tl-sec-h">
       <div className="tl-secure">
         <div className="tl-secure-media" aria-hidden="true">
-          <div className="tl-secure-shot"><Scaled width={1440} height={900}><ViewScreen view="Table" /></Scaled></div>
-          <div className="tl-secure-phone"><Scaled width={300} height={620}><PhoneScreen /></Scaled></div>
+          <div className="tl-secure-shot"><Scaled width={1440} height={900}><SecurityScreen /></Scaled></div>
+          {/* Phones: just the Security panel, large enough to read. */}
+          <div className="tl-secure-crop"><Cropped x={548} y={70} width={892} height={470}><SecurityScreen /></Cropped></div>
+          <div className="tl-secure-roles"><Scaled width={340} height={ROLES_H}><RolesCard /></Scaled></div>
+          <div className="tl-secure-keni"><Scaled width={340} height={KENI_H}><KeniOffCard /></Scaled></div>
+          <div className="tl-secure-account"><Scaled width={340} height={ACCOUNT_H}><AccountCard /></Scaled></div>
         </div>
         <div className="tl-secure-top">
           <h2 id="tl-sec-h" className="tl-h2">Careful with your work, and clear about how</h2>
@@ -293,7 +302,7 @@ function Closing() {
   return (
     <section className="tl-pad" aria-labelledby="tl-close-h">
       <div className="tl-close">
-        <div className="tl-close-media" aria-hidden="true"><div className="tl-close-win"><DesktopWindow label=""><ViewScreen view="Timeline" /></DesktopWindow></div></div>
+        <div className="tl-close-media" aria-hidden="true"><div className="tl-close-win"><DesktopWindow label=""><TaskScreen /></DesktopWindow></div></div>
         <div className="tl-close-copy">
           <h2 id="tl-close-h" className="tl-h1 tl-h1-close">A clear board can<br />change how a team works</h2>
           <p>Every task, view and conversation stays together, so the team spends its time on the work and not on chasing it.</p>
