@@ -1,92 +1,31 @@
 'use client';
 
 /*
- * Landing variant B (/home-b, 2026-12-06): the current home page's content re-laid out after
+ * The home page (variant B, made the default 2026-12-06): the home page's content laid out after
  * teamtailor.com's section rhythm, in Taskeni's own palette, type and product mocks. Nothing of
  * Teamtailor's is reused: no text, logos, photos or illustrations. Where their page shows customer
  * logos, testimonials, ratings and certifications, this one shows things that are true of Taskeni
  * (the tools it works with, a statement about the product, the real security points
  * from src/site/content/legal/security.md, the team pages).
  *
- * Order: top bar that turns into a floating pill on scroll → full-bleed hero card → "works with"
- * strip → centred intro with four stage tabs over a product window → large statement → demo card →
- * sticky feature list beside stacked cards → security card → horizontal team cards →
- * closing card → tinted footer.
+ * Order: full-bleed hero card → "works with" strip → centred intro with four stage tabs over a
+ * product window → large statement → sticky feature list beside stacked cards → Requests →
+ * security card → horizontal team cards → Everything else, Pricing, Common questions → closing card.
+ * The top bar and footer are the site's own (src/site/SiteNav.tsx, SiteFooter.tsx, frame.css).
  *
- * The site layout's sidebar, top bar and footer are hidden on this page by tailor.css (.tl-page),
- * so the variant has its own frame.
- *
- * Requests, "Everything else", Pricing and Common questions are the live home page's own sections
- * (exported from ../home/Home.jsx), so their content stays the same as taskeni.app's; tailor.css
- * (.tl-home) only sets their spacing and type to match this page. Not in the sitemap and noindex: it's a variant for review.
+ * Requests, "Everything else", Pricing and Common questions come from ../home/Home.jsx;
+ * tailor.css (.tl-home) sets their spacing and type to match this page.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Icon, IOS_HREF, SIGNIN, SIGNUP, SUPPORT_EMAIL } from '@/site/ui';
+import { Icon, SIGNUP } from '@/site/ui';
 import { Scaled, useReducedMotion } from '../bits';
 import { BrandIcon } from '@/app-view/features/settings/BrandIcon';
 import { BoardScreen, DesktopWindow, HomeScreen, IPadScreen, PhoneScreen, ViewScreen } from '../home/AppScreens';
 import { TeamScreen } from '../home/TeamScreen';
 import { PEOPLE } from '../home/data';
 import { Inflow, More, Pricing, Questions } from '../home/Home';
-import { copyright } from '@/shared/company';
 import '@/styles/keni.css';
 import './tailor.css';
-
-/* ───────── nav: full bar at the top, a floating pill once you scroll ───────── */
-
-const NAV_LINKS = [['/features', 'Features'], ['/features/ai', 'Keni AI'], ['/pricing', 'Pricing']];
-const MENU = [
-  { title: 'Product', links: [['/features', 'All features'], ['/features/ai', 'Keni AI'], ['/features/team-monitoring', 'Team monitoring'], ['/features/integrations', 'Integrations'], ['/download', 'Apps']] },
-  { title: 'Teams', links: [['/teams/development', 'Development'], ['/teams/design', 'Design'], ['/teams/marketing', 'Marketing'], ['/teams/agencies', 'Agencies']] },
-  { title: 'More', links: [['/pricing', 'Pricing'], ['/compare', 'Compare'], ['/changelog', 'Changelog'], ['/help', 'Help center']] },
-];
-
-function Nav() {
-  const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 80);
-    on();
-    window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
-  }, []);
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-  return (
-    <header className="tl-nav" data-scrolled={scrolled ? '' : undefined} data-open={open ? '' : undefined}>
-      <div className="tl-bar">
-        <nav className="tl-bar-l" aria-label="Main">
-          <button type="button" className="tl-menu-btn" aria-expanded={open} aria-controls="tl-menu" onClick={() => setOpen(!open)}>
-            Menu<Icon name="chevron-down" size={14} strokeWidth={2} />
-          </button>
-          {NAV_LINKS.map(([href, label]) => <a key={href} href={href} className="tl-bar-link">{label}</a>)}
-        </nav>
-        <a href="/" className="tl-brand" aria-label="Taskeni home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/taskeni-mark.svg" alt="" width={26} height={26} />
-          <span>Taskeni</span>
-        </a>
-        <div className="tl-bar-r">
-          <a href={SIGNIN} className="tl-btn tl-btn-soft tl-signin">Sign in</a>
-          <a href={SIGNUP} className="tl-btn tl-btn-sun">Start free</a>
-        </div>
-      </div>
-      <div id="tl-menu" className="tl-menu" hidden={!open}>
-        {MENU.map((g) => (
-          <div key={g.title}>
-            <p className="tl-menu-h">{g.title}</p>
-            <ul>{g.links.map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}</ul>
-          </div>
-        ))}
-        <div className="tl-menu-foot"><a href={SIGNIN} className="tl-btn tl-btn-soft">Sign in</a><a href={SIGNUP} className="tl-btn tl-btn-ink">Start free</a></div>
-      </div>
-    </header>
-  );
-}
 
 /* ───────── hero: one large dark card, the product as the picture, the words bottom left ───────── */
 
@@ -365,47 +304,6 @@ function Closing() {
   );
 }
 
-/* ───────── footer: one tinted block, the apps on the left, link columns on the right ───────── */
-
-const FOOT = [
-  { title: 'Product', links: [['/features', 'Features'], ['/features/ai', 'Keni AI'], ['/features/team-monitoring', 'Team monitoring'], ['/features/integrations', 'Integrations'], ['/features/mcp', 'MCP server'], ['/pricing', 'Pricing'], ['/changelog', 'Changelog']] },
-  { title: 'Teams', links: [['/teams/development', 'Development'], ['/teams/design', 'Design'], ['/teams/marketing', 'Marketing'], ['/teams/agencies', 'Agencies'], ['/compare', 'Compare']] },
-  { title: 'Company', links: [['/help', 'Help center'], ['/blog', 'Blog'], ['/security', 'Security'], ['/contact', 'Contact'], ['/legal/terms', 'Terms'], ['/legal/privacy', 'Privacy']] },
-];
-
-function Footer() {
-  return (
-    <footer className="tl-foot" aria-label="Footer">
-      <div className="tl-foot-grid">
-        <div className="tl-foot-l">
-          <h2 className="tl-foot-h2">Get Taskeni on every screen</h2>
-          <p>On the web, and in apps for Mac, iPhone and iPad.</p>
-          <div className="tl-foot-btns">
-            <a href="/download#mac" className="tl-btn tl-btn-ink"><Icon name="monitor" size={15} />Mac</a>
-            <a href={IOS_HREF} className="tl-btn tl-btn-ink"><Icon name="smartphone" size={15} />iPhone and iPad</a>
-            <a href="/download" className="tl-btn tl-btn-soft">All apps</a>
-          </div>
-        </div>
-        <nav className="tl-foot-cols" aria-label="Site">
-          {FOOT.map((c) => (
-            <div key={c.title}>
-              <p className="tl-foot-h">{c.title}</p>
-              <ul>{c.links.map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}</ul>
-            </div>
-          ))}
-        </nav>
-      </div>
-      <a href="/" className="tl-foot-word" aria-label="Taskeni home">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/taskeni-wordmark.svg" alt="Taskeni" width={1294} height={301} />
-      </a>
-      <div className="tl-foot-legal">
-        <span>{copyright(2026)} · <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></span>
-      </div>
-    </footer>
-  );
-}
-
 /** Live home page sections, inside the .hm .hm-cards scope their styles need (cards; Requests and Pricing on ink). */
 function FromHome({ children }) {
   return <div className="hm hm-cards tl-home">{children}</div>;
@@ -414,7 +312,6 @@ function FromHome({ children }) {
 export default function TailorHome({ prices, faq }) {
   return (
     <div className="tl-page">
-      <Nav />
       <Hero />
       <Logos />
       <Intro />
@@ -425,7 +322,6 @@ export default function TailorHome({ prices, faq }) {
       <Teams />
       <FromHome><More /><Pricing prices={prices} /><Questions faq={faq} /></FromHome>
       <Closing />
-      <Footer />
     </div>
   );
 }

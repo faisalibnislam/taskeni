@@ -1,28 +1,21 @@
 'use client';
 
 /*
- * The home page (taskeni.app/). Kept short: a few words per section and real screenshots of the app
- * on its sample workspace (public/site/screens, captured from /demo?at=… at 1440 × 900, 2x).
- * The Mac menu bar and iPhone mocks below are only for the download page (AppsShowcase).
- * Order: a framed hero whose app window rises as you scroll, a strip of what Taskeni works with,
- * a statement that lights up word by word, the views as a pinned accordion, Keni AI, requests,
- * apps, a grid of everything else, pricing and questions. Scroll and reveal helpers: ./motion.js.
+ * Sections from the earlier home page that live on: Requests (Inflow), "Everything else" (More),
+ * Pricing and Common questions, used by the home page (../tailor/TailorHome.jsx), and the Mac menu
+ * bar and iPhone mocks for the download page (AppsShowcase). The rest of the old page was removed
+ * when variant B became the home page (2026-12-06); git history has it.
  * Styles: ./home.css (all under .hm).
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Reveal, useInView, useScrollProgress } from './motion';
+import { useEffect, useRef, useState } from 'react';
+import { Reveal, useInView } from './motion';
 import { Icon, SIGNUP } from '@/site/ui';
-import { DownloadButton } from '@/site/PlatformDownload';
 import { Scaled, useReducedMotion, money } from '../bits';
 import { PEOPLE, MENU_TODAY, QUICK_ADD, INFLOW } from './data';
-import { KeniCard } from './KeniCard';
-import { TeamTour } from './team-tour';
-import { PlatformLogo } from '@/site/PlatformLogo';
 import { PLANS, PLAN_ORDER } from '@/shared/plans';
 import { BrandIcon } from '@/app-view/features/settings/BrandIcon';
 import '@/styles/keni.css';
 import './home.css';
-import { BoardScreen, DesktopWindow, HomeScreen, IPadScreen, PhoneScreen, ViewScreen } from './AppScreens';
 
 /* ───────── motion helpers ───────── */
 
@@ -63,90 +56,6 @@ function PhoneFrame({ children, label }) {
         {children}
       </div>
     </div>
-  );
-}
-
-/* ───────── hero: a framed panel, words centred, the app window rising out of it ───────── */
-
-/** The views the hero window steps through, as numbered tabs above it. */
-const HERO_VIEWS = [
-  ['Home', () => <HomeScreen />],
-  ['Board', () => <BoardScreen />],
-  ['Table', () => <ViewScreen view="Table" />],
-  ['Calendar', () => <ViewScreen view="Calendar" />],
-  ['Timeline', () => <ViewScreen view="Timeline" />],
-];
-const HERO_STEP_MS = 6000;
-
-function Hero({ apps }) {
-  const sec = useRef(null);
-  const reduce = useReducedMotion();
-  const onScreen = useInView(sec);
-  const [view, setView] = useState(0);
-  const [hold, setHold] = useState(false);
-  // The window rises and settles over the first part of the scroll; --p drives it in CSS.
-  useScrollProgress(sec, { start: 0, end: -0.6, disabled: reduce });
-  // Step through the views while the hero is on screen, unless the visitor is pointing at the tabs.
-  const playing = onScreen && !reduce && !hold;
-  useEffect(() => {
-    if (!playing) return undefined;
-    const id = setTimeout(() => setView((v) => (v + 1) % HERO_VIEWS.length), HERO_STEP_MS);
-    return () => clearTimeout(id);
-  }, [playing, view]);
-  const Screen = HERO_VIEWS[view][1];
-  return (
-    <section className="hm-hero" aria-labelledby="hm-h1" ref={sec}>
-      <div className="hm-hero-frame">
-        <div className="hm-wrap hm-hero-copy">
-          <h1 id="hm-h1" className="hm-h1">Task management <span className="hm-hi">for your whole team.</span></h1>
-          <p className="hm-lead">Plan work on boards, then switch to a list, table, calendar or timeline. Keni AI tells you what changed while you were away. Free for up to 10 people.</p>
-          <div className="hm-ctas hm-ctas-c">
-            <a className="hm-btn hm-btn-ink" href={SIGNUP}>Start free<Icon name="arrow-right" size={16} /></a>
-            <DownloadButton apps={apps} className="hm-btn hm-btn-line" />
-          </div>
-        </div>
-        <div className="hm-wrap hm-hero-stage">
-          <div className="hm-hero-shot" id="hm-hero-shot" role="tabpanel">
-            <div className="hm-hero-win" key={view}>
-              <DesktopWindow label={`Taskeni on a computer: the ${HERO_VIEWS[view][0]} view of a board`}><Screen /></DesktopWindow>
-            </div>
-            <div className="hm-hero-phone"><Scaled width={300} height={620}><PhoneScreen /></Scaled></div>
-          </div>
-          <div className="hm-steps" role="tablist" aria-label="Views" onPointerEnter={() => setHold(true)} onPointerLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
-            {HERO_VIEWS.map(([name], k) => (
-              <button key={name} type="button" role="tab" aria-selected={k === view} aria-controls="hm-hero-shot" className="hm-step" onClick={() => setView(k)}>
-                <span className="hm-step-n">{String(k + 1).padStart(2, '0')}</span>{name}
-                {k === view && playing ? <i className="hm-step-bar" style={{ animationDuration: HERO_STEP_MS + 'ms' }} aria-hidden="true" /> : null}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── works with: a slow strip of the tools and screens Taskeni connects to ───────── */
-
-const WORKS_WITH = [
-  ['brand', 'slack', 'Slack'], ['brand', 'github', 'GitHub'], ['brand', 'claude', 'Claude'], ['brand', 'chatgpt', 'ChatGPT'],
-  ['brand', 'cursor', 'Cursor'], ['icon', 'mail', 'Email to task'], ['icon', 'calendar-days', 'Calendar feeds'], ['brand', 'webhooks', 'Webhooks'],
-  ['icon', 'upload', 'Trello and CSV import'], ['icon', 'monitor', 'Mac'], ['icon', 'smartphone', 'iPhone and iPad'],
-];
-
-function WorksWith() {
-  const row = WORKS_WITH.map(([kind, id, name]) => (
-    <li key={name}>{kind === 'brand' ? <BrandIcon kind={id} size={22} /> : <span className="hm-ww-ic"><Icon name={id} size={15} /></span>}{name}</li>
-  ));
-  return (
-    <section className="hm-ww" aria-labelledby="hm-ww-h">
-      <h2 id="hm-ww-h" className="hm-ww-h">Works with your tools</h2>
-      <div className="hm-ww-track">
-        <ul className="hm-ww-row">{row}</ul>
-        {/* A second copy makes the loop seamless; screen readers get the list once. */}
-        <ul className="hm-ww-row" aria-hidden="true">{row}</ul>
-      </div>
-    </section>
   );
 }
 
@@ -218,46 +127,6 @@ export function Inflow() {
             </div>
           </div>
         </Reveal>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── apps: words left, the Mac menu bar and iPhone rising from the card's edge ───────── */
-
-/** The apps by platform (ids from src/site/apps.ts); a row whose apps aren't out yet says "Soon". */
-const DEVICE_LOGO = { ios: 'apple', mac: 'apple' };
-const DEVICES = [
-  [['ios'], 'smartphone', 'iPhone and iPad', 'Today at a glance, and Keni AI beside your work on iPad.'],
-  [['mac'], 'monitor', 'Mac', 'Quick add with ⌃⌥Space from the menu bar.'],
-  [['web'], 'globe', 'Any browser', 'Windows, Linux, Android and Chromebooks: the same Taskeni at app.taskeni.app.'],
-];
-
-function Apps({ apps }) {
-  const isLive = (ids) => ids.some((id) => apps.some((a) => a.id === id && a.live));
-  return (
-    <section className="hm-apps3" aria-labelledby="hm-apps-h" id="apps">
-      <div className="hm-wrap hm-apps3-grid">
-        <div className="hm-apps3-copy">
-          <h2 id="hm-apps-h" className="hm-h2">Apps for Mac, iPhone and iPad, synced with the web.</h2>
-          <ul className="hm-apps3-dev">
-            {DEVICES.map(([ids, , n, line]) => (
-              <li key={n}><span>{ids.map((id) => (DEVICE_LOGO[id] ? <PlatformLogo key={id} kind={DEVICE_LOGO[id]} size={18} /> : <Icon key={id} name="globe" size={18} />))}</span><div><b>{n}{isLive(ids) ? null : <em className="hm-soon">Soon</em>}</b>{line}</div></li>
-            ))}
-          </ul>
-          <div className="hm-ctas">
-            <DownloadButton apps={apps} className="hm-btn hm-btn-sun" />
-            <a className="hm-btn hm-btn-ghost" href="/download"><Icon name="layout-grid" size={16} />All apps</a>
-          </div>
-        </div>
-        <div className="hm-apps3-stage" role="img" aria-label="Taskeni on an iPad showing a board, on an iPhone showing Home, and in the Mac menu bar with quick add">
-          <div className="hm-ipad" aria-hidden="true">
-            <span className="hm-ipad-cam" />
-            <div className="hm-ipad-screen"><Scaled width={1440} height={1000}><IPadScreen /></Scaled></div>
-          </div>
-          <div className="hm-apps3-mac" aria-hidden="true"><Scaled width={560} height={470}><MenuBar /></Scaled></div>
-          <div className="hm-apps3-phone" aria-hidden="true"><Scaled width={300} height={620}><PhoneScreen /></Scaled></div>
-        </div>
       </div>
     </section>
   );
@@ -495,57 +364,6 @@ export function AppsShowcase() {
         <div className="hm-apps-mac"><Scaled width={560} height={470}><MenuBar /></Scaled></div>
         <div className="hm-apps-phone"><Scaled width={300} height={620}><PhoneTask /></Scaled></div>
       </div>
-    </div>
-  );
-}
-
-const noSubscribe = () => () => {};
-
-/* ───────── at a glance and team monitoring (app-shell redesign, 2026-11-27) ───────── */
-
-/* ───────── team monitoring: the owner's view of everyone ─────────
-   What the app's Team monitoring page shows owners and admins (src/app-view/features/team), drawn
-   with the sample team. Every number is made up; every kind of number is one the page really has. */
-
-const TEAM_POINTS = [
-  { tab: 'people', icon: 'users', title: 'Who’s on track', body: 'Sorted by on-time rate and overdue work.' },
-  { tab: 'today', icon: 'circle-check', title: 'Today’s standup', body: 'Done, due and blocked, person by person.' },
-  { tab: 'boards', icon: 'layout-grid', title: 'Every board’s health', body: 'Which boards are falling behind.' },
-  { tab: 'insights', icon: 'clock', title: 'Hours against estimates', body: 'Logged time next to each estimate.' },
-];
-
-function TeamMonitoring() {
-  return (
-    <section className="hm-sec hm-team" aria-labelledby="hm-team-h">
-      <TeamTour points={TEAM_POINTS} footer={<p className="hm-team-note"><Icon name="bell" size={14} />Overload alerts, checked hourly, and a Monday digest.</p>}>
-        <h2 id="hm-team-h" className="hm-h2">See how everyone is doing without asking.</h2>
-        <div className="hm-team-intro">
-          <p className="hm-lead">One page for owners and admins, built from the work itself.</p>
-          <div className="hm-ctas">
-            <a className="hm-btn hm-btn-ink" href="/features/team-monitoring">See Team monitoring<Icon name="arrow-right" size={16} /></a>
-            <a className="hm-btn hm-btn-line" href={SIGNUP}>Start free</a>
-          </div>
-        </div>
-      </TeamTour>
-    </section>
-  );
-}
-
-export default function Home({ prices, faq, apps }) {
-  // Reveal start states (hidden, lifted) only apply once this flag is set, so the page reads fine
-  // before hydration and without JavaScript.
-  const motion = useSyncExternalStore(noSubscribe, () => true, () => false);
-  return (
-    <div className="hm hm-cards" data-motion={motion ? '' : undefined}>
-      <Hero apps={apps} />
-      <WorksWith />
-      <TeamMonitoring />
-      <KeniCard />
-      <Inflow />
-      <Apps apps={apps} />
-      <More />
-      <Pricing prices={prices} />
-      <Questions faq={faq} />
     </div>
   );
 }

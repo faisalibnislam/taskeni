@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Home from "@/site/landing/home/Home";
+import TailorHome from "@/site/landing/tailor/TailorHome";
 import { APP_STORE_URL, JsonLd, SITE_URL, SUPPORT_EMAIL } from "@/site/ui";
 import { PLANS } from "@/shared/plans";
 import { RELEASE_LABELS } from "@/shared/version";
@@ -52,7 +52,7 @@ export default async function HomePage() {
           { "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
         ],
       }} />
-      <Home prices={live} faq={faq} apps={apps} />
+      <TailorHome prices={live} faq={faq} />
     </>
   );
 }

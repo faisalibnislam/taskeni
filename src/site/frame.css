@@ -1,0 +1,128 @@
+/*
+ * The marketing site's frame (variant B, owner 2026-12-06), on every page: a white page, a fixed top bar that
+ * becomes a floating pill once scrolled (always a pill on phones), a Menu panel with every section, and a yellow
+ * footer. Page sections sit 16px in from the window edges (12px on phones), 16px apart, with 8px corners at most.
+ * Tokens (--tl-*) are on :root so every page and the landing page (landing/tailor/tailor.css) share them.
+ */
+:root {
+  --tl-g: 16px;
+  --tl-r: 8px; /* the largest corner on the site; anything inside a card is 6px or less (owner, 2026-12-06) */
+  --tl-ink: #1E2120;
+  --tl-ink-2: #4F5652;
+  --tl-ink-3: #636B66;
+  --tl-page: #FFFFFF;
+  --tl-soft: #EEF0EE;
+  --tl-sun: #F8E77F;
+  --tl-blush: #F7E6DE;
+  --tl-line: rgba(27, 26, 20, .1);
+  --tl-bar-h: 66px;
+}
+@media (max-width: 640px) { :root { --tl-g: 12px; --tl-bar-h: 80px; } }
+
+.site-shell { min-height: 100vh; background: var(--tl-page); color: var(--tl-ink); overflow-x: clip; }
+.site-shell > main { display: flex; flex-direction: column; gap: var(--tl-g); padding: var(--tl-bar-h) var(--tl-g) 0; --s-page: #FFFFFF; --s-panel: var(--tl-soft); }
+/* The landing page lays out its own gutters. */
+.site-shell > main:has(> .tl-page) { padding-inline: 0; gap: 0; }
+.tl-nav a, .tl-foot a, .tl-page a { color: inherit; text-decoration: none; }
+.tl-nav :where(p, ul), .tl-foot :where(h2, h3, p, ul), .tl-page :where(h1, h2, h3, p, ul) { margin: 0; }
+.tl-nav ul, .tl-foot ul, .tl-page ul { padding: 0; list-style: none; }
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: 6px; background: var(--tl-ink); color: #FFFFFF; text-decoration: none; }
+.skip-link:focus { top: 12px; color: #FFFFFF; }
+
+/* ───────── type ───────── */
+.tl-h1 { font: 300 clamp(40px, 5vw, 72px)/1.04 var(--font-display); letter-spacing: -0.035em; }
+.tl-h2 { font: 300 clamp(34px, 3.4vw, 48px)/1.1 var(--font-display); letter-spacing: -0.03em; }
+.tl-h2-s { font-size: clamp(28px, 2.5vw, 36px); }
+.tl-h3 { font: 300 clamp(26px, 2.5vw, 36px)/1.18 var(--font-display); letter-spacing: -0.025em; }
+.tl-h3-sub { color: var(--tl-ink-3); }
+.tl-lead { font: 400 17px/1.5 var(--font-core); color: var(--tl-ink-2); max-width: 520px; }
+
+/* ───────── buttons and chips ───────── */
+.tl-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 6px; font: 500 14px/1 var(--font-core); white-space: nowrap; transition: background 160ms, transform 160ms; }
+.tl-btn:active { transform: translateY(1px); }
+.tl-btn-sun { background: var(--tl-sun); color: var(--tl-ink); }
+.tl-btn-sun:hover { background: #F2DC5C; }
+.tl-btn-ink { background: var(--tl-ink); color: #FFFFFF !important; }
+.tl-btn-ink:hover { background: #333836; }
+.tl-btn-soft { background: rgba(30, 33, 32, .06); color: var(--tl-ink); }
+.tl-btn-soft:hover { background: rgba(30, 33, 32, .1); }
+.tl-btn-plain { padding: 0 8px; color: var(--tl-ink); }
+.tl-btn-plain:hover { text-decoration: underline; text-underline-offset: 4px; }
+.tl-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 4px; font: 500 12px/1 var(--font-core); }
+.tl-chip-sun { background: var(--tl-sun); color: var(--tl-ink); }
+.tl-ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
+
+/* ───────── nav ───────── */
+.tl-nav { position: fixed; z-index: 70; top: 0; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.tl-bar { pointer-events: auto; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; height: 66px; padding: 0 24px; background: rgba(255, 255, 255, .96);
+  transition: width 320ms cubic-bezier(.22, 1, .36, 1), margin 320ms cubic-bezier(.22, 1, .36, 1), height 320ms, padding 320ms, border-radius 320ms, box-shadow 320ms; }
+.tl-bar-l { display: flex; align-items: center; gap: 22px; }
+.tl-bar-r { display: flex; justify-content: flex-end; gap: 8px; }
+.tl-bar-link { font: 400 14px/1 var(--font-core); color: var(--tl-ink-2) !important; }
+.tl-bar-link:hover { color: var(--tl-ink) !important; }
+.tl-brand { display: inline-flex; align-items: center; gap: 9px; font: 500 20px/1 var(--font-display); letter-spacing: -0.03em; }
+.tl-menu-btn { display: none; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 6px; background: rgba(30, 33, 32, .06); color: var(--tl-ink); font: 500 14px/1 var(--font-core); cursor: pointer; }
+.tl-menu-btn svg { transition: transform 200ms; }
+.tl-nav[data-open] .tl-menu-btn svg { transform: rotate(180deg); }
+/* Scrolled (and always on phones): a floating pill — Menu, the mark, the main button. */
+.tl-nav[data-scrolled] .tl-bar { width: min(520px, calc(100% - 24px)); height: 56px; margin-top: 12px; padding: 0 8px; border-radius: 8px; box-shadow: 0 10px 30px rgba(30, 33, 32, .12), 0 0 0 1px var(--tl-line); }
+.tl-nav[data-scrolled] .tl-bar-link, .tl-nav[data-scrolled] .tl-signin, .tl-nav[data-scrolled] .tl-brand span { display: none; }
+.tl-nav[data-scrolled] .tl-menu-btn { display: inline-flex; }
+.tl-menu { pointer-events: auto; box-sizing: border-box; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; width: min(520px, calc(100% - 24px)); margin-top: 8px; padding: 24px; border-radius: 8px; background: #FFFFFF; box-shadow: 0 20px 40px rgba(30, 33, 32, .16), 0 0 0 1px var(--tl-line); }
+.tl-menu[hidden] { display: none; }
+.tl-menu-h { margin-bottom: 10px !important; font: 500 12px/1 var(--font-core); color: var(--tl-ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.tl-menu li a { display: block; padding: 6px 0; font: 400 15px/1.3 var(--font-core); }
+.tl-menu li a:hover { color: var(--tl-ink-2); }
+.tl-menu-foot { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; padding-top: 16px; border-top: 1px solid var(--tl-line); }
+
+/* ───────── footer ───────── */
+.tl-foot { margin-top: 64px; padding: clamp(48px, 6vw, 96px) clamp(16px, 4vw, 64px) 32px; background: var(--tl-sun); overflow: hidden; }
+.tl-foot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+.tl-foot-h2 { font: 400 24px/1.25 var(--font-display); letter-spacing: -0.02em; }
+.tl-foot-l > p { margin-top: 10px !important; color: var(--tl-ink-2); font: 400 15px/1.5 var(--font-core); }
+.tl-foot-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.tl-foot-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.tl-foot-h { margin-bottom: 14px !important; font: 400 13px/1 var(--font-core); color: var(--tl-ink-3); }
+.tl-foot-cols li a { display: block; padding: 5px 0; font: 400 15px/1.3 var(--font-core); }
+.tl-foot-cols li a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tl-foot-word { display: block; width: min(100%, 880px); margin: clamp(48px, 6vw, 96px) 0 32px; }
+.tl-foot-word img { display: block; width: 100%; height: auto; }
+.tl-foot-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 20px; border-top: 1px solid rgba(30, 33, 32, .14); font: 400 13px/1.4 var(--font-core); color: var(--tl-ink-2); }
+.tl-foot-legal a { text-decoration: underline !important; text-underline-offset: 3px; }
+
+.tl-bar-link[aria-current="page"], .tl-menu a[aria-current="page"] { color: var(--tl-ink) !important; font-weight: 500; }
+.tl-menu { width: min(760px, calc(100% - 24px)); grid-template-columns: repeat(5, minmax(0, 1fr)); max-height: calc(100dvh - 96px); overflow-y: auto; }
+.tl-foot { margin: var(--tl-g) var(--tl-g) var(--tl-g); border-radius: var(--tl-r); color: var(--tl-ink); }
+.tl-foot-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tl-foot-h { font-weight: 400; }
+.tl-foot-legal-links { display: flex; flex-wrap: wrap; gap: 16px; }
+.tl-foot-op { margin-top: 12px !important; font: 400 13px/1.5 var(--font-core); color: var(--tl-ink-2); }
+.tl-foot-op a { text-decoration: underline !important; text-underline-offset: 3px; }
+.tl-foot :focus-visible, .tl-nav :focus-visible { outline-color: var(--tl-ink); }
+
+@media (max-width: 1023px) {
+  .tl-bar-link { display: none; }
+  .tl-menu-btn { display: inline-flex; }
+  .tl-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tl-foot-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .tl-nav .tl-bar { width: calc(100% - 24px); height: 56px; margin-top: 12px; padding: 0 8px; border-radius: 8px; box-shadow: 0 10px 30px rgba(30, 33, 32, .12), 0 0 0 1px var(--tl-line); }
+  .tl-nav .tl-signin, .tl-nav .tl-brand span { display: none; }
+  .tl-menu { grid-template-columns: 1fr 1fr; }
+  .tl-foot-cols { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .tl-bar, .tl-btn, .tl-menu-btn svg { transition: none; } }
+
+/* ───────── inner pages in the variant B look ─────────
+   Page titles and section headings use the landing page's light display type; the page header is a soft
+   panel like the landing page's cards, with white tiles inside it; sections are plain white. */
+.site-shell {
+  --type-display: 300 clamp(40px, 5vw, 72px)/1.04 var(--font-display);
+  --type-title-xl: 300 clamp(32px, 3.4vw, 48px)/1.1 var(--font-display);
+  --tracking-display: -0.035em;
+}
+.site-shell > main > header.site-sec-head { background: var(--tl-soft); --s-panel: #FFFFFF; --s-muted: #E3E7E4; padding: clamp(72px, 10vw, 160px) 0 clamp(48px, 6vw, 96px); }
+.site-shell > main > header.site-sec-head .site-h1 { max-width: 16ch; }
+.site-shell > main > header.site-sec-head .site-lead { margin-top: 20px; max-width: 56ch; }
+.site-btn { border-radius: 6px; }

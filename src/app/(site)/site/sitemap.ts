@@ -26,7 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     return { url: SITE_URL + path, priority, ...(lastModified ? { lastModified } : {}) };
   };
   return [
-    u("/", 1, "src/site/landing/home/", `${APP}/page.tsx`),
+    u("/", 1, "src/site/landing/tailor/", "src/site/landing/home/", `${APP}/page.tsx`),
     u("/pricing", 0.9, "src/site/landing/pricing/", `${APP}/pricing/page.tsx`, "src/shared/plans.ts"),
     u("/download", 0.8, `${APP}/download/page.tsx`, "src/site/apps.ts", "src/site/PlatformDownload.tsx"),
     u("/features", 0.8, `${C}/features/index.ts`, `${APP}/features/page.tsx`),

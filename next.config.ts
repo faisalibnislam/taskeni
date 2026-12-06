@@ -58,6 +58,7 @@ const nextConfig: NextConfig = {
       // manifest (src/app/manifest.ts), which only the app's host serves; and people try taskeni.app/mcp.
       { source: "/manifest.webmanifest", has: onSite, destination: `${APP_URL}/manifest.webmanifest`, permanent: false },
       { source: "/mcp", has: onSite, destination: "/features/mcp", permanent: true },
+      { source: "/home-b", has: onSite, destination: "/", permanent: true },
       // The site's internal paths, reached on the app's host, go to the real site.
       { source: "/site/:path*", has: [{ type: "host", value: "app\\.taskeni\\.app" }], destination: "https://taskeni.app/:path*", permanent: true },
       // Crawlers guess /sitemap.xml on every host. On the app's host it would load the whole app

@@ -1,7 +1,7 @@
 import { availability, listNames, type AppEntry } from "@/site/apps";
 
 /*
- * The home page's common questions, shared by taskeni.app/ and landing variant B (/home-b).
+ * The home page's common questions, used by the home page (landing/tailor/TailorHome.jsx).
  */
 
 /** Placeholder in FAQ for the apps answer, which depends on which apps are out (see appsFaq). */
