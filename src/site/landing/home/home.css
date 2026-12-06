@@ -884,7 +884,7 @@
 /* Dark hero (owner, 2026-11-27): the hero card is ink; its own colour variables flip so the news
    pill, view tabs, dot grid and buttons all follow. Start free takes the brand yellow. */
 .hm-cards > .hm-hero {
-  --s-page: #2B302D; --s-panel: #363C38; --s-muted: #323835; --s-active: #3D4440;
+  --s-page: #1E2120; --s-panel: #2A2E2C; --s-muted: #272C2A; --s-active: #313734;
   --s-ink: #FFFFFF; --s-ink-2: #BFC6C1; --s-ink-3: #939C97; --s-on-ink: #1E2120;
   --s-line: rgba(255, 255, 255, .1); --s-line-2: rgba(255, 255, 255, .16); --s-hi: #E3A58C;
   background: var(--s-band);
@@ -944,10 +944,10 @@
 /* Dark sections (owner, 2026-11-27): Requests and Pricing sit on ink like the hero; their colour
    variables flip so text, tiles and buttons follow. */
 .hm-cards > .hm-flow, .hm-cards > .hm-price {
-  --s-page: #2B302D; --s-panel: #363C38; --s-muted: #323835; --s-active: #3D4440; --s-soft: #3D4440;
+  --s-page: #1E2120; --s-panel: #2A2E2C; --s-muted: #272C2A; --s-active: #313734; --s-soft: #313734;
   --s-ink: #FFFFFF; --s-ink-2: #BFC6C1; --s-ink-3: #939C97; --s-on-ink: #1E2120;
   --s-line: rgba(255, 255, 255, .1); --s-line-2: rgba(255, 255, 255, .16); --s-hi: #E3A58C;
-  --card-row: #363C38;
+  --card-row: #2A2E2C;
   background: var(--s-band); color: #FFFFFF;
 }
 .hm-flow :focus-visible, .hm-price :focus-visible { outline-color: #FFFFFF; }
