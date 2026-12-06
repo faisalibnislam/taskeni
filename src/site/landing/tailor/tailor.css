@@ -85,7 +85,7 @@
 
 /* ───────── hero ───────── */
 .tl-hero { padding: 0 var(--tl-g); }
-.tl-hero-card { position: relative; overflow: hidden; height: min(calc(100svh - 82px), 860px); min-height: 520px; border-radius: var(--tl-r); background: var(--s-band); color: #FFFFFF; }
+.tl-hero-card { position: relative; overflow: hidden; height: min(calc(100svh - 82px), 860px); min-height: 520px; border-radius: var(--tl-r); background: #000000; color: #FFFFFF; }
 .tl-hero-media { position: absolute; inset: 0; }
 /* Sized by the hero's height as well as its width, so on wide screens the shot never reaches the words at the bottom. */
 .tl-hero-win { position: absolute; right: 0; top: 0; width: min(80%, calc((min(100svh - 82px, 860px) - 210px) * 1.6)); }
