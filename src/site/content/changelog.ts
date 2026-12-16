@@ -3,6 +3,24 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-16",
+    version: "1.5.09",
+    release: "patch",
+    releasedAt: "2026-12-16T12:55:13+06:00",
+    gitTag: "v1.5.09",
+    title: "Plainer wording everywhere",
+    tags: ["Improved", "Fixed"],
+    body: `**Improved**
+
+- Clearer, plainer text on the website, in the help centre and across the web, iPhone and iPad apps.
+- Keni AI answers in plain, shorter sentences.
+- Error messages now say what went wrong and what to do next.
+
+**Fixed**
+
+- A help article now says you also follow tasks you create.`,
+  },
+  {
     date: "2026-12-03",
     version: "1.5.08",
     release: "update",
