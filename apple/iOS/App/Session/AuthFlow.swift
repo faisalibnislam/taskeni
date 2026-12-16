@@ -238,7 +238,7 @@ struct AuthFlow: View {
 
     private var subtitle: String {
         switch step {
-        case .signin: "Welcome back. Pick up where your team left off."
+        case .signin: "Welcome back. Sign in to see your team's boards."
         case .signup: "Set up your workspace in about a minute."
         case .forgot: "Enter the email you sign in with and we'll send you a code."
         case .reset: "If \(email.isEmpty ? "that address" : email) has a Taskeni account, we sent it an 8-digit code. It expires in 15 minutes. Then choose a new password."

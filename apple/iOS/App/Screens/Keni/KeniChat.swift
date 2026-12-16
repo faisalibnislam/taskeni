@@ -67,7 +67,7 @@ struct KeniChat: View {
                 }
                 if let id = threadId {
                     Divider()
-                    Button("Delete this chat", systemImage: "trash", role: .destructive) {
+                    Button("Delete This Chat", systemImage: "trash", role: .destructive) {
                         Task { try? await engine.mutation("assistant:deleteThread", ["threadId": .string(id)]); threadId = nil; messages = [] }
                     }
                 }
@@ -87,7 +87,7 @@ struct KeniChat: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 12) {
             Image("KeniMark").resizable().frame(width: 40, height: 40).padding(.top, 40)
-            Text("Hi, I’m Keni AI").tkFont(.h3).foregroundStyle(TK.textPrimary)
+            Text("Ask Keni AI About Your Work").tkFont(.h3).foregroundStyle(TK.textPrimary)
             Text("Ask about the work you can see, or describe a change to tasks, boards, lists, or rules. Nothing changes until you tap Apply.")
                 .tkFont(.body).foregroundStyle(TK.textSecondary)
             if configured == false {

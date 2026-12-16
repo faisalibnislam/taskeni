@@ -7,7 +7,7 @@ const page: Compare = {
   metaDescription:
     "Taskeni vs ClickUp: five views, custom fields, time tracking, and dependencies on the free plan, with fewer settings to learn. Where ClickUp is stronger.",
   intro:
-    "For teams who want ClickUp's task-management core without the docs, chat, and whiteboards around it. ClickUp covers more ground, with more to set up.",
+    "For teams who want ClickUp's task-management core without the docs, chat, and whiteboards around it. ClickUp does more, and there's more to set up.",
   chooseTaskeni: [
     "You want boards, timelines, and time tracking without a full workspace suite",
     "You want custom fields, Timeline, and time tracking on the free plan (ClickUp Free has them as trials)",

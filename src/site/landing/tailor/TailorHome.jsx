@@ -40,7 +40,7 @@ function Hero() {
           </div>
         </div>
         <div className="tl-hero-copy">
-          <h1 id="tl-h1" className="tl-h1 tl-h1-hero"><span>For teams that get</span> <span>things done.</span></h1>
+          <h1 id="tl-h1" className="tl-h1 tl-h1-hero"><span>Task management</span> <span>for the whole team</span></h1>
           <p className="tl-hero-side">Boards, five views and Keni AI, on every screen. Free for up to 10 members.</p>
         </div>
       </div>
@@ -103,7 +103,7 @@ function Intro() {
     <section className="tl-pad" aria-labelledby="tl-intro-h" ref={ref}>
       <div className="tl-panel tl-intro">
         <div className="tl-intro-head">
-          <h2 id="tl-intro-h" className="tl-h2">The task manager behind work that ships</h2>
+          <h2 id="tl-intro-h" className="tl-h2">Five views of the same tasks</h2>
           <p className="tl-lead">Plan on a board, then switch to a list, table, calendar or timeline. The same tasks in every view.</p>
           <div className="tl-ctas">
             <a href={SIGNUP} className="tl-btn tl-btn-sun">Start free</a>
@@ -135,7 +135,7 @@ function Statement() {
   return (
     <section className="tl-statement" aria-label="What Taskeni is for">
       <p className="tl-big">
-        Most teams don’t need another tool to manage. They need one place where the work is clear:{' '}
+        Taskeni shows your team where each piece of work stands:{' '}
         <span className="tl-w1">who’s on it,</span> <span className="tl-w2">what’s next,</span> <span className="tl-w3">and when it ships.</span>
       </p>
       <div className="tl-demo">
@@ -239,7 +239,7 @@ function Security() {
           <div className="tl-secure-account"><Scaled width={340} height={ACCOUNT_H}><AccountCard /></Scaled></div>
         </div>
         <div className="tl-secure-top">
-          <h2 id="tl-sec-h" className="tl-h2">Careful with your work, and clear about how</h2>
+          <h2 id="tl-sec-h" className="tl-h2">How we look after your data</h2>
           <p>Every change is checked against the person’s role and board access before it’s saved.</p>
         </div>
         <div className="tl-secure-cols">
@@ -260,17 +260,17 @@ function Security() {
 
 const TEAM_CARDS = [
   { href: '/teams/development', tag: 'Development', title: 'Sprints without the spreadsheet: subtasks, blocked-by links and pull requests on the task', tint: 'blue', icon: 'code', who: ['PR', 'JW'] },
-  { href: '/teams/design', tag: 'Design', title: 'Image feedback pinned to the pixel, and reviews that don’t get lost in chat', tint: 'peach', icon: 'palette', who: ['MR', 'AC'] },
+  { href: '/teams/design', tag: 'Design', title: 'Feedback pinned to the exact spot on an image, and reviews that don’t get lost in chat', tint: 'peach', icon: 'palette', who: ['MR', 'AC'] },
   { href: '/teams/marketing', tag: 'Marketing', title: 'A content calendar the whole team can see, from first idea to live', tint: 'yellow', icon: 'megaphone', who: ['DF', 'PR'] },
   { href: '/teams/agencies', tag: 'Agencies', title: 'A board per client, guests who only see their work, and hours against estimates', tint: 'green', icon: 'briefcase', who: ['AC', 'MR', 'JW'] },
-  { href: '/compare', tag: 'Compare', title: 'How Taskeni stacks up against Trello, Asana, ClickUp, monday.com and Notion', tint: 'pink', icon: 'columns-3', who: ['JW', 'DF'] },
+  { href: '/compare', tag: 'Compare', title: 'How Taskeni compares with Trello, Asana, ClickUp, monday.com and Notion', tint: 'pink', icon: 'columns-3', who: ['JW', 'DF'] },
 ];
 
 function Teams() {
   return (
     <section className="tl-teams" aria-labelledby="tl-teams-h">
       <div className="tl-teams-head">
-        <h2 id="tl-teams-h" className="tl-h2 tl-h2-s">Made for every kind of team</h2>
+        <h2 id="tl-teams-h" className="tl-h2 tl-h2-s">How different teams use Taskeni</h2>
         <a href="/teams" className="tl-btn tl-btn-plain">See all teams</a>
       </div>
       <ul className="tl-row">
@@ -304,8 +304,8 @@ function Closing() {
       <div className="tl-close">
         <div className="tl-close-media" aria-hidden="true"><div className="tl-close-win"><DesktopWindow label=""><TaskScreen /></DesktopWindow></div></div>
         <div className="tl-close-copy">
-          <h2 id="tl-close-h" className="tl-h1 tl-h1-close">A clear board can<br />change how a team works</h2>
-          <p>Every task, view and conversation stays together, so the team spends its time on the work and not on chasing it.</p>
+          <h2 id="tl-close-h" className="tl-h1 tl-h1-close">Start with one board<br />and invite your team</h2>
+          <p>Tasks, comments and files stay together on the board, so nobody has to chase updates.</p>
           <a href={SIGNUP} className="tl-btn tl-btn-sun">Start free</a>
         </div>
       </div>

@@ -95,7 +95,7 @@ const page: Compare = {
   faq: [
     {
       q: "Is Taskeni a good Notion alternative?",
-      a: "For task management, yes: boards, five views, time tracking, workload, reminders, and notifications come ready. Taskeni doesn't replace Notion for docs and wikis, and many teams keep both.",
+      a: "For task management, yes: boards, five views, time tracking, workload, reminders, and notifications come ready. Taskeni doesn't replace Notion for docs and wikis, so you can keep Notion for those.",
     },
     {
       q: "Can I import from Notion?",

@@ -4,7 +4,7 @@ description: Use My tasks to see your own work across boards, the This week card
 order: 4
 ---
 
-My tasks shows what's on your plate, Home shows how the week went, and Workload shows who has too much.
+My tasks lists the work assigned to you, Home shows how the week went, and Workload shows how open work is spread across people.
 
 ## My tasks
 

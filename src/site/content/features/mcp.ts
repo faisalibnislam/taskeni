@@ -9,7 +9,7 @@ const page: FeaturePage = {
   metaDescription:
     "Taskeni's MCP server lets Claude, ChatGPT, Cursor and Claude Code read and update your tasks as you. Ten tools, OAuth or an API key, and none of them delete.",
   eyebrow: "MCP server",
-  h1: "Your AI assistant, working from your real task list",
+  h1: "Connect your AI assistant to Taskeni's MCP server",
   intro:
     "Taskeni runs a remote MCP server, so Claude, ChatGPT, Cursor and Claude Code can read your boards and update tasks as you. You approve each connection and can end it at any time.",
   mock: "mytasks",

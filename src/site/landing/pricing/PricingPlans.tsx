@@ -153,7 +153,7 @@ export function PricingPlans({ plans, trialDays }: { plans: Plan[]; trialDays: n
       <header className="site-sec site-sec-head">
         <div className="site-sec-in" style={{ maxWidth: 1180 }}>
           <div className="pz-head">
-            <h1 className="pz-title">Free for 10. Fair after that.</h1>
+            <h1 className="pz-title">Taskeni pricing: free for up to 10 members</h1>
             <p className="pz-lead">Every plan has every view, unlimited boards and the apps. Paid plans add room for more people, automations, reports, client links and more Keni AI credits.</p>
           </div>
           <div className="pz-bar">

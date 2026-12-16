@@ -109,7 +109,7 @@ sealed class ApiException(message: String) : IOException(message) {
     class NotFound(message: String) : ApiException(message)
     /** The server refused the request with a message meant for people. */
     class Rejected(message: String) : ApiException(message)
-    class Server(message: String = "Something went wrong.") : ApiException(message)
+    class Server(message: String = "Something went wrong on our end. Try again in a moment.") : ApiException(message)
 
     val retryable: Boolean get() = this is Offline || this is RateLimited || this is Server
 }
@@ -187,7 +187,7 @@ class RestClient(
                     404 -> ApiException.NotFound(message ?: "Not found.")
                     429 -> ApiException.RateLimited(r.header("Retry-After")?.toLongOrNull())
                     in 500..599 -> ApiException.Server()
-                    else -> ApiException.Rejected(message ?: "Something went wrong.")
+                    else -> ApiException.Rejected(message ?: "Something went wrong. Try again.")
                 }
             }
         }
@@ -250,8 +250,8 @@ class ConvexHttp(private val http: OkHttpClient, private val server: () -> Serve
                 "That email and password don't match. Check them and try again."
             raw.contains("TooManyFailedAttempts") -> "Too many attempts. Wait a few minutes and try again."
             raw.contains("Invalid code") -> "That code didn't work. Check it and try again."
-            raw.isBlank() -> "Something went wrong."
-            else -> raw.substringAfter("Uncaught Error: ").substringBefore("\n").ifBlank { "Something went wrong." }
+            raw.isBlank() -> "Couldn't sign in. Try again."
+            else -> raw.substringAfter("Uncaught Error: ").substringBefore("\n").ifBlank { "Couldn't sign in. Try again." }
         }
     }
 }

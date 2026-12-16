@@ -338,7 +338,7 @@ struct BoardColumn: View {
                     Menu {
                         Button("Rename", systemImage: "pencil") { nameDraft = list.string("name"); renaming = true }
                         Button("Add task", systemImage: "plus") { composing = true }
-                        Button("Set as completion list", systemImage: "checkmark.circle") { engine.patchBoard(board.id, ["completionListId": .string(list.id)]) }
+                        Button("Set as Completion List", systemImage: "checkmark.circle") { engine.patchBoard(board.id, ["completionListId": .string(list.id)]) }
                         Divider()
                         Button("Archive list", systemImage: "archivebox", role: .destructive) {
                             engine.archiveList(list.id)
@@ -355,7 +355,7 @@ struct BoardColumn: View {
 
             VStack(spacing: TKSpace.gapBoardCard) {
                 if cards.isEmpty && !composing {
-                    Text(totalIn == 0 ? "No tasks in this list yet. Drag a card over, or create one to get the list started." : "No tasks match the current filters.")
+                    Text(totalIn == 0 ? "No tasks in this list yet. Drag a card here or add one." : "No tasks match the current filters.")
                         .tkFont(.bodySm).foregroundStyle(TK.textTertiary)
                         .padding(.vertical, 16).padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -374,7 +374,7 @@ struct BoardColumn: View {
                 }
                 if composing {
                     VStack(alignment: .leading, spacing: 8) {
-                        TextField("Task title", text: $draft, prompt: Text("Task title, then press Enter").foregroundStyle(TK.textPlaceholder), axis: .vertical)
+                        TextField("Task title", text: $draft, prompt: Text("Task title, then press Return").foregroundStyle(TK.textPlaceholder), axis: .vertical)
                             .lineLimit(1...4).tkFont(.bodySm).focused($composerFocused)
                             .onSubmit(addTask)
                             .submitLabel(.done)
@@ -433,7 +433,7 @@ struct TaskMenu: View {
         Menu {
             Button("Open", systemImage: "arrow.up.right") { router.go(.task(task.id)) }
             Button(task.bool("done") ? "Reopen" : "Mark complete", systemImage: "checkmark.circle") { engine.toggleDone(task.id, toasts: toasts) }
-            Menu("Move to list", systemImage: "arrow.right") {
+            Menu("Move to List", systemImage: "arrow.right") {
                 let b = engine.state.boards[task.string("boardId")] ?? [:]
                 ForEach(b.strings("listOrder").compactMap { engine.state.lists[$0] }.filter { !$0.bool("archived") }, id: \.id) { l in
                     Button(l.string("name")) { engine.moveTask(task.id, to: l.id, index: nil, toasts: toasts) }
@@ -477,7 +477,7 @@ struct BoardSettingsMenu: View {
         let starred = engine.state.stars[board.id] != nil
         Menu {
             Button(starred ? "Remove from Starred" : "Add to Starred", systemImage: "star") { engine.toggleStar(board.id) }
-            Button("Icon and colour", systemImage: "paintpalette") { look = true }
+            Button("Icon and Colour", systemImage: "paintpalette") { look = true }
             Button("Board members", systemImage: "person.2") { router.go(.members) }
             Divider()
             Button("Archive board", systemImage: "archivebox", role: .destructive) {
@@ -507,7 +507,7 @@ struct BoardLookSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView { BoardLookPicker(icon: $icon, color: $color).padding(20) }
-                .navigationTitle("Icon and colour").navigationBarTitleDisplayMode(.inline)
+                .navigationTitle("Icon and Colour").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {

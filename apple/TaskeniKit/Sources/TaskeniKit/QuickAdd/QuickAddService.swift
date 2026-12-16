@@ -32,7 +32,7 @@ public enum QuickAddService {
         guard !body.title.isEmpty else { throw APIError.badRequest("Give the task a title.") }
         do {
             let task = try await api.createTask(body)
-            return Outcome(task: task, note: parsed.repeat != nil ? "Repeat rules can't be set from quick add — set the repeat in Taskeni." : nil)
+            return Outcome(task: task, note: parsed.repeat != nil ? "Quick add can't set repeat rules. Set the repeat in Taskeni." : nil)
         } catch let error as APIError where error.isUnresolvedReference {
             let (strict, _) = draft(line, boardID: boardID, today: today, strict: true, description: description, dueDate: dueDate, priority: priority, clientKey: clientKey)
             let task = try await api.createTask(strict)

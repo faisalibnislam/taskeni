@@ -96,7 +96,7 @@ class HomeContentTest {
         // The second "Overdue" is Your tasks' tab (the first is At a glance's well).
         compose.onAllNodesWithText("Overdue")[1].performClick()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Nothing overdue"))
-        compose.onNodeWithText("Every task assigned to you is still inside its due date.").assertIsDisplayed()
+        compose.onNodeWithText("None of your tasks are past their due date.").assertIsDisplayed()
     }
 
     @Test fun errorOffersTryAgain() {

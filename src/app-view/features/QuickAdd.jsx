@@ -84,7 +84,7 @@ export function QuickAdd({ app, opts, onClose }) {
   const result = parsed ? applyTokens(text, parsed, ignored) : null;
 
   if (!board) {
-    return <DS.Dialog open title="New task" onClose={onClose}><p style={{ margin: 0, font: 'var(--type-body-sm)' }}>Create a board first — tasks live on a board.</p></DS.Dialog>;
+    return <DS.Dialog open title="New task" onClose={onClose}><p style={{ margin: 0, font: 'var(--type-body-sm)' }}>Create a board first. Tasks live on boards.</p></DS.Dialog>;
   }
 
   const create = () => {
@@ -183,7 +183,7 @@ export function QuickAdd({ app, opts, onClose }) {
               value={text}
               placeholder="Review launch email tomorrow 3pm @lena #email !high"
               onChange={(e) => { setText(e.target.value); setIgnored(new Set()); }}
-              hint={multi ? lines.length + ' lines — create them as separate tasks below.' : 'Use @person, #label, !priority, dates like “tomorrow 3pm” or “next fri”, and “every monday”. ⌘↩ to create.'}
+              hint={multi ? lines.length + ' lines. Create them as separate tasks below.' : 'Use @person, #label, !priority, dates like “tomorrow 3pm” or “next fri”, and “every monday”. ⌘↩ to create.'}
             />
           </div>
           {!multi && parsed && parsed.tokens.length ? (

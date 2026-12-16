@@ -9,7 +9,7 @@ const page: FeaturePage = {
   metaDescription:
     "Run design reviews on one board: attach the file, pin feedback to the exact spot, collect approvals and share progress with clients. Free for up to 10 people.",
   eyebrow: "Design teams",
-  h1: "Design reviews that close",
+  h1: "Run design reviews from start to approval",
   intro:
     "One board per project, with feedback pinned to the image it's about and a clear approved list. Clients see only the work meant for them.",
   mock: "board",

@@ -60,11 +60,11 @@ struct QuickAddSheet: View {
                 .padding(20)
             }
             .background(TK.surfacePage)
-            .navigationTitle("Add a task").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Add a Task").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add task") { add(parsed) }.disabled(parsed.title.trimmingCharacters(in: .whitespaces).isEmpty || board.isEmpty || list.isEmpty)
+                    Button("Add Task") { add(parsed) }.disabled(parsed.title.trimmingCharacters(in: .whitespaces).isEmpty || board.isEmpty || list.isEmpty)
                 }
             }
             .onChange(of: board) { _, nb in

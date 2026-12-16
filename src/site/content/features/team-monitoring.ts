@@ -24,9 +24,9 @@ const page: FeaturePage = {
   mock: null,
   visual: "team",
   highlights: [
-    { title: "No more chasing updates", body: "The answer to “where are we on this?” is already on the page." },
-    { title: "Late work, the day it’s late", body: "Overdue tasks show up the day they slip." },
-    { title: "Overload you can see", body: "You get an alert when someone has too much open work." },
+    { title: "Fewer status check-ins", body: "The answer to “where are we on this?” is already on the page." },
+    { title: "Late work shows the same day", body: "A task appears as overdue the day it slips." },
+    { title: "Alerts for overload", body: "You get an alert when someone has too much open work." },
   ],
   sections: [
     {
@@ -49,11 +49,11 @@ const page: FeaturePage = {
       ],
     },
     {
-      title: "The standup, already written",
+      title: "A standup for each person",
       body: "What each person finished since the last working day, what’s due today and what’s in their way. Below it, every deadline in the next two weeks and the work that’s blocked or waiting for review.",
     },
     {
-      title: "Spot the board that’s slipping",
+      title: "Boards that are falling behind",
       body: "Every board’s open, overdue and blocked work in one table. The people by boards grid shows who’s spread across too many projects.",
     },
     {

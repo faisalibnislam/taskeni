@@ -185,7 +185,7 @@ struct SettingsPage: View {
             case "ai":
                 card {
                     Text("Keni AI").tkFont(.h4).foregroundStyle(TK.textPrimary)
-                    Text("Answers questions about the work people can see and proposes changes they apply themselves. No workspace data leaves Taskeni until it’s on.")
+                    Text("Keni AI answers questions about the work each person can see and suggests changes they can apply. No workspace data leaves Taskeni until you turn it on.")
                         .tkFont(.bodySm).foregroundStyle(TK.textSecondary)
                     if let a = ai {
                         TKSwitch(label: "On for this workspace", isOn: Binding(get: { a["enabled"].bool ?? false }, set: { on in
@@ -213,15 +213,15 @@ struct SettingsPage: View {
                 }
             }
         }
-        .alert("Sign out of this device?", isPresented: $confirmSignOut) {
+        .alert("Sign Out of This Device?", isPresented: $confirmSignOut) {
             Button("Cancel", role: .cancel) {}
-            Button("Sign out", role: .destructive) { Task { await model.signOut() } }
+            Button("Sign Out", role: .destructive) { Task { await model.signOut() } }
         } message: {
             Text(engine.pendingCount > 0 ? "\(engine.pendingCount) changes haven’t synced yet and will be lost." : "You can sign in again any time.")
         }
-        .alert("Delete your account?", isPresented: $confirmDelete) {
+        .alert("Delete Your Account?", isPresented: $confirmDelete) {
             Button("Cancel", role: .cancel) {}
-            Button("Delete account", role: .destructive) {
+            Button("Delete Account", role: .destructive) {
                 Task {
                     do { try await engine.mutation("account:deleteAccount", ["confirmEmail": .string(confirmEmail)]); await model.signOut() }
                     catch { toasts.push(Toast(tone: .error, title: "Couldn’t delete the account", description: error.localizedDescription)) }

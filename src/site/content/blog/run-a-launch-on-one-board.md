@@ -6,7 +6,7 @@ tags: guides, marketing, design
 pages: /teams/marketing, /teams/design, /features/planning, /features/client-sharing
 ---
 
-When the launch date is in a slide deck, the tasks on a board, the design files in a chat thread and sales requests in DMs, nobody can say whether you're on track without an hour of digging. This guide runs a launch from one board. The examples use Taskeni, but the structure works in most board tools, and we note where a step needs a paid plan.
+When the launch date is in a slide deck, the tasks on a board, the design files in a chat thread and sales requests in DMs, it takes an hour of digging to find out whether you're on track. This guide runs a launch from one board. The examples use Taskeni, but the structure works in most board tools, and we note where a step needs a paid plan.
 
 ## 1. Make the lists stages of work
 
@@ -61,7 +61,7 @@ If they only need to look, send a read-only share link (Pro and Business). Anyon
 
 ## 7. Review the launch with real numbers
 
-Spend 30 minutes on what happened. The **This week** review on Taskeni's Home screen lists what was done, what went overdue, what started and what's due next week, per board and per person. Copy it as Markdown into your notes.
+After launch, spend 30 minutes looking at what happened. The **This week** review on Taskeni's Home screen lists what was done, what went overdue, what started and what's due next week, per board and per person. Copy it as Markdown into your notes.
 
 On Pro and Business, reports cover the last 4, 12 or 26 weeks:
 

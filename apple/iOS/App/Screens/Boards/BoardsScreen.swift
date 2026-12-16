@@ -142,12 +142,12 @@ struct NewBoardSheet: View {
                 .padding(20)
             }
             .background(TK.surfaceDefault)
-            .navigationTitle("New board")
+            .navigationTitle("New Board")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Create board", action: create).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("Create Board", action: create).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
         }

@@ -9,7 +9,7 @@ const page: FeaturePage = {
   metaDescription:
     "Plan campaigns on a timeline, repeat weekly content on a schedule, take requests through a form and send reminders before each date. Free for up to 10 people.",
   eyebrow: "Marketing teams",
-  h1: "Launches that land on time",
+  h1: "Plan campaigns and launches on one board",
   intro:
     "Campaign dates, content and requests from the rest of the company on one board. Timeline shows launch week before it arrives.",
   mock: "timeline",
@@ -21,7 +21,7 @@ const page: FeaturePage = {
   ],
   sections: [
     {
-      title: "Plan the campaign in one place",
+      title: "Plan the campaign on a board",
       body:
         "Start from the **Marketing campaign** template, with Planning, In progress, Needs review and Published lists and Email, Social, Content and Launch labels. Give each task a start and due date, then open Timeline to see four weeks at once, or Calendar to drag a post to another day.",
       bullets: [

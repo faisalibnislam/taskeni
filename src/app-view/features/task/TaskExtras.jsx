@@ -208,7 +208,7 @@ function AiHelpers({ app, t }) {
       ) : null}
       {steps ? (
         <div role="region" aria-label="Suggested steps" style={{ padding: 12, borderRadius: 'var(--radius-lg)', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)' }}>
-          <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 8 }}>Suggested steps — edit, untick, then add</div>
+          <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 8 }}>Suggested steps. Edit or untick them, then add.</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {steps.map((s, i) => (
               <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

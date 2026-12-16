@@ -9,7 +9,7 @@ const page: Compare = {
   intro:
     "Linear is built for software teams: issues, cycles, triage, and code review in one fast tool. Taskeni is for mixed teams where developers, designers, and marketers share the same boards.",
   chooseTaskeni: [
-    "Designers and marketers work on the same boards as developers and need it to feel familiar to them",
+    "Designers and marketers work on the same boards as developers, and it has to make sense to all of them",
     "You track hours against estimates (Linear estimates effort in points; time tracking comes from integrations)",
     "You plan content and launches on a calendar and a task-level timeline, and share an iCal feed",
     "You collect requests through forms and email and want them on a board",

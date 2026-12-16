@@ -1694,7 +1694,7 @@ export default class TaskeniApp extends React.Component {
         showName: ui.editingList !== lid,
         composing: ui.composerList === lid,
         emptyVisible: cards.length === 0 && ui.composerList !== lid,
-        emptyText: totalIn === 0 ? 'No tasks in this list yet. Drag a card over, or create one to get the list started.' : 'No tasks match the current filters.',
+        emptyText: totalIn === 0 ? 'No tasks yet. Drag a card here or add one.' : 'No tasks match the current filters.',
         addLabel: 'Add task to ' + l.name,
         ctx: 'list:' + lid,
         onAdd: () => this.setUI({ composerList: lid, composerText: '' }),
@@ -2316,7 +2316,7 @@ export default class TaskeniApp extends React.Component {
         }),
       assigneeTrigger: (t.assigneeIds || []).length
         ? this.el('AvatarGroup', { members: (t.assigneeIds || []).map((id) => this.member(id)).filter(Boolean), size: 'sm', max: 4 })
-        : this.el('span', { style: { color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer' } }, 'Nobody yet — add someone'),
+        : this.el('span', { style: { color: 'var(--text-tertiary)', font: 'var(--type-body-sm)', cursor: 'pointer' } }, 'Assign someone'),
       onAssignees: (ids) => {
         const added = ids.filter((id) => (t.assigneeIds || []).indexOf(id) < 0);
         t.assigneeIds = ids;
@@ -2510,7 +2510,7 @@ export default class TaskeniApp extends React.Component {
             { separator: true },
             { label: 'Remove', icon: 'trash', tone: 'danger', onSelect: () => this.removeAttachment(t, a) },
           ].filter(Boolean)),
-          onRetry: () => { const f = (this._uploads[a.id] || { }).file; if (f) this.readInto(t, a, f); else this.pushToast({ tone: 'error', title: 'Cannot retry', description: 'Pick the file again — the original selection is gone.' }); },
+          onRetry: () => { const f = (this._uploads[a.id] || { }).file; if (f) this.readInto(t, a, f); else this.pushToast({ tone: 'error', title: 'Cannot retry', description: 'Pick the file again. The original selection is gone.' }); },
         };
       }),
       meName: this.me.name, meColor: this.me.color, meSrc: this.me.avatar || null,
@@ -3534,7 +3534,7 @@ export default class TaskeniApp extends React.Component {
       if (d.dateISO) hint = 'Reschedule to ' + this.T.fmtWeekdayLong(d.dateISO);
       else if (d.listId && this.S.lists[d.listId]) {
         const dest = this.S.lists[d.listId];
-        hint = 'Drop in ' + dest.name + (board && board.completionListId === d.listId ? ' — completes this task' : '');
+        hint = 'Drop in ' + dest.name + (board && board.completionListId === d.listId ? ' to complete this task' : '');
       }
     } else if (d.kind === 'list' && d.listId && this.S.lists[d.listId] && d.listId !== d.id) {
       hint = 'Move before ' + this.S.lists[d.listId].name;
@@ -4185,7 +4185,7 @@ export default class TaskeniApp extends React.Component {
           onNew: () => this.openNewBoard(),
           empty: dirBoards.length === 0,
           emptyTitle: dq ? 'No boards match "' + ui.boardsQ + '"' : filter === 'archived' ? 'No archived boards' : 'No boards yet',
-          emptyBody: dq ? 'Try a shorter search, or clear it to see everything you can access.' : filter === 'archived' ? 'Archived boards keep their tasks and can be restored at any time.' : 'A board holds lists, and lists hold tasks. Create one to get started.',
+          emptyBody: dq ? 'Try a shorter search, or clear it to see everything you can access.' : filter === 'archived' ? 'Archived boards keep their tasks and can be restored at any time.' : 'A board holds lists, and lists hold tasks. Create your first board.',
           emptyAction: dq ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsQ: '' }) }, 'Clear search') : filter === 'archived' ? this.el('Button', { variant: 'secondary', onClick: () => this.setUI({ boardsFilter: 'active' }) }, 'Show active boards') : this.el('Button', { variant: 'primary', iconLeft: 'plus', onClick: () => this.openNewBoard() }, 'New board'),
           boards: dirBoards.map((b) => ({
             id: b.id, ctx: 'board:' + b.id, name: b.name, description: b.description || 'No description yet.',

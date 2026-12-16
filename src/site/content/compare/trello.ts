@@ -94,7 +94,7 @@ const page: Compare = {
       body: "In Trello, open the board menu and choose Print, export and share → Export as JSON. In Taskeni, choose Import from Trello (in Settings → Data & Trash or on the Boards page). Lists, cards, descriptions, checklists, labels, start and due dates come across. Attachments, comments, custom fields, Power-Ups, and archived lists stay in Trello.",
     },
     {
-      title: "Add what Trello didn't have",
+      title: "Add estimates and dependencies",
       body: "Set estimates, link blocked-by tasks, and open the Timeline. Add clients and freelancers as guests.",
     },
   ],

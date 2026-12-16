@@ -69,7 +69,7 @@ class ShareActivity : ComponentActivity() {
         AlertDialog(
             onDismissRequest = { finish() },
             title = { Text(if (nothingShared) "Nothing to add" else "Sign in to Taskeni") },
-            text = { Text(if (nothingShared) "Share some text or a link to make it a task." else "Open Taskeni and sign in once; then anything you share becomes a task.") },
+            text = { Text(if (nothingShared) "Share some text or a link to make it a task." else "Open Taskeni and sign in once. After that, anything you share becomes a task.") },
             confirmButton = {
                 if (!nothingShared) TextButton(onClick = {
                     startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

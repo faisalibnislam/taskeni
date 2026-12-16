@@ -7,7 +7,7 @@ tags: ai, pricing, transparency
 pages: /features/ai
 ---
 
-Keni AI is optional in Taskeni. It summarizes long threads, suggests steps for a task, turns meeting notes into tasks and writes a weekly recap, and soon it will answer questions about your work and search by meaning. Every request is a paid call to a model provider. Here's how we turn that cost into the credits on your plan.
+Keni AI is optional in Taskeni. It summarizes long threads, suggests steps for a task, turns meeting notes into tasks and writes a weekly recap, and soon it will answer questions about your work and search by meaning. Every request is a paid call to a model provider, and we pass that cost on as credits on your plan.
 
 ## Where the cost comes from
 
@@ -17,7 +17,7 @@ A fast, light model handles catching up on a task, the Home briefing and turning
 
 In October 2026 the list prices per million tokens were $0.30 input and $2.50 output for the light model, $1.50 input and $7.50 output for the larger model, and $0.20 for embeddings. The larger model's price is scheduled to rise on January 1, 2027, and we already calculate with the 2027 price.
 
-Some requests are 20 times the size of others. A flat price with Keni AI included would have to be set for the heaviest users, or carry a hidden cap, so we count instead.
+Some requests are 20 times the size of others. A flat price with Keni AI included would have to be set for the heaviest users or come with a hidden cap, so we count each request instead.
 
 ## What a credit is
 

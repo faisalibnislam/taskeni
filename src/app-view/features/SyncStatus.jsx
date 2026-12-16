@@ -1,5 +1,5 @@
 /* Save status in the top bar: "Saving…" while changes are on their way, "Saved" once the server
-   has them, "Offline — changes will sync" while the connection is down. */
+   has them, "Offline. Changes will sync later" while the connection is down. */
 import { useConvexConnectionState } from 'convex/react';
 import { DS } from '@/ds';
 
@@ -9,7 +9,7 @@ export function SyncStatus({ v }) {
   if (!app || !app.state) return null;
   const offline = conn.hasEverConnected && !conn.isWebSocketConnected;
   const saving = (app.state.saving || 0) > 0 || conn.hasInflightRequests;
-  const label = offline ? 'Offline — changes will sync' : saving ? 'Saving…' : app.state.savedAt ? 'Saved' : '';
+  const label = offline ? 'Offline. Changes will sync later' : saving ? 'Saving…' : app.state.savedAt ? 'Saved' : '';
   if (!label) return null;
   const icon = offline ? 'cloud-off' : saving ? null : 'check';
   return (

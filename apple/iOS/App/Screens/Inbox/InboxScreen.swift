@@ -121,11 +121,11 @@ struct InboxScreen: View {
 
     private var empty: (String, String) {
         switch tab {
-        case "bookmarks": ("No bookmarks yet", "Bookmark a card to keep it here, whatever else you archive.")
+        case "bookmarks": ("No bookmarks yet", "Bookmarked cards stay here, even after you archive them.")
         case "mentions": ("No mentions", "When someone tags you with @, it shows here.")
         case "assigned": ("Nothing newly assigned", "Tasks people assign to you show here.")
         case "archive": ("Nothing archived", "Archive cards you’ve dealt with. New updates bring them back.")
-        default: ("You’re all caught up", "Assignments, mentions, comments on tasks you follow, and reminders land here.")
+        default: ("You’re all caught up", "Assignments, mentions, comments on tasks you follow, and reminders show up here.")
         }
     }
 
@@ -158,7 +158,7 @@ struct InboxScreen: View {
 
     private func remind(_ g: InboxModel.Group, _ at: Double?) {
         guard let t = g.task, !engine.isDemo else {
-            toasts.push(Toast(tone: .info, title: "Reminders need you signed in"))
+            toasts.push(Toast(tone: .info, title: "Sign in to set reminders"))
             return
         }
         Task {
@@ -279,7 +279,7 @@ struct InboxCard: View {
                             Button("\(label), \(Self.fmtTime(at))", systemImage: "clock") { remind(at) }
                         }
                         Divider()
-                        Button("Pick a date and time…", systemImage: "calendar") { picking = true }
+                        Button("Pick a Date and Time…", systemImage: "calendar") { picking = true }
                     } label: { actionLabel("alarm-clock", "Remind me", on: reminder != nil) }
                 }
                 action(unread ? "check" : "circle", unread ? "Mark read" : "Mark unread") {
@@ -302,10 +302,10 @@ struct InboxCard: View {
             NavigationStack {
                 DatePicker("Date and time", selection: $pickDate, in: Date()..., displayedComponents: [.date, .hourAndMinute])
                     .datePickerStyle(.graphical).padding()
-                    .navigationTitle("Remind me").navigationBarTitleDisplayMode(.inline)
+                    .navigationTitle("Remind Me").navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { picking = false } }
-                        ToolbarItem(placement: .confirmationAction) { Button("Set reminder") { picking = false; remind(pickDate.timeIntervalSince1970 * 1000) } }
+                        ToolbarItem(placement: .confirmationAction) { Button("Set Reminder") { picking = false; remind(pickDate.timeIntervalSince1970 * 1000) } }
                     }
             }
             .presentationDetents([.medium, .large])

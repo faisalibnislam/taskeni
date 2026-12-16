@@ -174,25 +174,25 @@ struct MenuTaskRow: View {
         Button("Today") { move(today) }
             .disabled(task.dueDate == today)
         Button("Tomorrow") { move(DueDay.adding(1, to: today)) }
-        Button("Next week (\(DueDay.short(DueDay.nextWeek(from: today))))") { move(DueDay.nextWeek(from: today)) }
-        Button("Pick a date…") {
+        Button("Next Week (\(DueDay.short(DueDay.nextWeek(from: today))))") { move(DueDay.nextWeek(from: today)) }
+        Button("Pick a Date…") {
             picked = task.dueDate.flatMap(DueDay.date) ?? Date()
             pickingDate = true
         }
         if task.dueDate != nil {
             Divider()
-            Button("Remove due date") { move(nil) }
+            Button("Remove Due Date") { move(nil) }
         }
     }
 
     @ViewBuilder private var contextMenu: some View {
         Button("Open in Taskeni", action: openTask)
-        Button(task.done ? "Reopen" : "Mark done", action: toggleDone)
+        Button(task.done ? "Reopen" : "Mark Done", action: toggleDone)
         Divider()
-        Menu("Due date") { dueButtons }
+        Menu("Due Date") { dueButtons }
         Divider()
-        Button("Copy key (\(task.key))") { copy(task.key) }
-        Button("Copy link") { copy(model.webURL(for: task).absoluteString) }
+        Button("Copy Key (\(task.key))") { copy(task.key) }
+        Button("Copy Link") { copy(model.webURL(for: task).absoluteString) }
     }
 
     private var datePicker: some View {
@@ -203,7 +203,7 @@ struct MenuTaskRow: View {
             HStack {
                 Button("Cancel") { pickingDate = false }
                     .keyboardShortcut(.cancelAction)
-                Button("Set date") {
+                Button("Set Date") {
                     pickingDate = false
                     move(DueDay.string(picked))
                 }

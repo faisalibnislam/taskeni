@@ -13,7 +13,7 @@ const page: FeaturePage = {
   eyebrow: "Apps",
   h1: "Taskeni on every screen you work on",
   intro:
-    "Every app runs the same Taskeni as the web, so new features arrive the day they ship. Each one adds what its platform does best. All of them are free on every plan.",
+    "Every app runs the same Taskeni as the web, so new features reach them the day they ship. Each adds things its platform is good at, like widgets on iPhone and the menu bar on Mac. The apps are free on every plan.",
   mock: "mytasks",
   highlights: [
     { title: "iPhone and iPad", body: "Every board and view, plus widgets, Siri, notifications and a Live Activity for the timer." },

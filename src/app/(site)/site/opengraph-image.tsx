@@ -5,5 +5,5 @@ export const size = OG_SIZE;
 export const contentType = "image/png";
 
 export default function Image() {
-  return ogImage("Your team's work, on one board everyone reads.", "Task management for teams");
+  return ogImage("Your team's tasks on shared boards, in five views.", "Task management for teams");
 }

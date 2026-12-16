@@ -183,8 +183,8 @@ struct HomeScreen: View {
 
     private var emptyBody: String {
         switch dueTab {
-        case "overdue": "Every task assigned to you is still inside its due date."
-        case "none": "Every open task assigned to you carries a due date."
+        case "overdue": "None of your tasks are overdue."
+        case "none": "All your open tasks have a due date."
         default: "Tasks assigned to you show up here, overdue first."
         }
     }

@@ -56,7 +56,7 @@ private func openInApp(_ url: URL) async {
 struct AddTaskIntent: AppIntent {
     static let title: LocalizedStringResource = "Add Task"
     static let description = IntentDescription(
-        "Adds a task to Taskeni. The title understands quick-add syntax like “tomorrow !high #design @priya”.",
+        "Adds a task to Taskeni. Type a date, priority, label or person in the title, like “tomorrow !high #design @priya”.",
         categoryName: "Tasks")
 
     @Parameter(title: "Title", requestValueDialog: "What's the task?")
@@ -103,7 +103,7 @@ struct AddTaskIntent: AppIntent {
 
 struct ShowTasksDueTodayIntent: AppIntent {
     static let title: LocalizedStringResource = "Show Tasks Due Today"
-    static let description = IntentDescription("Lists your open Taskeni tasks due today (and overdue).", categoryName: "Tasks")
+    static let description = IntentDescription("Lists your open Taskeni tasks that are due today or overdue.", categoryName: "Tasks")
 
     func perform() async throws -> some IntentResult & ReturnsValue<[String]> & ProvidesDialog {
         let response = try await TaskeniSession().requireAPI().myTasks(due: .today)

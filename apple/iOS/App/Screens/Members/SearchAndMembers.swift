@@ -25,7 +25,7 @@ struct SearchScreen: View {
                 TKEmptyState(icon: "search", title: "Search your workspace", description: "Type a board name, a task title, or a task key such as TSK-214.", big: true)
             } else if boards.isEmpty && tasks.isEmpty {
                 TKEmptyState(icon: "search", title: "No results for “\(q)”",
-                             description: "Nothing in the boards you can access matches. Private boards you are not a member of are never searched.", big: true)
+                             description: "Nothing matches in the boards you can see. Search skips private boards you aren’t a member of.", big: true)
             } else {
                 VStack(alignment: .leading, spacing: 24) {
                     if !boards.isEmpty {
@@ -164,7 +164,7 @@ struct MembersScreen: View {
             }
         }
         .sheet(isPresented: $inviting) { InviteSheet() }
-        .alert("Remove this person?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+        .alert("Remove This Person?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) { if let id = removing { remove(id) } }
         } message: { Text("They lose access to every board in \(engine.state.workspace?.string("name") ?? "this workspace").") }
@@ -186,7 +186,7 @@ struct MembersScreen: View {
                         Text("Admin").tag("admin"); Text("Member").tag("member"); Text("Guest").tag("guest")
                     }
                     Divider()
-                    Button("Remove from workspace", systemImage: "trash", role: .destructive) { removing = id }
+                    Button("Remove from Workspace", systemImage: "trash", role: .destructive) { removing = id }
                 } label: {
                     HStack(spacing: 4) { Text(role.capitalized); TKIcon("chevron-down", size: 12) }
                         .tkFont(.control(12)).foregroundStyle(TKTint.named(tone).fg)
@@ -255,10 +255,10 @@ struct InviteSheet: View {
             }
             .padding(20)
             .background(TK.surfacePage)
-            .navigationTitle("Invite people").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Invite People").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Send invitations", action: send) }
+                ToolbarItem(placement: .confirmationAction) { Button("Send Invitations", action: send) }
             }
         }
         .presentationDetents([.medium, .large])

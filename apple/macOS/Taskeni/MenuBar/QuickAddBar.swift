@@ -73,7 +73,7 @@ struct QuickAddBar: View {
 
             // Typing animates what the text adds or removes below the field (chips, the hint), so
             // the rows under it ease down instead of jumping.
-            TextField("Add a task", text: $text.animation(reduceMotion ? MacTheme.Motion.reduced : MacTheme.Motion.normal), prompt: Text("Add a task — “Call Sam tomorrow”"))
+            TextField("Add a task", text: $text.animation(reduceMotion ? MacTheme.Motion.reduced : MacTheme.Motion.normal), prompt: Text("Add a task, like “Call Sam tomorrow”"))
                 .textFieldStyle(.plain)
                 .font(.system(size: 14))
                 .focused($fieldFocused)
@@ -154,7 +154,7 @@ struct QuickAddBar: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background { Capsule().fill(MacTheme.accentColor.opacity(0.18)) }
-                        .help(token.kind == .repeat ? "Repeat rules can't be set from quick add — the first date is used." : token.kind.rawValue.capitalized)
+                        .help(token.kind == .repeat ? "Quick add can't set repeat rules, so it uses the first date." : token.kind.rawValue.capitalized)
                 }
             }
             .padding(.horizontal, 4)

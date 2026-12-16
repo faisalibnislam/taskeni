@@ -6,7 +6,7 @@ order: 3
 
 ## How credits work
 
-A credit follows what each request costs the model provider. A quick helper, like turning notes into tasks or a short catch-up, uses a fraction of a credit. A long recap, or a question to Keni AI with lots of context, uses several.
+The credits a request uses depend on what it costs at the model provider. A quick helper, like turning notes into tasks or a short catch-up, uses a fraction of a credit. A long recap, or a question to Keni AI with lots of context, uses several.
 
 ## Monthly allowances
 

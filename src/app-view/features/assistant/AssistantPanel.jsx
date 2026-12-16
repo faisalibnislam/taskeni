@@ -278,7 +278,7 @@ function KeniPanel({ app, dock, wsId }) {
         {empty ? (
           <div style={{ margin: 'auto 0', display: 'flex', flexDirection: 'column', gap: 12, padding: '8px 4px' }}>
             <KeniLive><DS.Icon name="keni-ai" size={40} /></KeniLive>
-            <p style={{ margin: 0, font: 'var(--type-h3)', color: 'var(--text-primary)', letterSpacing: 'var(--tracking-tight)' }}>Hi, I’m Keni AI</p>
+            <p style={{ margin: 0, font: 'var(--type-h3)', color: 'var(--text-primary)', letterSpacing: 'var(--tracking-tight)' }}>Ask Keni AI about your work</p>
             <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>Ask about the work you can see, or describe a change to tasks, boards, lists, or rules. Nothing changes until you click Apply.</p>
             {ready ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>

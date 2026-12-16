@@ -17,7 +17,7 @@ data class QuickAddDraft(val body: NewTask, val parsed: QuickAddResult)
 
 object QuickAddService {
     const val EMPTY_TITLE_MESSAGE = "Give the task a title."
-    const val REPEAT_NOTE = "Repeat rules can't be set from quick add — set the repeat in Taskeni."
+    const val REPEAT_NOTE = "Quick add can't set repeat rules. Open the task in Taskeni to set the repeat."
 
     /**
      * The POST body for [line]. [strict] leaves @people / #labels in the title (used after the

@@ -384,7 +384,7 @@ export function ScopeBar({ app }) {
               </label>
             ))}
             {!match.length ? <span style={{ padding: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>No board matches.</span> : null}
-            {match.length > shown.length ? <span style={{ padding: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{match.length - shown.length} more — type to narrow down.</span> : null}
+            {match.length > shown.length ? <span style={{ padding: 8, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{match.length - shown.length} more. Type to narrow the list.</span> : null}
           </div>
         </div>
       </DS.Popover>

@@ -93,7 +93,7 @@ private fun TodayContent(context: Context, s: WidgetSnapshot) {
         }
         Spacer(GlanceModifier.height(8.dp))
         when {
-            !s.signedIn -> Text("Sign in once in the app; the widget then shows your day.", style = TextStyle(color = W.muted, fontSize = 13.sp),
+            !s.signedIn -> Text("Sign in to the app once, then the widget shows your day.", style = TextStyle(color = W.muted, fontSize = 13.sp),
                 modifier = GlanceModifier.clickable(open(context, "/")))
             s.tasks.isEmpty() -> Text("Nothing due today.", style = TextStyle(color = W.muted, fontSize = 13.sp))
             else -> LazyColumn {

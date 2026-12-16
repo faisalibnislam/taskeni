@@ -74,8 +74,8 @@ private struct AccountTab: View {
                         }
                         .disabled(testing)
                         Spacer()
-                        Button("Unlink this Mac…", role: .destructive) { confirmUnlink = true }
-                            .confirmationDialog("Unlink this Mac?", isPresented: $confirmUnlink) {
+                        Button("Unlink This Mac…", role: .destructive) { confirmUnlink = true }
+                            .confirmationDialog("Unlink This Mac?", isPresented: $confirmUnlink) {
                                 Button("Unlink", role: .destructive, action: unlink)
                                 Button("Cancel", role: .cancel) {}
                             } message: {
@@ -83,9 +83,9 @@ private struct AccountTab: View {
                             }
                     }
                 } else {
-                    Text("Sign in to Taskeni in the main window; this Mac connects to your account by itself.")
+                    Text("Sign in to Taskeni in the main window and this Mac connects to your account.")
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Link this Mac…") {
+                    Button("Link This Mac…") {
                         (NSApp.delegate as? AppDelegate)?.requestLink(nil)
                     }
                     .buttonStyle(.borderedProminent)
@@ -247,7 +247,7 @@ private struct GeneralTab: View {
                         model.prefs.summaryLastSent = nil
                         (NSApp.delegate as? AppDelegate)?.summary?.reschedule()
                     }
-                Button("Send a summary now") {
+                Button("Send Summary Now") {
                     Task { await (NSApp.delegate as? AppDelegate)?.summary?.send(force: true) }
                 }
                 .disabled(!model.hasToken)

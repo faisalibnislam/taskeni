@@ -133,7 +133,7 @@ export function AutomationsDialog({ app, boardId, onClose }) {
   if (!board) return null;
   const me = S.session.userId;
   const blank = { name: '', enabled: true, trigger: { type: 'moved_to_list', listId: board.listOrder[0] }, actions: [{ type: 'assign', userId: me }] };
-  const run = async (fn, ok) => { try { await fn(); if (ok) app.pushToast({ tone: 'success', title: ok }); } catch (err) { app.pushToast({ tone: 'error', title: 'Something went wrong', description: errorText(err) }); } };
+  const run = async (fn, ok) => { try { await fn(); if (ok) app.pushToast({ tone: 'success', title: ok }); } catch (err) { app.pushToast({ tone: 'error', title: 'Couldn’t update the rule', description: errorText(err) }); } };
   return (
     <DS.Dialog open title={editing ? (editing.id ? 'Edit rule' : 'New rule') : 'Automations · ' + board.name} description={editing ? null : 'Rules run right after a change, and every run is logged in the task’s activity.'} width={640} onClose={onClose}>
       {editing ? (

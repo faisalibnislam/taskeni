@@ -200,7 +200,7 @@ struct ShareView: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { model.cancel() }
                     .keyboardShortcut(.cancelAction)
-                Button("Add task") { model.send() }
+                Button("Add Task") { model.send() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(model.title.trimmingCharacters(in: .whitespaces).isEmpty || model.isSending || !model.loaded)
             }

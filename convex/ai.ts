@@ -86,7 +86,7 @@ export const recordUsage = internalMutation({
 export async function gate(ctx: QueryCtx, userId: Id<"users">, wsId: string, now: number): Promise<Scope> {
   const s = await scopeFor(ctx, userId, wsId);
   if (!aiConfigured()) throw new ConvexError("Keni AI isn't set up on this server yet.");
-  if (!(await getFlags(ctx)).ai) throw new ConvexError("Keni AI is paused for everyone for a little while. Try again later.");
+  if (!(await getFlags(ctx)).ai) throw new ConvexError("Keni AI is paused for all workspaces right now. Try again later.");
   if (!s.ws.ai?.enabled) throw new ConvexError("Keni AI is off for this workspace. An owner or admin can turn it on in Settings → Keni AI.");
   if ((await aiBudget(ctx, s.ws, now)).left <= 0) throw new ConvexError("This workspace has used its Keni AI credits for the month. An owner or admin can buy more in Settings → Plan & billing, or the allowance renews on the 1st.");
   return s;
@@ -101,7 +101,7 @@ export async function caller(ctx: ActionCtx) {
 
 async function aiRateLimit(ctx: ActionCtx, userId: Id<"users">) {
   const rl = await limits.limit(ctx, "aiCall", { key: userId });
-  if (!rl.ok) throw new ConvexError("Slow down a little: too many Keni AI requests. Try again in a few seconds.");
+  if (!rl.ok) throw new ConvexError("Too many Keni AI requests at once. Try again in a few seconds.");
 }
 
 /* ───────── catch me up: one task ───────── */

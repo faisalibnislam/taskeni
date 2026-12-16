@@ -191,7 +191,7 @@ struct ResponseTests {
     }
 
     @Test func friendlyMessages() {
-        #expect(APIError.unauthorized.localizedDescription == "Token invalid or revoked — paste a new one in Settings.")
+        #expect(APIError.unauthorized.localizedDescription == "This token is invalid or was revoked. Paste a new one in Settings.")
         #expect(APIError.rateLimited(retryAfter: 7).localizedDescription.contains("7 seconds"))
         #expect(APIError.offline.localizedDescription.contains("offline"))
         #expect(APIError.badRequest("The Design board has no label \"x\".").isUnresolvedReference)

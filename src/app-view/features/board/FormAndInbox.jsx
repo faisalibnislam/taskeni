@@ -91,7 +91,7 @@ export function InboxDialog({ app, boardId, onClose }) {
   if (!board) return null;
   const toggle = async (enabled) => {
     try { await setAddress({ boardId, enabled }); app.pushToast({ tone: 'success', title: enabled ? 'Address ready' : 'Address turned off' }); }
-    catch (err) { app.pushToast({ tone: 'error', title: 'Something went wrong', description: errorText(err) }); }
+    catch (err) { app.pushToast({ tone: 'error', title: enabled ? 'Couldn’t set up the address' : 'Couldn’t turn off the address', description: errorText(err) }); }
   };
   return (
     <DS.Dialog open title={'Email to ' + board.name} description="Emails sent here become tasks in the first list." width={520} onClose={onClose}>
@@ -100,7 +100,7 @@ export function InboxDialog({ app, boardId, onClose }) {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {info.address ? <SecretBox label="This board’s address" value={info.address} onCopied={() => app.pushToast({ title: 'Address copied' })} /> : <Note>This board has no address yet.</Note>}
-          <Note>Only emails from people in this workspace who can see the board are accepted, and the sender’s domain has to pass email authentication — so forged senders can’t add tasks. Keep the address private.</Note>
+          <Note>Only emails from people in this workspace who can see the board are accepted, and the sender’s domain has to pass email authentication, so forged senders can’t add tasks. Keep the address private.</Note>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             {info.address ? <DS.Button variant="subtle" onClick={() => toggle(false)}>Turn off</DS.Button> : null}
             <DS.Button variant="primary" onClick={() => toggle(true)}>{info.address ? 'New address' : 'Create address'}</DS.Button>

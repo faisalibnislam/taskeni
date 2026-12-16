@@ -95,8 +95,8 @@ class UserMessages @Inject constructor() {
 }
 
 fun Throwable.userText(): String = when (this) {
-    is ApiException -> message ?: "Something went wrong."
-    else -> "Something went wrong."
+    is ApiException -> message ?: "Something went wrong. Try again."
+    else -> "Something went wrong. Try again."
 }
 
 /** App scope for work that must outlive a screen (sends after a screen closes, refreshes). */

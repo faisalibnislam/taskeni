@@ -223,6 +223,6 @@ public actor NativeAuth {
         }
         if raw.contains("TooManyFailedAttempts") { throw Failure.message("Too many tries. Wait a few minutes, then try again.") }
         if raw.contains("Invalid code") || raw.contains("Could not verify code") { throw Failure.message("That code didn't work. Check it and try again.") }
-        throw Failure.message("Something went wrong signing in. Try again.")
+        throw Failure.message("Couldn't sign in. Try again.")
     }
 }

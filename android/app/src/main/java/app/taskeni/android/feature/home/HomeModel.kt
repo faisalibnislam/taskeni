@@ -76,9 +76,9 @@ data class GlanceNumbers(val done: Int, val total: Int, val open: Int, val overd
 /** Your tasks' tabs. Later tasks with a date aren't on Home (they're on My tasks). */
 enum class YourTasksTab(val label: String, val emptyTitle: String, val emptyMessage: String?) {
     All("All", "Nothing assigned to you", "Tasks assigned to you show up here, overdue first."),
-    Overdue("Overdue", "Nothing overdue", "Every task assigned to you is still inside its due date."),
+    Overdue("Overdue", "Nothing overdue", "None of your tasks are past their due date."),
     Soon("Due soon", "Nothing due this week", null),
-    NoDate("No date", "Everything has a date", "Every open task assigned to you carries a due date."),
+    NoDate("No date", "Everything has a date", "All your open tasks have a due date."),
     ;
 
     fun of(h: HomeData): List<TaskSummary> {

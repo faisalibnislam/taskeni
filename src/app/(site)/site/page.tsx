@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: { absolute: "Taskeni: task management for every team" },
   description: DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: { title: "Taskeni: all the work, every view, every screen", description: DESCRIPTION, url: "/" },
+  openGraph: { title: "Taskeni: task management for every team", description: DESCRIPTION, url: "/" },
 };
 
 export default async function HomePage() {

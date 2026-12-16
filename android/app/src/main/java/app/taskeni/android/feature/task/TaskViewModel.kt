@@ -420,7 +420,7 @@ class TaskViewModel @AssistedInject constructor(
         viewModelScope.launch {
             try {
                 repo.remind(d.id, atMillis)
-                messages.show("I'll remind you ${ReminderText.at(atMillis)}")
+                messages.show("Reminder set for ${ReminderText.at(atMillis)}")
             } catch (e: ApiException) {
                 messages.error(e)
             }

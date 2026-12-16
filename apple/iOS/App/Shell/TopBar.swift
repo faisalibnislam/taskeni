@@ -85,7 +85,7 @@ struct SyncStatusLabel: View {
     var body: some View {
         let offline = !engine.online && !engine.isDemo
         let saving = engine.pendingCount > 0
-        let label = offline ? "Offline — changes will sync" : saving ? "Saving…" : "Saved"
+        let label = offline ? "Offline. Changes sync when you reconnect." : saving ? "Saving…" : "Saved"
         HStack(spacing: 8) {
             if saving && !offline { ProgressView().controlSize(.mini) } else { TKIcon(offline ? "cloud-off" : "check", size: 13) }
             Text(label)

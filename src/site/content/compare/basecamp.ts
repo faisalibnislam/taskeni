@@ -13,7 +13,7 @@ const page: Compare = {
     "You want custom fields, blocked-by links, and estimates on tasks",
     "You want time tracking on every plan (Basecamp has it from Pro, $99 a month)",
     "You have more than one active project and want to start free (Basecamp Free is one project)",
-    "You want Keni AI, optional and built into the app, alongside an MCP server",
+    "You want built-in AI you can leave off (Keni AI), as well as an MCP server",
   ],
   chooseThem: [
     "You want a flat monthly price with no per-user fees: for a large team, Basecamp Studio ($59 a month for 10 projects) can cost less than per-member pricing",

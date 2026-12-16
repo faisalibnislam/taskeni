@@ -19,7 +19,7 @@ public enum APIError: Error, Equatable, Sendable, LocalizedError {
         case .missingToken:
             return "Add a personal access token in Settings (create one in Taskeni → Settings → API and agents)."
         case .unauthorized:
-            return "Token invalid or revoked — paste a new one in Settings."
+            return "This token is invalid or was revoked. Paste a new one in Settings."
         case .forbidden(let m):
             return m.isEmpty ? "This token can't do that. Use a token with write access." : m
         case .notFound(let m):
@@ -27,8 +27,8 @@ public enum APIError: Error, Equatable, Sendable, LocalizedError {
         case .badRequest(let m):
             return m.isEmpty ? "Taskeni couldn't accept that request." : m
         case .rateLimited(let after):
-            if let after { return "Rate limited — try again in \(after) second\(after == 1 ? "" : "s")." }
-            return "Rate limited — try again in a moment."
+            if let after { return "Too many requests. Try again in \(after) second\(after == 1 ? "" : "s")." }
+            return "Too many requests. Try again in a moment."
         case .offline:
             return "You're offline, or Taskeni can't be reached. Check your connection and the server in Settings."
         case .timedOut:

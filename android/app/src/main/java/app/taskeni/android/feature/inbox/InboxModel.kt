@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
 /** The Inbox's tabs (iOS `InboxModel.tabs`), with each one's empty state. */
 enum class InboxTab(val wire: String, val label: String, val icon: String, val emptyTitle: String, val emptyMessage: String) {
     All("activity", "All", "inbox", "You're all caught up", "Assignments, mentions, comments on tasks you follow, and reminders land here."),
-    Bookmarks("bookmarks", "Bookmarks", "bookmark", "No bookmarks yet", "Bookmark a card to keep it here, whatever else you archive."),
+    Bookmarks("bookmarks", "Bookmarks", "bookmark", "No bookmarks yet", "Bookmark a card to keep it here, even after you archive the rest."),
     Mentioned("mentions", "Mentioned", "at-sign", "No mentions", "When someone tags you with @, it shows here."),
     Assigned("assigned", "Assigned to me", "user-plus", "Nothing newly assigned", "Tasks people assign to you show here."),
     Archive("archive", "Archive", "archive", "Nothing archived", "Archive cards you've dealt with. New updates bring them back.");

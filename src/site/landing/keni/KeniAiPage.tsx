@@ -56,11 +56,11 @@ export function KeniAiPage({ page }: { page: FeaturePage }) {
         </div>
       </section>
 
-      {/* You stay in control */}
+      {/* What Keni AI can and can’t do */}
       <section className="site-sec kp" aria-labelledby="kp-control-h">
         <div className="site-sec-in kp-in">
           <div className="kp-head">
-            <h2 id="kp-control-h" className="kp-h2">You stay in control</h2>
+            <h2 id="kp-control-h" className="kp-h2">What Keni AI can and can’t do</h2>
             <p className="kp-lead">Even when it’s on, it asks before it changes anything.</p>
           </div>
           <div className="kp-control">
@@ -115,7 +115,7 @@ export function KeniAiPage({ page }: { page: FeaturePage }) {
         <div className="site-sec-in kp-in">
           <div className="kp-split">
             <div>
-              <h2 id="kp-credits-h" className="kp-h2">Credits you can count</h2>
+              <h2 id="kp-credits-h" className="kp-h2">How credits are counted</h2>
               <p className="kp-lead">Credits follow what each request costs the model provider. A quick helper uses a fraction of one, and a long recap uses several.</p>
               <ul className="kp-facts">
                 <li><Icon name="check" size={16} />Allowances renew on the 1st.</li>

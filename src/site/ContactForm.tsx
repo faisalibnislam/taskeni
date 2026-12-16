@@ -19,10 +19,10 @@ export function ContactForm({ endpoint, initialTopic }: { endpoint: string; init
     try {
       const res = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, page: document.referrer ? new URL(document.referrer).pathname : "/contact" }) });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (!res.ok || !body.ok) throw new Error(body.error || "Something went wrong.");
+      if (!res.ok || !body.ok) throw new Error(body.error || "Couldn't send your message. Try again, or email us directly.");
       setState("sent");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : "Couldn't send your message. Try again, or email us directly.");
       setState("error");
     }
   };

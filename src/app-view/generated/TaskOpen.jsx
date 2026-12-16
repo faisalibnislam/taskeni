@@ -481,7 +481,7 @@ export default function TaskOpen({ v }) {
                                 ) : null}
                                 {a.sessionOnly ? (
                                   <span style={{ font: "var(--type-meta)", color: "var(--text-warning)" }}>
-                                    Kept in memory for this session only — too large for browser storage.
+                                    Too large to store in the browser, so it’s kept for this session only.
                                   </span>
                                 ) : null}
                                 {a.noPreview ? (

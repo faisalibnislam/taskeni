@@ -401,7 +401,7 @@ async function applyServer(app, c, R) {
     return true;
   } catch (err) {
     const msg = err && (typeof err.data === 'string' ? err.data : err.data && err.data.message);
-    return { failed: msg || 'The server said no.' };
+    return { failed: msg || 'The server didn’t accept this change.' };
   }
 }
 

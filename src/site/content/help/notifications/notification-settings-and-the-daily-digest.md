@@ -10,7 +10,7 @@ order: 2
 2. Under **What you get told about**, turn each kind on or off:
    - **Assignments**: someone assigns you a task.
    - **Mentions**: someone types your name in a comment.
-   - **Comments on tasks I follow**: you follow a task automatically when you comment or get assigned.
+   - **Comments on tasks I follow**: you follow a task automatically when you create it, comment on it or are assigned to it.
    - **Deadlines**: a task assigned to you is due.
 
 Turning one off stops that kind everywhere: in the inbox, on your desktop and in email.

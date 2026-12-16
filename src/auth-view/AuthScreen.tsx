@@ -257,7 +257,7 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
     const V: Record<Step, Record<string, unknown>> = {
       signin: {
         title: wsName ? "Sign in to join " + wsName : "Sign in to Taskeni",
-        subtitle: wsName ? "You already have a Taskeni account. Sign in to accept the invitation." : "Welcome back. Pick up where your team left off.",
+        subtitle: wsName ? "You already have a Taskeni account. Sign in to accept the invitation." : "Welcome back.",
         fields: [F("auEmail", "Email", "email", "you@company.com"), F("auPw", "Password", "password", "Your password")],
         showForgot: true,
         google: google(""),

@@ -13,7 +13,7 @@ export default function FeaturesPage() {
   return (
     <>
       <BreadcrumbLd items={[{ href: "/", label: "Home" }, { href: "/features", label: "Features" }]} />
-      <PageHeader title="Everything your team runs on" intro="Views, tasks, planning, the Power-Ups Trello teams add, Keni AI and the integrations are all part of Taskeni. Each card says which plan it needs." actions={<StartButtons secondary={{ href: "/pricing", label: "See pricing" }} />} />
+      <PageHeader title="Taskeni features" intro="Views, tasks, planning, the Power-Ups Trello teams add, Keni AI and the integrations are all part of Taskeni. Each card says which plan it needs." actions={<StartButtons secondary={{ href: "/pricing", label: "See pricing" }} />} />
       <FeatureIndex pages={FEATURES} base="/features" />
     </>
   );

@@ -7,7 +7,7 @@ tags: guides, ai, mcp
 pages: /features/mcp, /features/integrations, /features/ai
 ---
 
-Copying a task into an AI chat and pasting the answer back means the assistant only knows what you pasted. The Model Context Protocol (MCP) lets it read and update your tasks directly.
+When you copy a task into an AI chat and paste the answer back, the assistant only knows what you pasted. With the Model Context Protocol (MCP), it can read and update your tasks itself.
 
 ## What MCP is
 
@@ -105,7 +105,7 @@ In Claude Code or Cursor:
 
 > Read TSK-128. When you've made the fix, tick off the "add a test" checklist item and add a comment with a short summary of the change.
 
-Name the board in your prompt. "The Sprint board" works far more reliably than "my board".
+Name the board in your prompt. Assistants pick the right one far more often from "the Sprint board" than from "my board".
 
 ## What it costs
 

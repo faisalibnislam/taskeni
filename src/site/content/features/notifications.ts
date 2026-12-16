@@ -32,7 +32,7 @@ const page: FeaturePage = {
       ],
     },
     {
-      title: "Email on your terms",
+      title: "Choose how much email you get",
       body:
         "Choose a daily digest at 8:00 in your time zone (the default), every notification, or off. The digest lists what's overdue, due today and unread, and it isn't sent on days with nothing to report. Single emails wait two minutes and are skipped if you've read the notification in the app. Every email has a one-click unsubscribe.",
     },

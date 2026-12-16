@@ -14,7 +14,7 @@ A private board is open only to the people on it. A guest is someone from outsid
 
 To open it to everyone again, choose **Everyone in the workspace**.
 
-On a private board, only the people on it can open its tasks. Everyone else won't see it in the boards list or in search results. Removing someone from a private board takes away their access to its tasks right away.
+On a private board, only the people on it can open its tasks. Nobody else sees it in the boards list or in search results. Removing someone from a private board takes away their access to its tasks right away.
 
 ## Invite a guest to one board
 

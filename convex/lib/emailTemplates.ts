@@ -226,7 +226,7 @@ export function inviteEmail(o: { inviterName: string; workspaceName: string; rol
     preheader: `Join ${o.workspaceName} as ${as}. The link works for ${o.expiresDays} days.`,
     heading: `Join ${o.workspaceName} on Taskeni`,
     blocks: [
-      p(o.inviterName ? { b: o.inviterName } : "A teammate", " invited you to the ", { b: o.workspaceName }, ` workspace as ${as}. Taskeni is where the team plans, tracks and finishes its work.`),
+      p(o.inviterName ? { b: o.inviterName } : "A teammate", " invited you to the ", { b: o.workspaceName }, ` workspace as ${as}. Taskeni is the task manager your team uses for its boards and tasks.`),
       muted(`The invitation works for ${o.expiresDays} day${o.expiresDays === 1 ? "" : "s"}.`),
     ],
     action: { label: "Accept invitation", url: o.url },
@@ -239,10 +239,10 @@ export function inviteEmail(o: { inviterName: string; workspaceName: string; rol
 export function verifyEmail(o: { name: string; url: string }) {
   return render({
     subject: "Confirm your email for Taskeni",
-    preheader: "One click to confirm your address.",
+    preheader: "Confirm your address so Taskeni emails reach you.",
     heading: "Confirm your email",
     blocks: [
-      p(`${o.name ? `Welcome to Taskeni, ${o.name}!` : "Welcome to Taskeni!"} Confirm this is your address so invitations, password resets and reminders reach you.`),
+      p(`${o.name ? `Welcome to Taskeni, ${o.name}.` : "Welcome to Taskeni."} Confirm this is your address so invitations, password resets and reminders reach you.`),
       muted("The link works for 3 days."),
     ],
     action: { label: "Confirm email", url: o.url },
@@ -335,7 +335,7 @@ export function formReceiptEmail(o: { boardName: string; title: string; key: str
     preheader: `Request ${o.key} received. We'll email you when it's done.`,
     heading: "We got your request",
     blocks: [
-      p("Thanks! Your request was added to ", { b: o.boardName }, ":"),
+      p("Thanks. Your request was added to ", { b: o.boardName }, ":"),
       { card: { title: o.title, meta: o.key } },
       muted("You'll get another email when it's done."),
     ],
@@ -350,7 +350,7 @@ export function formDoneEmail(o: { title: string; key: string; formTitle: string
     subject: `Done: ${o.title}`,
     preheader: `${o.key} is complete.`,
     heading: o.voted ? "A request you voted for is done" : "Your request is done",
-    blocks: [p(o.voted ? "Good news: a request you voted for was marked complete." : "Good news: this request was marked complete."), { card: { title: o.title, meta: o.key } }],
+    blocks: [p(o.voted ? "A request you voted for was marked complete." : "This request was marked complete."), { card: { title: o.title, meta: o.key } }],
     reason: o.voted
       ? `You're getting this because this address voted on the “${esc(o.formTitle)}” request page. This is the only email about it. ${NO_REPLY}`
       : formReason(o.formTitle),
@@ -401,7 +401,7 @@ export function teamDigestEmail(o: {
   if (o.time) blocks.push(muted(`${o.time.charAt(0).toUpperCase()}${o.time.slice(1)}.`));
   if (o.support.length) blocks.push({ title: "Needs support", list: said(o.support) });
   if (o.risk.length) blocks.push({ title: "Boards at risk", list: said(o.risk) });
-  if (!o.support.length && !o.risk.length) blocks.push(muted("No one needs support and no board is at risk. Nice."));
+  if (!o.support.length && !o.risk.length) blocks.push(muted("No one needs support and no board is at risk."));
   return render({
     subject: `${o.workspace} this week: ${o.summary}`,
     preheader: o.summary,

@@ -9,9 +9,9 @@ Keni AI answers questions about the work you can see and proposes changes you re
 
 1. Press `⌘J` (`Ctrl+J` on Windows), or click the Keni AI button in the top bar. Keni AI opens beside the page, and the page makes room for it. Drag its left edge to make it wider, or click **Expand** to give it the whole page.
 2. Ask in plain language, like "What's overdue for Priya this week?" or "Move everything tagged launch to next Monday."
-3. For questions, read the answer. Follow-ups work, because Keni AI remembers the earlier messages in the chat ("move those to Friday").
+3. For questions, read the answer. You can follow up with something like "move those to Friday", because Keni AI remembers the earlier messages in the chat.
 4. For changes, Keni AI shows a list of what it would do. Untick anything you don't want, then click **Apply**.
-5. Changed your mind? One **Undo** reverts the batch.
+5. To reverse the whole batch, click **Undo**.
 
 ## Chats
 
@@ -24,7 +24,7 @@ Your chats are saved, so you can pick one up later on the web or in the Mac and 
 - Rules and sharing (Pro and Business): add or change board automations, switch them on or off, and create read-only share links.
 - Settings: your own notification settings. Owners and admins can also have it invite people, change roles, and update workspace settings (name, time zone, default board visibility).
 
-One request can build on itself: "Make a Launch board with an Ideas list and put three tasks in it" is one list to review.
+You can ask for several connected changes at once. "Make a Launch board with an Ideas list and put three tasks in it" gives you one list to review.
 
 ## Limits
 

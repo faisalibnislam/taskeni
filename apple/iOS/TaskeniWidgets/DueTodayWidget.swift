@@ -337,7 +337,7 @@ struct DueTodayWidget: Widget {
                 .containerBackground(Palette.surface, for: .widget)
         }
         .configurationDisplayName("Due Today")
-        .description("See your tasks due today and overdue, and tick them off right here.")
+        .description("See your tasks due today and overdue, and tick them off from the widget.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

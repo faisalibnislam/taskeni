@@ -153,7 +153,7 @@ export function Picker({ app, kind, ids, onClose }) {
           ))}
         </div>
         {!sameBoard && !copy ? <p style={{ margin: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Comments, files, and history move with the task, and its key stays the same. Labels are matched by name.</p> : null}
-        {copy ? <p style={{ margin: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Copies get new keys and keep the description, checklists, files, dates, and matching labels — not comments.</p> : null}
+        {copy ? <p style={{ margin: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Copies get new keys and keep the description, checklists, files, dates, and matching labels. Comments aren’t copied.</p> : null}
       </div>
     );
   } else if (kind === 'place') {

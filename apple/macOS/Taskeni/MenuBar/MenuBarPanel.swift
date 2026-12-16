@@ -280,7 +280,7 @@ struct MenuBarPanel: View {
     private var upcomingList: some View {
         let days = Dictionary(grouping: model.upcoming) { $0.dueDate ?? "" }
         return list(error: model.dueError, loaded: model.dueLoadedAt != nil, empty: model.upcoming.isEmpty,
-                    emptyIcon: "calendar", emptyTitle: "A quiet week", emptyText: "Nothing due in the next 7 days.") {
+                    emptyIcon: "calendar", emptyTitle: "Nothing coming up", emptyText: "Nothing due in the next 7 days.") {
             ForEach(days.keys.sorted(), id: \.self) { day in
                 section(day.isEmpty ? "No date" : DueDay.name(day, today: model.todayISO), detail: day.isEmpty ? nil : DueDay.short(day)) {
                     ForEach(days[day] ?? []) { MenuTaskRow(task: $0, model: model, open: open) }
@@ -298,7 +298,7 @@ struct MenuBarPanel: View {
                 }
             }
             .padding(.top, 4)
-            Button("Show all in Taskeni") { open(model.server.appURL(path: "/inbox")) }
+            Button("Show All in Taskeni") { open(model.server.appURL(path: "/inbox")) }
                 .buttonStyle(.link)
                 .font(.caption)
                 .frame(maxWidth: .infinity)
@@ -384,7 +384,7 @@ struct MenuBarPanel: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Link this Mac…") {
+            Button("Link This Mac…") {
                 close()
                 (NSApp.delegate as? AppDelegate)?.requestLink(nil)
             }

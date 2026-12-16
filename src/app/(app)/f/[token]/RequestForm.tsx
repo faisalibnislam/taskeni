@@ -102,7 +102,7 @@ export default function RequestForm({ token }: { token: string }) {
       <PublicShell>
         <Title>Request sent</Title>
         <div role="status" style={{ font: "var(--type-body)", color: "var(--text-secondary)", margin: "8px 0 0", textWrap: "pretty" }}>
-          Thanks — your request is in{done.key ? " (" + done.key + ")" : ""}. You&apos;ll get an email when it&apos;s done.
+          Thanks, your request is in{done.key ? " (" + done.key + ")" : ""}. You&apos;ll get an email when it&apos;s done.
         </div>
       </PublicShell>
     );

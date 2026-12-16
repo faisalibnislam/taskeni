@@ -268,7 +268,7 @@ internal fun Hero(centered: Boolean) {
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            "Your team's work, on one board everyone reads.",
+            "Plan work with your team and see who's doing what.",
             style = MaterialTheme.typography.titleLarge,
             color = TaskeniTheme.colors.secondary,
             textAlign = if (centered) TextAlign.Center else TextAlign.Start,
@@ -281,9 +281,9 @@ private data class Feature(val icon: String, val tone: String, val title: String
 
 private val features = listOf(
     Feature("sun", "peach", "Your day at a glance", "What's overdue, due today, and coming up, across every board."),
-    Feature("plus", "green", "Add tasks in a second", "Type “Write brief fri 3pm !high” and it's done. Works offline too."),
-    Feature("layout-grid", "blue", "Every board, every view", "Board, List, Calendar, Timeline and Table, live with your team."),
-    Feature("bell", "peach", "Never miss a mention", "Assignments, comments and reminders as notifications and widgets."),
+    Feature("plus", "green", "Add tasks by typing", "Type “Write brief fri 3pm !high” and Taskeni sets the date, time and priority. Works offline too."),
+    Feature("layout-grid", "blue", "Five ways to see a board", "Board, List, Calendar, Timeline and Table. Changes show up live for your team."),
+    Feature("bell", "peach", "Inbox and widgets", "Assignments and comments land in your Inbox, and home screen widgets show your day."),
 )
 
 @Composable
