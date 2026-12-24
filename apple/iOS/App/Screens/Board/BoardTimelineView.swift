@@ -97,7 +97,7 @@ struct BoardTimelineView: View {
     private func bar(_ r: BoardTimelineModel.Row, _ dayW: CGFloat) -> some View {
         let t = r.task
         let (fill, edge): (Color, Color) = switch r.look {
-        case .done: (Color(hex: 0xBEDC8C), Color(hex: 0x92A96B))
+        case .done: (Color(light: 0xBEDC8C, dark: 0x283321), Color(hex: 0x92A96B))
         case .overdue: (Color(light: 0xE8A38B, dark: 0x40271F), Color(hex: 0xC68577))
         case .open: (TK.hero, Color(light: 0x1C1C19, dark: 0x1C1C19).opacity(0.14))
         }
@@ -107,8 +107,9 @@ struct BoardTimelineView: View {
         let names = t.strings("assigneeIds").compactMap { data.state.users[$0]?.string("name").split(separator: " ").first.map(String.init) }.joined(separator: ", ")
         // CSS cuts "Jun" to "J…" on a one-day bar, where SwiftUI would leave only the dots.
         let label = width < 44 && names.count > 2 ? names.prefix(1) + "…" : names[...]
-        return Text(label).tkFont(.control(12)).foregroundStyle(r.look == .done ? TK.ink : TK.textPrimary).lineLimit(1)
-            .padding(.leading, 8).padding(.trailing, 4).frame(width: width, height: 24, alignment: .leading)
+        return Text(label).tkFont(.control(12)).foregroundStyle(TK.textPrimary).lineLimit(1)
+            .fixedSize(horizontal: width < 44, vertical: false)
+            .padding(.leading, 8).padding(.trailing, width < 44 ? 0 : 4).frame(width: width, height: 24, alignment: .leading).clipped()
             .background(fill, in: .rect(cornerRadius: 4))
             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(s == nil ? edge : TK.accent, lineWidth: 1))
             .overlay(alignment: .top) {

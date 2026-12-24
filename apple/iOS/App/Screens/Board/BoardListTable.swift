@@ -82,14 +82,14 @@ struct BoardTableView: View {
         let rows = ordered(m.sort), total = cols.reduce(0) { $0 + $1.width }
         ScrollView(.horizontal) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) { ForEach(cols) { header($0, m) } }
+                HStack(spacing: 0) { ForEach(cols) { header($0, m) } }.padding(.bottom, 1) // a row's border adds to its height
                     .background(TK.surfaceSubtle).overlay(alignment: .bottom) { line }
                 if rows.isEmpty {
                     Text("No tasks match. Clear the filters or add a task.").tkFont(.bodySm).foregroundStyle(TK.textTertiary)
                         .padding(.horizontal, 16).padding(.vertical, 28).frame(width: available > 0 ? min(available, total) : total)
                 }
                 LazyVStack(spacing: 0) {
-                    ForEach(rows, id: \.id) { t in row(t, cols, fields, m).overlay(alignment: .bottom) { if t.id != rows.last?.id { line } } }
+                    ForEach(rows, id: \.id) { t in row(t, cols, fields, m).padding(.bottom, t.id == rows.last?.id ? 0 : 1).overlay(alignment: .bottom) { if t.id != rows.last?.id { line } } }
                 }
                 if !rows.isEmpty { footer(rows, cols, fields) }
             }
@@ -99,6 +99,7 @@ struct BoardTableView: View {
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
         .clipShape(.rect(cornerRadius: 7))
+        .padding(1) // inside the card's border
         .tkCard(radius: 7, shadow: .xs)
     }
 

@@ -106,7 +106,7 @@ struct BoardsScreen: View {
             .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
             .padding(.top, 16)
         }
-        .padding(20)
+        .padding(21) // 20, and the web card's border
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .tkCard(shadow: .xs)
         .contentShape(.rect(cornerRadius: 8))
