@@ -182,8 +182,8 @@ export function PersonPage({ v, userId }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
               <h2 style={{ ...h2, flex: 1 }}>Open work</h2>
               <DS.SegmentedControl size="sm" value={filter} onChange={setFilter} options={[
-                { value: 'open', label: 'All ' + lists.open.length }, { value: 'overdue', label: 'Overdue ' + lists.overdue.length },
-                { value: 'blocked', label: 'Blocked ' + lists.blocked.length }, { value: 'nodate', label: 'No date ' + lists.nodate.length },
+                { value: 'open', label: 'All', count: lists.open.length }, { value: 'overdue', label: 'Overdue', count: lists.overdue.length },
+                { value: 'blocked', label: 'Blocked', count: lists.blocked.length }, { value: 'nodate', label: 'No date', count: lists.nodate.length },
               ]} />
             </div>
             <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 560, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>

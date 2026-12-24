@@ -17,9 +17,9 @@ export function Dialog({ open = false, onClose, title, description, children, fo
   if (!open) return null;
 
   const sheet = (
-    <div id={titleId + "-dialog"} data-tk-modal data-tk-sheet={inline ? undefined : width >= 480 ? 'large' : 'small'} ref={sheetRef} role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby={titleId} aria-describedby={description ? descId : undefined} tabIndex={-1} className={inline ? undefined : 'tk-anim-sheet'} style={{
+    <div id={titleId + "-dialog"} data-tk-modal data-tk-sheet={inline ? undefined : width >= 480 ? 'large' : 'small'} ref={sheetRef} role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby={titleId} aria-describedby={description ? descId : undefined} tabIndex={-1} data-tone={tone} className={inline ? undefined : 'tk-anim-sheet'} style={{
       width: '100%', maxWidth: width, background: 'var(--surface-default)',
-      borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-dialog)', display: 'flex', flexDirection: 'column', overflow: 'hidden', maxHeight: inline ? undefined : 'calc(100dvh - 48px)', ...style,
+      borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-dialog)', outline: 'none', display: 'flex', flexDirection: 'column', overflow: 'hidden', maxHeight: inline ? undefined : 'calc(100dvh - 48px)', ...style,
     }}>
       <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'flex-start', gap: 12, padding: '20px 18px 0 24px' }}>
         <div style={{ flex: 1, minWidth: 0 }}>

@@ -31,6 +31,14 @@ export function DropdownMenu({
     const id = requestAnimationFrame(() => { const r = rows(); if (r[0]) r[0].focus({ preventScroll: true }); });
     return () => cancelAnimationFrame(id);
   }, [isOpen]);
+  // A menu taller than its panel fades at the bottom until its last row is in view (hover.css .tk-menu-more).
+  React.useEffect(() => {
+    if (!isOpen) return undefined;
+    let el = null;
+    const mark = () => { if (el) el.toggleAttribute('data-more', el.scrollHeight - el.scrollTop - el.clientHeight > 6); };
+    const id = requestAnimationFrame(() => { el = panel.current; if (el) { mark(); el.addEventListener('scroll', mark, { passive: true }); } });
+    return () => { cancelAnimationFrame(id); if (el) el.removeEventListener('scroll', mark); };
+  }, [isOpen, items.length]);
   const onMenuKey = (e) => {
     const r = rows();
     const i = r.indexOf(document.activeElement);
@@ -92,11 +100,12 @@ export function DropdownMenu({
                 transition: 'var(--transition-control)',
               }}
             >
-              {it.icon ? <Icon name={it.icon} size={15} color={it.tone === 'danger' ? 'var(--text-danger)' : active === i && !it.disabled ? 'var(--text-primary)' : 'var(--text-tertiary)'} /> : icons ? <span aria-hidden="true" style={{ width: 15, flex: '0 0 auto' }} /> : null}
+              {it.icon ? <Icon name={it.icon} size={15} color={it.tone === 'danger' ? 'var(--text-danger)' : active === i && !it.disabled ? 'var(--text-primary)' : 'var(--text-tertiary)'} /> : icons && typeof it.label === 'string' ? <span aria-hidden="true" style={{ width: 15, flex: '0 0 auto' }} /> : null}
               <span style={{ flex: 1 }}>{it.label}</span>
               {it.shortcut ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{it.shortcut}</span> : null}
             </button>
           ))}
+          <div aria-hidden="true" className="tk-menu-more" />
       </Floating>
     </div>
   );

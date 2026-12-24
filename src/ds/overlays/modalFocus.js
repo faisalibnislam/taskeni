@@ -31,7 +31,10 @@ export function activateModal(panel, onClose) {
     if (panel.dataset.tkFocus === 'panel') { panel.focus({ preventScroll: true }); return; }
     const items = focusable(panel);
     const input = items.find(el => el.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]'));
-    (input || items[0] || panel).focus({ preventScroll: true });
+    // Nothing to type: the action Enter should do. A dangerous one starts on Cancel instead.
+    const actions = [...panel.querySelectorAll('.tk-dialog-footer button:not([disabled])')];
+    const action = panel.dataset.tone === 'danger' ? actions[0] : actions.at(-1);
+    (input || action || panel).focus({ preventScroll: true });
   }, 0);
   const keydown = event => {
     if (!top() || event.defaultPrevented || elsewhere(event.target)) return;

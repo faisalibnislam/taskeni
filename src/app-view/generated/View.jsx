@@ -6,7 +6,7 @@ import Onboarding from './Onboarding';
 import ShowApp from './ShowApp';
 import LiftOn from './LiftOn';
 import TaskOpen from './TaskOpen';
-import { ProofImage } from '../features';
+import { LabelRows, ProofImage } from '../features';
 
 export default function View({ v }) {
   return (
@@ -188,6 +188,7 @@ export default function View({ v }) {
               {f.isDate ? (
                 <DS.DatePicker value={f.value} today={f.todayISO} onSelect={f.onPick} />
               ) : null}
+              {f.isLabels ? <LabelRows rows={f.rows} onName={f.onName} onTone={f.onTone} onRemove={f.onRemove} onRestore={f.onRestore} onAdd={f.onAdd} /> : null}
               {f.isArea ? (
                 <DS.Textarea label={f.label} value={f.value} rows={3} placeholder={f.placeholder} hint={f.hint} onChange={f.onChange} />
               ) : null}

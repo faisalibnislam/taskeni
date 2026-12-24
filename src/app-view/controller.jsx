@@ -1864,30 +1864,36 @@ export default class TaskeniApp extends React.Component {
         { label: this.isStarred(b) ? 'Remove from Starred' : 'Add to Starred', icon: 'star', onSelect: () => this.toggleStar(b) },
         ...(this.canOrganise() && !b.archived ? [{ label: 'Move to category…', icon: 'folder', onSelect: () => this.openMoveToCategory(b) }] : []),
         { separator: true },
+        { section: 'Board' },
         { label: 'Rename board', icon: 'pencil', onSelect: () => this.setUI({ editingBoardName: true, boardNameDraft: b.name }) },
         { label: 'Edit description', icon: 'pencil', onSelect: () => this.setUI({ editingBoardDesc: true, boardDescDraft: b.description || '' }) },
-        { label: 'Board guide', icon: 'book-open', onSelect: () => this.go('/b/' + b.id + '?view=guide') },
         { label: 'Icon and colour', icon: b.icon || 'columns-3', onSelect: () => this.openBoardIcon(b) },
-        { label: 'Board members', icon: 'users', onSelect: () => this.openBoardMembers(b) },
-        { label: 'Archived items', icon: 'folder', onSelect: () => this.openArchived(b) },
-        { label: 'Labels', icon: 'tag', onSelect: () => this.openLabelEditor(b) },
-        { label: 'Custom fields', icon: 'sliders-horizontal', onSelect: () => this.openCustomFields(b) },
-        { label: 'List totals', icon: 'sigma', onSelect: () => this.openListTotals(b) },
-        ...(this.canOrganise() ? [{ label: b.votes ? 'Turn off votes' : 'Turn on votes', icon: 'thumbs-up', onSelect: () => this.setBoardVotes(b, !b.votes) }] : []),
-        { label: 'Task templates' + ((b.templates || []).length ? ' (' + b.templates.length + ')' : ''), icon: 'layout-grid', onSelect: () => this.openTemplates(b) },
+        { label: 'Board guide', icon: 'book-open', onSelect: () => this.go('/b/' + b.id + '?view=guide') },
+        { label: 'Add list', icon: 'plus', onSelect: () => this.setUI({ addingList: true, newListName: '' }) },
         { label: b.completionListId && S.lists[b.completionListId] ? 'Completion list: ' + S.lists[b.completionListId].name : 'Set a completion list', icon: 'circle-check', onSelect: () => this.openCompletionPicker(b) },
+        { separator: true },
+        { section: 'People' },
+        { label: 'Board members', icon: 'users', onSelect: () => this.openBoardMembers(b) },
         ...(T.roleOf(S, S.session.userId) !== 'guest' ? [{ label: 'Share with clients', icon: 'share-2', onSelect: () => this._fx && this._fx.open('share', { boardId: b.id }) }] : []),
-        { label: 'Automations', icon: 'zap', onSelect: () => this._fx && this._fx.open('automations', { boardId: b.id }) },
         { label: 'Request form', icon: 'file-text', onSelect: () => this._fx && this._fx.open('form', { boardId: b.id }) },
         { label: 'Email to this board', icon: 'mail', onSelect: () => this._fx && this._fx.open('inbox', { boardId: b.id }) },
+        { separator: true },
+        { section: 'Tasks' },
+        { label: 'Labels', icon: 'tag', onSelect: () => this.openLabelEditor(b) },
+        { label: 'Custom fields', icon: 'sliders-horizontal', onSelect: () => this.openCustomFields(b) },
+        { label: 'Task templates' + ((b.templates || []).length ? ' (' + b.templates.length + ')' : ''), icon: 'layout-grid', onSelect: () => this.openTemplates(b) },
+        { label: 'Automations', icon: 'zap', onSelect: () => this._fx && this._fx.open('automations', { boardId: b.id }) },
+        { label: 'List totals', icon: 'sigma', onSelect: () => this.openListTotals(b) },
+        ...(this.canOrganise() ? [{ label: b.votes ? 'Turn off votes' : 'Turn on votes', icon: 'thumbs-up', onSelect: () => this.setBoardVotes(b, !b.votes) }] : []),
+        { label: 'Archived items', icon: 'folder', onSelect: () => this.openArchived(b) },
+        { separator: true },
+        { section: 'Import and export' },
+        { label: 'Import CSV', icon: 'upload', onSelect: () => this.importCsv(b.id) },
         { label: 'Export CSV', icon: 'download', onSelect: () => this.exportCsv() },
         { label: 'Export board (JSON)', icon: 'download', onSelect: () => DT.exportBoard(this, b) },
-        { label: 'Import CSV', icon: 'upload', onSelect: () => this.importCsv(b.id) },
         { label: 'Print board', icon: 'printer', onSelect: () => this.printBoard(b) },
         { separator: true },
-        { label: 'Add list', icon: 'plus', onSelect: () => this.setUI({ addingList: true, newListName: '' }) },
         { label: 'Duplicate board', icon: 'copy', onSelect: () => this.openDuplicateBoard(b) },
-        { separator: true },
         { label: 'Archive board', icon: 'folder', tone: 'danger', onSelect: () => this.openDialog({ kind: 'confirm', tone: 'danger', title: 'Archive this board?', description: b.name + ' leaves the boards list. You can restore it from All boards → Archived.', confirmLabel: 'Archive board', onConfirm: () => this.archiveBoard(b.id) }) },
       ]),
       addingList: !!ui.addingList, notAddingList: !ui.addingList,
@@ -1956,42 +1962,39 @@ export default class TaskeniApp extends React.Component {
   }
   openLabelEditor(b) {
     const T = this.T;
-    // Renames are drafts until Save, so a name that can't be used (a task field, or one the board
-    // already has: T.labelNameProblem) never reaches the board.
+    // Names, colours and removals are drafts until Save, so a name that can't be used (a task field,
+    // or one the board already has: T.labelNameProblem) never reaches the board.
+    const used = (id) => Object.values(this.S.tasks).filter((t) => t.boardId === b.id && !t.archived && (t.labelIds || []).indexOf(id) >= 0).length;
+    const set = (rows) => { this.setUI({ labelRows: rows }); this.openDialog(build); };
+    const edit = (id, patch) => set(this.state.ui.labelRows.map((l) => (l.id === id ? Object.assign({}, l, patch) : l)));
     const build = () => {
-      const ui = this.state.ui;
-      const drafts = ui.labelDrafts || {};
-      const nameOf = (l) => (drafts[l.id] != null ? drafts[l.id] : l.name);
-      const kept = b.labels.map((l) => ({ id: l.id, name: nameOf(l) })).filter((l) => l.name.trim());
-      const errOf = (l) => (nameOf(l).trim() === l.name.trim() ? '' : T.labelNameProblem(nameOf(l), kept, l.id));
-      const nv = (ui.newLabel || '').trim();
-      const newErr = T.labelNameProblem(nv, kept);
-      const bad = !!newErr || b.labels.some((l) => errOf(l));
+      const rows = this.state.ui.labelRows || [];
+      const kept = rows.filter((l) => !l.gone && l.name.trim());
+      const errOf = (l) => (l.gone || l.name.trim() === (l.old || '').trim() ? '' : l.name.trim() ? T.labelNameProblem(l.name, kept, l.id) : l.fresh ? '' : 'Give it a name, or remove it.');
+      const bad = rows.some((l) => errOf(l));
       return {
         kind: 'labels', title: 'Board labels', width: 460,
-        description: 'Clear a name to delete that label.',
-        fields: b.labels.map((l, i) => ({
-          type: 'text', label: 'Label ' + (i + 1), value: nameOf(l), error: errOf(l),
-          onChange: (e) => { this.setUI({ labelDrafts: Object.assign({}, this.state.ui.labelDrafts, { [l.id]: e.target.value }) }); this.openDialog(build); },
-        })).concat([{ type: 'text', label: 'Add a label', value: ui.newLabel || '', placeholder: 'Label name', error: newErr, onChange: (e) => { this.setUI({ newLabel: e.target.value }); this.openDialog(build); } }]),
+        fields: [{
+          type: 'labels', rows: rows.map((l) => Object.assign({}, l, { error: errOf(l), used: l.gone ? used(l.id) : 0 })),
+          onName: (id, name) => edit(id, { name }), onTone: (id, tone) => edit(id, { tone }),
+          onRemove: (id) => { const l = rows.find((x) => x.id === id); if (l.fresh) set(rows.filter((x) => x.id !== id)); else edit(id, { gone: true, name: l.old }); },
+          onRestore: (id) => edit(id, { gone: false }),
+          onAdd: () => set(rows.concat([{ id: T.uid('lb'), name: '', tone: T.nextLabelTone(rows.filter((x) => !x.gone)), fresh: true }])),
+        }],
         confirmLabel: 'Save labels', confirmDisabled: bad,
         onConfirm: () => {
           if (bad) return;
-          b.labels = b.labels.map((l) => ({ ...l, name: nameOf(l).trim() }));
-          if (nv) b.labels = b.labels.concat([{ id: T.uid('lb'), name: nv, tone: T.nextLabelTone(b.labels) }]);
-          const gone = b.labels.filter((l) => !l.name).map((l) => l.id);
-          if (gone.length) {
-            b.labels = b.labels.filter((l) => l.name);
-            Object.values(this.S.tasks).forEach((t) => { t.labelIds = (t.labelIds || []).filter((x) => gone.indexOf(x) < 0); });
-          }
-          this.setUI({ newLabel: '', labelDrafts: {} });
+          const undo = this.undoable('Edit labels', () => {
+            const gone = rows.filter((l) => l.gone).map((l) => l.id);
+            b.labels = kept.map((l) => Object.assign({}, b.labels.find((x) => x.id === l.id), { id: l.id, name: l.name.trim(), tone: l.tone }));
+            if (gone.length) Object.values(this.S.tasks).forEach((t) => { if ((t.labelIds || []).some((x) => gone.indexOf(x) >= 0)) t.labelIds = t.labelIds.filter((x) => gone.indexOf(x) < 0); });
+          });
           this.closeDialog();
-          this.touch();
-          this.pushToast({ tone: 'success', title: 'Labels saved' });
+          this.pushToast({ tone: 'success', title: 'Labels saved', undo: true, undoAction: undo });
         },
       };
     };
-    this.setUI({ newLabel: '', labelDrafts: {} });
+    this.setUI({ labelRows: b.labels.map((l) => ({ id: l.id, name: l.name, old: l.name, tone: l.tone })) });
     this.openDialog(build);
   }
   openCompletionPicker(b) {
@@ -4323,7 +4326,7 @@ export default class TaskeniApp extends React.Component {
       tone: d ? (d.tone || 'default') : 'default', width: d ? (d.width || 440) : 440,
       hasBody: !!(d && d.fields && d.fields.length),
       fields: d && d.fields ? d.fields.map((f) => ({
-        isText: f.type === 'text', isDate: f.type === 'date', onPick: f.onPick, todayISO: S.demoDate, isArea: f.type === 'area', isSelect: f.type === 'select',
+        isText: f.type === 'text', isDate: f.type === 'date', onPick: f.onPick, isLabels: f.type === 'labels', rows: f.rows || [], onName: f.onName, onTone: f.onTone, onRemove: f.onRemove, onRestore: f.onRestore, onAdd: f.onAdd, todayISO: S.demoDate, isArea: f.type === 'area', isSelect: f.type === 'select',
         isMembers: f.type === 'members', isPeople: f.type === 'people', groups: f.groups || [], canInvite: !!f.canInvite, inviteValue: f.inviteValue || '', onInviteInput: f.onInviteInput, onInvite: f.onInvite, isSwitch: f.type === 'switch', isNote: f.type === 'note',
         isAvatar: f.type === 'avatar', isQr: f.type === 'qr', src: f.src || '', isIcons: f.type === 'icons', isBoardLook: f.type === 'boardlook', look: f.look || null, isArchive: f.type === 'archive', sections: f.sections || [], inputType: f.inputType || 'text',
         label: f.label, value: f.value, placeholder: f.placeholder || '', hint: f.hint || '', error: f.error || '', autoComplete: f.autoComplete,

@@ -36,9 +36,9 @@ function ShortcutSheet({ onClose }) {
   }
   return (
     <DS.Dialog open title="Keyboard shortcuts" description="Not active while you type." width={720} onClose={onClose}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px 28px' }}>
+      <div style={{ columns: '260px 2', columnGap: 28 }}>
         {groups.map((g) => (
-          <div key={g.title}>
+          <div key={g.title} style={{ breakInside: 'avoid', marginBottom: 20 }}>
             <div style={{ font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)', marginBottom: 8 }}>{g.title}</div>
             {g.items.map((s) => (
               <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderTop: '1px solid var(--border-subtle)' }}>
@@ -51,7 +51,7 @@ function ShortcutSheet({ onClose }) {
           </div>
         ))}
       </div>
-      <p style={{ margin: '20px 0 0', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Tip: hold ⇧ or {keyLabel('mod')} and click cards or rows to select several, then use the bar at the bottom.</p>
+      <p style={{ margin: 0, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>Tip: hold ⇧ or {keyLabel('mod')} and click cards or rows to select several, then use the bar at the bottom.</p>
     </DS.Dialog>
   );
 }
