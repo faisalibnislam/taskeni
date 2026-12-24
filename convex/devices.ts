@@ -47,8 +47,9 @@ export const link = mutation({
 export async function revokeWithDevices(ctx: MutationCtx, tokenId: Id<"apiTokens">, at: number) {
   await ctx.db.patch(tokenId, { revokedAt: at });
   for (const d of await ctx.db.query("apnsDevices").withIndex("by_api_token", (q) => q.eq("apiTokenId", tokenId)).take(20)) await ctx.db.delete(d._id);
-  // The app's own sign-in sessions end with its token.
-  for (const ds of await ctx.db.query("deviceSessions").withIndex("by_api_token", (q) => q.eq("apiTokenId", tokenId)).take(50)) {
+  // The app's own sign-in sessions end with its token: every one, since each sign-in adds a row and
+  // the live one is the newest.
+  for await (const ds of ctx.db.query("deviceSessions").withIndex("by_api_token", (q) => q.eq("apiTokenId", tokenId))) {
     const session = await ctx.db.get(ds.sessionId);
     if (session) {
       for (const t of await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", ds.sessionId)).take(500)) await ctx.db.delete(t._id);

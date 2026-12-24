@@ -260,6 +260,23 @@ describe("disconnecting one device in Settings", () => {
     expect(await sessionExists(t, dana.sessionId)).toBe(true);
   });
 
+  test("an app that has signed in many times loses its newest session too", async () => {
+    const t = makeT();
+    const dana = await signUp(t, "Dana");
+    const phone = await link(dana, "phone-0001");
+    const id = await t.run(async (ctx) => {
+      const row = (await ctx.db.query("apiTokens").collect()).find((r) => r.userId === dana.userId && r.deviceId === "phone-0001")!;
+      for (let i = 0; i < 60; i++) {
+        const sessionId = await ctx.db.insert("authSessions", { userId: dana.userId, expirationTime: Date.now() + 1000 });
+        await ctx.db.insert("deviceSessions", { sessionId, apiTokenId: row._id, createdAt: 1 });
+      }
+      return row._id;
+    });
+    const app = (await openApp(t, phone))!;
+    await dana.as.mutation(api.rest.revokeToken, { id });
+    expect(await sessionExists(t, app.sessionId)).toBe(false);
+  });
+
   test("a device linked after hundreds of earlier links is still listed", async () => {
     const t = makeT();
     const dana = await signUp(t, "Dana");
