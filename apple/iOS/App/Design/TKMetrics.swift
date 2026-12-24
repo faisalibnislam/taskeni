@@ -70,15 +70,17 @@ private struct TKShadowModifier: ViewModifier {
 }
 
 extension View {
-    func tkShadow(_ shadow: TKShadow) -> some View { modifier(TKShadowModifier(shadow: shadow)) }
+    /// The shadow of the view as one shape. (SwiftUI's `.shadow` on a stack shades every child on its
+    /// own, so text and fields inside would each cast one; the group makes it one layer, like CSS.)
+    func tkShadow(_ shadow: TKShadow) -> some View { compositingGroup().modifier(TKShadowModifier(shadow: shadow)) }
 
     /// A web "card": surface, 1 px subtle border, radius and shadow.
     func tkCard(radius: CGFloat = TKRadius.card, fill: Color = TK.surfaceDefault, shadow: TKShadow? = .card,
                 border: Color = TK.borderSubtle) -> some View {
+        // The shadow sits on the card's own shape, so nothing inside it casts one.
         self
-            .background(fill, in: .rect(cornerRadius: radius))
-            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(border, lineWidth: 1))
-            .modifier(OptionalShadow(shadow: shadow))
+            .background { RoundedRectangle(cornerRadius: radius).fill(fill).modifier(OptionalShadow(shadow: shadow)) }
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(border, lineWidth: 1).allowsHitTesting(false))
     }
 }
 
