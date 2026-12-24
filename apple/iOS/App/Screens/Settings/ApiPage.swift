@@ -167,7 +167,8 @@ struct LabeledSelect: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(label).tkFont(.label).foregroundStyle(TK.textSecondary)
-            TKSelect(options: options, selection: $selection).accessibilityLabel(Text(label)).frame(maxWidth: 260)
+            TKSelect(options: options, selection: $selection).accessibilityLabel(Text(label))
+                .accessibilityValue(Text(options.first { $0.value == selection }?.label ?? "")).frame(maxWidth: 260)
         }
     }
 }

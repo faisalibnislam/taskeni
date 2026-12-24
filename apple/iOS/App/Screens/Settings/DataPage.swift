@@ -225,7 +225,7 @@ private struct BackupsSection: View {
         let n = { (k: String, one: String) in BoardImport.plural(c.int(k) ?? 0, one) }
         let when = Date(timeIntervalSince1970: (r.num("createdAt") ?? 0) / 1000)
         let meta = [n("boards", "board"), n("tasks", "task"), n("comments", "comment"), r.num("size").map(Self.size)].compactMap { $0 }.joined(separator: " · ")
-        return SettingsListRow(when.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()), meta: meta, first: first) {
+        return SettingsListRow(when.settingsMoment(weekday: true), meta: meta, first: first) {
             TKButton("Download", icon: "download", size: .sm, loading: busy == "d" + r.id) { open("d", r) }
             TKButton("Restore a board…", icon: "archive-restore", size: .sm, loading: busy == "r" + r.id) { open("r", r) }
         }

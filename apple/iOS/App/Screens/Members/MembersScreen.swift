@@ -46,6 +46,7 @@ struct MembersScreen: View {
             }
             WorkloadSection().padding(.top, 28)
         }
+        .sampleTheme(engine)
         .settingsAsk($ask)
         .sheet(item: $sheet) { which in
             switch which {

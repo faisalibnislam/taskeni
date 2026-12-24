@@ -22,6 +22,8 @@ struct OnboardingFlow: View {
     @State private var busy = false
     @State private var choosing = false
     @State private var toasts = Toasts()
+    /// The app's own toasts, for the welcome once set-up is over.
+    @Environment(Toasts.self) private var appToasts: Toasts?
 
     /// Before the device is linked: steps one and two.
     init(model: AppModel, name: String) {
@@ -260,6 +262,7 @@ struct OnboardingFlow: View {
         #endif
         model.pending = .path("/b/" + board)
         engine?.edit { $0.onboarding = .null }
+        appToasts?.push(Toast(tone: .success, title: "Welcome to Taskeni"))
     }
 }
 

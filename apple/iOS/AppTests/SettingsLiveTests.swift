@@ -150,6 +150,9 @@ struct SettingsLiveTests {
         try await wait("the joined workspace") { b.state.workspace?.id == owner.workspace && b.settledParts != nil }
         let sam = b.state.userId
         try await wait("the new member") { a.state.workspace?.strings("memberIds").contains(sam) == true && a.state.users[sam] != nil }
+        // The link itself works for whoever holds it, once; then it's used up.
+        #expect(try await b.joinWorkspace(token: token) == owner.workspace)
+        #expect(InvitePreview(try await NativeAuth(server: server).run("query", "account:invitationPreview", ["token": .string(token)]))?.status == "accepted")
         // Roles.
         a.setRole(sam, "admin", toasts: toasts)
         a.setJobTitle(sam, "Editor")

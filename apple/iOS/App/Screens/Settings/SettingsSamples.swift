@@ -7,6 +7,13 @@ import TaskeniKit
 enum SettingsSamples {
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-settings-samples") }
 
+    /// `-sample-theme dark`: the sample workspace's theme preference, for screenshots.
+    @MainActor static func applyTheme(_ engine: Engine) {
+        let a = ProcessInfo.processInfo.arguments
+        guard engine.isDemo, let i = a.firstIndex(of: "-sample-theme"), a.indices.contains(i + 1), engine.state.prefs.str("theme") != a[i + 1] else { return }
+        engine.setPref("theme", .string(a[i + 1]))
+    }
+
     static func answer(_ name: String, _ args: [String: JSONValue]) -> JSONValue? {
         let ago = { (hours: Double) in JSONValue.number(Clock.nowMs - hours * 3_600_000) }
         let ahead = { (days: Double) in JSONValue.number(Clock.nowMs + days * 86_400_000) }

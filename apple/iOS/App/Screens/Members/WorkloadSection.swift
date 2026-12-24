@@ -69,7 +69,7 @@ struct WorkloadSection: View {
             .padding(.horizontal, 8).padding(.vertical, 4).frame(width: 180, alignment: .leading)
             ForEach(Array(cells(r).enumerated()), id: \.offset) { i, c in cell(c, Picked(person: r.id, column: i, label: names[i])).frame(width: w) }
             Text("\(r.open)").tkFont(TKType.control(13)).foregroundStyle(TK.textPrimary).padding(.horizontal, 8).frame(width: w, alignment: .leading)
-                .accessibilityLabel(Text("\(r.open) open tasks"))
+                .accessibilityLabel(Text("\(r.open) open task\(r.open == 1 ? "" : "s")"))
         }
         .overlay { if over == r.id { RoundedRectangle(cornerRadius: 4).strokeBorder(TK.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4])).padding(2) } }
         .contentShape(.rect)
@@ -95,7 +95,7 @@ struct WorkloadSection: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain).disabled(n == 0).padding(4)
-        .accessibilityLabel(Text("\(n) tasks, \(p.label)" + (c.minutes > 0 ? ", " + WorkloadTable.hours(c.minutes) : "")))
+        .accessibilityLabel(Text("\(n) task\(n == 1 ? "" : "s"), \(p.label)" + (c.minutes > 0 ? ", " + WorkloadTable.hours(c.minutes) : "")))
     }
 
     private func list(_ p: Picked, _ tasks: [Doc], _ s: AppState, _ people: [String]) -> some View {

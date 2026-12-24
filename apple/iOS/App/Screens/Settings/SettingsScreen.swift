@@ -33,6 +33,7 @@ struct SettingsScreen: View {
             .task(id: anchor) { await scroll(to: anchor, proxy) }
             .task { await scroll(to: SettingsJump.take(page.id), proxy) }
         }
+        .sampleTheme(engine)
         .environment(\.settingsGo) { id, a in open(id, a, wide: wide) }
     }
 

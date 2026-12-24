@@ -309,6 +309,26 @@ func settingsRelDate(_ at: Double?, now: Double = Clock.nowMs) -> String {
     return date.formatted(sameYear ? .dateTime.month(.abbreviated).day() : .dateTime.month(.abbreviated).day().year())
 }
 
+extension Date {
+    /// "Thu, Dec 24, 12:45 AM", as the web writes a moment (the system's own style says "at").
+    func settingsMoment(weekday: Bool = false) -> String {
+        var day: Date.FormatStyle = .dateTime.month(.abbreviated).day()
+        if weekday { day = day.weekday(.abbreviated) } else if !Calendar.current.isDate(self, equalTo: Date(), toGranularity: .year) { day = day.year() }
+        return formatted(day) + ", " + formatted(date: .omitted, time: .shortened)
+    }
+}
+
+extension View {
+    /// Nothing in release builds.
+    func sampleTheme(_ engine: Engine) -> some View {
+        #if DEBUG
+        onAppear { SettingsSamples.applyTheme(engine) }
+        #else
+        self
+        #endif
+    }
+}
+
 // MARK: fields
 
 /// `DS.Select size="sm"`: 32 tall, 13 pt, the system menu to choose.
@@ -438,7 +458,7 @@ private struct TimeZoneList: View {
         let q = query.trimmingCharacters(in: .whitespaces)
         let shown = q.isEmpty ? zones : zones.filter { $0.matches(q) }
         VStack(spacing: 0) {
-            TKSearchField(placeholder: "Search time zones", text: $query).padding(8)
+            TKSearchField(placeholder: "Search time zones", text: $query).padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 8)
                 .overlay(alignment: .bottom) { SettingsLine() }
             ScrollViewReader { proxy in
                 ScrollView {
@@ -525,7 +545,11 @@ extension View {
 
     /// Hands a file to the system share sheet (Save to Files, AirDrop, Mail…).
     func sharesFile(_ file: Binding<SharedFile?>) -> some View {
-        sheet(item: file) { ActivitySheet(url: $0.url).presentationDetents([.medium, .large]).ignoresSafeArea() }
+        onChange(of: file.wrappedValue?.id) { _, id in
+            guard id != nil, let url = file.wrappedValue?.url else { return }
+            file.wrappedValue = nil
+            ShareSheet.present(url)
+        }
     }
 }
 
@@ -574,8 +598,19 @@ struct SharedFile: Identifiable {
     }
 }
 
-struct ActivitySheet: UIViewControllerRepresentable {
-    let url: URL
-    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [url], applicationActivities: nil) }
-    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
+/// The system share sheet over whatever is on screen, dialogs included. (Inside a SwiftUI sheet it
+/// takes the dialog under it down when it closes.)
+@MainActor
+enum ShareSheet {
+    static func present(_ url: URL) {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        guard var top = (windows.first(where: \.isKeyWindow) ?? windows.first)?.rootViewController else { return }
+        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        // On iPad it's a popover and needs a place to point at.
+        sheet.popoverPresentationController?.sourceView = top.view
+        sheet.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+        sheet.popoverPresentationController?.permittedArrowDirections = []
+        top.present(sheet, animated: true)
+    }
 }

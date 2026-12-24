@@ -306,6 +306,8 @@ final class Engine {
                 outbox.discard(batch.id)
                 lastSyncError = message
                 rejected = message
+                // A workspace the server wouldn't make: back to the one it knows.
+                if let ws = parts.wsId, making.remove(ws) != nil { parts.wsId = nil; received("boot") }
                 rebuild()
                 flushing = false
                 flush()

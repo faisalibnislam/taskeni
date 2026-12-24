@@ -76,8 +76,7 @@ struct AuditPage: View {
     private func row(_ r: Doc) -> some View {
         let via = r.str("source").flatMap { $0 == "app" ? nil : AuditWords.sources[$0] ?? $0 }
         let at = Date(timeIntervalSince1970: (r.num("at") ?? 0) / 1000)
-        let f: Date.FormatStyle = .dateTime.month(.abbreviated).day().hour().minute()
-        let when = at.formatted(Calendar.current.isDate(at, equalTo: Date(), toGranularity: .year) ? f : f.year())
+        let when = at.settingsMoment()
         return HStack(alignment: .top, spacing: 12) {
             if let id = r.str("actorId") {
                 let u = engine.state.users[id]
