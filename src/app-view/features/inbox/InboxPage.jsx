@@ -18,7 +18,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
-import { errorText } from '../ui';
+import { FilterChip, errorText } from '../ui';
 import { dueInfo } from '../home/HomeExtras';
 import { keyOrParent } from '../subtasks';
 
@@ -129,7 +129,7 @@ function PickTime({ onPick, onClose }) {
       <label style={{ display: 'flex', flexDirection: 'column', gap: 8, font: 'var(--type-label)' }}>
         Date and time
         <input type="datetime-local" value={val} min={toLocalInput(now)} onChange={(e) => setVal(e.target.value)}
-          style={{ height: 'var(--control-height-md)', padding: '0 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-body-sm)' }} />
+          style={{ height: 'var(--control-height-lg)', padding: '0 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-body-sm)' }} />
       </label>
       {!ok && val ? <p style={{ ...meta, color: 'var(--text-danger)', margin: '8px 0 0' }}>Pick a time in the future.</p> : null}
     </DS.Dialog>
@@ -159,9 +159,9 @@ export function Update({ app, n, t, compact, onOpen }) {
   return (
     <div onClick={onOpen ? (e) => { if (!e.target.closest('button')) { e.stopPropagation(); onOpen(n); } } : undefined} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
       {who ? <DS.Avatar name={who.name} src={who.avatar || null} color={who.color} size="sm" />
-        : <span style={{ width: 28, height: 28, flex: '0 0 auto', borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-muted)' }}><DS.Icon name={(KIND_OF[n.kind] || {}).icon || 'bell'} size={14} /></span>}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        : <span style={{ width: 24, height: 24, flex: '0 0 auto', borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-muted)' }}><DS.Icon name={(KIND_OF[n.kind] || {}).icon || 'bell'} size={14} /></span>}
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, minHeight: 18, paddingTop: 3 }}>
           <span style={{ flex: 1, minWidth: 0, font: (n.read ? 'var(--weight-regular)' : 'var(--weight-medium)') + ' var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)' }}>{line}</span>
           <span style={{ ...meta, whiteSpace: 'nowrap' }}>{app.T.relTime(n.at, app.nowMs())}</span>
           {!n.read ? <span aria-label="Unread" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--text-danger)', flex: '0 0 auto', alignSelf: 'center' }} /> : null}
@@ -170,8 +170,8 @@ export function Update({ app, n, t, compact, onOpen }) {
           <span style={{ padding: '4px 8px', borderRadius: 'var(--radius-md)', background: 'var(--surface-page)', font: 'var(--type-meta)', color: 'var(--text-secondary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span>
         ) : null}
         {c && !compact ? (
-          <span style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
-            <span style={{ flex: 1, minWidth: 0, padding: '8px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)', whiteSpace: 'pre-wrap', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span>
+          <span style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+            <span style={{ flex: '0 1 auto', minWidth: 0, padding: '7px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)', whiteSpace: 'pre-wrap', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span>
             <ActionButton icon="thumbs-up" label={liked.length ? String(liked.length) : 'Like'} on={liked.includes(me)}
               title={liked.length ? 'Liked by ' + liked.map((id) => S.users[id].name.split(' ')[0]).join(', ') : 'Like this comment'}
               onClick={() => app.toggleReaction(c, 'like')} />
@@ -228,7 +228,7 @@ function Card({ app, g, tab, reminder, onRemind, onArchive, selected }) {
       style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 16px', borderRadius: 'var(--radius-3xl)', background: unread ? 'var(--surface-default)' : 'color-mix(in srgb, var(--surface-default) 75%, transparent)', border: '1px solid ' + (selected ? 'var(--text-primary)' : 'var(--border-subtle)'), boxShadow: 'var(--shadow-xs)', outlineOffset: 2, cursor: 'pointer' }}>
       {t ? (
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-          {board ? <DS.BoardIcon board={board} size="sm" /> : null}
+          {board ? <span style={{ display: 'inline-flex', justifyContent: 'center', width: 24, flex: '0 0 auto', paddingTop: 1 }}><DS.BoardIcon board={board} size="sm" /></span> : null}
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
             <span style={{ font: (unread ? 'var(--weight-semibold, 600)' : 'var(--weight-medium)') + ' var(--text-md)/1.3 var(--font-core)', color: t.done ? 'var(--text-tertiary)' : 'var(--text-primary)', textDecoration: t.done ? 'line-through' : 'none', ...ellipsis }}>{t.title}</span>
             <span style={{ ...meta, ...ellipsis }}>{keyOrParent(S, t)}{board ? ' · ' + board.name : ''}{list ? ' · ' + list.name : ''}</span>
@@ -352,7 +352,6 @@ export function InboxPage({ v }) {
   const markAll = () => { const rows = groups.flatMap((g) => g.items).filter((n) => !n.read); rows.forEach((n) => { n.read = true; }); app.touch(); app.pushToast({ title: rows.length + ' marked read', undo: true, undoAction: () => { rows.forEach((n) => { n.read = false; }); app.touch(); } }); };
 
   const unreadCount = groups.reduce((n, g) => n + g.items.filter((x) => !x.read).length, 0);
-  const confirm = ({ title, description, confirmLabel, onConfirm }) => app.openDialog({ kind: 'confirm', title, description, confirmLabel, onConfirm: () => { app.closeDialog(); onConfirm(); } });
   const people = [{ value: 'all', label: 'From anyone' }].concat([...new Set(mine.map((n) => n.actorId).filter((id) => id && S.users[id]))].map((id) => ({ value: id, label: S.users[id].name })).sort((a, b) => a.label.localeCompare(b.label)));
   const boards = [{ value: 'all', label: 'All boards' }].concat([...new Set(mine.map((n) => n.taskId && (S.tasks[n.taskId] || {}).boardId).filter((id) => id && S.boards[id]))].map((id) => ({ value: id, label: S.boards[id].name, board: app.boardLook(S.boards[id]) })));
   const filtered = unreadOnly || kinds.length || person !== 'all' || board !== 'all' || words.length;
@@ -366,18 +365,11 @@ export function InboxPage({ v }) {
 
   return (
     <div className="tkpage" style={{ paddingTop: 92, paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minHeight: 36, marginBottom: 12 }}>
         <h1 style={{ flex: '1 1 200px', minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Inbox</h1>
-        <DS.Button variant="subtle" size="sm" iconLeft="check" disabled={!unreadCount} onClick={() => confirm({
-          title: 'Mark ' + unreadCount + ' unread ' + (unreadCount === 1 ? 'update' : 'updates') + ' as read?',
-          description: filtered || tab !== 'activity' ? 'Only the ones in this tab and filter.' : 'Everything unread in your inbox.',
-          confirmLabel: 'Mark all read', onConfirm: markAll,
-        })}>Mark all read</DS.Button>
-        <DS.Button variant="secondary" size="sm" iconLeft={tab === 'archive' ? 'archive-restore' : 'archive'} disabled={!groups.length} onClick={() => confirm({
-          title: tab === 'archive' ? 'Move ' + groups.length + (groups.length === 1 ? ' task' : ' tasks') + ' back to your inbox?' : 'Archive ' + groups.length + (groups.length === 1 ? ' task' : ' tasks') + '?',
-          description: tab === 'archive' ? 'They return to Activity.' : 'New updates bring them back.',
-          confirmLabel: tab === 'archive' ? 'Move all to inbox' : 'Archive all', onConfirm: () => archive(groups),
-        })}>
+        {/* Both can be undone from the message they leave, so neither asks first. */}
+        <DS.Button variant="subtle" size="bar" iconLeft="check" disabled={!unreadCount} title={filtered || tab !== 'activity' ? 'Only the ones in this tab and filter' : undefined} onClick={markAll}>Mark all read</DS.Button>
+        <DS.Button variant="secondary" size="bar" iconLeft={tab === 'archive' ? 'archive-restore' : 'archive'} disabled={!groups.length} onClick={() => archive(groups)}>
           {tab === 'archive' ? 'Move all to inbox' : 'Archive all'}{groups.length ? ' (' + groups.length + ')' : ''}
         </DS.Button>
       </div>
@@ -386,20 +378,14 @@ export function InboxPage({ v }) {
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <DS.SearchField value={q} placeholder="Search tasks, people, comments" onChange={(e) => set({ inboxQ: e.target.value })} onClear={() => set({ inboxQ: '' })} style={{ maxWidth: 'none' }} />
         </div>
-        <DS.Switch size="sm" label="Unread only" checked={unreadOnly} onChange={(x) => set({ inboxUnread: typeof x === 'boolean' ? x : !unreadOnly })} />
-        <div style={{ width: 170 }}><DS.Select value={person} options={people} size="sm" searchable searchPlaceholder="Search people" onChange={(x) => set({ inboxPerson: x })} /></div>
-        <div style={{ width: 180 }}><DS.Select value={board} options={boards} size="sm" onChange={(x) => set({ inboxBoard: x })} /></div>
+        <DS.Switch size="sm" style={{ margin: '0 8px 0 4px' }} label="Unread only" checked={unreadOnly} onChange={(x) => set({ inboxUnread: typeof x === 'boolean' ? x : !unreadOnly })} />
+        <div style={{ width: 170 }}><DS.Select value={person} options={people} searchable searchPlaceholder="Search people" onChange={(x) => set({ inboxPerson: x })} /></div>
+        <div style={{ width: 180 }}><DS.Select value={board} options={boards} onChange={(x) => set({ inboxBoard: x })} /></div>
       </div>
-      {/* The kinds share the row, each chip stretching evenly (wrapping on narrow screens). */}
       <div role="group" aria-label="Kinds of update" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
         {KINDS.map((k) => {
           const on = kinds.includes(k.value);
-          return (
-            <button key={k.value} type="button" aria-pressed={on} className="tkhb" onClick={() => set({ inboxKinds: on ? kinds.filter((x) => x !== k.value) : kinds.concat([k.value]) })}
-              style={{ flex: '1 1 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 28, padding: '0 12px', borderRadius: 999, border: '1px solid ' + (on ? 'var(--text-primary)' : 'var(--border-default)'), background: on ? 'var(--text-primary)' : 'var(--surface-default)', color: on ? 'var(--surface-default)' : 'var(--text-primary)', cursor: 'pointer', font: 'var(--type-label-sm)' }}>
-              <DS.Icon name={k.icon} size={13} color="currentColor" />{k.label}
-            </button>
-          );
+          return <FilterChip key={k.value} on={on} icon={k.icon} onClick={() => set({ inboxKinds: on ? kinds.filter((x) => x !== k.value) : kinds.concat([k.value]) })}>{k.label}</FilterChip>;
         })}
         {filtered ? <DS.Button size="sm" variant="subtle" onClick={() => set({ inboxQ: '', inboxUnread: false, inboxKinds: [], inboxPerson: 'all', inboxBoard: 'all' })}>Clear filters</DS.Button> : null}
       </div>

@@ -4,6 +4,8 @@ import { Spinner } from '../feedback/Spinner.jsx';
 
 const buttonSizes = {
   sm: { height: 'var(--control-height-sm)', padding: '0 12px', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', radius: 'var(--radius-md)', icon: 14, gap: 4 },
+  // Sits in a row with search fields, selects and view switches: their height, the small label.
+  bar: { height: 'var(--control-height-lg)', padding: '0 12px', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', radius: 'var(--radius-lg)', icon: 15, gap: 6 },
   md: { height: 'var(--control-height-lg)', padding: '0 16px', font: 'var(--weight-medium) var(--text-md)/1 var(--font-core)', radius: 'var(--radius-lg)', icon: 16, gap: 8 },
   lg: { height: 'var(--control-height-xl)', padding: '0 20px', font: 'var(--weight-medium) var(--text-base)/1 var(--font-core)', radius: 'var(--radius-xl)', icon: 18, gap: 8 },
 };
@@ -46,6 +48,7 @@ export function Button({
   loading = false,
   disabled = false,
   fullWidth = false,
+  flush, // 'end' or 'start': a borderless button whose label lines up with that edge of its container
   type = 'button',
   onClick,
   style = {},
@@ -75,6 +78,7 @@ export function Button({
     opacity: disabled ? 0.45 : 1,
     ...v.rest,
     ...(hover && !inactive ? v.hover : null),
+    ...(flush === 'end' ? { marginRight: size === 'sm' || size === 'bar' ? -12 : -16 } : flush === 'start' ? { marginLeft: size === 'sm' || size === 'bar' ? -12 : -16 } : null),
     ...style,
   };
 

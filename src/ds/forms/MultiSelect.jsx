@@ -19,6 +19,8 @@ export function MultiSelect({
   style = {},
 }) {
   const [open, setOpen] = React.useState(false);
+  const [hover, setHover] = React.useState(false);
+  const [active, setActive] = React.useState(-1);
   const [internal, setInternal] = React.useState(defaultValue);
   const selected = value !== undefined ? value : internal;
   const ref = React.useRef(null);
@@ -31,8 +33,17 @@ export function MultiSelect({
     else if (!max || selected.length < max) commit(selected.concat([v]));
   };
 
+  const onKey = (e) => {
+    if (disabled || e.target !== e.currentTarget) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) setOpen(true); setActive((i) => Math.min(options.length - 1, i + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(0, i - 1)); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!open) setOpen(true); else if (options[active]) toggle(options[active].value); }
+    else if (e.key === 'Tab') setOpen(false);
+    else if (e.key === 'Backspace' && selected.length) commit(selected.slice(0, -1));
+  };
+
   React.useEffect(() => {
-    if (!open) return;
+    if (!open) { setActive(-1); return undefined; }
     const away = (e) => { if (!isInside(e, ref, panel)) setOpen(false); };
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
@@ -43,12 +54,20 @@ export function MultiSelect({
       {label ? <label style={{ display: 'block', marginBottom: 8, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{label}</label> : null}
       <div
         ref={trigger}
+        role="combobox"
+        tabIndex={disabled ? -1 : 0}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={label || placeholder}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        onKeyDown={onKey}
         onClick={() => !disabled && setOpen(!open)}
         style={{
           display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4,
-          minHeight: 'var(--control-height-lg)', padding: selected.length ? '3px 8px 3px 3px' : '0 8px 0 12px',
+          minHeight: 'var(--control-height-lg)', padding: selected.length ? '3px 11px 3px 4px' : '0 11px 0 12px',
           borderRadius: 'var(--radius-lg)', background: disabled ? 'var(--surface-muted)' : 'var(--surface-default)',
-          border: '1px solid ' + (open ? 'var(--border-accent)' : 'var(--border-default)'),
+          border: '1px solid ' + (open ? 'var(--border-accent)' : hover && !disabled ? 'var(--border-strong)' : 'var(--border-default)'),
           boxShadow: open ? 'var(--focus-ring)' : 'var(--shadow-xs)',
           cursor: disabled ? 'not-allowed' : 'pointer', transition: 'var(--transition-control)',
         }}
@@ -78,12 +97,12 @@ export function MultiSelect({
             );
           })
         )}
-        <Icon name="chevron-down" size={15} color="var(--text-tertiary)" style={{ marginLeft: 'auto' }} />
+        <Icon name="chevron-down" size={15} color="var(--text-tertiary)" style={{ marginLeft: 'auto', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--duration-fast) var(--ease-standard)' }} />
       </div>
-      <Floating ref={panel} anchorRef={trigger} open={open} onClose={() => setOpen(false)} matchWidth maxHeight={264} style={menuPanelStyle}>
-          {options.map((o) => (
-            <div key={o.value} onClick={() => toggle(o.value)} style={menuItemStyle(false)}>
-              <Checkbox size="sm" checked={selected.includes(o.value)} onChange={() => {}} />
+      <Floating ref={panel} anchorRef={trigger} open={open} onClose={() => setOpen(false)} matchWidth maxHeight={264} role="listbox" aria-multiselectable="true" style={menuPanelStyle}>
+          {options.map((o, i) => (
+            <div key={o.value} role="option" aria-selected={selected.includes(o.value)} onMouseEnter={() => setActive(i)} onClick={() => toggle(o.value)} style={menuItemStyle(active === i)}>
+              <Checkbox size="sm" checked={selected.includes(o.value)} onChange={() => toggle(o.value)} ariaLabel={String(o.label)} />
               {o.board ? <BoardIcon board={o.board} size="xs" /> : o.color ? <span style={{ width: 8, height: 8, borderRadius: '50%', background: o.color }} /> : null}
               <span style={{ flex: 1 }}>{o.label}</span>
             </div>

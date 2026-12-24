@@ -17,7 +17,7 @@ export function EmailSection({ v }) {
   return (
     <Section title="Email">
       <SettingRow first label="Email me" help="Daily digest at 8:00.">
-        <DS.Select size="sm" style={FULL} value={value} options={EMAIL_OPTIONS} onChange={set} />
+        <DS.Select style={FULL} value={value} options={EMAIL_OPTIONS} onChange={set} />
       </SettingRow>
     </Section>
   );

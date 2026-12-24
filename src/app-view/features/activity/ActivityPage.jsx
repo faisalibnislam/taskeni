@@ -17,7 +17,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../../../convex/_generated/api';
 import { DS } from '@/ds';
-import { errorText } from '../ui';
+import { FilterChip, errorText } from '../ui';
 import { keniRun } from '../assistant/motion';
 import { keyOrParent } from '../subtasks';
 
@@ -194,7 +194,7 @@ function Row({ app, row }) {
       <DS.Avatar name={u.name} src={u.avatar || null} color={u.color} size="sm" />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ display: 'flex', alignItems: 'baseline', columnGap: 8, rowGap: 2, flexWrap: 'wrap', minWidth: 0 }}>
-          <button type="button" onClick={() => go(t, focusOf(e))} style={{ flex: '0 1 auto', minWidth: 'min(100%, 200px)', border: 'none', background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', ...ellipsis }}>{t.title}</button>
+          <button type="button" onClick={() => go(t, focusOf(e))} style={{ flex: '0 1 auto', minWidth: 0, border: 'none', background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', ...ellipsis }}>{t.title}</button>
           <span style={{ ...meta, flex: '0 1 auto', minWidth: 0, ...ellipsis }}>{keyOrParent(app.S, t)}{board ? ' · ' + board.name : ''}</span>
         </span>
         <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -216,9 +216,9 @@ function Row({ app, row }) {
           </ul>
         ) : null}
         {e.kind === 'comment' ? (
-          <span style={{ display: 'flex', alignItems: 'flex-end', gap: 12 }}>
-            <span style={{ flex: 1, minWidth: 0, padding: '8px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-wrap' }}>{e.body}</span>
-            <DS.Button size="sm" variant="subtle" iconLeft="message-square" onClick={reply}>Reply</DS.Button>
+          <span style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+            <span style={{ flex: '0 1 auto', minWidth: 0, padding: '7px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-wrap' }}>{e.body}</span>
+            <DS.Button size="sm" variant="secondary" iconLeft="message-square" onClick={reply} style={{ flex: '0 0 auto', marginTop: 3 }}>Reply</DS.Button>
           </span>
         ) : null}
       </div>
@@ -291,23 +291,17 @@ export function ActivityPage({ v }) {
   const scopeText = [people.find((p) => p.value === person).label, (boards.find((b) => b.value === board) || boards[0]).label, { all: 'all tasks', mine: 'only my tasks', following: 'only tasks I follow' }[scope], kinds.length ? 'kinds: ' + kinds.map((k) => KIND[k].label).join(', ') : '', words.length ? 'search: ' + q.trim() : ''].filter(Boolean).join(' · ');
   const filtered = person !== 'all' || board !== 'all' || scope !== 'all' || kinds.length || words.length;
   const rangeLabel = range.kind === 'year' ? 'this year' : range.kind === 'custom' ? 'from ' + T.fmtShort(range.fromISO) + ' to ' + T.fmtShort(range.toISO) : 'this month';
-  const dateInput = { height: 'var(--control-height-sm)', padding: '0 8px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', background: 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-body-sm)' };
+  const dateInput = { height: 'var(--control-height-lg)', padding: '0 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-body-sm)' };
 
   return (
     <div style={{ paddingTop: 92, paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">
-      <div style={{ marginBottom: 16 }}>
-        {/* Summarise sits right after the title, centred against it; the count goes underneath. */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+      {/* Summarise sits right after the title; the date range is on the right of the same line, the count underneath. */}
+      <div style={{ marginBottom: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px 16px', flexWrap: 'wrap', minHeight: 36 }}>
           <h1 style={{ minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Activities</h1>
           {recap.on ? <DS.Button size="sm" variant="keni" iconLeft="keni-ai" loading={recap.busy} disabled={!list.length} onClick={() => recap.run(list, scopeText)}>Summarise</DS.Button> : null}
-        </div>
-        <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '8px 0 0' }}>
-          {loading ? 'Loading older updates…' : list.length + ' ' + (list.length === 1 ? 'update' : 'updates') + ' ' + rangeLabel}
-        </p>
-      </div>
-
-      <div role="group" aria-label="Date range" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        <DS.SegmentedControl size="sm" value={range.kind} onChange={(x) => set({ actRange: x })} options={[{ value: 'month', label: 'This month' }, { value: 'year', label: 'This year' }, { value: 'custom', label: 'Custom' }]} />
+          <div role="group" aria-label="Date range" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginLeft: 'auto' }}>
+        <DS.SegmentedControl value={range.kind} onChange={(x) => set({ actRange: x })} options={[{ value: 'month', label: 'This month' }, { value: 'year', label: 'This year' }, { value: 'custom', label: 'Custom' }]} />
         {range.kind === 'custom' ? (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
             <input type="date" aria-label="From" value={range.fromISO} max={T.todayISO()} onChange={(e) => e.target.value && set({ actFrom: e.target.value })} style={dateInput} />
@@ -315,28 +309,26 @@ export function ActivityPage({ v }) {
             <input type="date" aria-label="To" value={range.toISO} max={T.todayISO()} onChange={(e) => e.target.value && set({ actTo: e.target.value })} style={dateInput} />
           </span>
         ) : null}
-        {loading ? <DS.Spinner size={14} /> : null}
-        {remote && remote.truncated ? <span style={meta}>Showing the newest {remote.activity.length} updates in this range.</span> : null}
+            {loading ? <DS.Spinner size={14} /> : null}
+          </div>
+        </div>
+        <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', margin: '8px 0 0' }}>
+          {loading ? 'Loading older updates…' : list.length.toLocaleString() + ' ' + (list.length === 1 ? 'update' : 'updates') + ' ' + rangeLabel}
+          {remote && remote.truncated ? '. Showing the newest ' + remote.activity.length.toLocaleString() + ' in this range.' : ''}
+        </p>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
         <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <DS.SearchField value={q} placeholder="Search tasks, people, boards, comments" onChange={(e) => set({ actQ: e.target.value })} onClear={() => set({ actQ: '' })} style={{ maxWidth: 'none' }} />
         </div>
-        <DS.SegmentedControl size="sm" value={scope} onChange={(x) => set({ actScope: x })} options={[{ value: 'all', label: 'All' }, { value: 'mine', label: 'My tasks' }, { value: 'following', label: 'Following' }]} />
-        <div style={{ width: 170 }}><DS.Select value={person} options={people} size="sm" searchable searchPlaceholder="Search people" onChange={(x) => set({ actPerson: x })} /></div>
-        <div style={{ width: 190 }}><DS.Select value={board} options={boards} size="sm" onChange={(x) => set({ actBoard: x })} /></div>
+        <DS.SegmentedControl value={scope} onChange={(x) => set({ actScope: x })} options={[{ value: 'all', label: 'All' }, { value: 'mine', label: 'My tasks' }, { value: 'following', label: 'Following' }]} />
+        <div style={{ width: 170 }}><DS.Select value={person} options={people} searchable searchPlaceholder="Search people" onChange={(x) => set({ actPerson: x })} /></div>
+        <div style={{ width: 190 }}><DS.Select value={board} options={boards} onChange={(x) => set({ actBoard: x })} /></div>
       </div>
       <div role="group" aria-label="Kinds of update" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
         {KINDS.filter((k) => counts[k.id] || kinds.includes(k.id)).map((k) => {
           const on = kinds.includes(k.id);
-          return (
-            <button key={k.id} type="button" aria-pressed={on} onClick={() => toggleKind(k.id)} className="tkhb"
-              style={{ flex: '1 1 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 28, padding: '0 12px', borderRadius: 'var(--radius-pill, 999px)', border: '1px solid ' + (on ? 'var(--text-primary)' : 'var(--border-default)'), background: on ? 'var(--text-primary)' : 'var(--surface-default)', color: on ? 'var(--surface-default)' : 'var(--text-primary)', cursor: 'pointer', font: 'var(--type-label-sm)' }}>
-              <DS.Icon name={k.icon} size={13} color="currentColor" />
-              {k.label}
-              <span style={{ fontVariantNumeric: 'tabular-nums', opacity: 0.75 }}>{counts[k.id] || 0}</span>
-            </button>
-          );
+          return <FilterChip key={k.id} on={on} icon={k.icon} count={counts[k.id] || 0} onClick={() => toggleKind(k.id)}>{k.label}</FilterChip>;
         })}
         {filtered ? <DS.Button size="sm" variant="subtle" onClick={() => app.setUI({ actPerson: 'all', actBoard: 'all', actScope: 'all', actKinds: [], actQ: '', actLimit: 60 })}>Clear filters</DS.Button> : null}
       </div>

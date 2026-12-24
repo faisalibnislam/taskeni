@@ -45,7 +45,7 @@ export function SearchField({
           type="button"
           aria-label="Clear search"
           onClick={() => { setInternal(''); if (onClear) onClear(); }}
-          style={{ display: 'flex', border: 'none', background: 'transparent', padding: 2, cursor: 'pointer', color: 'var(--text-tertiary)', borderRadius: 'var(--radius-sm)' }}
+          style={{ display: 'flex', flex: '0 0 auto', border: 'none', background: 'transparent', padding: 4, marginRight: -4, cursor: 'pointer', color: 'var(--text-tertiary)', borderRadius: 'var(--radius-sm)' }}
         >
           <Icon name="x" size={14} />
         </button>

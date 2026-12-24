@@ -5,8 +5,7 @@
  * snapshot of a sample workspace, with no backend. Edits stay in this tab and are gone on reload.
  *
  * - Dates in the snapshot are moved forward so "today" in the sample is always today.
- * - Convex hooks get a stand-in client: a few queries have sample answers, everything else is
- *   empty, and server-only actions (Keni AI, sharing, billing) explain that this is a demo.
+ * - Convex hooks get a stand-in client: screens get sample answers (answers.js), and server-only actions (Keni AI, sharing, billing) explain that this is a demo.
  * - A short tour loops through Home, a board, its timeline, a task and My tasks until the
  *   visitor clicks; it picks up again after they've left it alone for a while.
  * - Until the visitor clicks in, the wheel scrolls the landing page instead of the app.
@@ -15,6 +14,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { ConvexProvider } from 'convex/react';
 import TaskeniApp from '../controller';
 import SNAPSHOT from './snapshot.json';
+import { demoAnswers } from './answers';
 
 const DAY = 86400e3;
 const FN = Symbol.for('functionName');
@@ -37,27 +37,19 @@ function rebase(snap) {
   return walk(snap);
 }
 
-const EMPTY_PAGE = { page: [], isDone: true, continueCursor: '', splitCursor: null, pageStatus: null };
-
 const demoError = () => Promise.reject({ data: DEMO_NOTE });
 
-/** Sample answers for the few queries the screens ask the server directly. */
-function cannedQuery(name) {
-  if (name === 'ai:status') return { configured: true, enabled: true, plan: 'business', planName: 'Business', exhausted: false, allowance: 8000, used: 124, topup: 0, canManage: true };
-  if (name === 'smartSearch:enabled') return false;
-  // One pretend nightly backup; Download and Restore build it from the sample (features/dataTransfer).
-  if (name === 'dataExport:backups') return { business: true, canManage: true, rows: [{ id: 'demo', createdAt: Date.now() - 6 * 3600e3, size: 182000, counts: { boards: 6, tasks: 87, comments: 30 }, boards: [] }] };
-  return null;
-}
+// The sample workspace, moved to today, and what it answers (answers.js).
+const sample = rebase(SNAPSHOT);
+const answer = demoAnswers(sample);
 
 const fakeConvex = {
   watchQuery(query, args) {
     const name = (query && query[FN]) || '';
-    // Paginated lists (Keni's chats, the audit log) are one empty, finished page.
-    const result = args && args.paginationOpts ? EMPTY_PAGE : cannedQuery(name);
+    const result = answer(name, args);
     return { onUpdate: () => () => {}, localQueryResult: () => result, localQueryLogs: () => undefined, journal: () => undefined };
   },
-  query: (query) => Promise.resolve(cannedQuery((query && query[FN]) || '')),
+  query: (query, args) => Promise.resolve(answer((query && query[FN]) || '', args)),
   // Background writes (presence, read markers) quietly succeed; actions are user-started, so they explain.
   mutation: (m) => Promise.resolve(((m && m[FN]) || '') === 'presence:heartbeat' ? { roomToken: 'demo', sessionToken: 'demo' } : null),
   action: demoError,
@@ -92,7 +84,7 @@ const post = (msg) => { try { window.parent.postMessage(Object.assign({ source: 
 export default function DemoApp() {
   const ref = useRef(null);
   const data = useMemo(() => {
-    const s = rebase(SNAPSHOT);
+    const s = sample;
     return { boot: s.boot, core: s.core, tasks: s.tasks, threads: s.threads, notes: s.notes, wsId: s.wsId, cold: { counts: {}, loaded: [], loading: false } };
   }, []);
 

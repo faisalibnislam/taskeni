@@ -64,6 +64,7 @@
     .tk-bt-chips > [role="group"] { flex-wrap: nowrap !important; }
     .tk-bt-tools { grid-area: tools; display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
     .tk-bt-active { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .tk-btools-grid[data-view="guide"] { grid-template-columns: auto; grid-template-areas: "view"; }
     @container (max-width: 1120px) {
       .tk-btools-grid { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "view search tools" "chips chips chips"; }
     }
@@ -116,6 +117,8 @@
       --data-1: #E3A58C; --data-2: #A9D0D4; --data-3: #B4D18E; --data-4: #E2C680; --data-5: #E6B8C4; --data-6: #C9C3E3;
       --tk-page-bg: #EEF0EE; --tk-hero: #C3CBC5; --tk-column: #E3E7E4; --tk-accent-deep: #1E2120; --tk-on-accent: #FFFFFF; --tk-hero-soft-ink: rgba(30,33,32,.78); --tk-hero-track: rgba(30,33,32,.16); --tk-hero-track-soft: rgba(30,33,32,.10);
       --shadow-xs: 0 1px 2px rgba(30, 33, 32, .05); --shadow-sm: 0 4px 14px rgba(30, 33, 32, .07); --shadow-card: 0 10px 30px rgba(30, 33, 32, .07);
+      /* The raised tile of a view switch, and the outline of a tick box (3:1 on white, so it reads as a control). */
+      --surface-thumb: #FFFFFF; --shadow-thumb: 0 1px 2px rgba(30, 33, 32, .10), 0 2px 6px rgba(30, 33, 32, .06); --border-control: #88908B;
     }
     /* An open card or list menu must sit above neighbouring cards and escape the column's scroll clip */
     [data-card]:has([role="menu"]), section[data-drop-list]:has([role="menu"]) { z-index: 80; }
@@ -177,7 +180,7 @@ h1, [title="Rename board"] { overflow-wrap: anywhere; }
   --shadow-dialog: 0 0 0 1px rgba(238, 242, 239, .1), 0 12px 28px rgba(0, 0, 0, .4), 0 36px 80px rgba(0, 0, 0, .65);
   --shadow-drag: 0 0 0 1px rgba(238, 242, 239, .1), 0 20px 44px rgba(0, 0, 0, .55);
   --shadow-nav-float: 0 0 0 1px rgba(238, 242, 239, .08), 0 16px 40px rgba(0, 0, 0, .5);
-  --shadow-inset-track: inset 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-inset-track: inset 0 1px 2px rgba(0, 0, 0, .4); --surface-thumb: #363D3A; --shadow-thumb: 0 1px 2px rgba(0, 0, 0, .4); --border-control: #7F8782;
 }
 :root[data-theme="dark"] body { background: var(--surface-page); color: var(--text-primary); }
 @media (prefers-color-scheme: dark) {
@@ -220,7 +223,7 @@ h1, [title="Rename board"] { overflow-wrap: anywhere; }
     --shadow-dialog: 0 0 0 1px rgba(238, 242, 239, .1), 0 12px 28px rgba(0, 0, 0, .4), 0 36px 80px rgba(0, 0, 0, .65);
     --shadow-drag: 0 0 0 1px rgba(238, 242, 239, .1), 0 20px 44px rgba(0, 0, 0, .55);
     --shadow-nav-float: 0 0 0 1px rgba(238, 242, 239, .08), 0 16px 40px rgba(0, 0, 0, .5);
-    --shadow-inset-track: inset 0 1px 2px rgba(0, 0, 0, .4);
+    --shadow-inset-track: inset 0 1px 2px rgba(0, 0, 0, .4); --surface-thumb: #363D3A; --shadow-thumb: 0 1px 2px rgba(0, 0, 0, .4); --border-control: #7F8782;
   }
   :root:not([data-theme="light"]) body { background: var(--surface-page); color: var(--text-primary); }
 }

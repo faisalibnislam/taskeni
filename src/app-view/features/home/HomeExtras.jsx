@@ -357,18 +357,17 @@ export function ScopeBar({ app }) {
   const shown = match.slice(0, 80);
   const label = !picked.length ? 'All boards' : picked.length === 1 ? (S.boards[picked[0]] || {}).name : picked.length + ' boards';
   const trigger = (
-    <button type="button" aria-haspopup="dialog" aria-expanded={open}
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 30, maxWidth: 280, padding: '0 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', boxShadow: 'var(--shadow-xs)', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-primary)', cursor: 'pointer' }}>
+    <button type="button" aria-label={'Boards: ' + label} aria-haspopup="dialog" aria-expanded={open} className="tkh1"
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 36, maxWidth: 280, padding: '0 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', boxShadow: 'var(--shadow-xs)', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-primary)', cursor: 'pointer' }}>
       <DS.Icon name="columns-3" size={14} color="var(--text-tertiary)" />
       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
       <DS.Icon name="chevron-down" size={14} color="var(--text-tertiary)" />
     </button>
   );
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '2px 4px' }}>
-      <span style={{ font: 'var(--type-section)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-section)', color: 'var(--text-secondary)' }}>Team analytics</span>
-      <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>for</span>
-      <DS.Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(''); }} width={320} align="start" trigger={trigger}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      {picked.length ? <DS.Button variant="subtle" size="bar" iconLeft="x" onClick={() => set([])}>Clear</DS.Button> : null}
+      <DS.Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(''); }} width={320} align="end" trigger={trigger}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <DS.SearchField value={q} placeholder={'Search ' + boards.length.toLocaleString() + ' boards'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none' }} />
           <div style={{ display: 'flex', gap: 8 }}>
@@ -388,12 +387,6 @@ export function ScopeBar({ app }) {
           </div>
         </div>
       </DS.Popover>
-      {picked.length ? (
-        <>
-          <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{picked.length} of {boards.length.toLocaleString()} boards</span>
-          <DS.Button variant="subtle" size="sm" iconLeft="x" onClick={() => set([])}>Clear</DS.Button>
-        </>
-      ) : null}
     </div>
   );
 }

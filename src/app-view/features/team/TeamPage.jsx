@@ -86,7 +86,7 @@ function CardHead({ title, note, info, wide, children }) {
         <h2 style={{ ...h2, display: 'flex', alignItems: 'center', gap: 8 }}>{title}{info ? <DS.InfoTip content={info} /> : null}</h2>
         {note ? <p style={{ ...meta, margin: '4px 0 0' }}>{note}</p> : null}
       </div>
-      {wide ? <div style={{ flex: '1 1 100%' }}>{children}</div> : children}
+      {wide ? <div style={{ flex: '1 1 100%' }}>{children}</div> : children ? <div style={{ marginTop: -6 }}>{children}</div> : null}
     </div>
   );
 }
@@ -306,7 +306,7 @@ function Standup({ app }) {
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
       <CardHead title="Standup" info={sinceLabel + ' done, due today, and what’s in the way, for each person.'}>
-        <DS.Button size="sm" variant="subtle" onClick={() => setAll((x) => !x)}>{all ? 'Only people with news' : 'Everyone'}</DS.Button>
+        <DS.Button size="sm" variant="subtle" flush="end" onClick={() => setAll((x) => !x)}>{all ? 'Only people with news' : 'Everyone'}</DS.Button>
       </CardHead>
       <DS.SearchField value={q} placeholder={'Search ' + rows.length + ' people'} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} style={{ maxWidth: 'none', marginBottom: 12 }} />
       <div style={{ display: 'flex', gap: 12, padding: '0 12px 8px 48px', ...meta }}>
@@ -345,7 +345,7 @@ function Deadlines({ app }) {
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
       <CardHead title="Deadlines" note="Next 2 weeks">
-        {overdue.length ? <DS.Button size="sm" variant="subtle" iconLeft="triangle-alert" onClick={() => setOpen({ title: 'Overdue', tasks: overdue })} style={{ color: 'var(--text-danger)' }}>{overdue.length} overdue</DS.Button> : null}
+        {overdue.length ? <DS.Button size="sm" variant="subtle" flush="end" iconLeft="triangle-alert" onClick={() => setOpen({ title: 'Overdue', tasks: overdue })} style={{ color: 'var(--text-danger)' }}>{overdue.length} overdue</DS.Button> : null}
       </CardHead>
       <div role="list" style={{ display: 'grid', gridTemplateColumns: 'repeat(14, minmax(0, 1fr))', gap: 4, alignItems: 'end', flex: '1 1 auto', minHeight: 220 }}>
         {days.map((d, i) => (
@@ -353,9 +353,11 @@ function Deadlines({ app }) {
             onClick={() => setOpen({ title: 'Due ' + (i === 0 ? 'today' : T.fmtShort(d.iso)), tasks: d.tasks })}
             aria-label={(i === 0 ? 'Today' : d.dow + ' ' + T.fmtShort(d.iso)) + ': ' + d.tasks.length + ' due'}
             className={d.tasks.length ? 'tkhb' : undefined}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 8, height: '100%', padding: '8px 0', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: d.tasks.length ? 'pointer' : 'default', color: 'var(--text-primary)' }}>
-            <span style={{ font: 'var(--type-label-sm)', fontVariantNumeric: 'tabular-nums', color: d.tasks.length ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{d.tasks.length || ''}</span>
-            <span style={{ width: '70%', maxWidth: 26, height: Math.max(d.tasks.length ? 6 : 2, (d.tasks.length / max) * 150), borderRadius: 4, background: i === 0 ? 'var(--text-primary)' : d.weekend ? 'var(--sage-300)' : 'var(--data-2)' }} />
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 6, height: '100%', padding: '8px 0', border: 'none', borderRadius: 'var(--radius-xl)', background: 'none', cursor: d.tasks.length ? 'pointer' : 'default', color: 'var(--text-primary)' }}>
+            <span style={{ flex: '1 1 auto', minHeight: 0, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+              <span style={{ font: 'var(--type-label-sm)', fontVariantNumeric: 'tabular-nums' }}>{d.tasks.length || ''}</span>
+              <span className="tk-bar" style={{ width: '70%', maxWidth: 26, height: d.tasks.length ? `max(6px, ${(d.tasks.length / max) * 90}%)` : 2, borderRadius: d.tasks.length ? 4 : 1, background: !d.tasks.length ? 'var(--border-default)' : i === 0 ? 'var(--text-primary)' : d.weekend ? 'var(--sage-300)' : 'var(--data-2)' }} />
+            </span>
             <span style={{ font: 'var(--type-meta)', color: i === 0 ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{i === 0 ? 'Today' : d.dow.slice(0, 2)}</span>
             <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{d.day}</span>
           </button>
@@ -373,13 +375,13 @@ function StuckRow({ app, t, detail, late }) {
   const people = (t.assigneeIds || []).map((id) => S.users[id]).filter(Boolean);
   const canNudge = people.some((u) => u.id !== S.session.userId);
   return (
-    <div data-ctx={'task:' + t.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px 8px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
-      <button type="button" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
+    <div data-ctx={'task:' + t.id} className="tk-row" style={{ position: 'relative', flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px 8px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
+      <button type="button" className="tk-row-main" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
         <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.title}</span>
         <span style={{ font: 'var(--type-meta)', color: late ? 'var(--text-danger)' : 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{detail}</span>
       </button>
       {people.length ? <DS.AvatarGroup members={people.map((u) => ({ id: u.id, name: u.name, src: u.avatar || null, color: u.color }))} size="xs" max={2} /> : null}
-      <DS.IconButton icon="bell" label={'Nudge ' + (people[0] ? people[0].name.split(' ')[0] : 'the assignee')} variant="subtle" size="sm" disabled={!canNudge} onClick={() => app.nudge(t)} />
+      <DS.IconButton icon="bell" label={'Nudge ' + (people[0] ? people[0].name.split(' ')[0] : 'the assignee')} variant="subtle" size="sm" style={{ position: 'relative', zIndex: 1 }} disabled={!canNudge} onClick={() => app.nudge(t)} />
     </div>
   );
 }
@@ -392,7 +394,7 @@ function Stuck({ app }) {
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
       <CardHead title="Blocked and in review" wide info="Work waiting on other work or on a sign-off. Nudge notifies the assignee.">
-        <DS.SegmentedControl size="sm" fullWidth value={tab} onChange={setTab} options={[{ value: 'blocked', label: 'Blocked ' + blocked.length }, { value: 'review', label: 'In review ' + review.length }]} />
+        <DS.SegmentedControl size="sm" fullWidth value={tab} onChange={setTab} options={[{ value: 'blocked', label: 'Blocked', count: blocked.length }, { value: 'review', label: 'In review', count: review.length }]} />
       </CardHead>
       <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>
         {tab === 'blocked'
@@ -416,7 +418,7 @@ function Missing({ app }) {
   return (
     <section style={{ ...card, display: 'flex', flexDirection: 'column' }}>
       <CardHead title="Missing details" wide note="No owner or no due date">
-        <DS.SegmentedControl size="sm" fullWidth value={tab} onChange={(x) => { setTab(x); setN(20); }} options={[{ value: 'unassigned', label: 'No one ' + unassigned.length }, { value: 'nodue', label: 'No date ' + noDue.length }]} />
+        <DS.SegmentedControl size="sm" fullWidth value={tab} onChange={(x) => { setTab(x); setN(20); }} options={[{ value: 'unassigned', label: 'No one', count: unassigned.length }, { value: 'nodue', label: 'No date', count: noDue.length }]} />
       </CardHead>
       <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>
         {list.slice(0, n).map((t) => (
@@ -544,10 +546,10 @@ function BoardsTable({ app, watch }) {
   return (
     <section style={{ ...card, marginBottom: 16 }}>
       <CardHead title="All boards" />
-      <div className="tkscroll" style={{ overflowX: 'auto', margin: '0 -20px', padding: '0 20px' }}>
+      <div className="tkscroll" style={{ overflowX: 'auto', margin: '0 -20px -20px', borderTop: '1px solid var(--border-subtle)', borderRadius: '0 0 var(--radius-3xl) var(--radius-3xl)' }}>
         <DS.DataTable columns={columns} rows={rows.map((r) => ({ ...r, id: r.b.id }))} sort={sort}
           onSort={(key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'desc' ? 'asc' : 'desc' }))}
-          onRowClick={(r) => app.go('/b/' + r.b.id)} style={{ boxShadow: 'none', minWidth: 760 }} />
+          onRowClick={(r) => app.go('/b/' + r.b.id)} style={{ border: 'none', borderRadius: 0, boxShadow: 'none', minWidth: 760 }} />
       </div>
     </section>
   );
@@ -628,15 +630,14 @@ function TeamOverview({ v, app }) {
   const manager = isManager(app);
   const wrap = (children) => <div style={{ paddingTop: '92px', paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">{children}</div>;
   const header = (
-    // As on Activities: Keni AI's button right after the title, centred against it; the period below.
-    <div style={{ marginBottom: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-        <h1 style={{ minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Team monitoring</h1>
-        {manager && br.on ? <DS.Button size="sm" variant="keni" iconLeft="keni-ai" loading={br.busy} disabled={!rank.data} onClick={br.run}>Brief me</DS.Button> : null}
-      </div>
+    // As on Activities: Keni AI's button right after the title; which boards and what period on the right.
+    <div style={{ display: 'flex', alignItems: 'center', gap: '12px 16px', flexWrap: 'wrap', minHeight: 36, marginBottom: 16 }}>
+      <h1 style={{ minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Team monitoring</h1>
+      {manager && br.on ? <DS.Button size="sm" variant="keni" iconLeft="keni-ai" loading={br.busy} disabled={!rank.data} onClick={br.run}>Brief me</DS.Button> : null}
       {manager ? (
-        <div style={{ marginTop: 12 }}>
-          <DS.SegmentedControl size="sm" value={String(rank.days)} onChange={(x) => rank.setDays(Number(x))} options={PERIODS.map((p) => ({ value: String(p.days), label: p.label }))} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginLeft: 'auto' }}>
+          <ScopeBar app={app} />
+          <DS.SegmentedControl value={String(rank.days)} onChange={(x) => rank.setDays(Number(x))} options={PERIODS.map((p) => ({ value: String(p.days), label: p.label }))} />
         </div>
       ) : null}
     </div>
@@ -656,7 +657,6 @@ function TeamOverview({ v, app }) {
   return wrap(
     <>
       {header}
-      <div style={{ marginBottom: 16 }}><ScopeBar app={app} /></div>
       <Briefing app={app} br={br} />
       <DS.Tabs items={tabs} value={tab} onChange={(x) => app.go(x === 'people' ? '/team' : '/team/' + x)} style={{ marginBottom: 16 }} />
       {tab === 'people' ? (

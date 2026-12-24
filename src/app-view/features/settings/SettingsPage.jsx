@@ -275,7 +275,7 @@ function ProfilePage({ v }) {
   return (
     <Stack>
       <Section id="set-profile" title="Your profile" actions={tick}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', paddingBottom: '16px' }}>
           {/* Your own picture is a rounded square, like the top bar's account button; other people stay round. */}
           <DS.Avatar name={s.meName} src={s.meAvatar} color={s.meColor} size="xl" style={{ borderRadius: 'var(--radius-xl)' }} />
           <div style={{ flex: '1 1 160px', minWidth: 0 }}>
@@ -284,7 +284,7 @@ function ProfilePage({ v }) {
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <DS.Button variant="secondary" size="sm" iconLeft="upload" onClick={s.onAvatar}>{s.avatarLabel}</DS.Button>
-            {s.hasAvatar ? <DS.Button variant="subtle" size="sm" onClick={s.onAvatarRemove}>Remove</DS.Button> : null}
+            {s.hasAvatar ? <DS.Button variant="subtle" size="sm" flush="end" onClick={s.onAvatarRemove}>Remove</DS.Button> : null}
           </div>
         </div>
         <Row label="Full name">
@@ -294,10 +294,10 @@ function ProfilePage({ v }) {
           <AutoText ariaLabel="Job title" value={v.ctrl.me.title || ''} placeholder="Design lead" onSave={(title) => s.saveProfile({ title })} onSaved={saved} />
         </Row>
         <Row label="Email" help="Contact support to change it.">
-          <DS.Input size="sm" value={s.emailValue || ''} disabled aria-label="Email" />
+          <span style={{ width: '100%', padding: '0 13px', boxSizing: 'border-box', font: 'var(--type-body-sm)', color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>{s.emailValue}</span>
         </Row>
         <Row label="Time zone" help="For due dates and reminders.">
-          <div style={{ width: '100%' }}><DS.Select size="sm" style={FULL} value={s.tzValue} options={v.tzOptions} searchable searchPlaceholder="Search time zones" onChange={(timezone) => { if (s.saveProfile({ timezone })) saved(); }} /></div>
+          <div style={{ width: '100%' }}><DS.Select style={FULL} value={s.tzValue} options={v.tzOptions} searchable searchPlaceholder="Search time zones" onChange={(timezone) => { if (s.saveProfile({ timezone })) saved(); }} /></div>
         </Row>
       </Section>
     </Stack>
@@ -311,10 +311,10 @@ function PreferencesPage({ v }) {
       <div id="set-appearance"><AccountExtras v={v} /></div>
       <Section id="set-start" title="Working in Taskeni" description="Just for you.">
         <Row first label="Open Taskeni on">
-          <div style={{ width: '100%' }}><DS.Select size="sm" style={FULL} value={s.startValue} options={s.startOptions} onChange={s.onStart} /></div>
+          <div style={{ width: '100%' }}><DS.Select style={FULL} value={s.startValue} options={s.startOptions} onChange={s.onStart} /></div>
         </Row>
         <Row label="Task list density">
-          <div style={{ width: '100%' }}><DS.Select size="sm" style={FULL} value={s.densityValue} options={s.densityOptions} onChange={s.onDensity} /></div>
+          <div style={{ width: '100%' }}><DS.Select style={FULL} value={s.densityValue} options={s.densityOptions} onChange={s.onDensity} /></div>
         </Row>
         <Row label="Start with the sidebar collapsed">
           <DS.Switch checked={s.railValue} onChange={s.onRail} />
@@ -338,7 +338,7 @@ function NotificationsPage({ v }) {
           <DS.Button variant="secondary" size="sm" iconLeft="check" disabled={s.noUnread} onClick={s.onMarkAll}>Mark all as read</DS.Button>
           <Meta>{s.unreadLabel}</Meta>
           <div style={{ flex: 1 }} />
-          <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={s.onOpenInbox}>Open notifications</DS.Button>
+          <DS.Button variant="subtle" size="sm" flush="end" iconRight="arrow-right" onClick={s.onOpenInbox}>Open notifications</DS.Button>
         </div>
       </Section>
       <div id="set-email"><EmailSection v={v} /></div>
@@ -420,7 +420,7 @@ function GeneralPage({ v }) {
     <Stack>
       {ro ? <DS.PermissionMessage title="You can see these settings but not change them" description={s.wsReadOnlyNote} layout="card" /> : null}
       <Section id="set-ws" title="Workspace details" actions={tick}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', paddingBottom: '16px' }}>
           {s.wsTile}
           <div style={{ flex: '1 1 160px', minWidth: 0 }}>
             <div style={{ font: 'var(--weight-medium) var(--text-md)/1.3 var(--font-core)' }}>{ws.name}</div>
@@ -437,10 +437,10 @@ function GeneralPage({ v }) {
           <AutoText ariaLabel="Workspace name" value={ws.name} disabled={ro} onSave={(name) => s.saveWs({ name })} onSaved={saved} />
         </Row>
         <Row label="Time zone" help="For due dates, repeats and reports.">
-          <div style={{ width: '100%' }}><DS.Select size="sm" style={FULL} value={ws.timezone} options={v.tzOptions} searchable searchPlaceholder="Search time zones" disabled={ro} onChange={(timezone) => { if (s.saveWs({ timezone })) saved(); }} /></div>
+          <div style={{ width: '100%' }}><DS.Select style={FULL} value={ws.timezone || 'UTC'} options={v.tzOptions} searchable searchPlaceholder="Search time zones" disabled={ro} onChange={(timezone) => { if (s.saveWs({ timezone })) saved(); }} /></div>
         </Row>
         <Row label="New boards are visible to">
-          <div style={{ width: '100%' }}><DS.Select size="sm" style={FULL} value={ws.defaultVisibility} options={s.visOptions} disabled={ro} onChange={(defaultVisibility) => { if (s.saveWs({ defaultVisibility })) saved(); }} /></div>
+          <div style={{ width: '100%' }}><DS.Select style={FULL} value={ws.defaultVisibility || 'workspace'} options={s.visOptions} disabled={ro} onChange={(defaultVisibility) => { if (s.saveWs({ defaultVisibility })) saved(); }} /></div>
         </Row>
       </Section>
       <Section id="set-danger" tone="danger" title="Danger zone" description={s.permNote}>
@@ -474,8 +474,8 @@ function MembersPage({ v }) {
       <Section id="set-owner" title="Ownership" description={'Owned by ' + s.ownerName + '.'}>
         {s.isOwner ? (
           <Row first label="Transfer ownership" help="You stay on as an admin.">
-            <div style={{ width: '200px', maxWidth: '100%' }}><DS.Select size="sm" value={s.transferTo} placeholder="Choose a member" options={s.transferOptions} onChange={s.onTransferTo} /></div>
-            <DS.Button variant="secondary" size="sm" disabled={s.transferDisabled} onClick={s.onTransfer}>Transfer</DS.Button>
+            <div style={{ width: '200px', maxWidth: '100%' }}><DS.Select value={s.transferTo} placeholder="Choose a member" options={s.transferOptions} onChange={s.onTransferTo} /></div>
+            <DS.Button variant="secondary" size="bar" disabled={s.transferDisabled} onClick={s.onTransfer}>Transfer</DS.Button>
           </Row>
         ) : <Meta>Ask {s.ownerName} if the workspace needs a new owner.</Meta>}
       </Section>
@@ -579,7 +579,7 @@ export function SettingsPage({ v }) {
     <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', margin: '28px 0 8px', textAlign: 'center' }}>
       <p style={{ margin: 0 }}>Taskeni · {versionLabel(getCurrentVersion(), shell)}</p>
       <p style={{ margin: '4px 0 0' }}>
-        {copyright(2026)} · Operated by <a href={COMPANY.website} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>{COMPANY.name}</a>
+        <a href={COMPANY.website} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>{copyright(2026)}</a>
       </p>
     </div>
   );

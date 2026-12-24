@@ -9,6 +9,7 @@ export function Checkbox({
   description,
   disabled = false,
   invalid = false,
+  ariaLabel,
   size = 'md',
   onChange,
   style = {},
@@ -21,7 +22,9 @@ export function Checkbox({
   const marked = on || indeterminate;
 
   return (
+    // Ticking a box in a clickable row is only that: the row doesn't open too.
     <label
+      onClick={(e) => e.stopPropagation()}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
@@ -31,10 +34,11 @@ export function Checkbox({
     >
       <input
         type="checkbox"
+        aria-label={ariaLabel}
         checked={on}
         disabled={disabled}
         onChange={(e) => { setInternal(e.target.checked); if (onChange) onChange(e); }}
-        onFocus={() => setFocused(true)}
+        onFocus={(e) => setFocused(e.target.matches(':focus-visible'))}
         onBlur={() => setFocused(false)}
         style={{ position: 'absolute', opacity: 0, width: 0, height: 0 }}
       />
@@ -43,7 +47,7 @@ export function Checkbox({
         width: box, height: box, marginTop: description ? 1 : 0,
         borderRadius: size === 'sm' ? 'var(--radius-xs)' : 'var(--radius-sm)',
         background: marked ? 'var(--surface-accent)' : 'var(--surface-default)',
-        border: '1px solid ' + (invalid ? 'var(--border-danger)' : marked ? 'var(--surface-accent)' : hover && !disabled ? 'var(--border-strong)' : 'var(--border-default)'),
+        border: '1px solid ' + (invalid ? 'var(--border-danger)' : marked ? 'var(--surface-accent)' : hover && !disabled ? 'var(--text-secondary)' : 'var(--border-control)'),
         boxShadow: focused ? 'var(--focus-ring)' : 'none',
         transition: 'var(--transition-control)',
       }}>

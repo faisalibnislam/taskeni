@@ -14,7 +14,7 @@ import { PLANS } from '@/shared/plans';
 import { Section, Note } from '../ui';
 import { Actions, Loading, Meta, run, useConfirm, useWs } from './shared';
 
-const money = (usd) => '$' + (Number.isInteger(usd) ? usd : usd.toFixed(2));
+const money = (usd) => '$' + (Number.isInteger(usd) ? usd.toLocaleString('en-US') : usd.toFixed(2));
 const day = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
 // The App Store apps never sell plans (App Review 3.1.1): the iPhone/iPad app (window.TaskeniNative,
 // platform "ios", with or without its native frame) and the native embeds show the plan only.
@@ -53,7 +53,7 @@ export function BillingTab({ v }) {
   const refresh = useAction(api.billing.refresh);
   const settled = useCheckoutReturn(v, wsId, refresh);
 
-  if (status === undefined || !settled) return <Section title="Plan & billing"><Loading label={settled ? 'Loading' : 'Confirming your checkout'} /></Section>;
+  if (status === undefined || !settled) return <Section title="Your plan"><Loading label={settled ? 'Loading' : 'Confirming your checkout'} /></Section>;
   if (isNative()) return <CurrentPlan v={v} status={status} readOnly />;
   return (
     <>
@@ -110,7 +110,7 @@ function CurrentPlan({ v, status, readOnly }) {
 
   return (
     <Section
-      title="Plan & billing"
+      title="Your plan"
       description={readOnly ? undefined : 'Per member. Guests are free.'}
       actions={!readOnly && status.canManage && status.hasCustomer ? <DS.Button variant="secondary" size="sm" iconLeft="arrow-up-right" loading={busy === 'portal'} onClick={openPortal}>Billing details</DS.Button> : null}
     >
@@ -131,7 +131,7 @@ function CurrentPlan({ v, status, readOnly }) {
         <Actions style={{ marginTop: '16px' }}>
           {s.cancelAtPeriodEnd
             ? <DS.Button variant="secondary" size="sm" loading={busy === 'cancel'} onClick={() => cancel(false)}>Keep {status.planName}</DS.Button>
-            : <DS.Button variant="subtle" size="sm" loading={busy === 'cancel'} onClick={() => cancel(true)}>{s.status === 'trialing' ? 'Cancel trial' : 'Cancel plan'}</DS.Button>}
+            : <DS.Button variant="subtle" size="sm" flush="start" loading={busy === 'cancel'} onClick={() => cancel(true)}>{s.status === 'trialing' ? 'Cancel trial' : 'Cancel plan'}</DS.Button>}
         </Actions>
       ) : null}
       {!readOnly && !status.canManage ? <Note>Only the workspace owner or an admin can change the plan.</Note> : null}

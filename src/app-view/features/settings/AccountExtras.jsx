@@ -19,7 +19,7 @@ export function AccountExtras({ v }) {
   return (
     <Section title="Appearance">
       <SettingRow first label="Theme">
-        <DS.Select size="sm" style={FULL} value={value} options={THEMES} onChange={set} />
+        <DS.Select style={FULL} value={value} options={THEMES} onChange={set} />
       </SettingRow>
     </Section>
   );

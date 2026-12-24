@@ -31,7 +31,7 @@ export function Stack({ gap = 16, children, style }) {
 /** One row in a settings list: title + meta on the left, controls on the right. */
 export function Row({ title, meta, children, first, ctx }) {
   return (
-    <div data-ctx={ctx} style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '12px 0', borderTop: first ? 'none' : '1px solid var(--border-subtle)' }}>
+    <div data-ctx={ctx} className="tk-setrow" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '12px 0', borderTop: first ? 'none' : '1px solid var(--border-subtle)' }}>
       <div style={{ flex: '1 1 220px', minWidth: 0 }}>
         <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{title}</div>
         {meta ? <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: '2px', overflowWrap: 'anywhere' }}>{meta}</div> : null}
@@ -82,3 +82,14 @@ export const relDate = (at) => {
   if (d < 86400e3) return Math.round(d / 3600e3) + ' h ago';
   return new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: new Date(at).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 };
+
+/** A one-click filter above a list: outlined, filled with ink while it's on. `count` sits after the label. */
+export function FilterChip({ on, onClick, icon, count, children }) {
+  return (
+    <button type="button" aria-pressed={!!on} onClick={onClick} className="tk-chip" data-on={on ? '' : undefined}>
+      {icon ? <DS.Icon name={icon} size={14} color="currentColor" /> : null}
+      {children}
+      {count != null ? <span className="tk-chip-count">{count}</span> : null}
+    </button>
+  );
+}

@@ -1,4 +1,5 @@
 import { isSnoozed } from '@/shared/snooze';
+import { FilterChip } from '../ui';
 
 /* One-click filters next to Filter: Mine, Due this week, Hide done. They set the same filters as
    the Filter popover, so chips, saved filters, and "Clear all" keep working. Snoozed (N) shows the
@@ -11,11 +12,7 @@ export function QuickFilters({ v }) {
   const mine = (f.assignees || []).length === 1 && f.assignees[0] === me;
   const week = f.due === 'week';
   const open = f.done === 'open';
-  const chip = (label, on, onClick) => (
-    <button type="button" aria-pressed={on} onClick={onClick} style={{ display: 'inline-flex', alignItems: 'center', height: 30, padding: '0 12px', borderRadius: 999, border: '1px solid ' + (on ? 'var(--border-accent)' : 'var(--border-default)'), background: on ? 'var(--surface-accent-subtle)' : 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-label)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-      {label}
-    </button>
-  );
+  const chip = (label, on, onClick) => <FilterChip key={label} on={on} onClick={onClick}>{label}</FilterChip>;
   return (
     <span role="group" aria-label="Quick filters" style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
       {chip('Mine', mine, () => app.setFilter('assignees', mine ? [] : [me]))}

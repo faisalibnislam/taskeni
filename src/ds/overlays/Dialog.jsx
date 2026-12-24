@@ -19,21 +19,22 @@ export function Dialog({ open = false, onClose, title, description, children, fo
   const sheet = (
     <div id={titleId + "-dialog"} data-tk-modal data-tk-sheet={inline ? undefined : width >= 480 ? 'large' : 'small'} ref={sheetRef} role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby={titleId} aria-describedby={description ? descId : undefined} tabIndex={-1} className={inline ? undefined : 'tk-anim-sheet'} style={{
       width: '100%', maxWidth: width, background: 'var(--surface-default)',
-      borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-dialog)', overflowY: 'auto', maxHeight: inline ? undefined : 'calc(100dvh - 48px)', overscrollBehavior: 'contain', ...style,
+      borderRadius: 'var(--radius-3xl)', boxShadow: 'var(--shadow-dialog)', display: 'flex', flexDirection: 'column', overflow: 'hidden', maxHeight: inline ? undefined : 'calc(100dvh - 48px)', ...style,
     }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '20px 20px 0 24px' }}>
+      <div style={{ flex: '0 0 auto', display: 'flex', alignItems: 'flex-start', gap: 12, padding: '20px 18px 0 24px' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2 id={titleId} style={{ font: 'var(--type-h3)', color: tone === 'danger' ? 'var(--text-danger)' : 'var(--text-primary)', letterSpacing: 'var(--tracking-tight)' }}>{title}</h2>
           {description ? <p id={descId} style={{ marginTop: 8, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>{description}</p> : null}
         </div>
         {onClose ? <IconButton icon="x" label="Close" variant="subtle" size="sm" onClick={onClose} /> : null}
       </div>
-      {children ? <div style={{ padding: footer ? '16px 24px 0' : '16px 24px 22px' }}>{children}</div> : null}
+      {/* The title and the buttons stay put; only what's between them scrolls. */}
+      {children ? <div className="tkscroll" data-cut-lines={footer ? 'top' : ''} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '15px 24px 24px' }}>{children}</div> : <div style={{ flex: '0 0 auto', height: 20 }} />}
       {footer ? (
-        <div className="tk-dialog-footer" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, padding: '20px 24px 20px', marginTop: 20, borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)' }}>
+        <div className="tk-dialog-footer" style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, padding: '16px 24px', borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-subtle)' }}>
           {footer}
         </div>
-      ) : <div style={{ height: 20 }} />}
+      ) : null}
     </div>
   );
 

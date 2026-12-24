@@ -16,7 +16,7 @@ export default function ScrMy({ v }) {
                   </div>
                   <DS.SegmentedControl value={v.my?.view} options={v.my?.views} onChange={v.my?.onView} />
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap", marginBottom: "16px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap", marginBottom: "20px" }}>
                   <div style={{ width: "220px" }}>
                     <DS.MultiSelect options={v.my?.boardOptions} value={v.my?.boardFilter} placeholder="All boards" onChange={v.my?.onBoardFilter} />
                   </div>
@@ -25,7 +25,7 @@ export default function ScrMy({ v }) {
                   </div>
                   <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="200px" items={v.my?.sort?.menu} trigger={v.my?.sort?.trigger} />
                   {v.my?.hasFilters ? (
-                    <DS.Button variant="subtle" size="sm" iconLeft="x" onClick={v.my?.onClear}>
+                    <DS.Button variant="subtle" size="bar" iconLeft="x" onClick={v.my?.onClear}>
                       Clear filters
                     </DS.Button>
                   ) : null}
@@ -53,7 +53,7 @@ export default function ScrMy({ v }) {
                               {g.count}
                             </span>
                           </div>
-                          <div style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
+                          <div className="tk-rows" style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
                             {(g.rows || []).map((row, i1) => (
                               <Fragment key={row != null && typeof row === 'object' && (row.id ?? row.key) != null ? String(row.id ?? row.key) + ':' + i1 : i1}>
                                 <div data-task-id={row.id}><DS.TaskListRow title={row.title} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} parent={row.parent} onToggle={row.onToggle} onClick={row.onOpen} /></div>
@@ -79,7 +79,7 @@ export default function ScrMy({ v }) {
                               {day.count}
                             </span>
                           </div>
-                          <div style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
+                          <div className="tk-rows" style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
                             {(day.rows || []).map((row, i1) => (
                               <Fragment key={row != null && typeof row === 'object' && (row.id ?? row.key) != null ? String(row.id ?? row.key) + ':' + i1 : i1}>
                                 <div data-task-id={row.id}><DS.TaskListRow title={row.title} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} parent={row.parent} onToggle={row.onToggle} onClick={row.onOpen} /></div>

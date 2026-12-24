@@ -1,4 +1,6 @@
 /* Generated hover/focus rules from Taskeni Main App.dc.html (style-hover / style-focus). */
+/* Every hover fades in; a component's own inline transition still wins. */
+:where([class*="tkh"], .tk-row, .tk-glance, .tk-star-btn, .tkcrumb) { transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
 .tkh1:hover { border-color: var(--border-strong) !important; }
 .tkh2:hover { background: var(--surface-hover) !important; }
 .tkh3:hover { background: var(--surface-hover) !important; }
@@ -112,3 +114,60 @@
 }
 @keyframes tk-fade-out { to { opacity: 0; } }
 @keyframes tk-fade-in { from { opacity: 0; } }
+
+/* A row in a card that opens something: the whole row lights up and the whole row is the button. */
+.tk-row:hover { background: var(--surface-hover) !important; }
+.tk-row-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.tk-row:has(> .tk-row-main:focus-visible) { box-shadow: var(--focus-ring); }
+.tk-row-main:focus-visible { outline: none; box-shadow: none; }
+
+/* Home → At a glance: the dial moves to its new value when work gets done. */
+.tk-glance:hover { background: color-mix(in srgb, var(--surface-default) 18%, transparent) !important; }
+.tk-dial-value { transition: stroke-dasharray var(--duration-slower) var(--ease-out); }
+.tk-dial-knob { transition: transform var(--duration-slower) var(--ease-out); }
+.tk-bar { transition: height var(--duration-slow) var(--ease-out), filter var(--duration-fast) var(--ease-standard); }
+button:hover > span > .tk-bar { filter: brightness(.92); }
+
+/* Rows in pickers and menus that aren't DropdownMenu items. */
+.tk-menu-row { transition: background-color var(--duration-fast) var(--ease-standard); }
+.tk-menu-row:hover, .tk-menu-row:focus-visible { background: var(--surface-hover) !important; }
+.tk-picker-btn:hover { background: var(--surface-hover) !important; color: var(--text-primary) !important; }
+/* Timeline bars */
+.tk-tlbar { transition: filter var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard); }
+.tk-tlbar:hover { filter: brightness(.95); box-shadow: var(--shadow-sm); }
+/* The new-task box in a list is the card it will become; the outline is its focus ring. */
+.tk-composer { box-shadow: var(--focus-ring); }
+
+/* A card's … button appears while the card is hovered, focused or its menu is open (always on touch:
+   responsive.css), on the card's own colour so it stays readable over a long title. */
+.tk-card-menu { opacity: 0; border-radius: var(--radius-md); background: var(--surface-default); transition: opacity var(--duration-fast) var(--ease-standard); }
+[data-card]:hover > .tk-card-menu, .tk-card-menu:focus-within, .tk-card-menu:has([data-open]) { opacity: 1; }
+
+/* The workspace switcher and the account button. */
+.tk-ws-btn { transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
+.tk-ws-btn:hover { background: var(--surface-raised) !important; border-color: var(--border-strong) !important; }
+
+/* A chip or a line of text that opens a menu (ds/overlays/useTrigger). */
+.tk-trigger { cursor: pointer; border-radius: var(--radius-md); transition: filter var(--duration-fast) var(--ease-standard); }
+.tk-trigger:hover { filter: brightness(.96); }
+:root[data-theme="dark"] .tk-trigger:hover { filter: brightness(1.12); }
+
+/* Filter chips (features/ui.jsx FilterChip): boards, Inbox and Activities. */
+.tk-chip { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--border-default); border-radius: 999px; background: var(--surface-default); color: var(--text-primary); font: var(--weight-medium) var(--text-xs)/1 var(--font-core); white-space: nowrap; cursor: pointer; transition: var(--transition-control), transform var(--duration-instant) var(--ease-standard); }
+.tk-chip:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+.tk-chip:active { transform: scale(.97); }
+.tk-chip[data-on] { border-color: var(--surface-inverse); background: var(--surface-inverse); color: var(--text-inverse); }
+.tk-chip[data-on]:hover { background: var(--surface-inverse-hover); }
+.tk-chip-count { font-variant-numeric: tabular-nums; opacity: .7; }
+/* Rows inside one card: the card's own edge closes the last one. */
+.tk-rows > :last-child, .tk-rows > :last-child > .tk-lrow { border-bottom-color: transparent !important; }
+.tk-rows:empty { display: none !important; }
+.tk-hoverrow { transition: background-color var(--duration-fast) var(--ease-standard); }
+.tk-hoverrow:hover { background: var(--surface-hover); }
+/* A card that is one big link, with small buttons of its own on top. */
+.tk-linkcard { transition: box-shadow var(--duration-normal) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard) !important; }
+.tk-linkcard:hover { border-color: var(--border-default) !important; }
+.tk-linkcard-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.tk-linkcard:has(> .tk-linkcard-main:focus-visible) { box-shadow: var(--focus-ring) !important; }
+.tk-linkcard-main:focus-visible { outline: none; box-shadow: none; }
+.tk-linkcard-tools { position: relative; z-index: 1; }

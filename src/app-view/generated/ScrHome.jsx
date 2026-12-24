@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { CatchUpButton, MyHome, HomeInbox } from '../features';
+import { AtAGlance, MyHome, HomeInbox } from '../features';
 
 export default function ScrHome({ v }) {
   return (
@@ -10,71 +10,14 @@ export default function ScrHome({ v }) {
                   {/* The top row is always 460px tall: Your tasks and Inbox keep that height whatever they
                       show (longer content scrolls inside them), so switching views never moves the page. */}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "stretch" }}>
-                    <div style={{ flex: "1 1 270px", minWidth: "0", display: "flex", flexDirection: "column", gap: "8px", padding: "12px 12px 12px", borderRadius: "8px", background: "var(--tk-hero)", border: "1px solid var(--tk-hero)" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px", minHeight: "28px", paddingLeft: "2px" }}>
-                        <span style={{ flex: "1", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)" }}>
-                          At a glance
-                        </span>
-                        <CatchUpButton v={v} />
-                      </div>
-                      <button type="button" onClick={v.charts?.gauge?.onOpen} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", padding: "12px 12px 12px", border: "none", borderRadius: "4px", background: "transparent", color: "var(--text-primary)", cursor: "pointer", textAlign: "center" }}>
-                        <span style={{ font: "var(--type-chip)", textTransform: "uppercase", background: "color-mix(in srgb, var(--surface-default) 40%, transparent)", borderRadius: "4px", padding: "4px 8px" }}>
-                          Assigned to you
-                        </span>
-                        <span style={{ position: "relative", display: "block", width: "100%", maxWidth: "320px", marginTop: "2px" }}>
-                          <svg viewBox={v.charts?.gauge?.viewBox} style={{ display: "block", width: "100%", height: "auto" }}>
-                            <defs>
-                              <linearGradient id="tkGaugeFill" x1="0" y1="0" x2="1" y2="0">
-                                <stop offset="0" style={{ stopColor: "var(--text-primary)" }} />
-                                <stop offset="1" style={{ stopColor: "var(--text-primary)" }} />
-                              </linearGradient>
-                            </defs>
-                            <path d={v.charts?.gauge?.trackPath} fill="none" style={{ stroke: "color-mix(in srgb, var(--text-primary) 14%, transparent)" }} strokeWidth="22" strokeLinecap="round" />
-                            <path d={v.charts?.gauge?.valuePath} fill="none" stroke="url(#tkGaugeFill)" strokeWidth="22" strokeLinecap="round" />
-                            <circle cx={v.charts?.gauge?.startX} cy={v.charts?.gauge?.startY} r="7.5" style={{ fill: "var(--surface-default)" }} />
-                            <circle cx={v.charts?.gauge?.headX} cy={v.charts?.gauge?.headY} r="7.5" style={{ fill: "var(--surface-default)" }} />
-                          </svg>
-                          <span style={{ position: "absolute", left: "0", right: "0", top: "40%", display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
-                            <span style={{ font: "300 60px/1 var(--font-core)", letterSpacing: "-.05em" }}>
-                              {v.charts?.gauge?.pctLabel}
-                            </span>
-                            <span style={{ font: "400 14px/1.2 var(--font-core)", letterSpacing: "-.01em" }}>
-                              {v.charts?.gauge?.doneOf}
-                            </span>
-                          </span>
-                        </span>
-                        <span style={{ width: "100%", display: "flex", justifyContent: "space-between", marginTop: "-8px", padding: "0 4px", font: "400 13px/1 var(--font-core)" }}>
-                          <span style={{ whiteSpace: "nowrap" }}>
-                            ▾ {v.charts?.gauge?.value} done
-                          </span>
-                          <span style={{ whiteSpace: "nowrap" }}>
-                            ▴ {v.charts?.gauge?.openMine} open
-                          </span>
-                        </span>
-                      </button>
-                      <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "auto" }}>
-                        {(v.home?.stats || []).map((st, i0) => (
-                          <Fragment key={st != null && typeof st === 'object' && (st.id ?? st.key) != null ? String(st.id ?? st.key) + ':' + i0 : i0}>
-                            <button type="button" onClick={st.onOpen} title={st.hint} style={{ minWidth: "0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "12px", border: "none", borderRadius: "4px", background: "color-mix(in srgb, var(--surface-default) 40%, transparent)", color: "var(--text-primary)", textAlign: "left", cursor: "pointer" }} className={"tkh4"}>
-                              <span style={{ flex: "1 1 auto", minWidth: "0", display: "flex", alignItems: "center", gap: "8px", font: "var(--type-chip)", textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                <DS.Icon name={st.icon} size={13} color="currentColor" />
-                                {st.label}
-                              </span>
-                              <span style={{ flex: "0 0 auto", whiteSpace: "nowrap", font: "400 15px/1 var(--font-core)" }}>
-                                {st.value} {st.unit}
-                              </span>
-                            </button>
-                          </Fragment>
-                        ))}
-                      </div>
-                    </div>
+                    <AtAGlance v={v} />
                     <div style={{ display: "flex", flexDirection: "column", flex: "2 1 340px", minWidth: "0", height: "460px", overflow: "hidden", padding: "16px 20px 0", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "4px", marginBottom: "16px", minHeight: "30px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px", minHeight: "30px" }}>
                         <span style={{ display: "block", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", whiteSpace: "nowrap" }}>
                           Your tasks
                         </span>
                         <div style={{ flex: "1" }} />
-                        <div role="tablist" aria-label="Task view" style={{ display: "flex", gap: "2px", padding: "2px", borderRadius: "6px", background: "var(--surface-page)" }}>
+                        <div role="tablist" aria-label="Task view" style={{ display: "flex", gap: "2px", padding: "2px", borderRadius: "6px", background: "var(--surface-muted)" }}>
                           {(v.due?.views || []).map((v, i0) => (
                             <Fragment key={v != null && typeof v === 'object' && (v.id ?? v.key) != null ? String(v.id ?? v.key) + ':' + i0 : i0}>
                               <button type="button" role="tab" aria-selected={v.on} onClick={v.onClick} title={v.label} style={{ height: "26px", display: "inline-flex", alignItems: "center", gap: "8px", padding: "0 8px", border: "none", borderRadius: "4px", background: v.bg, color: v.fg, cursor: "pointer", font: "var(--type-chip)", textTransform: "uppercase" }}>
@@ -84,7 +27,7 @@ export default function ScrHome({ v }) {
                             </Fragment>
                           ))}
                         </div>
-                        <DS.Button variant="subtle" size="sm" iconRight="arrow-right" onClick={v.due?.onMore}>
+                        <DS.Button variant="subtle" size="sm" flush="end" iconRight="arrow-right" onClick={v.due?.onMore}>
                           See all
                         </DS.Button>
                       </div>

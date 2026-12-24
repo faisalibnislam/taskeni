@@ -9,7 +9,7 @@ export default function ScrSearch({ v }) {
                 <h1 style={{ font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", margin: "0 0 20px" }}>
                   Search
                 </h1>
-                <DS.SearchField value={v.searchQ} size="lg" placeholder="Search boards and tasks you can access" onChange={v.app?.onSearch} onClear={v.app?.onSearchClear} />
+                <DS.SearchField value={v.searchQ} size="lg" autoFocus style={{ maxWidth: "640px" }} placeholder="Search boards and tasks you can access" onChange={v.app?.onSearch} onClear={v.app?.onSearchClear} />
                 <p style={{ font: "var(--type-meta)", color: "var(--text-tertiary)", margin: "12px 0 24px" }}>
                   Results only include boards you can open. Private boards you are not a member of never appear.
                 </p>

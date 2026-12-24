@@ -24,17 +24,17 @@ export function BoardCalendar({ v }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
           <DS.SegmentedControl value={c.mode} options={c.modes} onChange={c.onMode} />
           <div style={{ display: 'flex', gap: 4 }}>
-            <DS.IconButton icon="chevron-left" label="Previous" size="sm" variant="secondary" onClick={c.onPrev} />
-            <DS.IconButton icon="chevron-right" label="Next" size="sm" variant="secondary" onClick={c.onNext} />
+            <DS.IconButton icon="chevron-left" label="Previous" size="bar" variant="secondary" onClick={c.onPrev} />
+            <DS.IconButton icon="chevron-right" label="Next" size="bar" variant="secondary" onClick={c.onNext} />
           </div>
-          <DS.Button variant="subtle" size="sm" onClick={c.onToday}>Today</DS.Button>
-          <h2 aria-live="polite" style={{ margin: '0 0 0 4px', font: 'var(--weight-medium) var(--text-md)/1.3 var(--font-core)' }}>{c.label}</h2>
+          <DS.Button variant="secondary" size="bar" onClick={c.onToday}>Today</DS.Button>
+          <h2 aria-live="polite" style={{ margin: '0 0 0 8px', font: 'var(--weight-medium) var(--text-md)/1.3 var(--font-core)' }}>{c.label}</h2>
         </div>
         {c.isGrid ? (
           <div role="grid" aria-label={c.label} style={{ overflowX: 'auto' }} className="tkscroll">
             <div style={{ minWidth: 640 }}>
               <div role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 8, marginBottom: 8 }}>
-                {c.weekdayNames.map((d) => <div key={d.label} role="columnheader" style={{ font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)', padding: '0 4px' }}>{d.label}</div>)}
+                {c.weekdayNames.map((d) => <div key={d.label} role="columnheader" style={{ font: 'var(--type-eyebrow)', letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--text-tertiary)', padding: '0 13px' }}>{d.label}</div>)}
               </div>
               <div role="rowgroup" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 8 }}>
                 {c.cells.map((cell) => (

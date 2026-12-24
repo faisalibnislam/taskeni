@@ -136,7 +136,7 @@ function PullRequests({ t }) {
   const tone = { merged: 'lavender', open: 'teal', draft: 'gray', closed: 'gray' };
   return (
     <div>
-      <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 8 }}>Pull requests</div>
+      <div style={{ font: 'var(--type-label)', color: 'var(--text-secondary)', marginBottom: 12 }}>Pull requests</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {prs.map((p) => (
           <a key={p.repo + p.number} href={p.url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', textDecoration: 'none', font: 'var(--type-body-sm)' }}>
@@ -240,7 +240,7 @@ export function TaskExtras({ v }) {
   if (!t) return null;
   const note = v.ui && v.ui.remoteNote && v.ui.remoteNote.taskId === t.id ? v.ui.remoteNote : null;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="tk-hide-empty tk-extras" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {note ? (
         <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-info-subtle, var(--surface-subtle))', border: '1px solid var(--border-subtle)', font: 'var(--type-body-sm)' }}>
           <DS.Icon name="info" size={15} color="var(--text-secondary)" />
@@ -248,12 +248,17 @@ export function TaskExtras({ v }) {
           <DS.Button variant="subtle" size="sm" onClick={() => app.setUI({ remoteNote: null })}>OK</DS.Button>
         </div>
       ) : null}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <PresenceFaces app={app} room={'task:' + t.id} />
-      </div>
-      <AlsoOn app={app} t={t} />
-      <PullRequests t={t} />
+      <div className="tk-hide-empty" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}><PresenceFaces app={app} room={'task:' + t.id} /></div>
       <AiHelpers key={t.id} app={app} t={t} />
     </div>
   );
+}
+
+/** Where else this task is: linked pull requests, and the boards it shows on. */
+export function TaskLinks({ v }) {
+  const app = v.ctrl;
+  const tid = app && openTaskId(app);
+  const t = tid && app.S.tasks[tid];
+  if (!t) return null;
+  return <><PullRequests t={t} /><AlsoOn app={app} t={t} /></>;
 }

@@ -17,6 +17,10 @@ export function MemberPicker({
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
   const [selected, setSelected] = React.useState(value);
+  // Follows its owner: clearing the filters (or an edit from someone else) shows here too.
+  const outside = value.join('|');
+  const [seen, setSeen] = React.useState(outside);
+  if (seen !== outside) { setSeen(outside); setSelected(outside ? outside.split('|') : []); }
   const isOpen = controlledOpen !== undefined ? controlledOpen : open;
   const ref = React.useRef(null);
   const trigger = React.useRef(null);
@@ -43,6 +47,9 @@ export function MemberPicker({
       <button
         ref={trigger}
         type="button"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        className="tk-picker-btn"
         onClick={() => setOpen(!isOpen)}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 8, height: 'var(--control-height-md)',
@@ -84,6 +91,8 @@ export function MemberPicker({
               <button
                 key={m.id}
                 type="button"
+                className="tk-menu-row"
+                aria-pressed={selected.includes(m.id)}
                 onClick={() => toggle(m.id)}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 8px',

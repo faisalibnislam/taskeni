@@ -21,11 +21,13 @@ const H = 210;
 const PAD = { l: 36, r: 12, t: 12, b: 28 };
 
 /** A rounded-up axis maximum with 3–5 even steps. */
-function niceMax(v) {
-  if (v <= 4) return 4;
-  const step = Math.pow(10, Math.floor(Math.log10(v)));
-  for (const m of [1, 2, 2.5, 5, 10]) if (m * step >= v) return m * step;
-  return 10 * step;
+/** A scale of whole steps (1, 2 or 5 times a power of ten), so the axis never reads 6.3 or 18.8. */
+function axis(top) {
+  const rough = Math.max(1, top) / 4;
+  const pow = 10 ** Math.floor(Math.log10(rough));
+  const step = Math.max(1, [1, 2, 5, 10].find((m) => m * pow >= rough) * pow);
+  const n = Math.max(2, Math.ceil(Math.max(1, top) / step));
+  return { max: step * n, ticks: Array.from({ length: n + 1 }, (_, i) => i * step) };
 }
 
 /** Draws at the width it's given (measured), so a wide card gets a longer chart, not bigger text. */
@@ -41,12 +43,11 @@ function Chart({ weeks, series, fmtShort, ariaLabel, unit }) {
   }, []);
   const n = weeks.length;
   const all = series.flatMap((s) => s.values).filter((x) => typeof x === 'number');
-  const max = niceMax(Math.max(0, ...all));
+  const { max, ticks } = axis(Math.max(0, ...all));
   const iw = W - PAD.l - PAD.r;
   const ih = H - PAD.t - PAD.b;
   const slot = iw / n;
   const y = (v) => PAD.t + ih - (v / max) * ih;
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f * 10) / 10);
   const every = n > 13 ? 4 : n > 6 ? 2 : 1;
   const bars = series.filter((s) => s.kind === 'bar');
   const barW = Math.min(28, (slot * 0.62) / Math.max(1, bars.length));
@@ -95,9 +96,9 @@ function Chart({ weeks, series, fmtShort, ariaLabel, unit }) {
 function ColumnBars({ columns, color }) {
   const max = Math.max(...columns.map((c) => c.avgDays), 0.1);
   return (
-    <div role="list" aria-label="Average days in each column" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div role="list" aria-label="Average days in each column" style={{ display: 'grid', gridTemplateColumns: 'fit-content(140px) minmax(0, 1fr) auto', gap: 12 }}>
       {columns.map((c) => (
-        <div role="listitem" key={c.name} style={{ display: 'grid', gridTemplateColumns: 'minmax(80px, 140px) 1fr auto', alignItems: 'center', gap: 12 }}>
+        <div role="listitem" key={c.name} style={{ display: 'grid', gridTemplateColumns: 'subgrid', gridColumn: '1 / -1', alignItems: 'center' }}>
           <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={c.name}>{c.name}</span>
           <span aria-hidden="true" style={{ height: 12, borderRadius: 4, background: 'var(--surface-muted)', overflow: 'hidden' }}>
             <span style={{ display: 'block', height: '100%', width: Math.max(2, (c.avgDays / max) * 100) + '%', borderRadius: 4, background: color }} />
@@ -185,11 +186,11 @@ export function Reports({ v }) {
   const csvName = (chart) => `${chart} ${scope} ${weeks} weeks`;
 
   const header = (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minHeight: 36, marginBottom: 20 }}>
       <div style={{ flex: '1 1 260px', minWidth: 0 }}>
         <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Reports</h1>
       </div>
-      {allowed ? <div style={{ flex: '0 1 280px' }}><DS.SegmentedControl options={TABS} value={tab} onChange={setTab} size="sm" fullWidth /></div> : null}
+      {allowed ? <DS.SegmentedControl options={TABS} value={tab} onChange={setTab} /> : null}
     </div>
   );
 
@@ -216,11 +217,11 @@ export function Reports({ v }) {
   const filters = (
     // The row is filled: the period switch and the three filters share it; Refresh sits at the end.
     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 20 }}>
-      <div style={{ flex: '1 1 240px' }}><DS.SegmentedControl options={PERIODS} value={weeks} onChange={setWeeks} size="sm" fullWidth /></div>
-      <div style={{ flex: '1 1 170px' }}><DS.Select size="sm" style={{ maxWidth: 'none' }} value={boardId} options={[{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))} onChange={(x) => { setBoardId(x); setLabel('any'); }} /></div>
-      <div style={{ flex: '1 1 150px' }}><DS.Select size="sm" style={{ maxWidth: 'none' }} value={assigneeId} options={[{ value: 'any', label: 'Anyone' }].concat(people.map((u) => ({ value: u.id, label: u.name })))} onChange={setAssigneeId} /></div>
-      <div style={{ flex: '1 1 150px' }}><DS.Select size="sm" style={{ maxWidth: 'none' }} value={label} options={[{ value: 'any', label: 'Any label' }].concat(labelNames.map((n) => ({ value: n, label: n })))} onChange={setLabel} /></div>
-      <DS.Button size="sm" variant="subtle" iconLeft="repeat" onClick={() => setNow(Date.now())}>Refresh</DS.Button>
+      <div style={{ flex: '1 1 240px' }}><DS.SegmentedControl options={PERIODS} value={weeks} onChange={setWeeks} fullWidth /></div>
+      <div style={{ flex: '1 1 170px' }}><DS.Select style={{ maxWidth: 'none' }} value={boardId} options={[{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))} onChange={(x) => { setBoardId(x); setLabel('any'); }} /></div>
+      <div style={{ flex: '1 1 150px' }}><DS.Select style={{ maxWidth: 'none' }} value={assigneeId} options={[{ value: 'any', label: 'Anyone' }].concat(people.map((u) => ({ value: u.id, label: u.name })))} onChange={setAssigneeId} /></div>
+      <div style={{ flex: '1 1 150px' }}><DS.Select style={{ maxWidth: 'none' }} value={label} options={[{ value: 'any', label: 'Any label' }].concat(labelNames.map((n) => ({ value: n, label: n })))} onChange={setLabel} /></div>
+      <DS.Button size="bar" variant="secondary" iconLeft="repeat" onClick={() => setNow(Date.now())}>Refresh</DS.Button>
     </div>
   );
 

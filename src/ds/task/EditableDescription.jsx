@@ -19,7 +19,7 @@ export function EditableDescription({ value = '', placeholder = 'Add a descripti
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         style={{
-          padding: '12px 12px', margin: '0 -12px', borderRadius: 'var(--radius-lg)',
+          padding: '8px', margin: '-8px', borderRadius: 'var(--radius-lg)',
           background: hover ? 'var(--surface-hover)' : 'transparent',
           cursor: 'text', transition: 'var(--transition-control)',
           font: 'var(--type-body)', color: value ? 'var(--text-secondary)' : 'var(--text-placeholder)',
@@ -37,9 +37,13 @@ export function EditableDescription({ value = '', placeholder = 'Add a descripti
         autoFocus
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); setInternal(false); if (onSave) onSave(draft); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setInternal(false); setDraft(value); if (onCancel) onCancel(); }
+        }}
         rows={5}
         style={{
-          display: 'block', width: '100%', padding: '12px 12px', resize: 'vertical',
+          display: 'block', width: '100%', padding: '12px 12px', resize: 'vertical', fieldSizing: 'content', minHeight: 120, maxHeight: '50vh',
           background: 'var(--surface-default)', border: '1px solid var(--border-accent)',
           borderRadius: 'var(--radius-lg)', boxShadow: 'var(--focus-ring)',
           font: 'var(--type-body)', color: 'var(--text-primary)', outline: 'none',

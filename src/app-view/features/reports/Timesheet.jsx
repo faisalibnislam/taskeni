@@ -87,13 +87,13 @@ export function Timesheet({ app, boards }) {
   const controls = (
     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <DS.IconButton icon="chevron-left" label="Previous week" variant="secondary" size="sm" onClick={() => move(-1)} />
-        <DS.Button variant="secondary" size="sm" disabled={start === thisWeek} onClick={() => { setStart(thisWeek); setPick(null); }}>This week</DS.Button>
-        <DS.IconButton icon="chevron-right" label="Next week" variant="secondary" size="sm" onClick={() => move(1)} />
+        <DS.IconButton icon="chevron-left" label="Previous week" variant="secondary" size="bar" onClick={() => move(-1)} />
+        <DS.Button variant="secondary" size="bar" disabled={start === thisWeek} onClick={() => { setStart(thisWeek); setPick(null); }}>This week</DS.Button>
+        <DS.IconButton icon="chevron-right" label="Next week" variant="secondary" size="bar" onClick={() => move(1)} />
         <span style={{ font: 'var(--type-label)', color: 'var(--text-primary)', marginLeft: 4 }}>{fmtShort(start)} – {fmtShort(addDays(start, 6))}</span>
       </div>
       <div style={{ flex: '1 1 170px', maxWidth: 280, marginLeft: 'auto' }}>
-        <DS.Select size="sm" style={{ maxWidth: 'none' }} value={boardId} options={[{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))} onChange={(x) => { setBoardId(x); setPick(null); }} />
+        <DS.Select style={{ maxWidth: 'none' }} value={boardId} options={[{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))} onChange={(x) => { setBoardId(x); setPick(null); }} />
       </div>
     </div>
   );

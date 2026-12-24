@@ -14,6 +14,7 @@ export function TaskListRow({
   const [hover, setHover] = React.useState(false);
   return (
     <div
+      className="tk-lrow"
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -29,7 +30,10 @@ export function TaskListRow({
         <Icon name="grip-vertical" size={14} color="var(--sage-400)" />
       </span>
       <Checkbox checked={done} onChange={onToggle} size="sm" />
-      {priority ? <PriorityBadge level={priority} variant="dot" showLabel={false} /> : null}
+      {/* The dot keeps its place when there's no priority, so every title starts on the same line. */}
+      <span style={{ display: 'inline-flex', justifyContent: 'center', width: 8, flex: '0 0 auto' }}>
+        {priority ? <PriorityBadge level={priority} variant="dot" showLabel={false} /> : null}
+      </span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 8 }}>
         <span style={{
           flex: '0 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -63,7 +67,8 @@ export function TaskListRow({
           <Icon name="thumbs-up" size={13} />{vote.count || ''}
         </button>
       ) : null}
-      {due ? <DueDateBadge date={due} status={dueStatus} size="sm" /> : null}
+      {/* On a wide row dates share a column (features.css), so they line up down the list. */}
+      <span className="tk-lrow-due" data-empty={due ? undefined : ''}>{due ? <DueDateBadge date={due} status={dueStatus} size="sm" style={{ padding: '0 7px' }} /> : null}</span>
       {assignee ? <Avatar name={assignee.name} src={assignee.src} color={assignee.color} size="sm" /> : <span style={{ width: 24 }} />}
     </div>
   );

@@ -99,3 +99,29 @@ html[data-native-embed] { -webkit-tap-highlight-color: transparent; }
   .tk-print-meta { margin-top: 2px; font: var(--type-meta); color: #444; }
   .tk-print-empty { margin: 0; font: var(--type-meta); color: #777; }
 }
+
+/* List rows (ds/data/TaskListRow): on a wide row the due dates share one column, so their icons line
+   up down the list. A narrow row (phone, or beside an open task) gives the title that space. */
+.tk-lrow { container-type: inline-size; }
+.tk-lrow-due { display: inline-flex; flex: 0 0 auto; }
+.tk-lrow-due[data-empty] { display: none; }
+@container (min-width: 720px) {
+  .tk-lrow-due, .tk-lrow-due[data-empty] { display: inline-flex; width: 92px; }
+}
+
+/* The task window: its fields sit in two columns when there's room for both, one when there isn't. */
+.tk-task-body { container-type: inline-size; }
+.tk-props { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 40px; }
+@container (min-width: 600px) { .tk-props { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tk-hide-empty:empty, .tk-extras:not(:has(> :not(:empty))) { display: none !important; }
+/* The title edits in place, at its own size. */
+.tk-title-btn { transition: background-color var(--duration-fast) var(--ease-standard); }
+.tk-title-btn:hover { background: var(--surface-hover) !important; }
+.tk-title-edit { display: block; width: calc(100% + 16px); margin: -4px -8px; padding: 4px 8px; border: none; outline: none; resize: none; field-sizing: content; border-radius: var(--radius-xl); background: var(--surface-default); box-shadow: 0 0 0 1px var(--border-accent), var(--focus-ring); font: var(--type-h2); letter-spacing: var(--tracking-tight); color: var(--text-primary); }
+/* A checklist item's move and delete buttons show while it's hovered or focused (always on touch). */
+.tk-check-tools { opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
+.tk-check-item:hover .tk-check-tools, .tk-check-tools:focus-within { opacity: 1; }
+
+/* Settings rows: the card's own padding opens and closes the list. */
+.tk-setrow:first-child { padding-top: 0 !important; border-top: 0 !important; }
+.tk-setrow:last-child { padding-bottom: 0 !important; }

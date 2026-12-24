@@ -144,7 +144,7 @@ export class SectionBoundary extends Component {
 /** One setting: what it is and a plain explanation on the left, the control on the right (stacked on narrow screens). */
 export function SettingRow({ label, help, children, first }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '12px 20px', flexWrap: 'wrap', padding: '16px 0', borderTop: first ? 'none' : '1px solid var(--border-subtle)' }}>
+    <div className="tk-setrow" style={{ display: 'flex', alignItems: 'center', gap: '12px 20px', flexWrap: 'wrap', minHeight: '36px', padding: '16px 0', borderTop: first ? 'none' : '1px solid var(--border-subtle)' }}>
       <div style={{ flex: '1 1 240px', minWidth: 0 }}>
         <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)' }}>{label}</div>
         {help ? <div style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)', marginTop: '3px', textWrap: 'pretty' }}>{help}</div> : null}

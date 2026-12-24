@@ -26,6 +26,7 @@ export const ICONS = {
   'git-pull-request': '<circle cx="18" cy="18" r="3"></circle> <circle cx="6" cy="6" r="3"></circle> <path d="M13 6h3a2 2 0 0 1 2 2v7"></path> <line x1="6" x2="6" y1="9" y2="21"></line>',
   'eye': '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"></path> <circle cx="12" cy="12" r="3"></circle>',
   'map-pin': '<path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"></path> <circle cx="12" cy="10" r="3"></circle>',
+  'arrow-down-up': '<path d="m3 16 4 4 4-4"></path> <path d="M7 20V4"></path> <path d="m21 8-4-4-4 4"></path> <path d="M17 4v16"></path>',
   'arrow-left': '<path d="m12 19-7-7 7-7"></path> <path d="M19 12H5"></path>',
   'arrow-right': '<path d="M5 12h14"></path> <path d="m12 5 7 7-7 7"></path>',
   'arrow-up-right': '<path d="M7 7h10v10"></path> <path d="M7 17 17 7"></path>',

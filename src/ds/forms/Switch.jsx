@@ -23,7 +23,7 @@ export function Switch({
         checked={on}
         disabled={disabled}
         onChange={(e) => { setInternal(e.target.checked); if (onChange) onChange(e); }}
-        onFocus={() => setFocused(true)}
+        onFocus={(e) => setFocused(e.target.matches(':focus-visible'))}
         onBlur={() => setFocused(false)}
         style={{ position: 'absolute', opacity: 0, width: 0, height: 0 }}
       />

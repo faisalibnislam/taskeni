@@ -27,8 +27,10 @@ export function activateModal(panel, onClose) {
   const first = () => (focusable(panel)[0] || panel).focus({ preventScroll: true });
   const timer = setTimeout(() => {
     if (!top() || contains(document.activeElement)) return;
+    // A window you read first (the task) takes the focus itself, so no field starts out highlighted.
+    if (panel.dataset.tkFocus === 'panel') { panel.focus({ preventScroll: true }); return; }
     const items = focusable(panel);
-    const input = items.find(el => el.matches('input, textarea, select, [contenteditable="true"]'));
+    const input = items.find(el => el.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]'));
     (input || items[0] || panel).focus({ preventScroll: true });
   }, 0);
   const keydown = event => {

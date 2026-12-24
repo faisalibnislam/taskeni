@@ -6,7 +6,7 @@ import { Workload } from '../features';
 export default function ScrMembers({ v }) {
   return (
     <div style={{ paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkpage"}>
-                <div style={{ display: "flex", alignItems: "flex-end", gap: "16px", flexWrap: "wrap", marginBottom: "20px" }}>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: "16px", flexWrap: "wrap", marginBottom: "20px" }}>
                   <div style={{ flex: "1", minWidth: "220px" }}>
                     <h1 style={{ font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", margin: "0" }}>
                       Members
@@ -15,14 +15,14 @@ export default function ScrMembers({ v }) {
                       {v.team?.subtitle}
                     </p>
                   </div>
-                  <DS.Button variant="primary" iconLeft="plus" onClick={v.team?.onInvite}>
+                  <DS.Button variant="primary" size="bar" iconLeft="user-plus" onClick={v.team?.onInvite}>
                     Invite people
                   </DS.Button>
                 </div>
-                <div style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", boxShadow: "var(--shadow-xs)", overflow: "hidden", marginBottom: "28px" }}>
+                <div className="tk-rows" style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", boxShadow: "var(--shadow-xs)", overflow: "hidden", marginBottom: "28px" }}>
                   {(v.team?.members || []).map((m, i0) => (
                     <Fragment key={m != null && typeof m === 'object' && (m.id ?? m.key) != null ? String(m.id ?? m.key) + ':' + i0 : i0}>
-                      <div data-ctx={m.ctx} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "12px 16px", borderBottom: "1px solid var(--border-subtle)" }}>
+                      <div data-ctx={m.ctx} className="tk-hoverrow" style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "56px", boxSizing: "border-box", padding: "8px 12px 8px 16px", borderBottom: "1px solid var(--border-subtle)" }}>
                         <DS.Avatar name={m.name} src={m.src} color={m.color} size="md" />
                         <span style={{ flex: "1", minWidth: "0" }}>
                           <span style={{ display: "block", font: "var(--weight-medium) var(--text-sm)/1.3 var(--font-core)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -41,7 +41,7 @@ export default function ScrMembers({ v }) {
                           </div>
                         ) : null}
                         {m.fixedRole ? (
-                          <span className="tk-shrink-sm" style={{ display: "flex", flex: "0 0 140px", paddingLeft: "2px" }}>
+                          <span className="tk-shrink-sm" style={{ display: "flex", flex: "0 0 140px", paddingLeft: "13px", boxSizing: "border-box" }}>
                             <DS.Tag tone={m.roleTone} size="sm">
                               {m.roleLabel}
                             </DS.Tag>
@@ -60,7 +60,7 @@ export default function ScrMembers({ v }) {
                     No invitations yet. Invite people by email and they show here until they join.
                   </div>
                 ) : null}
-                <div style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", boxShadow: "var(--shadow-xs)", overflow: "hidden" }}>
+                <div className="tk-rows" style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", boxShadow: "var(--shadow-xs)", overflow: "hidden" }}>
                   {(v.team?.invites || []).map((i, i0) => (
                     <Fragment key={i != null && typeof i === 'object' && (i.id ?? i.key) != null ? String(i.id ?? i.key) + ':' + i0 : i0}>
                       <div data-ctx={i.ctx} className="tk-wrap-sm" style={{ display: "flex", alignItems: "center", gap: "12px", padding: "12px 16px", borderBottom: "1px solid var(--border-subtle)" }}>

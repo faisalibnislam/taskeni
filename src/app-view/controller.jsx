@@ -1468,7 +1468,7 @@ export default class TaskeniApp extends React.Component {
       onToggle: () => this.toggleDone(t.id),
       onPointerDown: (e) => this.pressStart(e, 'task', t.id, t.listId),
       menu: this.taskMenu(t),
-      menuTrigger: this.el('IconButton', { icon: 'ellipsis', label: 'Task actions for ' + t.title, variant: 'secondary', size: 'sm' }),
+      menuTrigger: this.el('IconButton', { icon: 'ellipsis', label: 'Task actions for ' + t.title, variant: 'subtle', size: 'sm' }),
     };
   }
   taskMenu(t) {
@@ -1536,7 +1536,7 @@ export default class TaskeniApp extends React.Component {
     const choices = laneChoices(b);
     const cur = choices.find((c) => c[0] === by) || choices[0];
     return {
-      trigger: this.el('Button', { variant: by === 'none' ? 'secondary' : 'primary', size: 'sm', iconLeft: 'rows-3' }, by === 'none' ? 'Rows' : 'Rows: ' + cur[1]),
+      trigger: this.el('Button', { variant: by === 'none' ? 'secondary' : 'primary', size: 'bar', iconLeft: 'rows-3' }, by === 'none' ? 'Rows' : 'Rows: ' + cur[1]),
       menu: [{ section: 'Group rows by' }].concat(choices.map(([k, l]) => ({ label: l, icon: k === by ? 'check' : undefined, onSelect: () => this.setLanePref(b, { by: k, collapsed: [] }) }))),
     };
   }
@@ -1806,7 +1806,7 @@ export default class TaskeniApp extends React.Component {
       onFilterDone: (v) => this.setFilter('done', v),
       onClearFilters: () => this.setUI({ filters: {} }),
       hasSaved: (b.savedFilters || []).length > 0,
-      savedTrigger: this.el('Button', { variant: 'secondary', size: 'sm', iconLeft: 'star', iconRight: 'chevron-down' }, 'Saved filters'),
+      savedTrigger: this.el('Button', { variant: 'secondary', size: 'bar', iconLeft: 'star', iconRight: 'chevron-down' }, 'Saved filters'),
       savedMenu: [{ section: 'Apply' }].concat((b.savedFilters || []).map((sf) => ({ label: sf.name, icon: 'funnel', onSelect: () => this.setUI({ filters: JSON.parse(JSON.stringify(sf.filters || { })), boardQ: sf.q || '' }) }))).concat([{ separator: true }, { section: 'Remove' }]).concat((b.savedFilters || []).map((sf) => ({ label: sf.name, icon: 'trash', tone: 'danger', onSelect: () => { b.savedFilters = b.savedFilters.filter((x) => x.id !== sf.id); this.touch(); this.pushToast({ title: sf.name + ' removed' }); } }))),
       onSaveFilter: () => {
         if (!activeFilters.length && !q) { this.pushToast({ title: 'Pick at least one filter first' }); return; }
@@ -1814,14 +1814,14 @@ export default class TaskeniApp extends React.Component {
         const build = () => ({ kind: 'savefilter', title: 'Save filter', width: 400, description: 'Everyone on this board can apply it from Saved filters.', fields: [{ type: 'text', label: 'Name', placeholder: 'My open bugs', value: this.state.ui.sfName || '', onChange: (e) => { this.setUI({ sfName: e.target.value }); this.openDialog(build); } }], confirmLabel: 'Save filter', onConfirm: () => { const n = (this.state.ui.sfName || '').trim(); if (!n) { this.pushToast({ tone: 'error', title: 'Name the filter' }); return; } b.savedFilters = (b.savedFilters || []).concat([{ id: this.T.uid('sf'), name: n, filters: JSON.parse(JSON.stringify(f)), q: ui.boardQ || '', ownerId: this.S.session.userId }]); this.closeDialog(); this.touch(); this.pushToast({ tone: 'success', title: n + ' saved' }); } });
         this.openDialog(build);
       },
-      filterTrigger: this.el('Button', { variant: activeFilters.length ? 'primary' : 'secondary', size: 'sm', iconLeft: 'funnel' }, activeFilters.length ? 'Filters · ' + activeFilters.length : 'Filter'),
+      filterTrigger: this.el('Button', { variant: activeFilters.length ? 'primary' : 'secondary', size: 'bar', iconLeft: 'funnel' }, activeFilters.length ? 'Filters · ' + activeFilters.length : 'Filter'),
       visTrigger: this.el('Tag', { tone: b.visibility === 'private' ? 'gray' : 'teal', size: 'sm', icon: b.visibility === 'private' ? 'lock' : 'users' }, b.visibility === 'private' ? 'Private board' : 'Workspace visible'),
       visMenu: [
         { section: 'Who can see this board' },
         { label: 'Everyone in the workspace', icon: b.visibility === 'workspace' ? 'check' : 'users', onSelect: () => { b.visibility = 'workspace'; this.touch(); this.pushToast({ tone: 'success', title: 'Board is visible to the workspace' }); } },
         { label: 'Only added members', icon: b.visibility === 'private' ? 'check' : 'lock', onSelect: () => { b.visibility = 'private'; this.touch(); this.pushToast({ tone: 'success', title: 'Board is private' }); } },
       ],
-      settingsTrigger: this.el('IconButton', { icon: 'sliders-horizontal', label: 'Board settings', variant: 'secondary', size: 'sm' }),
+      settingsTrigger: this.el('IconButton', { icon: 'sliders-horizontal', label: 'Board settings', variant: 'secondary', size: 'bar' }),
       settingsMenu: this.reg('board-settings:' + b.id, [
         { label: this.isStarred(b) ? 'Remove from Starred' : 'Add to Starred', icon: 'star', onSelect: () => this.toggleStar(b) },
         ...(this.canOrganise() && !b.archived ? [{ label: 'Move to category…', icon: 'folder', onSelect: () => this.openMoveToCategory(b) }] : []),
@@ -3429,7 +3429,7 @@ export default class TaskeniApp extends React.Component {
       },
       tfaStatus: tfaOn ? 'On' : 'Off', tfaTone: tfaOn ? 'teal' : 'gray',
       tfaAction: tfaOn ? 'Turn off' : 'Set up authenticator app', tfaVariant: tfaOn ? 'secondary' : 'primary',
-      tfaText: tfaOn ? 'Signing in asks for a 6-digit code from your authenticator app. ' + ((acctMe.tfa.backup || []).length) + ' backup codes left.' : 'Add a second step to sign in: a 6-digit code from an authenticator app such as 1Password, Google Authenticator, or Authy.',
+      tfaText: tfaOn ? 'Signing in asks for a 6-digit code from your authenticator app. ' + (acctMe.tfa.backup || []).length + ((acctMe.tfa.backup || []).length === 1 ? ' backup code left.' : ' backup codes left.') : 'Add a second step to sign in: a 6-digit code from an authenticator app such as 1Password, Google Authenticator, or Authy.',
       onTfa: () => (tfaOn ? this.openTfaDisable() : this.openTfaSetup()),
       tfaOnNow: tfaOn,
       onBackupCodes: () => this.showBackupCodes(acctMe, false),
@@ -3725,7 +3725,7 @@ export default class TaskeniApp extends React.Component {
           this.el('span', { key: 'i', style: { display: 'inline-flex' } }, this.wsTile(ws, 28)),
           this.el('IconButton', { key: 'x', icon: 'chevron-right', label: 'Expand sidebar', variant: 'subtle', size: 'sm', onClick: () => { S.prefs.sidebarCollapsed = false; S.prefs.sidebarTouched = true; this.touch(); } }),
         ]) : this.el('div', { 'data-tk-drag': '', style: { display: 'flex', flexDirection: 'column', gap: 12, width: '100%' } }, [
-          this.el('div', { key: 'logo', style: { display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0 0 4px' } }, [
+          this.el('div', { key: 'logo', style: { display: 'flex', alignItems: 'center', gap: 9, padding: '2px 0 0 7px' } }, [
             this.el('img', { key: 'mk', src: '/brand/taskeni-mark.svg', alt: '', style: { display: 'block', width: 26, height: 26, flex: '0 0 auto' } }),
             this.el('span', { key: 'wm', style: { font: "500 19px/1 'Geist', sans-serif", letterSpacing: '-.03em', color: PALETTE.ink } }, 'Taskeni'),
             this.el('span', { key: 'col', style: { marginLeft: 'auto', display: 'inline-flex', flex: '0 0 auto' } },
@@ -3735,7 +3735,7 @@ export default class TaskeniApp extends React.Component {
             key: 'ws', align: 'left', width: 240, style: { display: 'block', width: '100%' }, onSelect: (it) => { if (it.onSelect) it.onSelect(); },
             trigger: this.el('button', {
               type: 'button',
-              style: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', minWidth: 0, padding: '8px 8px', border: '1px solid var(--border-subtle)', borderRadius: 5, background: 'var(--surface-subtle)', cursor: 'pointer', textAlign: 'left' },
+              style: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0, height: 40, padding: '0 9px 0 7px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-subtle)', cursor: 'pointer', textAlign: 'left' }, className: 'tk-ws-btn',
             }, [
               this.el('span', { key: 'i', style: { display: 'inline-flex', flex: '0 0 auto' } }, this.wsTile(ws, 24)),
               this.el('span', { key: 'n', style: { flex: 1, minWidth: 0, font: 'var(--weight-medium) 14px/24px var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, ws.name),
@@ -3780,7 +3780,7 @@ export default class TaskeniApp extends React.Component {
         // Account menu in the top bar, after notifications: the avatar in a 36px rounded square, like the bell.
         profileTrigger: this.el('button', {
           type: 'button', title: me.name + ' · ' + myRoleLabel, 'aria-label': 'Account menu for ' + me.name,
-          style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, padding: 0, borderRadius: 'var(--radius-lg)', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-default)', background: 'var(--surface-default)', boxShadow: 'var(--shadow-xs)', cursor: 'pointer' },
+          className: 'tk-ws-btn', style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, padding: 0, borderRadius: 'var(--radius-lg)', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-default)', background: 'var(--surface-default)', boxShadow: 'var(--shadow-xs)', cursor: 'pointer' },
         }, this.el('Avatar', { name: me.name, src: me.avatar || null, color: me.color, size: 'md', style: { borderRadius: 'var(--radius-md)' } })),
         darkBtn: { style: { background: 'var(--surface-inverse)', borderColor: 'var(--surface-inverse)', color: 'var(--text-inverse)' } },
         showSearchField: !isMobile,
@@ -4190,7 +4190,7 @@ export default class TaskeniApp extends React.Component {
           boards: dirBoards.map((b) => ({
             id: b.id, ctx: 'board:' + b.id, name: b.name, description: b.description || 'No description yet.',
             icon: b.icon || 'columns-3', look: this.boardLook(b), isPrivate: b.visibility === 'private', archived: b.archived,
-            meta: boardMeta(b),
+            meta: boardMeta(b), doneN: (this.boardCounts().get(b.id) || {}).d || 0, totalN: (this.boardCounts().get(b.id) || {}).n || 0,
             members: b.memberIds.map((id) => this.member(id)).filter(Boolean),
             onOpen: () => this.go('/b/' + b.id),
             menuTrigger: this.el('IconButton', { icon: 'ellipsis', label: 'Board actions for ' + b.name, variant: 'subtle', size: 'sm' }),
@@ -4730,17 +4730,17 @@ export default class TaskeniApp extends React.Component {
     const pr = { urgent: 'Urgent', high: 'High', medium: 'Medium', low: 'Low', none: '—' };
     const mins = (m) => (m ? (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm') : '—');
     const fields = b.fields || [];
+    const dash = () => h('span', { style: { color: 'var(--text-placeholder)' } }, '—');
     const cols = [
       // The label pads the 16px box out to a 44px target (touch) without moving it.
-      { key: 'done', label: '', width: 44, render: (r) => h('label', { onClick: (e) => e.stopPropagation(), style: { display: 'inline-flex', padding: 14, margin: -14, cursor: 'pointer' } },
-        h('input', { type: 'checkbox', checked: r.done, 'aria-label': 'Mark complete', onChange: () => this.toggleDone(r.id), style: { width: 16, height: 16, margin: 0, accentColor: 'var(--text-primary)', cursor: 'pointer' } })) },
-      { key: 'key', label: 'Key', width: 96, render: (r) => h('span', { style: { font: '12px/1 var(--font-mono)', color: 'var(--text-tertiary)' } }, r.key) },
+      { key: 'done', label: '', width: 44, render: (r) => this.el('Checkbox', { size: 'sm', checked: r.done, ariaLabel: 'Mark complete: ' + r.title, onChange: () => this.toggleDone(r.id), style: { padding: 14, margin: -14, verticalAlign: 'middle' } }) },
+      { key: 'key', label: 'Key', width: 96, render: (r) => h('span', { style: { font: 'var(--type-meta)', color: 'var(--text-tertiary)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } }, r.key) },
       { key: 'title', label: 'Title', sortable: true, render: (r) => h('span', { style: { textDecoration: r.done ? 'line-through' : 'none', color: r.done ? 'var(--text-tertiary)' : 'var(--text-primary)' } }, r.title) },
       { key: 'list', label: 'List', width: 130 },
-      { key: 'assignees', label: 'Assignees', width: 150 },
-      { key: 'priorityLabel', label: 'Priority', width: 100, sortable: true },
-      { key: 'dueLabel', label: 'Due', width: 110, sortable: true, render: (r) => h('span', { style: { color: r.overdue ? 'var(--text-danger)' : 'inherit' } }, r.dueLabel) },
-      { key: 'tracked', label: 'Tracked', width: 100, align: 'right' },
+      { key: 'assignees', label: 'Assignees', width: 170, render: (r) => (r.people.length ? h('span', { title: r.assignees, style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } }, this.el('AvatarGroup', { members: r.people, size: 'xs', max: 3 }), h('span', { style: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, r.assignees)) : dash()) },
+      { key: 'priorityLabel', label: 'Priority', width: 110, sortable: true, render: (r) => (r.priority ? this.el('PriorityBadge', { level: r.priority, variant: 'dot' }) : dash()) },
+      { key: 'dueLabel', label: 'Due', width: 110, sortable: true, nowrap: true, render: (r) => (r.dueLabel === '—' ? dash() : h('span', { style: { color: r.overdue ? 'var(--text-danger)' : 'inherit', fontVariantNumeric: 'tabular-nums' } }, r.dueLabel)) },
+      { key: 'tracked', label: 'Tracked', width: 130, align: 'right', nowrap: true, render: (r) => (r.tracked === '—' ? dash() : h('span', { style: { fontVariantNumeric: 'tabular-nums' } }, r.tracked)) },
     ].concat(b.votes ? [{ key: 'votes', label: 'Votes', width: 84, align: 'right', sortable: true, render: (r) => h('button', { type: 'button', 'aria-pressed': r.voted, 'aria-label': r.voted ? 'Remove your vote' : 'Vote for this', title: r.voted ? 'Remove your vote' : 'Vote for this', onClick: (e) => { e.stopPropagation(); this.toggleVote(S.tasks[r.id]); }, style: { display: 'inline-flex', alignItems: 'center', gap: 4, border: 'none', background: 'none', padding: '2px 4px', borderRadius: 'var(--radius-md)', cursor: 'pointer', font: 'var(--type-label-sm)', color: r.voted ? 'var(--text-primary)' : 'var(--text-tertiary)' } }, h(DS.Icon, { name: 'thumbs-up', size: 13 }), String(r.votes)) }] : []).concat(fields.map((fd) => ({ key: 'cf_' + fd.id, label: fd.name, width: 130, align: fd.type === 'number' || fd.type === 'formula' ? 'right' : undefined })));
     return {
       columns: cols,
@@ -4753,6 +4753,8 @@ export default class TaskeniApp extends React.Component {
           id: t.id, key: t.key, title: t.title, done: !!t.done,
           list: (S.lists[t.listId] || {}).name || '',
           assignees: (t.assigneeIds || []).map((id) => (S.users[id] || {}).name).filter(Boolean).map((n) => n.split(' ')[0]).join(', ') || '—',
+          people: (t.assigneeIds || []).map((id) => S.users[id]).filter(Boolean).map((u) => ({ id: u.id, name: u.name, src: u.avatar || null, color: u.color })),
+          priority: t.priority && t.priority !== 'none' ? t.priority : null,
           priorityLabel: pr[t.priority || 'none'] || '—',
           dueLabel: t.dueDate ? T.fmtShort(t.dueDate) : '—', overdue: !!(t.dueDate && t.dueDate < S.demoDate && !t.done),
           tracked: mins((t.timeLogs || []).reduce((s2, l) => s2 + (l.minutes || 0), 0)) + (t.estimate ? ' / ' + mins(t.estimate) : ''),
@@ -4795,7 +4797,7 @@ export default class TaskeniApp extends React.Component {
       onPrev: () => this.setUI({ tlStart: T.addDays(start, -14) }),
       onNext: () => this.setUI({ tlStart: T.addDays(start, 14) }),
       onToday: () => this.setUI({ tlStart: T.addDays(S.demoDate, -7) }),
-      days: days.map((d) => { const dt = T.fromISO(d); const today = d === S.demoDate; const we = dt.getDay() === 0 || dt.getDay() === 6; return { wd: wd[dt.getDay()], n: String(dt.getDate()), color: today ? 'var(--text-danger)' : 'var(--text-primary)', bg: we ? 'var(--surface-muted)' : 'transparent' }; }),
+      days: days.map((d) => { const dt = T.fromISO(d); const today = d === S.demoDate; const we = dt.getDay() === 0 || dt.getDay() === 6; return { wd: wd[dt.getDay()], n: String(dt.getDate()), color: today ? 'var(--text-inverse)' : 'var(--text-primary)', today, weekend: we, bg: we ? 'var(--surface-muted)' : 'transparent' }; }),
       rows: inRange.map((t) => {
         const s0 = Math.max(0, idx(t.startDate || t.dueDate)); const e0 = Math.min(N - 1, idx(t.dueDate || t.startDate));
         const overdue = t.dueDate && t.dueDate < S.demoDate && !t.done;
@@ -4805,6 +4807,8 @@ export default class TaskeniApp extends React.Component {
           bg: t.done ? 'var(--tk-soft-green, #BEDC8C)' : overdue ? 'light-dark(' + PALETTE.coral + ', var(--red-100))' : 'var(--tk-hero)',
           border: t.done ? PALETTE.greenInk : overdue ? PALETTE.coralInk : 'rgba(28,28,25,.14)',
           barLabel: (t.assigneeIds || []).map((id) => ((S.users[id] || {}).name || '').split(' ')[0]).filter(Boolean).join(', '),
+          // Under three days a name doesn't fit inside the bar: it sits beside it (before it at the right edge).
+          outside: e0 - s0 < 2 ? (e0 > N - 5 ? 'before' : 'after') : null,
           tip: t.title + ' · ' + (t.startDate ? T.fmtShort(t.startDate) + ' – ' : '') + (t.dueDate ? T.fmtShort(t.dueDate) : ''),
           todayLeft: 'calc(' + (ti / N * 100) + '% + ' + (100 / N / 2) + '% )', todayOpacity: ti >= 0 && ti < N ? 0.5 : 0,
           onOpen: () => this.openTask(t),
@@ -4829,7 +4833,7 @@ export default class TaskeniApp extends React.Component {
   sortControl(current, options, onPick) {
     const cur = options.find((o) => o[0] === current) || options[0];
     return {
-      trigger: this.el('Button', { variant: 'secondary', size: 'sm', iconLeft: 'sliders-horizontal' }, 'Sort: ' + cur[1]),
+      trigger: this.el('Button', { variant: 'secondary', size: 'bar', iconLeft: 'arrow-down-up' }, 'Sort: ' + cur[1]),
       menu: [{ section: 'Sort by' }].concat(options.map(([k, l]) => ({ label: l, icon: k === cur[0] ? 'check' : undefined, onSelect: () => onPick(k) }))),
     };
   }

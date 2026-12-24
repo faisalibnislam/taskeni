@@ -33,11 +33,11 @@ export function AuditTab({ v }) {
   const { results, status, loadMore } = usePaginatedQuery(api.audit.list, allowed ? filters : 'skip', { initialNumItems: 50 });
 
   if (!canManage) {
-    return <Section title="Audit log" description={DESCRIPTION}><Note>Only the workspace owner and admins can see the audit log.</Note></Section>;
+    return <Section title="Who changed what" description={DESCRIPTION}><Note>Only the workspace owner and admins can see the audit log.</Note></Section>;
   }
   if (!plan.features.auditLog) {
     return (
-      <Section title="Audit log" description={DESCRIPTION}>
+      <Section title="Who changed what" description={DESCRIPTION}>
         <div style={{ padding: '28px 16px', borderRadius: 'var(--radius-3xl)', border: '1px dashed var(--border-default)' }}>
           <DS.EmptyState
             icon="eye"
@@ -103,16 +103,16 @@ export function AuditTab({ v }) {
 
   return (
     <Section
-      title="Audit log"
+      title="Who changed what"
       description={DESCRIPTION}
       actions={<DS.Button variant="secondary" size="sm" iconLeft="download" loading={exporting} disabled={!results.length} onClick={exportCsv}>Export CSV</DS.Button>}
     >
       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' }}>
         <div style={{ width: 230, maxWidth: '100%' }}>
-          <DS.Select size="sm" value={area} aria-label="Area" options={[{ value: 'all', label: 'Everything' }].concat(AUDIT_AREAS.map((a) => ({ value: a, label: AUDIT_AREA_LABELS[a] })))} onChange={setArea} />
+          <DS.Select value={area} aria-label="Area" options={[{ value: 'all', label: 'Everything' }].concat(AUDIT_AREAS.map((a) => ({ value: a, label: AUDIT_AREA_LABELS[a] })))} onChange={setArea} />
         </div>
         <div style={{ width: 200, maxWidth: '100%' }}>
-          <DS.Select size="sm" value={actorId} aria-label="Person" options={[{ value: 'anyone', label: 'Anyone' }].concat(people.map((u) => ({ value: u.id, label: u.name })))} onChange={setActorId} />
+          <DS.Select value={actorId} aria-label="Person" options={[{ value: 'anyone', label: 'Anyone' }].concat(people.map((u) => ({ value: u.id, label: u.name })))} onChange={setActorId} />
         </div>
       </div>
       {body}

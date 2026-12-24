@@ -1,5 +1,6 @@
 import React from 'react';
 import { Floating, isInside } from './Floating.jsx';
+import { focusAnchor, useTrigger } from './useTrigger.js';
 
 /** White floating panel anchored to a trigger. Use for filters, pickers, and property editors. */
 export function Popover({ trigger, children, open: controlled, onOpenChange, align = 'start', side = 'bottom', width = 260, title, style = {} }) {
@@ -10,6 +11,20 @@ export function Popover({ trigger, children, open: controlled, onOpenChange, ali
   const panel = React.useRef(null);
   const set = (v) => { if (controlled === undefined) setInternal(v); if (onOpenChange) onOpenChange(v); };
 
+  const triggerProps = useTrigger({ anchor, open, setOpen: set, popup: 'dialog' });
+  const close = () => { const had = panel.current && panel.current.contains(document.activeElement); set(false); if (had) focusAnchor(anchor); };
+
+  // Opened from the keyboard, the panel's first control takes the focus (the panel is drawn at the end of the page, out of Tab's way).
+  React.useEffect(() => {
+    const a = anchor.current;
+    if (!open || !a || !(a.matches(':focus-visible') || a.querySelector(':focus-visible'))) return undefined;
+    const id = requestAnimationFrame(() => {
+      const el = panel.current && panel.current.querySelector('button:not(:disabled), input, [tabindex]:not([tabindex="-1"])');
+      if (el) el.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [open]);
+
   React.useEffect(() => {
     if (!open) return undefined;
     const away = (e) => { if (!isInside(e, ref, panel)) set(false); };
@@ -19,12 +34,12 @@ export function Popover({ trigger, children, open: controlled, onOpenChange, ali
 
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-flex', ...style }}>
-      <span ref={anchor} onClick={() => set(!open)} style={{ display: 'inline-flex' }}>{trigger}</span>
+      <span ref={anchor} {...triggerProps} style={{ display: 'inline-flex' }}>{trigger}</span>
       <Floating
         ref={panel}
         anchorRef={anchor}
         open={open}
-        onClose={() => set(false)}
+        onClose={close}
         role="dialog"
         side={side === 'top' ? 'top' : 'bottom'}
         align={align === 'end' ? 'end' : align === 'center' ? 'center' : 'start'}
@@ -36,7 +51,7 @@ export function Popover({ trigger, children, open: controlled, onOpenChange, ali
       >
         {title ? (
           <div style={{
-            padding: '12px 16px', borderBottom: '1px solid var(--border-subtle)',
+            padding: '12px', borderBottom: '1px solid var(--border-subtle)',
             font: 'var(--type-label)', color: 'var(--text-secondary)',
           }}>{title}</div>
         ) : null}

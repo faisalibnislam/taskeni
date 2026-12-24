@@ -38,7 +38,7 @@ export function AlsoOn({ app, t }) {
     <section aria-label="Boards this task shows on" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ flex: 1, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>Shows on</span>
-        {canAdd ? <DS.Button variant="subtle" size="sm" iconLeft="copy-plus" onClick={() => app._fx && app._fx.open('place', { ids: [t.id] })}>Also show on…</DS.Button> : null}
+        {canAdd ? <DS.Button variant="subtle" size="sm" flush="end" iconLeft="copy-plus" onClick={() => app._fx && app._fx.open('place', { ids: [t.id] })}>Also show on…</DS.Button> : null}
       </div>
       {home && !home.stub
         ? <Row icon="house" board={home.name} list={(S.lists[t.listId] || {}).name} title={'Home board. Open ' + home.name} onOpen={open(home.id)} />

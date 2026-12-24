@@ -5,6 +5,7 @@ import { Spinner } from '../feedback/Spinner.jsx';
 const iconButtonSizes = {
   sm: { box: 'var(--control-height-sm)', icon: 14, radius: 'var(--radius-md)' },
   md: { box: 'var(--control-height-md)', icon: 16, radius: 'var(--radius-lg)' },
+  bar: { box: 'var(--control-height-lg)', icon: 15, radius: 'var(--radius-lg)' },
   lg: { box: 'var(--control-height-lg)', icon: 18, radius: 'var(--radius-xl)' },
   xl: { box: 'var(--control-height-xl)', icon: 20, radius: 'var(--radius-xl)' },
 };
@@ -32,6 +33,7 @@ export function IconButton({
   ...rest
 }) {
   const [hover, setHover] = React.useState(false);
+  const [press, setPress] = React.useState(false);
   const s = iconButtonSizes[size] || iconButtonSizes.md;
   const v = iconButtonVariants[variant] || iconButtonVariants.subtle;
   const inactive = disabled || loading;
@@ -45,7 +47,10 @@ export function IconButton({
     height: s.box,
     borderRadius: s.radius,
     cursor: inactive ? 'not-allowed' : 'pointer',
-    transition: 'var(--transition-control)',
+    flex: '0 0 auto',
+    padding: 0,
+    transition: 'var(--transition-control), transform var(--duration-instant) var(--ease-standard)',
+    transform: press && !inactive ? 'scale(.94)' : 'none',
     opacity: disabled ? 0.45 : 1,
     ...v.rest,
     ...(selected ? { background: 'var(--surface-inverse)', color: 'var(--text-inverse)', borderColor: 'transparent' } : null),
@@ -62,7 +67,9 @@ export function IconButton({
       disabled={inactive}
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
+      onMouseLeave={() => { setHover(false); setPress(false); }}
+      onMouseDown={() => setPress(true)}
+      onMouseUp={() => setPress(false)}
       style={composed}
       {...rest}
     >
