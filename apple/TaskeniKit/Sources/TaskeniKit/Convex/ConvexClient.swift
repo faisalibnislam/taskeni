@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Calls the same Convex functions the web app uses (queries, mutations, actions) over Convex's
@@ -48,8 +49,16 @@ public actor ConvexClient {
     public init(server: ServerConfig, deviceToken: String, session: URLSession = ConvexClient.defaultSession) {
         cloudURL = Self.cloudURL(for: server.apiURL)
         self.deviceToken = deviceToken
-        account = TokenStore.account(for: server.apiURL)
+        account = Self.sessionAccount(server: server, token: deviceToken)
         self.session = session
+    }
+
+    /// The Keychain account a session is saved under: one per server and device token, so signing in
+    /// as someone else (or reinstalling the app, which keeps Keychain items) can never pick up the
+    /// session of the account that was here before.
+    static func sessionAccount(server: ServerConfig, token: String) -> String {
+        let hash = SHA256.hash(data: Data(token.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+        return TokenStore.account(for: server.apiURL) + "#" + hash
     }
 
     /// The deployment's function URL for its HTTP-actions URL: https://x.convex.site →
@@ -191,6 +200,8 @@ public actor ConvexClient {
         dropSession()
     }
 
+    /// Forgets the session older versions saved per server (now each device token has its own, which
+    /// `signOut()` forgets).
     public static func forgetSession(for server: ServerConfig) {
         Keychain.delete(service: keychainService, account: TokenStore.account(for: server.apiURL), group: nil)
     }
