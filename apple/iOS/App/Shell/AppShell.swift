@@ -66,6 +66,8 @@ struct AppShell: View {
         }
         .onChange(of: AppModel.runningTimer(engine.state), initial: true) { _, timer in if !engine.isDemo { model.syncTimer(timer) } }
         .onChange(of: engine.unreadCount, initial: true) { _, n in if !engine.isDemo { Task { await AppModel.setBadge(n) } } }
+        // Another workspace is open (or its edits have gone out): widgets, sharing and push follow.
+        .task(id: "\(engine.state.currentWorkspaceId ?? "") \(engine.online) \(engine.pendingCount == 0)") { await model.followWorkspace() }
         // The widgets follow what's done in the app.
         .onChange(of: engine.pendingCount) { old, now in
             if old > 0 && now == 0 && !engine.isDemo { Task { await model.refreshWidgets() } }

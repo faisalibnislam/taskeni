@@ -91,6 +91,7 @@
 		947F1D172475CFF346107B14 /* BoardScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16300BF3A0BC502AB7F774D5 /* BoardScreen.swift */; };
 		9735430C873AE2B4EFC3EFB2 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0200A546D438B7F02F2DA9DF /* HomeScreen.swift */; };
 		9E21EE6F00A11FC95871C27C /* TKMenus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0857B194F81F1586B7466165 /* TKMenus.swift */; };
+		9F12102AD7D703B0E5980DBD /* LiveBackendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8A4D2839E95AC0344D29687 /* LiveBackendTests.swift */; };
 		9F465B601314BA04686C55A0 /* AppModel+System.swift in Sources */ = {isa = PBXBuildFile; fileRef = A26A10A0752D2B6BD34BC052 /* AppModel+System.swift */; };
 		A3F0D7AD896807A488F00C6B /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FDDF13B1B238CB15F4D242E /* Engine.swift */; };
 		A551F291FA55782160D57203 /* Geist-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FD72CAA4844CC39BDD5ABEBD /* Geist-Medium.ttf */; };
@@ -349,6 +350,7 @@
 		EE975E9BD02534522755A294 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		EF005B8104FAA95A26F3699B /* BoardCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardCommands.swift; sourceTree = "<group>"; };
 		F707197309FF8B3AB2552EFF /* Core.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core.swift; sourceTree = "<group>"; };
+		F8A4D2839E95AC0344D29687 /* LiveBackendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveBackendTests.swift; sourceTree = "<group>"; };
 		FBCD46AA47B0BDA202F4DA95 /* ReportsAndTeam.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportsAndTeam.swift; sourceTree = "<group>"; };
 		FBDFCB441DB42A6FD808A4A5 /* SnapshotCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotCache.swift; sourceTree = "<group>"; };
 		FD72CAA4844CC39BDD5ABEBD /* Geist-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Geist-Medium.ttf"; sourceTree = "<group>"; };
@@ -460,6 +462,7 @@
 			isa = PBXGroup;
 			children = (
 				0A37C19D4C5D3CCA740121DF /* DesignTokenTests.swift */,
+				F8A4D2839E95AC0344D29687 /* LiveBackendTests.swift */,
 				187649EB73F1C1AC4740E7DE /* SyncTests.swift */,
 			);
 			path = AppTests;
@@ -1405,6 +1408,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F3896F53DA2D824C6D8FCDD7 /* DesignTokenTests.swift in Sources */,
+				9F12102AD7D703B0E5980DBD /* LiveBackendTests.swift in Sources */,
 				8E6F88F7DED51DF22883192D /* SyncTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1414,7 +1418,7 @@
 /* Begin PBXTargetDependency section */
 		46E9F55924D7871C8D540691 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			productRef = "TEMP_BA7B63E1-BF9A-4968-883B-841F56E2E290" /* Sentry */;
+			productRef = "TEMP_CBBFCE5E-F0FD-481F-BE6D-1FDEEF626C10" /* Sentry */;
 		};
 		7EDC62D6B57E7BACFA17F030 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -1987,7 +1991,7 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = TaskeniKit;
 		};
-		"TEMP_BA7B63E1-BF9A-4968-883B-841F56E2E290" /* Sentry */ = {
+		"TEMP_CBBFCE5E-F0FD-481F-BE6D-1FDEEF626C10" /* Sentry */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 955565E19DF901C76DF68706 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
 			productName = Sentry;
