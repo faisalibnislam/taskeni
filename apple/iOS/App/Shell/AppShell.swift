@@ -51,6 +51,12 @@ struct AppShell: View {
         }
         .sheet(isPresented: Binding(get: { router.keniOpen && !router.keniDocks }, set: { router.keniOpen = $0 })) { KeniChat().presentationDetents([.large]) }
         .sheet(isPresented: $router.moreOpen) { MoreSheet(engine: engine, router: router) }
+        .sheet(isPresented: Binding(get: { model.confirmingSignOut }, set: { model.confirmingSignOut = $0 })) {
+            TKDialog("Sign out with unsaved changes?", description: "Some of your changes haven’t reached Taskeni yet. If you sign out now, they’re lost.") { EmptyView() } footer: {
+                TKButton("Stay signed in", fullWidth: true) { model.confirmingSignOut = false }
+                TKButton("Sign out", variant: .destructive, fullWidth: true) { model.confirmingSignOut = false; Task { await model.signOut() } }
+            }
+        }
         .task { openStart() }
         .onChange(of: model.pending, initial: true) { _, pending in if let pending { open(pending) } }
         .onChange(of: engine.rejected) { _, message in
@@ -60,6 +66,8 @@ struct AppShell: View {
         }
         .onChange(of: AppModel.runningTimer(engine.state), initial: true) { _, timer in if !engine.isDemo { model.syncTimer(timer) } }
         .onChange(of: engine.unreadCount, initial: true) { _, n in if !engine.isDemo { Task { await AppModel.setBadge(n) } } }
+        // Another workspace is open (or its edits have gone out): widgets, sharing and push follow.
+        .task(id: "\(engine.state.currentWorkspaceId ?? "") \(engine.online) \(engine.pendingCount == 0)") { await model.followWorkspace() }
         // The widgets follow what's done in the app.
         .onChange(of: engine.pendingCount) { old, now in
             if old > 0 && now == 0 && !engine.isDemo { Task { await model.refreshWidgets() } }
