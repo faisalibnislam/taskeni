@@ -3,6 +3,33 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-24",
+    version: "1.6.09",
+    release: "update",
+    releasedAt: "2026-12-24T13:36:56+06:00",
+    gitTag: "v1.6.09",
+    title: "The iPhone and iPad app, rebuilt",
+    tags: ["New", "Improved", "Fixed"],
+    body: `**Added**
+
+- On iPhone and iPad: board automations, and imports from Trello, CSV and Taskeni files.
+- On iPhone and iPad: every Settings page from the web, including integrations, API keys, webhooks and the audit log.
+- On iPhone and iPad: workload in Members, and setting up a workspace or joining one from an invite link.
+- On iPad: your tasks can stay open beside My tasks, Inbox and Activities on wide screens.
+
+**Improved**
+
+- Every iPhone and iPad screen is redrawn to match the web app, in light and dark.
+- Text on iPhone and iPad stays readable at large text sizes.
+
+**Fixed**
+
+- Signing in to the iPhone and iPad app works again.
+- The iPhone and iPad app no longer crashes when you sign out.
+- The iPhone and iPad app reconnects after you open it offline.
+- If a change can't be saved, the iPhone and iPad app now tells you why.`,
+  },
+  {
     date: "2026-12-16",
     version: "1.5.09",
     release: "patch",
