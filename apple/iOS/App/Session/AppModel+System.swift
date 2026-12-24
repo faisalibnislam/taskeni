@@ -36,6 +36,8 @@ extension AppModel {
         guard let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return "/" }
         var p = c.percentEncodedPath.isEmpty ? "/" : c.percentEncodedPath
         if let q = c.percentEncodedQuery, !q.isEmpty { p += "?" + q }
+        // "#c-<comment>": where in the task to land.
+        if let f = c.percentEncodedFragment, !f.isEmpty { p += "#" + f }
         return p
     }
 

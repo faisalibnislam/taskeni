@@ -2,21 +2,37 @@ import SwiftUI
 import TaskeniKit
 
 /// The web's sidebar layout (600 pt and wider; iPad): the sidebar (248, a 64 rail under 1024 until
-/// you choose), the floating top bar over the page, Keni AI docked on the right from 1100 pt, and a
-/// task in a centred panel over the dimmed page.
+/// you choose), the floating top bar over the page, Keni AI (beside the page from 1100 pt, floating
+/// over it below that, or filling it), and a task in a centred panel over the dimmed page, or beside
+/// the list on Inbox, My tasks and Activities from 1180 pt.
 struct SidebarShell: View {
     let model: AppModel
     let engine: Engine
     @Bindable var router: Router
     let width: CGFloat
+    /// Remembered on this device, so the panel comes back as it was left.
+    @AppStorage("keni.expanded") private var keniExpanded = false
+    @AppStorage("keni.width") private var keniWidth = 400.0
+    @State private var dragStart: Double?
+
+    private static let keniMin = 340.0, keniMax = 640.0
+
+    private var keniMode: KeniPanel.Mode { keniExpanded ? .full : width < 1100 ? .overlay : .docked }
+
+    /// Inbox, My tasks and Activities open a task beside the list on a wide window (`taskDocks`).
+    private var taskDocks: Bool {
+        let page = router.stack.last { !$0.isTask } ?? router.root
+        return width >= 1180 && [.inbox, .my, .activity].contains(page)
+    }
 
     var body: some View {
         let prefs = engine.state.prefs
         let collapsed = prefs.bool("sidebarTouched") ? prefs.bool("sidebarCollapsed") : width < TKSize.expandedMin
-        let docked = router.keniOpen && width >= 1100
+        let mode = keniMode
+        let docked = router.keniOpen && mode == .docked
         let sideW = (collapsed ? TKSize.sidebarCollapsed : TKSize.sidebar) + 12
-        let keniW: CGFloat = docked ? min(420, max(340, width * 0.3)) : 0
-        let pageW = width - sideW - keniW - (docked ? 12 : 0)
+        let keniW: CGFloat = max(Self.keniMin, min(keniWidth, mode == .docked ? width - 700 : width - 24))
+        let pageW = width - sideW - (docked ? keniW + 12 : 0)
         ZStack {
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
@@ -27,36 +43,67 @@ struct SidebarShell: View {
                 }
                 .frame(width: sideW - 12)
                 .padding(.vertical, 12).padding(.leading, 12)
-                NavigationStack(path: pages) {
-                    ScreenView(route: router.root)
-                        .navigationDestination(for: Route.self) { ScreenView(route: $0) }
-                }
-                .environment(\.pageWidth, pageW)
-                .overlay(alignment: .top) {
-                    LinearGradient(colors: [TK.surfacePage, TK.surfacePage.opacity(0)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 40).ignoresSafeArea(edges: .top).allowsHitTesting(false)
-                }
-                .overlay(alignment: .top) {
-                    TopBar(engine: engine, router: router, compact: false, narrow: pageW < 600)
-                        .padding(.horizontal, TKSpace.pagePadX(width: pageW))
-                        .padding(.top, 12)
+                ZStack {
+                    page(pageW)
+                    // Filling the main area; the sidebar stays.
+                    if router.keniOpen && mode == .full { keni(.full).padding(.vertical, 12).padding(.horizontal, 12).background(TK.surfacePage.ignoresSafeArea()) }
                 }
                 .frame(width: pageW)
-                if docked {
-                    KeniChat()
-                        .frame(width: keniW)
-                        .clipShape(.rect(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(TK.borderSubtle, lineWidth: 1))
-                        .tkShadow(.card)
-                        .padding(.vertical, 12).padding(.trailing, 12)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
-                }
+                if docked { keni(.docked).frame(width: keniW).overlay(alignment: .leading) { resizer }.padding(.vertical, 12).padding(.trailing, 12) }
             }
-            if case .task = router.current { taskPanel }
+            if router.keniOpen && mode == .overlay {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    keni(.overlay).frame(width: keniW).tkShadow(.dialog).overlay(alignment: .leading) { resizer }
+                }
+                .padding(12)
+                .zIndex(2)
+            }
+            if case .task = router.current { if taskDocks { dockedTask(pageW, trailing: docked ? keniW + 12 : 0) } else { taskPanel } }
         }
-        .animation(TKMotion.normal, value: docked)
+        .animation(TKMotion.normal, value: router.keniOpen)
+        .animation(TKMotion.normal, value: keniExpanded)
         .animation(TKMotion.normal, value: collapsed)
         .animation(TKMotion.normal, value: router.current.isTask)
+    }
+
+    private func page(_ pageW: CGFloat) -> some View {
+        NavigationStack(path: pages) {
+            ScreenView(route: router.root)
+                .navigationDestination(for: Route.self) { ScreenView(route: $0) }
+        }
+        .environment(\.pageWidth, pageW)
+        .overlay(alignment: .top) {
+            LinearGradient(colors: [TK.surfacePage, TK.surfacePage.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 40).ignoresSafeArea(edges: .top).allowsHitTesting(false)
+        }
+        .overlay(alignment: .top) {
+            TopBar(engine: engine, router: router, compact: false, narrow: pageW < 600)
+                .padding(.horizontal, TKSpace.pagePadX(width: pageW))
+                .padding(.top, 12)
+        }
+    }
+
+    private func keni(_ mode: KeniPanel.Mode) -> some View {
+        KeniChat(mode: mode, setExpanded: { keniExpanded = $0 })
+            .clipShape(.rect(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(TK.borderSubtle, lineWidth: 1).allowsHitTesting(false))
+            .compositingGroup()
+            .tkShadow(.card)
+            .transition(mode == .full ? .opacity : .move(edge: .trailing).combined(with: .opacity))
+    }
+
+    /// Dragging the panel's left edge changes its width (340 to 640).
+    private var resizer: some View {
+        Color.clear.frame(width: 20).contentShape(.rect).offset(x: -10)
+            .hoverEffect(.highlight)
+            .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .global).onChanged { g in
+                let from = dragStart ?? keniWidth
+                dragStart = from
+                keniWidth = min(Self.keniMax, max(Self.keniMin, from - g.translation.width))
+            }.onEnded { _ in dragStart = nil })
+            .accessibilityElement().accessibilityLabel(Text("Keni AI panel width")).accessibilityValue(Text("\(Int(keniWidth)) points"))
+            .accessibilityAdjustableAction { d in keniWidth = min(Self.keniMax, max(Self.keniMin, keniWidth + (d == .increment ? 40 : -40))) }
     }
 
     /// The pages under an open task: tasks aren't pushed here, they show in the panel.
@@ -64,22 +111,42 @@ struct SidebarShell: View {
         Binding(get: { router.stack.filter { !$0.isTask } }, set: { router.stack = $0 })
     }
 
+    /// Beside the list, under the top bar: no scrim, the list stays usable.
+    private func dockedTask(_ pageW: CGFloat, trailing: CGFloat) -> some View {
+        // Never over the sidebar, even with Keni AI open beside the page.
+        let w = min(640, width * 0.46, pageW - 2 * TKSpace.pagePadX(width: pageW))
+        return HStack(spacing: 0) {
+            Spacer(minLength: 0).allowsHitTesting(false)
+            ScreenView(route: router.current)
+                .id(router.current)
+                .environment(\.pageWidth, w)
+                .frame(width: w)
+                .background(TK.surfaceDefault)
+                .clipShape(.rect(cornerRadius: 8))
+                .tkShadow(.lg)
+        }
+        .padding(.top, 84).padding(.bottom, 16)
+        .padding(.trailing, TKSpace.pagePadX(width: pageW) + trailing)
+        .transition(.move(edge: .trailing).combined(with: .opacity))
+        .zIndex(1)
+    }
+
     private var taskPanel: some View {
         ZStack {
             TK.scrim.ignoresSafeArea().onTapGesture { closeTask() }.accessibilityLabel(Text("Close task")).accessibilityAddTraits(.isButton)
             ScreenView(route: router.current)
                 .id(router.current)
-                .environment(\.pageWidth, min(860, width - 48))
-                .frame(maxWidth: 860)
+                .environment(\.pageWidth, min(860, width - 56))
+                .frame(maxWidth: 860, maxHeight: 920)
                 .background(TK.surfaceDefault)
                 .clipShape(.rect(cornerRadius: 8))
                 .tkShadow(.dialog)
-                .padding(.vertical, 24).padding(.horizontal, 24)
+                .padding(28)
                 .accessibilityAddTraits(.isModal)
                 .accessibilityAction(.escape) { closeTask() }
         }
         .transition(.opacity)
-        .zIndex(1)
+        .zIndex(3)
     }
 
     /// Every task on top of the page closes (one opened from another goes back with its own Back).

@@ -37,7 +37,7 @@ struct AppShell: View {
                 }
             }
             .environment(\.pageWidth, geo.size.width)
-            .onChange(of: geo.size.width >= 1100, initial: true) { _, docks in router.keniDocks = docks }
+            .onChange(of: geo.size.width >= TKSize.compactMax, initial: true) { _, wide in router.keniDocks = wide }
         }
         .overlay(alignment: .bottom) {
             VStack(spacing: 12) {
@@ -380,8 +380,8 @@ struct ToastStack: View {
                 HStack(alignment: .top, spacing: 12) {
                     TKIcon(icon(t.tone), size: 17).foregroundStyle(color(t.tone))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(t.title).font(.custom("Geist-Medium", size: 13, relativeTo: .subheadline)).foregroundStyle(TK.textPrimary)
-                        if let d = t.description { Text(d).tkFont(.meta).foregroundStyle(TK.textSecondary) }
+                        Text(t.title).tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary).fixedSize(horizontal: false, vertical: true)
+                        if let d = t.description { Text(d).tkFont(.meta).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if let label = t.actionLabel, let action = t.action {

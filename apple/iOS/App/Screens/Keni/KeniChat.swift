@@ -4,7 +4,10 @@ import TaskeniKit
 /// Keni AI (features/assistant/AssistantPanel.jsx): a sheet on phones, docked beside the page on
 /// wide windows, where it can expand. Nothing changes until Apply.
 struct KeniChat: View {
-    var expanded = false
+    /// How the shell shows the panel: a sheet on phones; beside or floating over the page, or filling
+    /// it, on wider windows (features/assistant/dock.js).
+    var mode: KeniPanel.Mode = .sheet
+    var setExpanded: (Bool) -> Void = { _ in }
     @Environment(Engine.self) private var engine
     @Environment(Router.self) private var router
     @Environment(Toasts.self) private var toasts
@@ -13,21 +16,18 @@ struct KeniChat: View {
 
     var body: some View {
         let session = KeniSession.of(engine)
-        KeniPanel(session: session, mode: expanded ? .full : router.keniDocks ? .docked : .sheet, expand: { full = true }, collapse: { dismiss() }, close: close)
+        KeniPanel(session: session, mode: mode == .sheet && full ? .full : mode,
+                  expand: { if mode == .sheet { full = true } else { setExpanded(true) } },
+                  collapse: { if mode == .sheet { full = false } else { setExpanded(false) } },
+                  close: { router.keniOpen = false })
             .id(ObjectIdentifier(session))
             // Over a sheet, the shell's toasts are out of sight.
-            .overlay(alignment: .bottom) { if expanded || !router.keniDocks { ToastStack(toasts: toasts).padding(.bottom, 120) } }
-            .fullScreenCover(isPresented: $full) { KeniChat(expanded: true) }
-    }
-
-    private func close() {
-        if expanded { dismiss() }
-        router.keniOpen = false
+            .overlay(alignment: .bottom) { if mode == .sheet { ToastStack(toasts: toasts).padding(.bottom, 120) } }
     }
 }
 
 struct KeniPanel: View {
-    enum Mode { case sheet, docked, full }
+    enum Mode { case sheet, docked, overlay, full }
     @Bindable var session: KeniSession
     let mode: Mode
     let expand: () -> Void
@@ -88,7 +88,7 @@ struct KeniPanel: View {
                 .accessibilityLabel(Text((session.current?["title"].string ?? "New chat") + ", switch chats"))
                 Spacer(minLength: 0)
             }
-            if mode == .docked { TKIconButton("maximize-2", label: "Expand Keni AI", size: .sm, action: expand) }
+            if mode == .docked || mode == .overlay { TKIconButton("maximize-2", label: "Expand Keni AI", size: .sm, action: expand) }
             if mode == .full { TKIconButton("minimize-2", label: "Dock Keni AI beside the page", size: .sm, action: collapse) }
             TKIconButton("settings", label: "Keni AI settings", size: .sm, action: settings)
             TKIconButton("x", label: "Close Keni AI", size: .sm, action: close)

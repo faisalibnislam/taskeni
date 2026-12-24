@@ -63,7 +63,7 @@ final class Router {
     var root: Route = .home
     var stack: [Route] = []
     var keniOpen = false
-    /// Keni AI docks beside the page (wide windows) instead of opening as a sheet.
+    /// Keni AI shows in the sidebar layout (docked, floating or full) instead of as a sheet.
     var keniDocks = false
     var quickAddOpen = false
     var moreOpen = false
@@ -89,6 +89,7 @@ final class Router {
 
     func open(path: String) {
         let routes = Route.parse(path)
+        if case .task(let id) = routes.last, let spot = URLComponents(string: path)?.fragment, !spot.isEmpty { WorkUI.shared.setFocus(id, spot) }
         guard let first = routes.first else { return }
         if first.isRoot {
             root = first
