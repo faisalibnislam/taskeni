@@ -35,6 +35,7 @@
 		244D4B00EBF2FDDE2E85B8C7 /* MenuBarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2AE46EBD9CFF74A1207E4DD /* MenuBarPanel.swift */; };
 		2516A9D6C296D1F642A621DE /* TaskeniWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 596185808465495EADF13BA3 /* TaskeniWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		26928B8A4ACE08FD744CFE99 /* ActivitiesScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80012A631C8FFD7A0599DA87 /* ActivitiesScreen.swift */; };
+		27EAA0AA34DFF295E17491A5 /* Notices.swift in Sources */ = {isa = PBXBuildFile; fileRef = B680DC94861C6586EC642EC2 /* Notices.swift */; };
 		283278FD5375C00C604B6FE5 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 6054FDF8DA89855C67F5DBAC /* Sentry */; };
 		28912E8B19CD67D41EC13C36 /* DueDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4238C8943E5385BD79D49B12 /* DueDay.swift */; };
 		298A74BC045AAE893FEF4A4E /* ReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4521D0D379F1FC28374D1AAC /* ReportTests.swift */; };
@@ -397,6 +398,7 @@
 		AF4A076632363F35FC2ED67E /* TopBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopBar.swift; sourceTree = "<group>"; };
 		B3A1C5966E10D070F4FA3A47 /* PushRegistrar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushRegistrar.swift; sourceTree = "<group>"; };
 		B3E70E865A4C21C9F02F41EA /* SwipeCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeCard.swift; sourceTree = "<group>"; };
+		B680DC94861C6586EC642EC2 /* Notices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notices.swift; sourceTree = "<group>"; };
 		B6BC800DC93F24508D7CB3E3 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
 		B79A840C8F075A92B696BD5C /* Icons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Icons.swift; sourceTree = "<group>"; };
 		B938AF6C1A68E3325051CA0B /* SearchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchModel.swift; sourceTree = "<group>"; };
@@ -799,6 +801,7 @@
 			children = (
 				9943ADD8EAC149B879F69200 /* AccountMenu.swift */,
 				6215003C99A6B0934ECEFC67 /* AppShell.swift */,
+				B680DC94861C6586EC642EC2 /* Notices.swift */,
 				C06E006454041F0DA969A1E6 /* Router.swift */,
 				91B82E74D401F95C28AD6CA2 /* SidebarShell.swift */,
 				AF4A076632363F35FC2ED67E /* TopBar.swift */,
@@ -1525,6 +1528,7 @@
 				DC2F48EFAF82B913EC40F713 /* MyHomeData.swift in Sources */,
 				E7B94B8C69EBCD7B0B8966F9 /* MyTasksModel.swift in Sources */,
 				B8180E5B653B2408F705FD76 /* MyTasksScreen.swift in Sources */,
+				27EAA0AA34DFF295E17491A5 /* Notices.swift in Sources */,
 				BBE28E40BE1CA5B236850CCA /* Outbox.swift in Sources */,
 				CD90789D79FBB95E3F207971 /* PersonScreen.swift in Sources */,
 				BCD0B95698B4659B277C5016 /* PushRegistrar.swift in Sources */,
@@ -1610,7 +1614,7 @@
 /* Begin PBXTargetDependency section */
 		46E9F55924D7871C8D540691 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			productRef = "TEMP_939D5689-5BE0-4881-AC66-89982D8C7064" /* Sentry */;
+			productRef = "TEMP_53F84581-A0BA-42B8-A686-E7E3F5DCF52C" /* Sentry */;
 		};
 		7EDC62D6B57E7BACFA17F030 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -2183,7 +2187,7 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = TaskeniKit;
 		};
-		"TEMP_939D5689-5BE0-4881-AC66-89982D8C7064" /* Sentry */ = {
+		"TEMP_53F84581-A0BA-42B8-A686-E7E3F5DCF52C" /* Sentry */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 955565E19DF901C76DF68706 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
 			productName = Sentry;

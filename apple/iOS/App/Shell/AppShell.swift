@@ -46,6 +46,7 @@ struct AppShell: View {
             }
             .padding(.bottom, 96)
         }
+        .overlay(alignment: .top) { AnnouncementBanner(engine: engine) }
         .sheet(isPresented: $router.quickAddOpen, onDismiss: { router.quickAddDraft = nil }) {
             QuickAddSheet(boardId: router.quickAddDraft?.boardId, listId: router.quickAddDraft?.listId, dueDate: router.quickAddDraft?.dueDate)
         }
@@ -303,11 +304,15 @@ struct ScreenView: View {
 /// the gutter at the sides, 120 at the bottom for the floating bar), scrolling.
 struct Page<Content: View>: View {
     @Environment(\.pageWidth) private var width
+    @Environment(Engine.self) private var engine
     @ViewBuilder let content: Content
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) { content }
+            VStack(alignment: .leading, spacing: 0) {
+                VerifyEmailNotice(engine: engine)
+                content
+            }
                 .padding(.horizontal, TKSpace.pagePadX(width: width))
                 .padding(.top, 92)
                 .padding(.bottom, 120)
