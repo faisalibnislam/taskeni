@@ -184,7 +184,3 @@ struct TaskMenuItems: View {
         }
     }
 }
-
-enum TaskLinks {
-    static func url(for t: Doc) -> URL { ServerConfig.production.appURL(path: "/b/\(t.string("boardId"))/t/\(t.id)") }
-}

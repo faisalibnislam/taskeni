@@ -61,16 +61,11 @@ struct BoardsScreen: View {
     private var header: some View {
         let title = Text("All boards").tkFont(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
         let tabs = TKSegmented(options: [("active", "Active", nil), ("archived", "Archived", nil)], selection: $filter)
-        let buttons = HStack(spacing: 16) {
+        return FlexWrap(spacing: 16, align: .bottom) {
+            title.frame(maxWidth: .infinity, alignment: .leading).flex(1, basis: 200)
+            tabs
             TKButton("Import from Trello", icon: "upload") { files.picking = .trello }
             TKButton("New board", icon: "plus", variant: .primary) { newBoard = true }
-        }
-        return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .bottom, spacing: 16) { title.frame(minWidth: 200, maxWidth: .infinity, alignment: .leading); tabs; buttons.fixedSize() }
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .bottom, spacing: 16) { title.frame(maxWidth: .infinity, alignment: .leading); tabs }
-                FlowRow(spacing: 16) { buttons }
-            }
         }
     }
 

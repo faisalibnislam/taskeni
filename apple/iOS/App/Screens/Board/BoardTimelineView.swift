@@ -19,11 +19,11 @@ struct BoardTimelineView: View {
         let tl = BoardTimelineModel(tasks: data.shown, start: m.timelineStart, today: data.today)
         let dayW = (max(980, available) - names) / CGFloat(BoardTimelineModel.count)
         VStack(alignment: .leading, spacing: 12) {
-            FlowRow(spacing: 8) {
+            FlexWrap(spacing: 8) {
                 TKIconButton("chevron-left", label: "Earlier", variant: .secondary, size: .sm) { m.timelineStart = T.addDays(tl.start, -14) }
                 TKButton("Today", size: .sm) { m.timelineStart = T.addDays(data.today, -7) }
                 TKIconButton("chevron-right", label: "Later", variant: .secondary, size: .sm) { m.timelineStart = T.addDays(tl.start, 14) }
-                Text(tl.range).tkFont(.label).foregroundStyle(TK.textPrimary).padding(.leading, 8)
+                Text(tl.range).tkFont(.label).foregroundStyle(TK.textPrimary).padding(.leading, 8).frame(maxWidth: .infinity, alignment: .leading).flex(1)
                 if tl.undated > 0 { Text("\(tl.undated) without dates not shown").tkFont(.meta).foregroundStyle(TK.textTertiary) }
             }
             ScrollView(.horizontal) {
@@ -105,7 +105,9 @@ struct BoardTimelineView: View {
         let width = max(10, dayW * CGFloat(r.length) + (s?.part == .end ? shift : s?.part == .start ? -shift : 0) * dayW)
         let x = dayW * CGFloat(r.start) + (s?.part == .end ? 0 : shift) * dayW
         let names = t.strings("assigneeIds").compactMap { data.state.users[$0]?.string("name").split(separator: " ").first.map(String.init) }.joined(separator: ", ")
-        return Text(names).tkFont(.control(12)).foregroundStyle(r.look == .done ? TK.ink : TK.textPrimary).lineLimit(1)
+        // CSS cuts "Jun" to "J…" on a one-day bar, where SwiftUI would leave only the dots.
+        let label = width < 44 && names.count > 2 ? names.prefix(1) + "…" : names[...]
+        return Text(label).tkFont(.control(12)).foregroundStyle(r.look == .done ? TK.ink : TK.textPrimary).lineLimit(1)
             .padding(.leading, 8).padding(.trailing, 4).frame(width: width, height: 24, alignment: .leading)
             .background(fill, in: .rect(cornerRadius: 4))
             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(s == nil ? edge : TK.accent, lineWidth: 1))
