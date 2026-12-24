@@ -50,6 +50,7 @@ final class Outbox {
     func clear() {
         batches = []
         save()
+        onChange?()
     }
 
     private func save() {

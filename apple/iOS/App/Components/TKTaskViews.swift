@@ -6,6 +6,9 @@ struct TKTaskRow: View {
     let task: TaskVM
     var showGrip = true
     var indent = 0
+    /// A subtask names its parent ("in Launch plan"); it gives way to the title first.
+    var parent: String?
+    var selected = false
     let onToggle: () -> Void
     let onOpen: () -> Void
 
@@ -14,22 +17,27 @@ struct TKTaskRow: View {
             if showGrip { TKIcon("grip-vertical", size: 14).foregroundStyle(Color(light: 0x98A19B, dark: 0x5E6662)).opacity(0.28) }
             TKCheckbox(checked: task.done, size: 15, label: task.done ? "Reopen \(task.title)" : "Complete \(task.title)", toggle: onToggle)
             if let p = task.priority { Circle().fill(p.color).frame(width: 7, height: 7).accessibilityLabel(Text("\(p.label) priority")) }
-            Text(task.title)
-                .tkFont(.bodySm)
-                .foregroundStyle(task.done ? TK.textTertiary : TK.textPrimary)
-                .strikethrough(task.done)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let c = task.checklist {
-                HStack(spacing: 3) { TKIcon("circle-check", size: 13); Text(c) }.tkFont(.labelSm).foregroundStyle(TK.textTertiary)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(task.title)
+                    .tkFont(.bodySm)
+                    .foregroundStyle(task.done ? TK.textTertiary : TK.textPrimary)
+                    .strikethrough(task.done)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                if let parent { Text(parent).tkFont(.meta).foregroundStyle(TK.textTertiary).lineLimit(1) }
             }
-            ForEach(task.labels.prefix(2), id: \.id) { TKTag(text: $0.name, tone: $0.tone, size: .sm) }
-            if let due = task.due { TKDueBadge(date: due, status: task.dueStatus, size: .sm) }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let c = task.checklist {
+                HStack(spacing: 3) { TKIcon("circle-check", size: 13); Text(c) }.tkFont(.labelSm).foregroundStyle(TK.textTertiary).fixedSize()
+            }
+            ForEach(task.labels.prefix(2), id: \.id) { TKTag(text: $0.name, tone: $0.tone, size: .sm).fixedSize() }
+            if let due = task.due { TKDueBadge(date: due, status: task.dueStatus, size: .sm).fixedSize() }
             if let a = task.assignees.first { TKAvatar(name: a.name, src: a.avatar, color: a.color, size: .sm) } else { Color.clear.frame(width: 24, height: 24) }
         }
         .padding(.leading, 12 + CGFloat(indent) * 22)
         .padding(.trailing, 12)
         .frame(height: 44)
+        .background(selected ? TK.surfaceAccentSubtle : .clear)
         .contentShape(.rect)
         .onTapGesture(perform: onOpen)
         .accessibilityElement(children: .combine)
@@ -43,6 +51,7 @@ struct TKTaskRow: View {
 struct TKTaskCard: View {
     let task: TaskVM
     var faded = false
+    var selected = false
     let onToggle: () -> Void
     let onOpen: () -> Void
     var menu: AnyView?
@@ -59,11 +68,10 @@ struct TKTaskCard: View {
                 Text(task.title)
                     .font(.custom("Geist-Regular", size: 13, relativeTo: .subheadline))
                     .lineSpacing(13 * 0.42 - 3)
-                    .foregroundStyle(task.done ? TK.textTertiary : TK.textPrimary)
+                    .foregroundStyle(task.done ? TK.textTertiary : faded ? TK.textSecondary : TK.textPrimary)
                     .strikethrough(task.done)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-                if let menu { menu }
             }
             let hasChips = task.priority != nil || task.due != nil || !task.chips.isEmpty
             if hasChips {
@@ -79,10 +87,10 @@ struct TKTaskCard: View {
             let hasMeta = task.comments > 0 || task.attachments > 0 || task.checklist != nil || !task.assignees.isEmpty
             if hasMeta {
                 HStack(spacing: 12) {
+                    Spacer(minLength: 0)
                     if task.comments > 0 { meta("message-square", "\(task.comments)") }
                     if task.attachments > 0 { meta("paperclip", "\(task.attachments)") }
                     if let c = task.checklist { meta("circle-check", c) }
-                    Spacer(minLength: 0)
                     TKAvatarGroup(people: task.assignees.map { ($0.name, $0.avatar, $0.color) }, max: 3, size: .sm)
                 }
                 .padding(.top, 12)
@@ -91,6 +99,9 @@ struct TKTaskCard: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(faded ? TK.surfaceSubtle : TK.surfaceDefault, in: .rect(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(selected ? TK.accent : TK.borderSubtle, lineWidth: 1))
+        // The card's "…" button sits in the top corner, over the labels' row.
+        .overlay(alignment: .topTrailing) { if let menu { menu.padding(4) } }
         .tkShadow(.xs)
         .contentShape(.rect(cornerRadius: 6))
         .onTapGesture(perform: onOpen)
@@ -100,7 +111,7 @@ struct TKTaskCard: View {
     }
 
     private func meta(_ icon: String, _ text: String) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 3) {
             TKIcon(icon, size: 13)
             Text(text)
         }
@@ -109,32 +120,47 @@ struct TKTaskCard: View {
     }
 }
 
-/// Wrapping row (CSS flex-wrap).
+/// Wrapping row (CSS `flex-wrap: wrap; align-items: center`). `grow` shares each line's spare width
+/// between its items (CSS `flex: 1 1 auto`). An item wider than the line gets the line's width.
 struct FlowRow: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat?
+    var grow = false
+
+    private struct Line { var items: [(index: Int, size: CGSize)] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+
+    private func lines(_ subviews: Subviews, width: CGFloat) -> [Line] {
+        var out: [Line] = [], cur = Line()
+        for (i, v) in subviews.enumerated() {
+            var s = v.sizeThatFits(.unspecified)
+            if s.width > width { s = v.sizeThatFits(ProposedViewSize(width: width, height: nil)); s.width = min(s.width, width) }
+            if !cur.items.isEmpty && cur.width + spacing + s.width > width + 0.5 { out.append(cur); cur = Line() }
+            cur.width += (cur.items.isEmpty ? 0 : spacing) + s.width
+            cur.height = max(cur.height, s.height)
+            cur.items.append((i, s))
+        }
+        if !cur.items.isEmpty { out.append(cur) }
+        return out
+    }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
-        var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, maxX: CGFloat = 0
-        for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
-            if x > 0 && x + s.width > width { y += line + (lineSpacing ?? spacing); x = 0; line = 0 }
-            x += s.width + spacing
-            maxX = max(maxX, x - spacing)
-            line = max(line, s.height)
-        }
-        return CGSize(width: min(maxX, width), height: y + line)
+        let ls = lines(subviews, width: width)
+        let h = ls.reduce(0) { $0 + $1.height } + CGFloat(max(0, ls.count - 1)) * (lineSpacing ?? spacing)
+        return CGSize(width: grow && width.isFinite ? width : (ls.map(\.width).max() ?? 0), height: h)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX, y = bounds.minY, line: CGFloat = 0
-        for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
-            if x > bounds.minX && x + s.width > bounds.maxX { y += line + (lineSpacing ?? spacing); x = bounds.minX; line = 0 }
-            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
-            x += s.width + spacing
-            line = max(line, s.height)
+        var y = bounds.minY
+        for line in lines(subviews, width: bounds.width) {
+            let extra = grow ? max(0, bounds.width - line.width) / CGFloat(line.items.count) : 0
+            var x = bounds.minX
+            for (i, s) in line.items {
+                let size = CGSize(width: s.width + extra, height: s.height)
+                subviews[i].place(at: CGPoint(x: x, y: y + (line.height - s.height) / 2), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += line.height + (lineSpacing ?? spacing)
         }
     }
 }

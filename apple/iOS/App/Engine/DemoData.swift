@@ -13,6 +13,17 @@ enum DemoData {
         #endif
     }
 
+    /// `-open /b/<board>?view=list` (Debug builds): the screen to start on, for screenshots and UI tests.
+    static var openPath: String? {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-open"), args.indices.contains(i + 1) else { return nil }
+        return args[i + 1]
+        #else
+        nil
+        #endif
+    }
+
     static func parts() -> ServerParts? {
         guard let url = Bundle.main.url(forResource: "snapshot", withExtension: "json"),
               let data = try? Data(contentsOf: url),

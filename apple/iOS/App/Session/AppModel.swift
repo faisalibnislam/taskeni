@@ -19,7 +19,14 @@ final class AppModel {
         case app
     }
 
+    /// The one signed-in app: windows, notifications, links and quick actions all act on it.
+    static let shared = AppModel()
+
     private(set) var route: Route = .auth
+    /// A link, notification or quick action waiting for the app to be on screen.
+    var pending: Pending?
+    @ObservationIgnored var lastWidgetTasks: [TaskSummary]?
+    @ObservationIgnored var lastWidgetRefresh: Date?
     private(set) var engine: Engine?
     /// Signing out with edits not sent yet asks first.
     var confirmingSignOut = false
@@ -74,7 +81,13 @@ final class AppModel {
             try await self.auth.link(workspace: workspace, deviceId: Self.deviceId, deviceName: UIDevice.current.name, platform: "ios")
         }
         try session.relink(token: token, workspaceId: workspace, workspaceName: name, userName: nil)
+        CrashReporter.setWorkspace(workspace)
         startEngine()
+        Task { await refreshWidgets(force: true) }
+        Task {
+            await askForNotificationsOnce()
+            await PushRegistrar.shared.registerIfPossible()
+        }
     }
 
     func createWorkspace(named name: String) async throws {
@@ -105,6 +118,7 @@ final class AppModel {
 
     /// Signs out on this device: the device session is revoked, the saved copy and unsent edits go.
     func signOut() async {
+        await clearSystemState()
         if let engine { await engine.signOutLocally() }
         _ = await session.revokeAndUnlink()
         KitClient.forgetSession(for: session.server)
@@ -114,6 +128,7 @@ final class AppModel {
 
     /// The engine found the device unlinked (revoked elsewhere): back to sign-in.
     func deviceWasUnlinked() {
+        Task { await clearSystemState() }
         session.unlinkLocally()
         KitClient.forgetSession(for: session.server)
         engine = nil

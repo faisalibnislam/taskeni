@@ -20,6 +20,7 @@ struct TKInput: View {
     var isNewPassword = false
 
     @FocusState private var focused: Bool
+    @Environment(\.isEnabled) private var isEnabled
 
     init(_ label: String?, placeholder: String, text: Binding<String>, kind: Kind = .text, size: Size = .lg,
          hint: String? = nil, error: String? = nil, icon: String? = nil, onSubmit: (() -> Void)? = nil, isNewPassword: Bool = false) {
@@ -48,13 +49,13 @@ struct TKInput: View {
                 field
                     .focused($focused)
                     .onSubmit { onSubmit?() }
-                    .tkFont(.control(size == .lg ? 16 : 14, .regular))
-                    .foregroundStyle(TK.textPrimary)
+                    .tkFont(.control(16, .regular)) // 16 on touch screens, like the web's coarse-pointer rule
+                    .foregroundStyle(isEnabled ? TK.textPrimary : TK.textDisabled)
                     .tint(TK.textPrimary)
             }
             .padding(.horizontal, size == .lg ? 14 : 12)
-            .frame(height: size == .lg ? 44 : 36)
-            .background(TK.surfaceDefault, in: .rect(cornerRadius: radius))
+            .frame(minHeight: 44)
+            .background(isEnabled ? TK.surfaceDefault : TK.surfaceMuted, in: .rect(cornerRadius: radius))
             .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(borderColor, lineWidth: 1))
             .overlay(RoundedRectangle(cornerRadius: radius + 3).stroke(focused ? (error == nil ? TK.focusRing : TK.borderDanger.opacity(0.45)) : .clear, lineWidth: 3).padding(-2.5))
             .tkShadow(.xs)

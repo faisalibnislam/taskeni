@@ -21,13 +21,13 @@ struct TopBar: View {
                 workspace
                 Spacer(minLength: 0)
                 TKIconButton("keni-ai", label: "Ask Keni AI", variant: .keni, size: .lg) { router.keniOpen = true }
-                TKIconButton("plus", label: "Add a task", variant: .primary, size: .lg) { router.quickAddOpen = true }
+                TKIconButton("plus", label: "Add a task", variant: .primary, size: .lg) { router.quickAdd() }
             } else {
                 search
                 Spacer(minLength: 0)
                 SyncStatusLabel(engine: engine).opacity(narrow ? 0 : 1).frame(width: narrow ? 0 : nil)
                 TKButton("Ask Keni AI", icon: "keni-ai", variant: .keni, iconOnly: narrow) { router.keniOpen = true }
-                TKButton("Add a task", icon: "plus", variant: .primary, iconOnly: narrow) { router.quickAddOpen = true }
+                TKButton("Add a task", icon: "plus", variant: .primary, iconOnly: narrow) { router.quickAdd() }
             }
         }
         .padding(8)
@@ -39,11 +39,14 @@ struct TopBar: View {
         let ws = engine.state.workspace
         let name = ws?.string("name") ?? ""
         return HStack(spacing: 8) {
-            Text(String((ws?.str("icon") ?? String(name.prefix(1))).prefix(1)).uppercased())
+            if let photo = ws?.str("avatar"), !photo.isEmpty {
+                TKRemoteImage(src: photo) { TK.surfaceMuted }.frame(width: 28, height: 28).clipShape(.rect(cornerRadius: 4))
+            } else { Text(String((ws?.str("icon") ?? String(name.prefix(1))).prefix(1)).uppercased())
                 .font(.custom("Geist-Medium", size: 15, relativeTo: .body))
                 .foregroundStyle(TK.textInverse)
                 .frame(width: 28, height: 28)
                 .background(TK.accent, in: .rect(cornerRadius: 4))
+            }
             Text(name)
                 .tkFont(TKType.control(13))
                 .foregroundStyle(TK.textPrimary)
@@ -112,7 +115,7 @@ struct MobileNav: View {
     var body: some View {
         HStack(spacing: 2) {
             ForEach(items, id: \.1) { route, label, icon in
-                let on = route == router.current.tab
+                let on = route != nil && route == router.current.tab
                 Button {
                     if let route { router.go(route) } else { router.moreOpen = true }
                 } label: {

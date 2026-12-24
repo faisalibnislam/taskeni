@@ -33,6 +33,15 @@ final class SnapshotCache {
         }
     }
 
+    /// Saves at once (the app is leaving the screen).
+    func save(_ parts: ServerParts) {
+        pending?.cancel()
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(parts) {
+            try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+    }
+
     func clear() {
         pending?.cancel()
         try? FileManager.default.removeItem(at: file)

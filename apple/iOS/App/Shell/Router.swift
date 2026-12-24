@@ -11,15 +11,18 @@ enum Route: Hashable, Sendable {
     case task(String)
     case settings(String)
 
-    /// The phone's bottom bar entry this route lights up.
-    var tab: Route {
+    /// The phone's bottom bar entry this route lights up (none on Reports, Team, Settings…, as on the web).
+    var tab: Route? {
         switch self {
+        case .home: .home
         case .my: .my
         case .inbox: .inbox
         case .boards, .board: .boards
-        default: .home
+        default: nil
         }
     }
+
+    var isTask: Bool { if case .task = self { true } else { false } }
 
     var isRoot: Bool { [.home, .my, .boards, .inbox].contains(self) }
 
@@ -42,7 +45,8 @@ enum Route: Hashable, Sendable {
         case "team":
             if parts.count > 1, !["people", "today", "boards", "insights"].contains(parts[1]) { return [.person(parts[1])] }
             return [.team(parts.count > 1 ? parts[1] : nil)]
-        case "settings": return [.settings(parts.count > 1 ? parts[1] : "profile")]
+        // On phones Settings opens on its menu; /settings/<page> opens that page over it.
+        case "settings": return parts.count > 1 ? [.settings("menu"), .settings(parts[1])] : [.settings("menu")]
         case "b" where parts.count > 1:
             var out: [Route] = [.board(parts[1], view: view)]
             if parts.count > 3, parts[2] == "t" { out.append(.task(parts[3])) }
@@ -64,6 +68,13 @@ final class Router {
     var quickAddOpen = false
     var moreOpen = false
     var searchOpen = false
+    /// What Quick add starts with: a shared title, or the board, list or day it was opened from.
+    var quickAddDraft: QuickAddDraft?
+
+    func quickAdd(_ draft: QuickAddDraft? = nil) {
+        quickAddDraft = draft
+        quickAddOpen = true
+    }
 
     var current: Route { stack.last ?? root }
 
@@ -83,9 +94,20 @@ final class Router {
             root = first
             stack = Array(routes.dropFirst())
         } else {
+            // A board opens over All boards, so Back lands there; the rest over wherever Home was.
+            if case .board = first { root = .boards }
             stack = routes
         }
     }
 
     func back() { if !stack.isEmpty { stack.removeLast() } }
+}
+
+/// Prefilled Quick add.
+struct QuickAddDraft: Equatable {
+    var title = ""
+    var description: String?
+    var boardId: String?
+    var listId: String?
+    var dueDate: String?
 }

@@ -33,6 +33,13 @@ final class Engine {
     private(set) var online = false
     private(set) var pendingCount = 0
     private(set) var lastSyncError: String?
+    /// The server refused an edit (permissions, validation): the change is undone on screen and this
+    /// says why. AppShell shows it once.
+    var rejected: String?
+    /// The app opened with no saved copy and couldn't reach the server.
+    private(set) var startFailed: String?
+    @ObservationIgnored private var connecting = false
+    @ObservationIgnored private var signedIn = false
 
     @ObservationIgnored let http: KitClient
     @ObservationIgnored nonisolated(unsafe) private let live: ConvexClientWithAuth<String>
@@ -80,20 +87,43 @@ final class Engine {
             phase = .ready
         }
         watchConnection()
+        await connect()
+    }
+
+    /// Signs the live connection in and subscribes. Offline, the saved copy stays on screen and this
+    /// runs again when the app comes back to the front (`resume`) or from Try again.
+    func connect() async {
+        guard !isDemo, !connecting, !signedIn else { return }
+        connecting = true
+        defer { connecting = false }
+        startFailed = nil
         switch await live.loginFromCache() {
         case .success:
+            signedIn = true
             subscribe("boot", "app:bootstrap", [:]) { $0.boot = $1 }
             subscribe("prefs", "app:myPrefs", [:]) { $0.prefs = $1 }
             subscribe("notes", "app:myNotifications", [:]) { $0.notes = $1 }
             flush()
         case .failure(let error):
             if case KitClient.Failure.signedOut = error { phase = .signedOut; return }
-            // Offline: the saved copy stays on screen; the connection retries when the app is next opened.
             lastSyncError = error.localizedDescription
+            if phase == .loading { startFailed = error.localizedDescription }
         }
     }
 
+    /// The app is in front again: finish connecting, and send what's waiting.
+    func resume() {
+        if signedIn { flush() } else { Task { await connect() } }
+    }
+
+    /// The saved copy, written now (the app is going to the background).
+    func saveNow() {
+        guard !isDemo, parts.isComplete else { return }
+        cache.save(parts)
+    }
+
     func stop() async {
+        signedIn = false
         subscriptions.values.forEach { $0.cancel() }
         subscriptions = [:]
         await live.logout()
@@ -106,6 +136,9 @@ final class Engine {
         cache.clear()
         await http.signOut()
     }
+
+    /// Unread, unarchived updates (the Inbox dot and the app icon's badge).
+    var unreadCount: Int { state.notifications.count { !$0.bool("read") && !$0.bool("archived") } }
 
     // MARK: edits
 
@@ -227,6 +260,7 @@ final class Engine {
                 // The server refused the change (permissions, validation): drop it and say why.
                 outbox.discard(batch.id)
                 lastSyncError = message
+                rejected = message
                 rebuild()
                 flushing = false
                 flush()

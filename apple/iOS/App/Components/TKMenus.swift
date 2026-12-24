@@ -111,23 +111,24 @@ struct TKTabs<Value: Hashable>: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 0) {
+            HStack(spacing: 2) {
                 ForEach(items, id: \.value) { it in
                     let on = it.value == selection
                     Button { selection = it.value } label: {
-                        HStack(spacing: 6) {
-                            Text(it.label)
+                        HStack(spacing: 8) {
+                            Text(it.label).fixedSize()
                             if let c = it.count {
                                 Text("\(c)").font(.custom("Geist-Medium", size: 11, relativeTo: .caption2))
-                                    .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
-                                    .background(on ? TK.surfaceInverse : TK.surfaceMuted, in: .capsule)
-                                    .foregroundStyle(on ? TK.textInverse : TK.textSecondary)
+                                    .padding(.horizontal, 4).frame(minWidth: 18, minHeight: 18)
+                                    .background(on ? TK.melon50 : TK.surfaceMuted, in: .rect(cornerRadius: 3))
+                                    .foregroundStyle(on ? TK.textAccent : TK.textTertiary)
                             }
                         }
                         .tkFont(.control(14))
-                        .foregroundStyle(on ? TK.textPrimary : TK.textSecondary)
+                        .foregroundStyle(on ? TK.textPrimary : TK.textTertiary)
                         .padding(.horizontal, 12)
-                        .padding(.bottom, 11)
+                        .padding(.top, 4).padding(.bottom, 11)
+                        .contentShape(.rect)
                         .overlay(alignment: .bottom) {
                             if on { Rectangle().fill(TK.textPrimary).frame(height: 2).padding(.horizontal, 4).offset(y: 1) }
                         }
@@ -142,43 +143,114 @@ struct TKTabs<Value: Hashable>: View {
     }
 }
 
-/// `DS.Switch` with its label.
+/// `DS.Switch` (src/ds/forms/Switch.jsx): md 38 × 22 / sm 30 × 18, a rounded track with a square-ish
+/// knob, optional label and description beside it. Tapping the label works too.
 struct TKSwitch: View {
     let label: String
     @Binding var isOn: Bool
+    var description: String?
+    var size: Size = .md
+    /// The label is only for VoiceOver (a settings row shows its own title).
+    var labelHidden = false
+    enum Size { case sm, md }
+
+    init(label: String, isOn: Binding<Bool>, description: String? = nil, size: Size = .md, labelHidden: Bool = false) {
+        self.label = label; _isOn = isOn; self.description = description; self.size = size; self.labelHidden = labelHidden
+    }
 
     var body: some View {
-        Toggle(isOn: $isOn) { Text(label).tkFont(.bodySm).foregroundStyle(TK.textPrimary) }
-            .toggleStyle(.switch)
-            .tint(TK.accent)
-            .fixedSize()
-            .controlSize(.mini)
+        Toggle(isOn: $isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).tkFont(.bodySm).foregroundStyle(TK.textPrimary)
+                if let description { Text(description).tkFont(.meta).foregroundStyle(TK.textTertiary) }
+            }
+        }
+        .toggleStyle(TKSwitchStyle(size: size, labelHidden: labelHidden))
     }
 }
 
-/// `DS.SearchField`.
+struct TKSwitchStyle: ToggleStyle {
+    var size: TKSwitch.Size = .md
+    var labelHidden = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let w: CGFloat = size == .sm ? 30 : 38, h: CGFloat = size == .sm ? 18 : 22, knob: CGFloat = size == .sm ? 14 : 18
+        let on = configuration.isOn
+        Button { withAnimation(TKMotion.normal) { configuration.isOn.toggle() } } label: {
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(on ? TK.accent : Color(light: 0x98A19B, dark: 0x5E6662))
+                    .frame(width: w, height: h)
+                    .overlay(alignment: on ? .trailing : .leading) {
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(on ? TK.surfaceDefault : Color(light: 0xFFFFFF, dark: 0xDAE0DC))
+                            .frame(width: knob, height: knob)
+                            .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
+                            .padding(2)
+                    }
+                if !labelHidden { configuration.label }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .tkHitSlop()
+        .opacity(isEnabled ? 1 : 0.5)
+        .sensoryFeedback(.selection, trigger: on)
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
+    }
+}
+
+/// `DS.SearchField`: on touch screens 44 tall with 16 pt text, like every field.
 struct TKSearchField: View {
     let placeholder: String
     @Binding var text: String
+    var onSubmit: (() -> Void)?
+    @FocusState private var focused: Bool
+
+    init(placeholder: String, text: Binding<String>, onSubmit: (() -> Void)? = nil) {
+        self.placeholder = placeholder; _text = text; self.onSubmit = onSubmit
+    }
 
     var body: some View {
         HStack(spacing: 8) {
             TKIcon("search", size: 16).foregroundStyle(TK.textTertiary)
             TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(TK.textPlaceholder))
-                .tkFont(.control(14, .regular))
+                .tkFont(.control(16, .regular))
                 .foregroundStyle(TK.textPrimary)
+                .focused($focused)
                 .submitLabel(.search)
+                .onSubmit { onSubmit?() }
                 .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
             if !text.isEmpty {
                 Button { text = "" } label: { TKIcon("x", size: 14).foregroundStyle(TK.textTertiary) }
                     .buttonStyle(.plain).tkHitSlop().accessibilityLabel(Text("Clear search"))
             }
         }
-        .padding(.horizontal, 12)
-        .frame(height: 36)
-        .background(TK.surfaceDefault, in: .rect(cornerRadius: 5))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(TK.borderDefault, lineWidth: 1))
-        .tkShadow(.xs)
+        .modifier(TKFieldBox(focused: focused, radius: 5, padX: 12))
+        .onTapGesture { focused = true }
+    }
+}
+
+/// The field shell (`fieldShellStyle`) at its touch size: at least 44 tall, border, focus ring, shadow-xs.
+struct TKFieldBox: ViewModifier {
+    var focused = false
+    var invalid = false
+    var disabled = false
+    var radius: CGFloat = 6
+    var padX: CGFloat = 14
+    var height: CGFloat = 44
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, padX)
+            .frame(minHeight: height)
+            .background(disabled ? TK.surfaceMuted : TK.surfaceDefault, in: .rect(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(invalid ? TK.borderDanger : focused ? TK.accent : TK.borderDefault, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: radius + 3).stroke(focused ? (invalid ? TK.borderDanger.opacity(0.45) : TK.focusRing) : .clear, lineWidth: 3).padding(-2.5))
+            .tkShadow(.xs)
+            .contentShape(.rect)
     }
 }
 

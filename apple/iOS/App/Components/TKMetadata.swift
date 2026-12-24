@@ -81,12 +81,14 @@ struct TKDueBadge: View {
 }
 
 /// `DS.Avatar`: a circle in the person's tint (solid) with dark ink initials, or their photo.
+/// `square` is the workspace and profile tile (radius 6).
 struct TKAvatar: View {
     let name: String
     var src: String?
     var color: String? = "gray"
     var size: Size = .md
     var ring = false
+    var square = false
 
     enum Size {
         case xs, sm, md, lg, xl
@@ -98,43 +100,47 @@ struct TKAvatar: View {
         name.split(whereSeparator: \.isWhitespace).prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
     }
 
+    private var shape: AnyShape { square ? AnyShape(RoundedRectangle(cornerRadius: 6)) : AnyShape(Circle()) }
+
     var body: some View {
-        ZStack {
-            Circle().fill(src == nil ? TKTint.named(color).solid : TK.surfaceMuted)
-            if let src, let url = URL(string: src) {
-                AsyncImage(url: url) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
-                    .clipShape(.circle)
-            } else {
+        TKRemoteImage(src: src) {
+            // Initials show until the photo has loaded, and stay if it can't.
+            ZStack {
+                TKTint.named(color).solid
                 Text(Self.initials(name))
                     .font(.custom("Geist-Medium", size: size.font, relativeTo: .caption2))
                     .tracking(size.font * 0.02)
                     .foregroundStyle(TKTint.ink)
+                    .minimumScaleFactor(0.6).lineLimit(1)
             }
         }
         .frame(width: size.px, height: size.px)
-        .overlay { if ring { Circle().stroke(TK.surfaceDefault, lineWidth: 2) } }
+        .clipShape(shape)
+        .overlay { if ring { shape.stroke(TK.surfaceDefault, lineWidth: 2).padding(-1) } }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(name))
     }
 }
 
-/// `DS.AvatarGroup`: overlapping avatars, then "+N".
+/// `DS.AvatarGroup`: avatars overlapping by 7, the first on top, then "+N".
 struct TKAvatarGroup: View {
     let people: [(name: String, avatar: String?, color: String?)]
     var max = 3
     var size: TKAvatar.Size = .sm
 
     var body: some View {
-        HStack(spacing: -size.px * 0.25) {
-            ForEach(Array(people.prefix(max).enumerated()), id: \.offset) { _, p in
-                TKAvatar(name: p.name, src: p.avatar, color: p.color, size: size, ring: true)
+        HStack(spacing: -7) {
+            ForEach(Array(people.prefix(max).enumerated()), id: \.offset) { i, p in
+                TKAvatar(name: p.name, src: p.avatar, color: p.color, size: size, ring: people.count > 1).zIndex(Double(max - i))
             }
             if people.count > max {
                 Text("+\(people.count - max)")
-                    .font(.custom("Geist-Medium", size: size.font, relativeTo: .caption2))
+                    .font(.custom("Geist-Medium", size: 11, relativeTo: .caption2))
                     .foregroundStyle(TK.textSecondary)
-                    .frame(width: size.px, height: size.px)
-                    .background(TK.surfaceMuted, in: .circle)
-                    .overlay(Circle().stroke(TK.surfaceDefault, lineWidth: 2))
+                    .padding(.horizontal, 4)
+                    .frame(minWidth: size.px, minHeight: size.px)
+                    .background(TK.surfaceMuted, in: .rect(cornerRadius: 8))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(TK.surfaceDefault).padding(-2))
             }
         }
         .accessibilityElement(children: .ignore)
@@ -234,9 +240,9 @@ struct TKSegmented<Value: Hashable>: View {
                 let o = options[i]
                 let on = o.value == selection
                 Button { withAnimation(TKMotion.fast) { selection = o.value } } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         if let icon = o.icon { TKIcon(icon, size: size == .md ? 14 : 13) }
-                        Text(o.label).lineLimit(1)
+                        Text(o.label).lineLimit(1).fixedSize()
                     }
                     .tkFont(.control(size == .md ? 13 : 12))
                     .foregroundStyle(on ? TK.textPrimary : TK.textSecondary)

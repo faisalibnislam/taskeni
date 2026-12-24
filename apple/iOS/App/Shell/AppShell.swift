@@ -10,23 +10,15 @@ struct AppShell: View {
     @State private var toasts = Toasts()
 
     var body: some View {
-        GeometryReader { geo in
-            Group {
-                let _ = DispatchQueue.main.async { router.keniDocks = geo.size.width >= 1100 }
-                if geo.size.width < TKSize.compactMax {
-                    PhoneShell(engine: engine, router: router)
-                } else {
-                    SidebarShell(model: model, engine: engine, router: router, width: geo.size.width)
-                }
+        Group {
+            switch engine.phase {
+            case .loading: LoadingShell(engine: engine)
+            case .secondStep(let email): SecondStepView(engine: engine, model: model, email: email)
+            case .ready, .signedOut: shell
             }
-            .environment(\.pageWidth, geo.size.width)
         }
         .background(TK.surfacePage.ignoresSafeArea())
-        .overlay(alignment: .bottom) { ToastStack(toasts: toasts).padding(.bottom, 90) }
-        .sheet(isPresented: $router.quickAddOpen) { QuickAddSheet() }
-        .sheet(isPresented: Binding(get: { router.keniOpen && !router.keniDocks }, set: { router.keniOpen = $0 })) { KeniChat().presentationDetents([.large]) }
-        .sheet(isPresented: $router.moreOpen) { MoreSheet(engine: engine, router: router).presentationDetents([.medium]) }
-        // Last, so the sheets above (and every screen) see them.
+        // Last, so the sheets (and every screen) see them.
         .environment(router)
         .environment(toasts)
         .environment(engine)
@@ -34,36 +26,235 @@ struct AppShell: View {
         .tint(TK.textPrimary)
         .preferredColorScheme(engine.state.prefs.str("theme") == "dark" ? .dark : engine.state.prefs.str("theme") == "light" ? .light : nil)
     }
+
+    private var shell: some View {
+        GeometryReader { geo in
+            Group {
+                if geo.size.width < TKSize.compactMax {
+                    PhoneShell(engine: engine, router: router)
+                } else {
+                    SidebarShell(model: model, engine: engine, router: router, width: geo.size.width)
+                }
+            }
+            .environment(\.pageWidth, geo.size.width)
+            .onChange(of: geo.size.width >= 1100, initial: true) { _, docks in router.keniDocks = docks }
+        }
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 12) {
+                ToastStack(toasts: toasts)
+                ConnectionBanner(engine: engine)
+            }
+            .padding(.bottom, 96)
+        }
+        .sheet(isPresented: $router.quickAddOpen, onDismiss: { router.quickAddDraft = nil }) {
+            QuickAddSheet(boardId: router.quickAddDraft?.boardId, listId: router.quickAddDraft?.listId, dueDate: router.quickAddDraft?.dueDate)
+        }
+        .sheet(isPresented: Binding(get: { router.keniOpen && !router.keniDocks }, set: { router.keniOpen = $0 })) { KeniChat().presentationDetents([.large]) }
+        .sheet(isPresented: $router.moreOpen) { MoreSheet(engine: engine, router: router) }
+        .task { openStart() }
+        .onChange(of: model.pending, initial: true) { _, pending in if let pending { open(pending) } }
+        .onChange(of: engine.rejected) { _, message in
+            guard let message else { return }
+            engine.rejected = nil
+            toasts.push(Toast(tone: .error, title: "Couldn’t save your changes", description: message))
+        }
+        .onChange(of: AppModel.runningTimer(engine.state), initial: true) { _, timer in if !engine.isDemo { model.syncTimer(timer) } }
+        .onChange(of: engine.unreadCount, initial: true) { _, n in if !engine.isDemo { Task { await AppModel.setBadge(n) } } }
+        // The widgets follow what's done in the app.
+        .onChange(of: engine.pendingCount) { old, now in
+            if old > 0 && now == 0 && !engine.isDemo { Task { await model.refreshWidgets() } }
+        }
+    }
+
+    /// The page to open Taskeni on (Settings › Preferences), unless a link already chose one.
+    private func openStart() {
+        if let path = DemoData.openPath { router.open(path: path); return }
+        guard model.pending == nil, router.stack.isEmpty, router.root == .home else { return }
+        switch engine.state.prefs.str("startPage") {
+        case "my": router.go(.my)
+        case "inbox": router.go(.inbox)
+        case "boards": router.go(.boards)
+        default: break
+        }
+    }
+
+    private func open(_ pending: AppModel.Pending) {
+        model.pending = nil
+        router.moreOpen = false
+        router.keniOpen = false
+        switch pending {
+        case .path(let path):
+            router.quickAddOpen = false
+            router.open(path: path)
+        case .task(let key):
+            router.quickAddOpen = false
+            if let t = engine.state.tasks[key] ?? engine.state.tasks.values.first(where: { $0.string("key").caseInsensitiveCompare(key) == .orderedSame }) {
+                router.open(path: "/b/\(t.string("boardId"))/t/\(t.id)")
+            } else {
+                toasts.push(Toast(tone: .error, title: "Couldn’t open \(key)", description: "It may have been deleted, or it’s on a board you can’t open."))
+            }
+        case .newTask: router.quickAdd()
+        case .share(let title, let description): router.quickAdd(QuickAddDraft(title: title, description: description))
+        }
+    }
+}
+
+/// While the first data arrives: the shell's shapes (the web's loading screen), or what went wrong.
+struct LoadingShell: View {
+    let engine: Engine
+
+    var body: some View {
+        if let why = engine.startFailed {
+            TKErrorState(title: "Can’t reach Taskeni", description: why, page: true, action: ("Try again", { Task { await engine.connect() } }))
+                .frame(maxHeight: .infinity)
+        } else {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 8) {
+                    TKSkeleton(width: 28, height: 28); TKSkeleton(width: 120, height: 14); Spacer()
+                    TKSkeleton(width: 36, height: 36); TKSkeleton(width: 36, height: 36)
+                }
+                .padding(8).frame(minHeight: 54).tkCard()
+                TKSkeleton(height: 320, radius: 8)
+                TKSkeleton(height: 220, radius: 8)
+                Spacer()
+            }
+            .padding(.horizontal, 16).padding(.top, 12)
+            .accessibilityElement().accessibilityLabel(Text("Loading your workspace…"))
+        }
+    }
+}
+
+/// The session asks for the authenticator code again (a new device session on an account with
+/// two-step verification).
+struct SecondStepView: View {
+    let engine: Engine
+    let model: AppModel
+    let email: String
+    @State private var code = ""
+    @State private var error = ""
+    @State private var busy = false
+
+    var body: some View {
+        AuthCard(title: "Two-step verification", subtitle: "Enter the 6-digit code from your authenticator app, or a backup code.") {
+            VStack(alignment: .leading, spacing: 14) {
+                if !error.isEmpty { TKErrorState(title: error) }
+                TKInput("Code", placeholder: "123456", text: $code, kind: .code, onSubmit: verify)
+                TKButton(busy ? "Checking…" : "Verify", variant: .primary, size: .lg, fullWidth: true, action: verify).disabled(busy || code.isEmpty)
+                TKButton("Sign out", variant: .subtle, fullWidth: true) { Task { await model.signOut() } }
+            }
+        }
+    }
+
+    private func verify() {
+        busy = true; error = ""
+        Task {
+            do { try await engine.mutation("account:verifySecondStep", ["code": .string(code.trimmingCharacters(in: .whitespaces))]) } catch {
+                self.error = AuthFlow.message(for: error, step: .twofa)
+            }
+            busy = false
+        }
+    }
+}
+
+/// The notice while the live connection is down or edits wait (src/app-view/ConnectionBanner.jsx).
+struct ConnectionBanner: View {
+    let engine: Engine
+    @State private var shown: String?
+
+    static func text(down: Bool, fromSaved: Bool, waiting: Int) -> String? {
+        let changes = waiting == 1 ? "1 change" : "\(waiting) changes"
+        if fromSaved {
+            return waiting > 0 ? "You’re offline, showing what’s saved on this device. \(changes) will sync when you’re back online."
+                : "You’re offline, showing what’s saved on this device. Changes you make sync when you’re back online."
+        }
+        if down {
+            return waiting > 0 ? "Reconnecting… \(changes) waiting to sync." : "Reconnecting… Changes you make now sync when you’re back online."
+        }
+        return waiting > 0 ? "Syncing \(changes)…" : nil
+    }
+
+    var body: some View {
+        let offline = engine.fromSavedCopy && !engine.online
+        let text = engine.isDemo ? nil : Self.text(down: !engine.online, fromSaved: offline, waiting: engine.pendingCount)
+        Group {
+            if let shown {
+                HStack(spacing: 8) {
+                    if offline { TKIcon("cloud-off", size: 14) } else { ProgressView().controlSize(.mini).tint(TK.textInverse) }
+                    Text(shown).fixedSize(horizontal: false, vertical: true)
+                }
+                .tkFont(.bodySm).foregroundStyle(TK.textInverse)
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(TK.surfaceInverse, in: .rect(cornerRadius: 8))
+                .tkShadow(.popover)
+                .padding(.horizontal, 16)
+                .transition(.opacity)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .animation(TKMotion.normal, value: shown)
+        // Waits a moment, so brief blips and quick saves don't flash.
+        .task(id: text) {
+            if text != nil && shown == nil { try? await Task.sleep(for: .seconds(1.5)) }
+            if !Task.isCancelled { shown = text }
+        }
+    }
 }
 
 /// The phone layout: screens stack (native back swipe) under the floating top bar; the bottom bar
-/// floats 18 pt above the home indicator.
+/// floats 18 pt above the home indicator. A task fills the screen without the bars, as on the web.
 struct PhoneShell: View {
     let engine: Engine
     @Bindable var router: Router
 
     var body: some View {
+        let bars = !router.current.isTask
         NavigationStack(path: $router.stack) {
             ScreenView(route: router.root)
                 .navigationDestination(for: Route.self) { ScreenView(route: $0) }
         }
         .overlay(alignment: .top) {
-            // The status bar area stays the page colour, fading out behind the floating bar.
-            LinearGradient(colors: [TK.surfacePage, TK.surfacePage.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 44)
-                .ignoresSafeArea(edges: .top)
-                .allowsHitTesting(false)
+            if bars {
+                // The status bar area stays the page colour, fading out behind the floating bar.
+                LinearGradient(colors: [TK.surfacePage, TK.surfacePage.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 44)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+            }
         }
         .overlay(alignment: .top) {
-            TopBar(engine: engine, router: router, compact: true, showBack: !router.stack.isEmpty)
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
+            if bars {
+                TopBar(engine: engine, router: router, compact: true, showBack: !router.stack.isEmpty)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .transition(.opacity)
+            }
         }
         .overlay(alignment: .bottom) {
-            MobileNav(router: router, unread: engine.state.notifications.contains { !$0.bool("read") && !$0.bool("archived") })
-                .padding(.bottom, 18)
+            if bars {
+                MobileNav(router: router, unread: engine.unreadCount > 0)
+                    .padding(.bottom, 18)
+                    .transition(.opacity)
+            }
         }
+        // The keyboard covers the bottom bar instead of pushing it up over the page.
+        .modifier(KeyboardOverBars())
+        .animation(TKMotion.fast, value: bars)
     }
+}
+
+/// Keeps overlays at the bottom of the screen while pages still make room for the keyboard.
+private struct KeyboardOverBars: ViewModifier {
+    func body(content: Content) -> some View { content.ignoresSafeArea(.keyboard, edges: .bottom) }
+}
+
+/// Hiding the navigation bar turns UIKit's back swipe off; this keeps it on every pushed screen.
+extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
+    }
+
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool { viewControllers.count > 1 }
 }
 
 extension EnvironmentValues {
@@ -114,6 +305,23 @@ struct Page<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .modifier(KeyboardSpace())
+    }
+}
+
+/// Room at the end of a page for the keyboard (the shell's bars ignore it).
+struct KeyboardSpace: ViewModifier {
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+                guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+                let screen = (note.object as? UIScreen)?.bounds.height ?? end.maxY
+                withAnimation(.easeOut(duration: 0.25)) { height = max(0, screen - end.minY - 34) }
+            }
     }
 }
 
@@ -132,8 +340,7 @@ struct MoreSheet: View {
 
     var body: some View {
         let role = T.roleOf(engine.state, engine.state.userId)
-        VStack(alignment: .leading, spacing: 16) {
-            Text("More").tkFont(.h4).foregroundStyle(TK.textPrimary)
+        TKDialog("More") {
             VStack(spacing: 8) {
                 item("Members") { router.go(.members) }
                 item("Settings") { router.go(.settings("menu")) }
@@ -142,9 +349,6 @@ struct MoreSheet: View {
                 TKButton("Search", variant: .primary, size: .lg, fullWidth: true) { dismiss(); router.go(.search) }
             }
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(TK.surfaceDefault)
     }
 
     private func item(_ label: String, _ go: @escaping () -> Void) -> some View {
