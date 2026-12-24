@@ -148,6 +148,8 @@ for behaviour, labels and copy.
 
 ## Build order (one branch, one upload at the end)
 
+Steps 1 to 6 are done (2026-12-24). Left: the TestFlight upload, on the owner's word, and checks on real devices.
+
 1. **Foundation:**
    - New target `Taskeni-iOS` (bundle `app.taskeni.ios`; same widgets and share extensions).
    - convex-swift, design tokens, Geist, the Lucide asset catalog, the DS components (Button,
@@ -177,7 +179,11 @@ for behaviour, labels and copy.
   `xcrun simctl launch <device> app.taskeni.ios -demo`.
 - Web reference for any screen: `npm run build:ios-web`, serve `apple/iOS/WebApp` and open
   `/demo?at=/<path>` at 402 pt (phone) or 1180 pt (iPad) wide; measure with getComputedStyle.
-- Tests: `xcodebuild test -scheme Taskeni-iOS` (11 so far: tokens, sync rules).
+- `-dark` shows the sample in the dark theme, `-open <web path>` starts on a screen, `-fixtures` fills Reports
+  and Team with sample numbers, `--server-local` uses a Convex backend on this Mac (127.0.0.1:3212).
+- Tests: `xcodebuild test -scheme Taskeni-iOS` (149 on 2026-12-24). Tests against the local backend run only with
+  `TEST_RUNNER_TASKENI_LIVE=1`.
+- A web card's border sits outside its padding, so a native card needs 1 pt more padding than the web's number.
 
 ## Open questions
 

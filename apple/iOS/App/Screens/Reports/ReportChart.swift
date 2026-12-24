@@ -113,7 +113,9 @@ struct ReportChart: View {
 
     /// What the web shows when the pointer rests on a mark, for the whole week at once.
     private func tip(_ i: Int) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        // Copies: alignment guides may run off the main thread.
+        let right = plot.x(i) + plot.slot / 2 + 6, left = plot.x(i) - plot.slot / 2 - 6, top = plot.top, width = width
+        return VStack(alignment: .leading, spacing: 4) {
             Text("Week of \(T.fmtShort(starts[i]))").tkLine(.labelSm).foregroundStyle(TK.textInverse.opacity(0.75))
             ForEach(series) { s in
                 HStack(spacing: 8) {
@@ -127,11 +129,8 @@ struct ReportChart: View {
         .background(TK.surfaceInverse, in: .rect(cornerRadius: 5))
         .tkShadow(.popover)
         // Beside the week, on whichever side has room.
-        .alignmentGuide(.leading) { d in
-            let right = plot.x(i) + plot.slot / 2 + 6
-            return -(right + d.width <= width ? right : max(0, plot.x(i) - plot.slot / 2 - 6 - d.width))
-        }
-        .alignmentGuide(.top) { _ in -plot.top }
+        .alignmentGuide(.leading) { d in -(right + d.width <= width ? right : max(0, left - d.width)) }
+        .alignmentGuide(.top) { _ in -top }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

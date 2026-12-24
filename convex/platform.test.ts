@@ -500,7 +500,9 @@ describe("forms and calendar feed", () => {
 
   test("calendar feed lists my due tasks and 404s once revoked", async () => {
     const { t, owner } = await setup();
-    await apply(owner, [task("t_1", { title: "Ship it", dueDate: "2026-10-20", dueTime: "15:00", assigneeIds: [owner.userId] }), task("t_2", { dueDate: "2026-10-21" })]);
+    // The feed drops old tasks, so the dates follow today.
+    const inDays = (n: number) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
+    await apply(owner, [task("t_1", { title: "Ship it", dueDate: inDays(1), dueTime: "15:00", assigneeIds: [owner.userId] }), task("t_2", { dueDate: inDays(2) })]);
     const { url } = await owner.as.mutation(api.platform.createIcalFeed, {});
     const path = new URL(url, "https://x.test").pathname;
     const res = await t.fetch(path);

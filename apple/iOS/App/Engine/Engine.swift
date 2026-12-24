@@ -394,7 +394,7 @@ final class Engine {
                 // The server refused the change (permissions, validation): drop it and say why.
                 outbox.discard(batch.id)
                 lastSyncError = message
-                rejected = message
+                if rejected == nil { rejected = message } // the first refusal is the cause; the rest follow from it
                 // A workspace the server wouldn't make: back to the one it knows.
                 if let ws = parts.wsId, making.remove(ws) != nil { parts.wsId = nil; received("boot") }
                 rebuild()
