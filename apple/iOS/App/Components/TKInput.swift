@@ -5,7 +5,7 @@ import SwiftUI
 /// optional hint or error under it.
 struct TKInput: View {
     enum Size { case md, lg }
-    enum Kind { case text, email, password, code, name }
+    enum Kind { case text, email, password, code, codeOrBackup, name }
 
     let label: String?
     let placeholder: String
@@ -91,6 +91,12 @@ struct TKInput: View {
             TextField(label ?? placeholder, text: $text, prompt: prompt)
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
+        case .codeOrBackup:
+            TextField(label ?? placeholder, text: $text, prompt: prompt)
+                .keyboardType(.asciiCapable)
+                .textContentType(.oneTimeCode)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
         case .name:
             TextField(label ?? placeholder, text: $text, prompt: prompt)
                 .textContentType(.name)

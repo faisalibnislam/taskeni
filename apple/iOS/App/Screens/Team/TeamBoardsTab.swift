@@ -85,7 +85,7 @@ struct TeamBoardGrid: View {
     @State private var size = CGSize.zero
     @ScaledMetric private var scale: CGFloat = 1
 
-    private let cell: CGFloat = 46, names: CGFloat = 190, gap: CGFloat = 3, head: CGFloat = 112
+    private let cell: CGFloat = 46, names: CGFloat = 190, gap: CGFloat = 3, head: CGFloat = 117.5
     private var rowH: CGFloat { max(30, 30 * scale) }
 
     var body: some View {
@@ -121,7 +121,7 @@ struct TeamBoardGrid: View {
                         Text(b.string("name")).tkLine(.meta).foregroundStyle(TK.textSecondary).lineLimit(1)
                             .frame(width: 104, alignment: .leading)
                             .rotationEffect(.degrees(-90)).frame(width: cell, height: 104)
-                            .padding(.bottom, 8).contentShape(.rect)
+                            .padding(.bottom, 13.5).contentShape(.rect)
                     }
                     .buttonStyle(.plain).accessibilityLabel(Text(b.string("name")))
                 }

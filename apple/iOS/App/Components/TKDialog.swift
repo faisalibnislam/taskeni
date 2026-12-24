@@ -90,7 +90,7 @@ extension View {
     func tkConfirm(_ item: Binding<TKConfirm?>) -> some View {
         sheet(item: item) { c in
             TKDialog(c.title, description: c.message) { EmptyView() } footer: {
-                TKButton("Cancel", variant: .secondary, fullWidth: true) { item.wrappedValue = nil }
+                TKButton("Cancel", variant: .subtle, fullWidth: true) { item.wrappedValue = nil }
                 TKButton(c.action, variant: c.danger ? .destructive : .primary, fullWidth: true) { item.wrappedValue = nil; c.run() }
             }
         }

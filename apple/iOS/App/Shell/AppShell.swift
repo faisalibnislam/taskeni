@@ -14,7 +14,9 @@ struct AppShell: View {
             switch engine.phase {
             case .loading: LoadingShell(engine: engine)
             case .secondStep(let email): SecondStepView(engine: engine, model: model, email: email)
-            case .ready, .signedOut: shell
+            case .ready, .signedOut:
+                // Someone new finishes setting up their workspace first.
+                if OnboardingFlow.isNeeded(engine) { OnboardingFlow(model: model, engine: engine) } else { shell }
             }
         }
         .background(TK.surfacePage.ignoresSafeArea())
@@ -37,7 +39,7 @@ struct AppShell: View {
                 }
             }
             .environment(\.pageWidth, geo.size.width)
-            .onChange(of: geo.size.width >= 1100, initial: true) { _, docks in router.keniDocks = docks }
+            .onChange(of: geo.size.width >= TKSize.compactMax, initial: true) { _, wide in router.keniDocks = wide }
         }
         .overlay(alignment: .bottom) {
             VStack(spacing: 12) {
@@ -46,6 +48,7 @@ struct AppShell: View {
             }
             .padding(.bottom, 96)
         }
+        .overlay(alignment: .top) { AnnouncementBanner(engine: engine) }
         .sheet(isPresented: $router.quickAddOpen, onDismiss: { router.quickAddDraft = nil }) {
             QuickAddSheet(boardId: router.quickAddDraft?.boardId, listId: router.quickAddDraft?.listId, dueDate: router.quickAddDraft?.dueDate)
         }
@@ -66,6 +69,12 @@ struct AppShell: View {
         }
         .onChange(of: AppModel.runningTimer(engine.state), initial: true) { _, timer in if !engine.isDemo { model.syncTimer(timer) } }
         .onChange(of: engine.unreadCount, initial: true) { _, n in if !engine.isDemo { Task { await AppModel.setBadge(n) } } }
+        // Notifications are asked for once, when the person is in the app proper (not mid-onboarding).
+        .task(id: engine.phase == .ready && engine.state.onboarding == .null && engine.state.workspace != nil) {
+            guard !engine.isDemo, engine.phase == .ready, engine.state.onboarding == .null, engine.state.workspace != nil else { return }
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { await model.askForNotificationsOnce() }
+        }
         // Another workspace is open (or its edits have gone out): widgets, sharing and push follow.
         .task(id: "\(engine.state.currentWorkspaceId ?? "") \(engine.online) \(engine.pendingCount == 0)") { await model.followWorkspace() }
         // The widgets follow what's done in the app.
@@ -143,10 +152,10 @@ struct SecondStepView: View {
     @State private var busy = false
 
     var body: some View {
-        AuthCard(title: "Two-step verification", subtitle: "Enter the 6-digit code from your authenticator app, or a backup code.") {
+        AuthCard(title: "Two-step verification", subtitle: "Enter the 6-digit code from your authenticator app. Lost your phone? Use one of your backup codes instead.") {
             VStack(alignment: .leading, spacing: 14) {
                 if !error.isEmpty { TKErrorState(title: error) }
-                TKInput("Code", placeholder: "123456", text: $code, kind: .code, onSubmit: verify)
+                TKInput("Verification or backup code", placeholder: "123 456", text: $code, kind: .codeOrBackup, onSubmit: verify)
                 TKButton(busy ? "Checking…" : "Verify", variant: .primary, size: .lg, fullWidth: true, action: verify).disabled(busy || code.isEmpty)
                 TKButton("Sign out", variant: .subtle, fullWidth: true) { Task { await model.signOut() } }
             }
@@ -231,7 +240,7 @@ struct PhoneShell: View {
         }
         .overlay(alignment: .top) {
             if bars {
-                TopBar(engine: engine, router: router, compact: true, showBack: !router.stack.isEmpty)
+                TopBar(engine: engine, router: router, compact: true, showBack: !router.stack.isEmpty && !router.current.hasOwnBack)
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
                     .transition(.opacity)
@@ -303,11 +312,15 @@ struct ScreenView: View {
 /// the gutter at the sides, 120 at the bottom for the floating bar), scrolling.
 struct Page<Content: View>: View {
     @Environment(\.pageWidth) private var width
+    @Environment(Engine.self) private var engine
     @ViewBuilder let content: Content
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) { content }
+            VStack(alignment: .leading, spacing: 0) {
+                VerifyEmailNotice(engine: engine)
+                content
+            }
                 .padding(.horizontal, TKSpace.pagePadX(width: width))
                 .padding(.top, 92)
                 .padding(.bottom, 120)
@@ -375,8 +388,8 @@ struct ToastStack: View {
                 HStack(alignment: .top, spacing: 12) {
                     TKIcon(icon(t.tone), size: 17).foregroundStyle(color(t.tone))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(t.title).font(.custom("Geist-Medium", size: 13, relativeTo: .subheadline)).foregroundStyle(TK.textPrimary)
-                        if let d = t.description { Text(d).tkFont(.meta).foregroundStyle(TK.textSecondary) }
+                        Text(t.title).tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary).fixedSize(horizontal: false, vertical: true)
+                        if let d = t.description { Text(d).tkFont(.meta).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if let label = t.actionLabel, let action = t.action {

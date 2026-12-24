@@ -30,7 +30,12 @@ enum DemoData {
               let raw = try? JSONDecoder().decode(JSONValue.self, from: data) else { return nil }
         let snap = rebase(raw)
         let threads = snap["threads"]
-        return ServerParts(boot: snap["boot"], prefs: snap["boot"]["prefs"].isNull ? .object([:]) : snap["boot"]["prefs"],
+        var prefs = snap["boot"]["prefs"].object
+        #if DEBUG
+        // `-dark`: the sample workspace in the dark theme, for screenshots.
+        if ProcessInfo.processInfo.arguments.contains("-dark") { prefs["theme"] = "dark" }
+        #endif
+        return ServerParts(boot: snap["boot"], prefs: .object(prefs),
                            core: snap["core"], tasks: snap["tasks"], comments: threads["comments"], activity: threads["activity"],
                            notes: snap["notes"], votes: .array([]), placements: .array([]), wsId: snap["wsId"].string)
     }

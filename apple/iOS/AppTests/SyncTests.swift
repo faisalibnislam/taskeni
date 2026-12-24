@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import TaskeniKit
 @testable import TaskeniApp
@@ -140,5 +141,27 @@ struct UndoTests {
         #expect(now.tasks["added"] == nil)
         #expect(Set(now.notifications.map(\.id)) == ["n1", "n2", "n3"])
         #expect(now.notifications.first { $0.id == "n1" }?.bool("read") == false)
+    }
+}
+
+struct RouteTests {
+    @Test func webPathsOpenTheRightPlaces() {
+        #expect(Route.parse("/b/b1/t/t1#c-c9") == [.board("b1", view: nil), .task("t1")])
+        #expect(Route.parse("/b/b1?view=list") == [.board("b1", view: "list")])
+        #expect(Route.parse("/settings/security") == [.settings("menu"), .settings("security")])
+        #expect(Route.parse("/settings") == [.settings("menu")])
+        #expect(Route.parse("/team/insights") == [.team("insights")])
+        #expect(Route.parse("/team/u42") == [.person("u42")])
+        #expect(Route.parse("/nonsense") == [.home])
+    }
+
+    @Test @MainActor func aCommentLinkKeepsWhereToLand() throws {
+        let path = AppModel.pathAndQuery(of: try #require(URL(string: "https://app.taskeni.app/b/b1/t/t1?x=1#c-c9")))
+        #expect(path == "/b/b1/t/t1?x=1#c-c9")
+        let router = Router()
+        router.open(path: path)
+        #expect(router.root == .boards)
+        #expect(router.stack == [.board("b1", view: nil), .task("t1")])
+        #expect(WorkUI.shared.takeFocus("t1") == "c-c9")
     }
 }

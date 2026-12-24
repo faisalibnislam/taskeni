@@ -85,10 +85,7 @@ final class AppModel {
         CrashReporter.setWorkspace(workspace)
         startEngine()
         Task { await refreshWidgets(force: true) }
-        Task {
-            await askForNotificationsOnce()
-            await PushRegistrar.shared.registerIfPossible()
-        }
+        Task { await PushRegistrar.shared.registerIfPossible() }
     }
 
     func createWorkspace(named name: String) async throws {

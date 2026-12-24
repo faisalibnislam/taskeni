@@ -23,6 +23,8 @@ enum Route: Hashable, Sendable {
     }
 
     var isTask: Bool { if case .task = self { true } else { false } }
+    /// A Settings page has its own "Settings" link back, as on the web.
+    var hasOwnBack: Bool { if case .settings(let page) = self { page != "menu" } else { false } }
 
     var isRoot: Bool { [.home, .my, .boards, .inbox].contains(self) }
 
@@ -63,11 +65,13 @@ final class Router {
     var root: Route = .home
     var stack: [Route] = []
     var keniOpen = false
-    /// Keni AI docks beside the page (wide windows) instead of opening as a sheet.
+    /// Keni AI shows in the sidebar layout (docked, floating or full) instead of as a sheet.
     var keniDocks = false
     var quickAddOpen = false
     var moreOpen = false
     var searchOpen = false
+    /// Words Search opens with (Members › View their tasks); Search takes them and sets this back to nil.
+    var searchText: String?
     /// What Quick add starts with: a shared title, or the board, list or day it was opened from.
     var quickAddDraft: QuickAddDraft?
 
@@ -89,6 +93,7 @@ final class Router {
 
     func open(path: String) {
         let routes = Route.parse(path)
+        if case .task(let id) = routes.last, let spot = URLComponents(string: path)?.fragment, !spot.isEmpty { WorkUI.shared.setFocus(id, spot) }
         guard let first = routes.first else { return }
         if first.isRoot {
             root = first

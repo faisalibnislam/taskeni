@@ -10,10 +10,14 @@ struct RootView: View {
             switch model.route {
             case .auth:
                 AuthFlow(model: model)
-            case .chooseWorkspace(let workspaces, let invitations, let current, _):
-                WorkspaceChoiceView(model: model, workspaces: workspaces, invitations: invitations, current: current)
+            case .chooseWorkspace(let workspaces, let invitations, let current, let name):
+                if workspaces.isEmpty {
+                    InvitedStart(model: model, invitations: invitations, name: name)
+                } else {
+                    WorkspaceChoiceView(model: model, workspaces: workspaces, invitations: invitations, current: current)
+                }
             case .createWorkspace(let name):
-                CreateWorkspaceView(model: model, ownerName: name)
+                InvitedStart(model: model, invitations: [], name: name)
             case .app:
                 if let engine = model.engine {
                     AppShell(model: model, engine: engine)
@@ -24,6 +28,7 @@ struct RootView: View {
             }
         }
         .animation(TKMotion.crossfade, value: model.route)
+        .modifier(InviteLinkPresenter(model: model))
     }
 }
 
@@ -126,40 +131,5 @@ struct WorkspaceChoiceView: View {
         }
         .buttonStyle(.plain)
         .disabled(busy != nil)
-    }
-}
-
-struct CreateWorkspaceView: View {
-    let model: AppModel
-    let ownerName: String
-    @State private var name = ""
-    @State private var busy = false
-    @State private var error = ""
-
-    var body: some View {
-        AuthCard(title: "Create your workspace", subtitle: "A workspace holds your team's boards. You can rename it any time.") {
-            VStack(alignment: .leading, spacing: 14) {
-                if !error.isEmpty {
-                    Text(error).tkFont(.bodySm).foregroundStyle(TK.textDanger)
-                        .padding(.vertical, 10).padding(.horizontal, 12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(TK.surfaceDangerSubtle, in: .rect(cornerRadius: 8))
-                }
-                TKInput("Workspace name", placeholder: "Acme Inc.", text: $name, kind: .name, onSubmit: create)
-                TKButton(busy ? "Creating…" : "Create workspace", variant: .primary, size: .lg, fullWidth: true, action: create)
-                    .disabled(busy)
-            }
-        }
-    }
-
-    private func create() {
-        let n = name.trimmingCharacters(in: .whitespaces)
-        guard !n.isEmpty else { error = "Name your workspace."; return }
-        busy = true
-        error = ""
-        Task {
-            do { try await model.createWorkspace(named: n) } catch { self.error = AuthFlow.message(for: error, step: .signin) }
-            busy = false
-        }
     }
 }
