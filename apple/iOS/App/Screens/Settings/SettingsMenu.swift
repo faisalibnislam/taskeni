@@ -103,7 +103,7 @@ struct SettingsTile: View {
             Image("KeniMark").resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
         } else {
             let t = TKTint.named(tone)
-            TKIcon(icon, size: (size * 0.56).rounded()).foregroundStyle(t.fg)
+            TKIcon(icon, size: (size * 0.56).rounded()).dynamicTypeSize(.large).foregroundStyle(t.fg)
                 .frame(width: size, height: size)
                 .background(t.bg, in: .rect(cornerRadius: (size * 0.28).rounded()))
                 .accessibilityHidden(true)

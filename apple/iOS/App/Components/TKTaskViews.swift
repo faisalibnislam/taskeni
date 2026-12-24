@@ -12,37 +12,73 @@ struct TKTaskRow: View {
     let onToggle: () -> Void
     let onOpen: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
-        HStack(spacing: 12) {
-            if showGrip { TKIcon("grip-vertical", size: 14).foregroundStyle(Color(light: 0x98A19B, dark: 0x5E6662)).opacity(0.28) }
-            TKCheckbox(checked: task.done, size: 15, label: task.done ? "Reopen \(task.title)" : "Complete \(task.title)", toggle: onToggle)
-            if let p = task.priority { Circle().fill(p.color).frame(width: 7, height: 7).accessibilityLabel(Text("\(p.label) priority")) }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(task.title)
-                    .tkFont(.bodySm)
-                    .foregroundStyle(task.done ? TK.textTertiary : TK.textPrimary)
-                    .strikethrough(task.done)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-                if let parent { Text(parent).tkFont(.meta).foregroundStyle(TK.textTertiary).lineLimit(1) }
+        Group {
+            if textSize.isAccessibilitySize {
+                // Large text: the title gets its own lines, its details go under it.
+                HStack(alignment: .top, spacing: 12) {
+                    check
+                    VStack(alignment: .leading, spacing: 8) {
+                        title.lineLimit(4).fixedSize(horizontal: false, vertical: true)
+                        if let parent { parentName(parent) }
+                        FlowRow(spacing: 8) { dot; details }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    person
+                }
+                .padding(.vertical, 12)
+            } else {
+                HStack(spacing: 12) {
+                    if showGrip { TKIcon("grip-vertical", size: 14).foregroundStyle(Color(light: 0x98A19B, dark: 0x5E6662)).opacity(0.28) }
+                    check
+                    dot
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        title.lineLimit(1).layoutPriority(1)
+                        if let parent { parentName(parent) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    details
+                    person
+                }
+                .frame(height: 44)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let c = task.checklist {
-                HStack(spacing: 3) { TKIcon("circle-check", size: 13); Text(c) }.tkFont(.labelSm).foregroundStyle(TK.textTertiary).fixedSize()
-            }
-            ForEach(task.labels.prefix(2), id: \.id) { TKTag(text: $0.name, tone: $0.tone, size: .sm).fixedSize() }
-            if let due = task.due { TKDueBadge(date: due, status: task.dueStatus, size: .sm).fixedSize() }
-            if let a = task.assignees.first { TKAvatar(name: a.name, src: a.avatar, color: a.color, size: .sm) } else { Color.clear.frame(width: 24, height: 24) }
         }
         .padding(.leading, 12 + CGFloat(indent) * 22)
         .padding(.trailing, 12)
-        .frame(height: 44)
         .background(selected ? TK.surfaceAccentSubtle : .clear)
         .contentShape(.rect)
         .onTapGesture(perform: onOpen)
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: Text(task.done ? "Reopen" : "Complete"), onToggle)
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var check: some View {
+        TKCheckbox(checked: task.done, size: 15, label: task.done ? "Reopen \(task.title)" : "Complete \(task.title)", toggle: onToggle)
+    }
+
+    @ViewBuilder private var dot: some View {
+        if let p = task.priority { Circle().fill(p.color).frame(width: 7, height: 7).accessibilityLabel(Text("\(p.label) priority")) }
+    }
+
+    private var title: some View {
+        Text(task.title).tkFont(.bodySm).foregroundStyle(task.done ? TK.textTertiary : TK.textPrimary).strikethrough(task.done)
+    }
+
+    private func parentName(_ name: String) -> some View { Text(name).tkFont(.meta).foregroundStyle(TK.textTertiary).lineLimit(1) }
+
+    @ViewBuilder private var details: some View {
+        if let c = task.checklist {
+            HStack(spacing: 3) { TKIcon("circle-check", size: 13); Text(c) }.tkFont(.labelSm).foregroundStyle(TK.textTertiary).fixedSize()
+        }
+        ForEach(task.labels.prefix(2), id: \.id) { TKTag(text: $0.name, tone: $0.tone, size: .sm).fixedSize() }
+        if let due = task.due { TKDueBadge(date: due, status: task.dueStatus, size: .sm).fixedSize() }
+    }
+
+    @ViewBuilder private var person: some View {
+        if let a = task.assignees.first { TKAvatar(name: a.name, src: a.avatar, color: a.color, size: .sm) } else { Color.clear.frame(width: 24, height: 24) }
     }
 }
 

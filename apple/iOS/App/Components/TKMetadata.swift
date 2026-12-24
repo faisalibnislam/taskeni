@@ -187,7 +187,7 @@ struct TKBoardIcon: View {
     }
 
     var body: some View {
-        TKIcon(board.str("icon") ?? "columns-3", size: size.icon, strokeWidth: size == .xs || size == .sm ? 1.75 : 1.6)
+        TKIcon(board.str("icon") ?? "columns-3", size: size.icon, strokeWidth: size == .xs || size == .sm ? 1.75 : 1.6).dynamicTypeSize(.large)
             .foregroundStyle(TK.ink)
             .frame(width: size.tile, height: size.tile)
             .background(TKBoardColor.color(stored: board.str("color"), id: board.id), in: .rect(cornerRadius: size.radius))
@@ -234,8 +234,17 @@ struct TKSegmented<Value: Hashable>: View {
     var fullWidth = false
 
     enum Size { case sm, md }
+    @ScaledMetric private var textScale: CGFloat = 1
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
+        if textSize.isAccessibilitySize {
+            // Wider than the page at these sizes: it scrolls sideways.
+            ViewThatFits(in: .horizontal) { bar; ScrollView(.horizontal) { bar }.scrollIndicators(.hidden) }
+        } else { bar }
+    }
+
+    private var bar: some View {
         HStack(spacing: 2) {
             ForEach(options.indices, id: \.self) { i in
                 let o = options[i]
@@ -248,7 +257,7 @@ struct TKSegmented<Value: Hashable>: View {
                     .tkFont(.control(size == .md ? 13 : 12))
                     .foregroundStyle(on ? TK.textPrimary : TK.textSecondary)
                     .padding(.horizontal, size == .md ? 12 : 8)
-                    .frame(height: size == .md ? 32 : 28)
+                    .frame(height: (size == .md ? 32 : 28) * max(1, textScale))
                     .frame(maxWidth: fullWidth ? .infinity : nil)
                     .background {
                         if on {
