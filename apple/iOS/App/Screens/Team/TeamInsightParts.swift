@@ -13,7 +13,7 @@ struct TeamTile<Note: View, Content: View, Footer: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text(title).tkFont(.label).foregroundStyle(TK.textSecondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                Text(title).tkLine(.label).foregroundStyle(TK.textSecondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
                 note.fixedSize()
             }
             .frame(minHeight: 32).padding(.bottom, 8)
@@ -55,7 +55,7 @@ struct TeamTileNote: View {
             if let icon { TKIcon(icon, size: 12) }
             Text(text).lineLimit(1)
         }
-        .tkFont(.labelSm).foregroundStyle(fg).padding(.horizontal, 8).frame(minHeight: 24)
+        .tkLine(.labelSm).foregroundStyle(fg).padding(.horizontal, 8).frame(minHeight: 24)
         .background(bg, in: .rect(cornerRadius: 8))
         .overlay { if tone == .neutral { RoundedRectangle(cornerRadius: 9).stroke(TK.borderSubtle, lineWidth: 1).padding(-0.5) } }
     }
@@ -69,11 +69,13 @@ struct TeamHeadline: View {
     let value: String
     var ink: Color = TK.textPrimary
     let caption: String
+    @ScaledMetric(relativeTo: .footnote) private var scale: CGFloat = 1
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(value).tkFont(.teamMetric).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6)
-            Text(caption).tkFont(TKType(size: 12, weight: .regular, lineHeight: 1.35, relativeTo: .footnote)).foregroundStyle(TK.textTertiary).lineLimit(2, reservesSpace: true)
+            Text(value).tkLine(.teamMetric).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text(caption).tkLine(TKType(size: 12, weight: .regular, lineHeight: 1.35, relativeTo: .footnote)).foregroundStyle(TK.textTertiary)
+                .lineLimit(2).frame(minHeight: 32.4 * scale, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -103,7 +105,7 @@ struct TeamInsightRow<Leading: View, Right: View>: View {
     private var label: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) { leading; Text(title).tkFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1) }
+                HStack(spacing: 8) { leading; Text(title).tkLine(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1) }
                 if let sub { TeamMeta(sub).lineLimit(1) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -132,7 +134,7 @@ struct TeamFigure: View {
     let text: String
     var ink: Color = TK.textPrimary
     init(_ text: String, ink: Color = TK.textPrimary) { self.text = text; self.ink = ink }
-    var body: some View { Text(text).tkFont(.control(13)).monospacedDigit().foregroundStyle(ink) }
+    var body: some View { Text(text).tkLine(.control(13)).monospacedDigit().foregroundStyle(ink) }
 }
 
 /// A thin bar filled to a share.
@@ -186,7 +188,7 @@ struct TeamWeekLabels: View {
         HStack(spacing: 8) {
             ForEach(weeks) { w in
                 Text(w.id == 7 ? "Now" : w.id == 0 || w.id == 4 ? w.label : "")
-                    .tkFont(TKType.meta.with(size: 10.5)).foregroundStyle(TK.textTertiary).fixedSize()
+                    .tkLine(TKType.meta.with(size: 10.5)).foregroundStyle(TK.textTertiary).fixedSize()
                     // Wider than its column, a label starts at the column's left edge, as on the web.
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: w.id == 7 ? .center : .leading)
             }

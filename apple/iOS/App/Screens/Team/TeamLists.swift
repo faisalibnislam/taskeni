@@ -62,7 +62,7 @@ struct TeamTasksSheet: View {
             if shown.isEmpty {
                 VStack(spacing: 8) {
                     TKIcon("circle-check", size: 22).foregroundStyle(TK.textTertiary)
-                    Text(tasks.isEmpty ? "No tasks here." : "No task matches “\(query.trimmingCharacters(in: .whitespaces))”.").tkFont(.bodySm).foregroundStyle(TK.textSecondary)
+                    Text(tasks.isEmpty ? "No tasks here." : "No task matches “\(query.trimmingCharacters(in: .whitespaces))”.").tkLine(.bodySm).foregroundStyle(TK.textSecondary)
                 }
                 .padding(.vertical, 28).frame(maxWidth: .infinity)
             } else if grouped && boards > 1 {
@@ -72,7 +72,7 @@ struct TeamTasksSheet: View {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 8) {
                                 TKBoardIcon(board: s.boards[id] ?? ["id": .string(id)], size: .xs)
-                                Text(name(id)).tkFont(.label).foregroundStyle(TK.textPrimary)
+                                Text(name(id)).tkLine(.label).foregroundStyle(TK.textPrimary)
                                 TeamMeta("\(items.count)")
                             }
                             .padding(.vertical, 4).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
@@ -100,7 +100,7 @@ struct TeamTasksSheet: View {
             Text("\(n)").monospacedDigit().foregroundStyle(danger ? TK.textDanger : TK.textPrimary)
             Text(label).foregroundStyle(danger ? TK.textDanger : TK.textSecondary)
         }
-        .tkFont(.labelSm).padding(.horizontal, 12).padding(.vertical, 4)
+        .tkLine(.labelSm).padding(.horizontal, 12).padding(.vertical, 4)
         .background(danger ? TK.surfaceDangerSubtle : TK.surfaceMuted, in: .rect(cornerRadius: 8))
         .fixedSize().accessibilityElement(children: .combine)
     }
@@ -134,7 +134,7 @@ struct TeamTaskLine: View {
             Button(action: open) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(t.title).tkFont(TKType.label.with(size: 13)).foregroundStyle(t.done ? TK.textTertiary : TK.textPrimary)
+                        Text(t.title).tkLine(TKType.label.with(size: 13)).foregroundStyle(t.done ? TK.textTertiary : TK.textPrimary)
                         HStack(spacing: 8) {
                             if let board { TKBoardIcon(board: board, size: .xs) }
                             TeamMeta(place)
@@ -217,7 +217,7 @@ struct TeamViewAll: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) { Text("View all \(TeamMath.grouped(count)) \(noun)"); TKIcon("arrow-right", size: 14) }
-                .tkFont(.control(13)).foregroundStyle(TK.textSecondary)
+                .tkLine(.control(13)).foregroundStyle(TK.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: 34)
                 .background(TK.surfaceDefault, in: .rect(cornerRadius: 5))
                 .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(TK.borderSubtle, lineWidth: 1))

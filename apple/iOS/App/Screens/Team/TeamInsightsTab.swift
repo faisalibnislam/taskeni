@@ -59,7 +59,7 @@ struct TeamTimeCard: View {
             Button { router.go(.person(u.id)) } label: {
                 HStack(spacing: 12) {
                     TKAvatar(u, size: .xs).frame(width: 24, alignment: .leading)
-                    Text(u.name).tkFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1).frame(minWidth: 0, maxWidth: 130, alignment: .leading)
+                    Text(u.name).tkLine(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1).frame(width: 130, alignment: .leading)
                     GeometryReader { g in
                         RoundedRectangle(cornerRadius: 4).fill(TK.surfacePage)
                             .overlay(alignment: .leading) { RoundedRectangle(cornerRadius: 4).fill(over ? TK.stateWarning : TeamInk.data[2]).frame(width: g.size.width * min(1, ratio / most)) }
@@ -108,11 +108,11 @@ struct TeamGlanceCard: View {
             }
             .padding(.top, 16)
             if let prose {
-                (Text(prose).foregroundStyle(TK.textPrimary) + Text(" (by Keni AI)").foregroundStyle(TK.textTertiary)).tkFont(.bodySm)
+                (Text(prose).foregroundStyle(TK.textPrimary) + Text(" (by Keni AI)").foregroundStyle(TK.textTertiary)).tkLine(.bodySm)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 16)
             }
             if g.rows.isEmpty {
-                Text("No boards yet. Create one and its tasks show up here.").tkFont(.bodySm).foregroundStyle(TK.textTertiary).padding(.top, 16)
+                Text("No boards yet. Create one and its tasks show up here.").tkLine(.bodySm).foregroundStyle(TK.textTertiary).padding(.top, 16)
             } else if g.rows.count > 3 {
                 // Three rows show with the top of the next one peeking out; the rest scroll, to the card's edge.
                 TeamScroll(maxHeight: 378, spacing: 12, cutTop: false, cutBottom: false, bleed: 0, bottom: 18) { ForEach(g.rows.prefix(12)) { row($0) { t, ts in open = TeamTaskList(t, ts) } } }
@@ -146,8 +146,8 @@ struct TeamGlanceCard: View {
     private func tile(_ tasks: [TeamTask], _ label: String, _ title: String, ink: Color, bg: Color) -> some View {
         Button { open = TeamTaskList(title, tasks) } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(tasks.count)").tkFont(.teamMetric).foregroundStyle(tasks.isEmpty ? TK.textPrimary : ink)
-                Text(label).tkFont(.labelSm).foregroundStyle(TK.textSecondary)
+                Text("\(tasks.count)").tkLine(.teamMetric).foregroundStyle(tasks.isEmpty ? TK.textPrimary : ink)
+                Text(label).tkLine(.labelSm).foregroundStyle(TK.textSecondary)
             }
             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
             .background(tasks.isEmpty ? TK.surfacePage : bg, in: .rect(cornerRadius: 7)).contentShape(.rect)
@@ -187,13 +187,13 @@ struct TeamGlanceRow: View {
         VStack(alignment: .leading, spacing: 12) {
             TeamFlex(spacing: 8) {
                 TKBoardIcon(board: row.board, size: .sm)
-                Text(name).tkFont(TKType.label.with(size: 13)).foregroundStyle(TK.textPrimary).lineLimit(1)
+                Text(name).tkLine(TKType.label.with(size: 13)).foregroundStyle(TK.textPrimary).lineLimit(1)
                 if let health { TeamPill(health.status, text: health.open > 0 ? health.status.label : "All done").accessibilityHint(Text(health.why.joined(separator: ", "))) }
                 Color.clear.frame(height: 1).flex(basis: 0, grow: 1)
                 if !row.week.done.isEmpty || !row.week.slipped.isEmpty { TeamMeta("This week") }
                 chip(row.week.done, "done", TK.textSuccess, TK.surfaceSuccessSubtle)
                 chip(row.week.slipped, "missed", TK.textDanger, TK.surfaceDangerSubtle)
-                Text("\(row.total) \(row.total == 1 ? "task" : "tasks") · \(row.percent)% done").tkFont(.labelSm).foregroundStyle(TK.textTertiary).padding(.leading, 8)
+                Text("\(row.total) \(row.total == 1 ? "task" : "tasks") · \(row.percent)% done").tkLine(.labelSm).foregroundStyle(TK.textTertiary).padding(.leading, 8)
             }
             HStack(spacing: 12) {
                 spark(row.done, "done", TK.stateSuccess, TK.textSuccess)
@@ -218,7 +218,7 @@ struct TeamGlanceRow: View {
     @ViewBuilder private func chip(_ tasks: [TeamTask], _ label: String, _ ink: Color, _ bg: Color) -> some View {
         if !tasks.isEmpty {
             Button { show("\(row.name) · \(label) this week", tasks) } label: {
-                Text("\(tasks.count) \(label)").tkFont(.labelSm).monospacedDigit().foregroundStyle(ink).padding(.horizontal, 8).frame(minHeight: 22)
+                Text("\(tasks.count) \(label)").tkLine(.labelSm).monospacedDigit().foregroundStyle(ink).padding(.horizontal, 8).frame(minHeight: 22)
                     .background(bg, in: .rect(cornerRadius: 4)).contentShape(.rect)
             }
             .buttonStyle(.plain).tkHitSlop(36)
@@ -283,8 +283,8 @@ struct TeamOverviewCard: View {
             }
             .padding(.bottom, 20)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(b.total)").tkFont(TKType.metric.with(tracking: -0.055)).foregroundStyle(TK.textPrimary)
-                Text("tasks across \(boards) \(boards == 1 ? "board" : "boards") · \(b.donePercent)% done").tkFont(.label).foregroundStyle(TK.textTertiary)
+                Text("\(b.total)").tkLine(TKType.metric.with(tracking: -0.055)).foregroundStyle(TK.textPrimary)
+                Text("tasks across \(boards) \(boards == 1 ? "board" : "boards") · \(b.donePercent)% done").tkLine(.label).foregroundStyle(TK.textTertiary)
             }
             .accessibilityElement(children: .combine)
             TeamGrid(minimum: 260, spacing: 12) {
@@ -310,9 +310,9 @@ struct TeamOverviewCard: View {
     private func tile(_ title: String, _ value: Int, _ caption: String, ink: Color = TK.textPrimary, _ parts: [Part]) -> some View {
         let total = Double(max(1, parts.reduce(0) { $0 + $1.tasks.count }))
         return VStack(alignment: .leading, spacing: 0) {
-            Text(title).tkFont(.label).foregroundStyle(TK.textSecondary).accessibilityAddTraits(.isHeader)
+            Text(title).tkLine(.label).foregroundStyle(TK.textSecondary).accessibilityAddTraits(.isHeader)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(value)").tkFont(.teamMetric).foregroundStyle(ink)
+                Text("\(value)").tkLine(.teamMetric).foregroundStyle(ink)
                 TeamMeta(caption)
             }
             .padding(.top, 8).accessibilityElement(children: .combine)
@@ -321,7 +321,7 @@ struct TeamOverviewCard: View {
                 Button { open = TeamTaskList(p.title ?? p.label, p.tasks) } label: {
                     HStack(spacing: 8) {
                         RoundedRectangle(cornerRadius: 2).fill(p.color).frame(width: 8, height: 8)
-                        Text(p.label).tkFont(.bodySm).foregroundStyle(TK.textSecondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(p.label).tkLine(.bodySm).foregroundStyle(TK.textSecondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                         TeamFigure("\(p.tasks.count)", ink: p.tasks.isEmpty ? TK.textTertiary : p.ink)
                     }
                     .padding(8).contentShape(.rect)

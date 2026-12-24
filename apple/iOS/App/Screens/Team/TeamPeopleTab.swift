@@ -52,7 +52,7 @@ struct TeamPeopleCard: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 RoundedRectangle(cornerRadius: 2).fill(b.bar).frame(width: 8, height: 8)
-                Text(b.label).tkFont(.label).foregroundStyle(TK.textPrimary)
+                Text(b.label).tkLine(.label).foregroundStyle(TK.textPrimary)
                 TeamMeta("\(list.count)")
             }
             .padding(.bottom, 4)
@@ -78,7 +78,7 @@ struct TeamPeopleCard: View {
             Button { withAnimation(TKMotion.fast) { showNew.toggle() } } label: {
                 HStack(spacing: 12) {
                     TKIcon(showNew ? "chevron-up" : "chevron-down", size: 14).foregroundStyle(TK.textTertiary)
-                    Text(TeamBand.new.label).tkFont(.label).foregroundStyle(TK.textPrimary)
+                    Text(TeamBand.new.label).tkLine(.label).foregroundStyle(TK.textPrimary)
                     TeamMeta("\(fresh.count) · " + TeamBand.new.rule.lowercased())
                     Spacer(minLength: 0)
                     TKAvatarGroup(people: fresh.compactMap { index.person($0.userId) }.map { ($0.name, $0.avatar, $0.color) }, max: 6, size: .sm)
@@ -109,12 +109,12 @@ struct TeamPersonRow: View {
                 HStack(spacing: 12) {
                     TKAvatar(person)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(person.name).tkFont(.control(13)).foregroundStyle(TK.textPrimary)
+                        Text(person.name).tkLine(.control(13)).foregroundStyle(TK.textPrimary)
                         TeamMeta(record.reason)
                     }
                     .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(record.percent).tkFont(TKType(size: 22, weight: .light, lineHeight: 1, tracking: -0.03, relativeTo: .title2)).monospacedDigit()
+                        Text(record.percent).tkLine(TKType(size: 22, weight: .light, lineHeight: 1, tracking: -0.03, relativeTo: .title2)).monospacedDigit()
                             .foregroundStyle(record.overdueNow >= 3 ? TK.textDanger : TK.textPrimary)
                         TeamMeta(record.due > 0 ? "\(record.onTime) of \(record.due)" : "on time")
                     }
@@ -169,7 +169,7 @@ struct TeamWatchlist: View {
                 HStack(spacing: 12) {
                     icon()
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(name).tkFont(.control(13)).foregroundStyle(TK.textPrimary)
+                        Text(name).tkLine(.control(13)).foregroundStyle(TK.textPrimary)
                         TeamMeta(why)
                     }
                     .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)

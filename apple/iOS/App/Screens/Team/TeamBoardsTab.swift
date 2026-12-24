@@ -16,6 +16,7 @@ struct TeamBoardsTable: View {
     @Environment(Engine.self) private var engine
     @Environment(Router.self) private var router
     @State private var sort: (key: String, asc: Bool) = ("health", false)
+    @State private var width: CGFloat = 0
 
     static func order(_ key: String) -> (TeamIndex.BoardHealth, TeamIndex.BoardHealth) -> Double {
         switch key {
@@ -35,8 +36,15 @@ struct TeamBoardsTable: View {
         let rows = index.health.teamSorted(Self.order(sort.key))
         VStack(alignment: .leading, spacing: 0) {
             TeamCardHead("All boards")
-            TKDataTable(columns: columns, rows: rows, sort: sort, onSort: { key in sort = (key, sort.key == key ? !sort.asc : false) },
-                        onOpen: { router.go(.board($0.id, view: nil)) })
+            // The whole table scrolls sideways, to the card's edges.
+            ScrollView(.horizontal) {
+                TKDataTable(columns: columns, rows: rows, sort: sort, onSort: { key in sort = (key, sort.key == key ? !sort.asc : false) },
+                            onOpen: { router.go(.board($0.id, view: nil)) })
+                    .frame(width: max(width, columns.reduce(0) { $0 + $1.width })).padding(.horizontal, 20)
+            }
+            .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .padding(.horizontal, -20)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
         .teamCard()
     }
@@ -44,7 +52,7 @@ struct TeamBoardsTable: View {
     private var columns: [TKDataTable<TeamIndex.BoardHealth>.Column] {
         [
             .init("name", "Board", width: 212, sortable: true) { r in
-                HStack(spacing: 8) { TKBoardIcon(board: r.board, size: .xs); Text(r.name).tkFont(.control(13)).lineLimit(1) }
+                HStack(spacing: 8) { TKBoardIcon(board: r.board, size: .xs); Text(r.name).tkLine(.control(13)).lineLimit(1) }
                     .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
             },
             .init("health", "Health", width: 134, sortable: true) { r in TeamPill(r.status).accessibilityLabel(Text(r.status.label + ": " + r.why.joined(separator: ", "))) },
@@ -55,7 +63,7 @@ struct TeamBoardsTable: View {
             .init("review", "In review", width: 110, alignment: .trailing, sortable: true) { num($0.review) },
             .init("unassigned", "No one", width: 98, alignment: .trailing, sortable: true) { num($0.unassigned) },
             .init("pin", "", width: 60, alignment: .trailing) { r in
-                TeamPinButton(on: engine.teamWatch.boards.contains(r.id), name: r.name) { engine.toggleTeamWatch(board: r.id) }.padding(.vertical, -4)
+                TeamPinButton(on: engine.teamWatch.boards.contains(r.id), name: r.name) { engine.toggleTeamWatch(board: r.id) }
             },
         ]
     }
@@ -110,7 +118,7 @@ struct TeamBoardGrid: View {
                 TK.surfaceDefault.frame(width: names, height: head).offset(x: offset.x).zIndex(2)
                 ForEach(g.boards, id: \.id) { b in
                     Button { router.go(.board(b.id, view: nil)) } label: {
-                        Text(b.string("name")).tkFont(.meta).foregroundStyle(TK.textSecondary).lineLimit(1)
+                        Text(b.string("name")).tkLine(.meta).foregroundStyle(TK.textSecondary).lineLimit(1)
                             .frame(width: 104, alignment: .leading)
                             .rotationEffect(.degrees(-90)).frame(width: cell, height: 104)
                             .padding(.bottom, 8).contentShape(.rect)
@@ -125,17 +133,17 @@ struct TeamBoardGrid: View {
                     Button { router.go(.person(r.id)) } label: {
                         HStack(spacing: 8) {
                             TKAvatar(r.person, size: .xs)
-                            Text(r.person.name).tkFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1)
+                            Text(r.person.name).tkLine(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1)
                         }
                         .padding(.trailing, 8).frame(width: names, height: rowH, alignment: .leading).background(TK.surfaceDefault).contentShape(.rect)
                     }
                     .buttonStyle(.plain).offset(x: offset.x).zIndex(1)
                     ForEach(g.boards, id: \.id) { b in box(r, b, r.cells[b.id], g.max) }
-                    Text("\(r.open)").tkFont(.labelSm).monospacedDigit().foregroundStyle(TK.textPrimary).padding(.horizontal, 8).frame(width: 48, alignment: .trailing)
+                    Text("\(r.open)").tkLine(.labelSm).monospacedDigit().foregroundStyle(TK.textPrimary).padding(.horizontal, 8).frame(width: 48, alignment: .trailing)
                 }
             }
         }
-        .padding(.horizontal, 20).padding(.bottom, 12)
+        .padding(gap).padding(.horizontal, 20).padding(.bottom, 12)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
     }
 
@@ -144,7 +152,7 @@ struct TeamBoardGrid: View {
             let n = c.tasks.count
             let mix = Double(TeamMath.round(18 + Double(n) / Double(most) * 62))
             Button { open = TeamTaskList("\(r.person.first) on \(b.string("name"))", c.tasks) } label: {
-                Text("\(n)").tkFont(.labelSm).monospacedDigit().foregroundStyle(mix > 55 ? Color(hex: 0x1B1A14) : TK.textPrimary)
+                Text("\(n)").tkLine(.labelSm).monospacedDigit().foregroundStyle(mix > 55 ? Color(hex: 0x1B1A14) : TK.textPrimary)
                     .frame(width: cell, height: rowH)
                     .background(TeamInk.data[1].mix(with: TK.surfacePage, by: 1 - mix / 100, in: .device))
                     .overlay(alignment: .topTrailing) {

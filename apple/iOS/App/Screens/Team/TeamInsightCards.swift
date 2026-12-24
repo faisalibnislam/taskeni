@@ -53,7 +53,7 @@ struct TeamPaceCard: View {
                 let b = pace.backlog
                 Text("Backlog \(strong(b > 0 ? "+\(b)" : b < 0 ? "−\(-b)" : "±0", b > 0 ? TK.textDanger : TK.textSuccess)) in 14 days \(Text("(\(pace.created14) created, \(pace.done14) done)").foregroundStyle(TK.textTertiary))")
             }
-            .tkFont(.bodySm).foregroundStyle(TK.textSecondary).padding(.top, 12)
+            .tkLine(.bodySm).foregroundStyle(TK.textSecondary).padding(.top, 12)
         }
     }
 
@@ -75,7 +75,7 @@ struct TeamPaceCard: View {
                     }
                     .teamTaskMenu(t.id)
                 }
-                if rows.isEmpty { Text("No open work.").tkFont(.bodySm).foregroundStyle(TK.textTertiary) }
+                if rows.isEmpty { Text("No open work.").tkLine(.bodySm).foregroundStyle(TK.textTertiary) }
             }
             .padding(.top, 8)
         } footer: {
@@ -100,7 +100,7 @@ struct TeamPaceCard: View {
                 .accessibilityHint(Text("Lowest first. 80%+ is healthy; under 60% means due dates are slipping."))
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(groups.prefix(4)) { rateRow($0, show) }
-                if groups.isEmpty { Text("Shows up once tasks with due dates get done.").tkFont(.bodySm).foregroundStyle(TK.textTertiary) }
+                if groups.isEmpty { Text("Shows up once tasks with due dates get done.").tkLine(.bodySm).foregroundStyle(TK.textTertiary) }
             }
             .padding(.top, 8)
         } footer: {
@@ -182,14 +182,14 @@ struct TeamDeepDiveCard: View {
             TeamWeekLabels(weeks: dive.columns.map(\.week))
         } footer: {
             if dive.series.isEmpty {
-                Text("Nothing completed by assigned people in 8 weeks.").tkFont(.bodySm).foregroundStyle(TK.textTertiary).padding(.top, 12)
+                Text("Nothing completed by assigned people in 8 weeks.").tkLine(.bodySm).foregroundStyle(TK.textTertiary).padding(.top, 12)
             } else {
                 FlowRow(spacing: 16, lineSpacing: 8) {
                     ForEach(dive.series) { s in
                         HStack(spacing: 8) {
                             RoundedRectangle(cornerRadius: 2).fill(color(s)).frame(width: 8, height: 8)
                             TeamMeta(s.name, color: TK.textSecondary)
-                            Text("\(s.total)").tkFont(TKType.meta.with(weight: .medium)).foregroundStyle(TK.textPrimary)
+                            Text("\(s.total)").tkLine(TKType.meta.with(weight: .medium)).foregroundStyle(TK.textPrimary)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -231,7 +231,7 @@ struct TeamDeepDiveCard: View {
             TeamTileNote(worst?.name ?? "Flowing", warns: slow)
         } content: {
             ForEach(dive.stages.prefix(5)) { stageRow($0, show) }
-            if dive.stages.isEmpty { Text("No open work.").tkFont(.bodySm).foregroundStyle(TK.textTertiary) }
+            if dive.stages.isEmpty { Text("No open work.").tkLine(.bodySm).foregroundStyle(TK.textTertiary) }
         } footer: {
             HStack(spacing: 8) {
                 if dive.stages.count > 5 { TKButton("All \(TeamMath.grouped(dive.stages.count)) stages", iconRight: "arrow-right", variant: .subtle, size: .sm) { allStages = true } }
@@ -279,7 +279,7 @@ private struct TeamMeasured: View {
         Button { open = true } label: { TeamMeta("How it’s measured ⓘ") }
             .buttonStyle(.plain).tkHitSlop()
             .popover(isPresented: $open) {
-                Text("Time since each open task entered its current list, grouped by list name across boards.").tkFont(.meta).foregroundStyle(TK.textInverse)
+                Text("Time since each open task entered its current list, grouped by list name across boards.").tkLine(.meta).foregroundStyle(TK.textInverse)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).padding(.vertical, 8).frame(width: 240, alignment: .leading)
                     .presentationBackground(TK.surfaceInverse).presentationCompactAdaptation(.popover)
             }
@@ -331,7 +331,7 @@ struct TeamSignalsCard: View {
             TeamHeadline(value: TeamMath.tenth(TeamMath.median(sg.inProgress.map { Double($0.tasks.count) }) ?? 0), caption: "tasks in progress per person (median), most first")
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(sg.inProgress.prefix(4)) { progressRow($0, show) }
-                if sg.inProgress.isEmpty { Text("Nothing in progress.").tkFont(.bodySm).foregroundStyle(TK.textTertiary) }
+                if sg.inProgress.isEmpty { Text("Nothing in progress.").tkLine(.bodySm).foregroundStyle(TK.textTertiary) }
             }
             .padding(.top, 8)
         } footer: { all(sg.inProgress.count, "people", .progress) }
@@ -354,7 +354,7 @@ struct TeamSignalsCard: View {
             TeamHeadline(value: "\(sg.growing)", ink: sg.growing > 0 ? TK.textDanger : TK.textPrimary, caption: "boards adding 5+ more tasks than they finished, last 14 days")
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(sg.growth.prefix(4)) { growthRow($0, show) }
-                if sg.growth.isEmpty { Text("No boards changed in 14 days.").tkFont(.bodySm).foregroundStyle(TK.textTertiary) }
+                if sg.growth.isEmpty { Text("No boards changed in 14 days.").tkLine(.bodySm).foregroundStyle(TK.textTertiary) }
             }
             .padding(.top, 8)
         } footer: { all(sg.growth.count, "boards", .growth) }
@@ -377,7 +377,7 @@ struct TeamSignalsCard: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    ForEach(TeamSignals.weekdays, id: \.self) { Text($0).tkFont(TKType.meta.with(size: 10.5)).foregroundStyle(TK.textTertiary).fixedSize().frame(minWidth: 0, maxWidth: .infinity) }
+                    ForEach(TeamSignals.weekdays, id: \.self) { Text($0).tkLine(TKType.meta.with(size: 10.5)).foregroundStyle(TK.textTertiary).fixedSize().frame(minWidth: 0, maxWidth: .infinity) }
                 }
                 .accessibilityHidden(true)
             }
@@ -441,7 +441,7 @@ struct TeamLoadCard: View {
                     HStack(spacing: 8) {
                         TKIcon("user", size: 14).foregroundStyle(TK.textTertiary)
                         Text("\(Text(TeamMath.grouped(none.count)).font(TKType.bodySm.with(weight: .medium).font).foregroundStyle(TK.textPrimary)) open \(none.count == 1 ? "task has" : "tasks have") no one assigned")
-                            .tkFont(.bodySm).foregroundStyle(TK.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
+                            .tkLine(.bodySm).foregroundStyle(TK.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
                         TKIcon("arrow-right", size: 14).foregroundStyle(TK.textTertiary)
                     }
                     .padding(.horizontal, 12).padding(.vertical, 8)
@@ -451,7 +451,7 @@ struct TeamLoadCard: View {
             }
             VStack(spacing: 8) { ForEach(list.prefix(5)) { card($0) } }
             if list.isEmpty {
-                Text(people.isEmpty ? "No one on this workspace yet." : "No one matches “\(query.trimmingCharacters(in: .whitespaces))”.").tkFont(.bodySm).foregroundStyle(TK.textTertiary).padding(.top, 12)
+                Text(people.isEmpty ? "No one on this workspace yet." : "No one matches “\(query.trimmingCharacters(in: .whitespaces))”.").tkLine(.bodySm).foregroundStyle(TK.textTertiary).padding(.top, 12)
             }
             if list.count > 5 { TeamViewAll(count: list.count, noun: words.isEmpty ? "people" : "matches") { everyone = true }.padding(.top, 8) }
         }
@@ -487,7 +487,7 @@ struct TeamLoadPerson: View {
                 HStack(spacing: 12) {
                     TKAvatar(p.person)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(p.name).tkFont(.control(13)).foregroundStyle(TK.textPrimary)
+                        Text(p.name).tkLine(.control(13)).foregroundStyle(TK.textPrimary)
                         TeamMeta(p.role)
                     }
                     .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
@@ -497,7 +497,7 @@ struct TeamLoadPerson: View {
                     case nil: EmptyView()
                     }
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text("\(p.open)").tkFont(.teamMetric).foregroundStyle(TK.textPrimary)
+                        Text("\(p.open)").tkLine(.teamMetric).foregroundStyle(TK.textPrimary)
                         TeamMeta("open")
                     }
                     .fixedSize()
@@ -507,7 +507,7 @@ struct TeamLoadPerson: View {
                     ForEach(parts, id: \.2) { n, color, label in
                         HStack(spacing: 8) {
                             RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 8, height: 8)
-                            Text("\(n)").tkFont(TKType.meta.with(weight: .medium)).foregroundStyle(label == "overdue" && n > 0 ? TK.textDanger : TK.textPrimary)
+                            Text("\(n)").tkLine(TKType.meta.with(weight: .medium)).foregroundStyle(label == "overdue" && n > 0 ? TK.textDanger : TK.textPrimary)
                             TeamMeta(label, color: TK.textSecondary)
                         }
                     }
@@ -532,7 +532,7 @@ struct TeamActivityCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 TeamTitle("Team activity")
-                Text("\(acts.count)").tkFont(.labelSm).foregroundStyle(TK.textTertiary)
+                Text("\(acts.count)").tkLine(.labelSm).foregroundStyle(TK.textTertiary)
                 Spacer(minLength: 0)
                 if !acts.isEmpty { TKButton("See all", iconRight: "arrow-right", variant: .subtle, size: .sm) { router.go(.activity) } }
             }
@@ -558,11 +558,14 @@ struct TeamActivityCard: View {
                     RoundedRectangle(cornerRadius: 1).fill(TK.surfaceMuted).frame(width: 2).frame(minHeight: 8, maxHeight: .infinity)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(strong(first)) \(a.text) \(strong(a.task.title))")
-                        .tkFont(TKType(size: 13, weight: .regular, lineHeight: 1.4, relativeTo: .subheadline)).foregroundStyle(TK.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    // The task's name keeps to one piece: beside the sentence when it fits, else on its own line.
+                    ViewThatFits(in: .horizontal) {
+                        Text("\(strong(first)) \(a.text) \(strong(a.task.title))").lineLimit(1)
+                        Text("\(strong(first)) \(a.text)\n\(strong(a.task.title))").fixedSize(horizontal: false, vertical: true)
+                    }
+                    .tkLine(TKType(size: 13, weight: .regular, lineHeight: 1.4, relativeTo: .subheadline)).foregroundStyle(TK.textSecondary)
                     Text("\(index.boardName(a.task.boardId)) · \(T.relTime(a.at))").textCase(.uppercase)
-                        .tkFont(TKType(size: 10.5, weight: .regular, lineHeight: 1.2, relativeTo: .caption2)).foregroundStyle(TK.textTertiary)
+                        .tkLine(TKType(size: 10.5, weight: .regular, lineHeight: 1.2, relativeTo: .caption2)).foregroundStyle(TK.textTertiary)
                 }
                 .multilineTextAlignment(.leading)
                 .padding(.top, 3).padding(.bottom, 12).frame(maxWidth: .infinity, alignment: .leading)

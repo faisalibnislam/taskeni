@@ -26,7 +26,7 @@ struct TeamScreen: View {
         let aiOn = ai.value?["configured"].bool == true && ai.value?["enabled"].bool == true
         Page {
             TeamFlex(spacing: 16) {
-                Text("Team monitoring").tkFont(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
+                Text("Team monitoring").tkLine(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
                 if manager && aiOn {
                     TKButton("Brief me", icon: "keni-ai", variant: .keni, size: .sm, loading: writing, action: brief)
                         .disabled(ui.ranking.value == nil || ui.ranking.value == .null)
@@ -37,7 +37,7 @@ struct TeamScreen: View {
                 let x = ui.index(s)
                 TeamScopeBar(ui: ui).padding(.top, 16)
                 if let briefing { TeamBriefingCard(points: briefing) { self.briefing = nil }.padding(.top, 16) }
-                TKTabs(items: tabs(x), selection: $tab).padding(.top, 16).padding(.bottom, 16)
+                TKTabs(items: tabs(x), selection: $tab).padding(.top, 12).padding(.bottom, 16)
                 switch tab {
                 case .people:
                     TeamWatchlist(index: x, ranking: ui.ranking)
@@ -100,7 +100,7 @@ struct TeamScopeBar: View {
         let boards = T.visibleBoards(s, s.userId).filter { !$0.bool("archived") }
         let picked = ui.scope.filter { s.boards[$0] != nil }
         TeamFlex {
-            Text("Team analytics").textCase(.uppercase).tkFont(.section).foregroundStyle(TK.textSecondary)
+            Text("Team analytics").textCase(.uppercase).tkLine(.section).foregroundStyle(TK.textSecondary)
             TeamMeta("for")
             Button { open = true } label: {
                 HStack(spacing: 8) {
@@ -108,7 +108,7 @@ struct TeamScopeBar: View {
                     Text(picked.isEmpty ? "All boards" : picked.count == 1 ? s.boards[picked[0]]?.string("name") ?? "" : "\(picked.count) boards").lineLimit(1)
                     TKIcon("chevron-down", size: 14).foregroundStyle(TK.textTertiary)
                 }
-                .tkFont(.control(13)).foregroundStyle(TK.textPrimary)
+                .tkLine(.control(13)).foregroundStyle(TK.textPrimary)
                 .padding(.horizontal, 12).frame(minHeight: 30)
                 .background(TK.surfaceDefault, in: .rect(cornerRadius: 5))
                 .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(TK.borderDefault, lineWidth: 1))
@@ -145,7 +145,7 @@ struct TeamScopeBar: View {
                     HStack(spacing: 8) {
                         TKCheckbox(checked: on, label: b.string("name"), toggle: toggle)
                         TKBoardIcon(board: b, size: .xs)
-                        Text(b.string("name")).tkFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(b.string("name")).tkLine(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(8).frame(minHeight: 44).contentShape(.rect).onTapGesture(perform: toggle)
                     .accessibilityElement(children: .combine)
@@ -175,13 +175,13 @@ struct TeamBriefingCard: View {
             }
             .padding(.bottom, 8)
             if points.isEmpty {
-                Text("Nothing stands out right now.").tkFont(.bodySm).foregroundStyle(TK.textPrimary)
+                Text("Nothing stands out right now.").tkLine(.bodySm).foregroundStyle(TK.textPrimary)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(points) { p in
                         HStack(alignment: .firstTextBaseline, spacing: 0) {
-                            Text("•").tkFont(.bodySm).frame(width: 20)
-                            Text(line(p)).tkFont(.bodySm).fixedSize(horizontal: false, vertical: true)
+                            Text("•").tkLine(.bodySm).frame(width: 20)
+                            Text(line(p)).tkLine(.bodySm).fixedSize(horizontal: false, vertical: true)
                         }
                         .foregroundStyle(TK.textPrimary)
                     }
@@ -227,7 +227,7 @@ struct TeamMemberCard: View {
                 HStack(spacing: 12) {
                     TKAvatar(me, size: .lg)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(r.band.label).tkFont(.label).foregroundStyle(TK.textPrimary)
+                        Text(r.band.label).tkLine(.label).foregroundStyle(TK.textPrimary)
                         TeamMeta(r.reason)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

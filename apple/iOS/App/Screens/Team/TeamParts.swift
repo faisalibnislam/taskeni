@@ -168,12 +168,31 @@ struct TeamScroll<Content: View>: View {
 
 // MARK: text
 
+/// `tkFont` with the web's exact line box: CSS puts half the leading above the first line and below
+/// the last, SwiftUI only between lines, so stacked rows drift without it.
+private struct TeamLine: ViewModifier {
+    let type: TKType
+    @ScaledMetric private var scale: CGFloat
+    /// Geist's own line height, per point of size.
+    private static let natural = (UIFont(name: TKType.Weight.regular.postScript, size: 100)?.lineHeight ?? 130) / 100
+
+    init(type: TKType) { self.type = type; _scale = ScaledMetric(wrappedValue: 1, relativeTo: type.relativeTo) }
+
+    func body(content: Content) -> some View {
+        content.tkFont(type).padding(.vertical, (type.lineHeight - Self.natural) * type.size / 2 * scale)
+    }
+}
+
+extension View {
+    func tkLine(_ type: TKType) -> some View { modifier(TeamLine(type: type)) }
+}
+
 /// A card's title (`h2`: type-section, uppercase).
 struct TeamTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).textCase(.uppercase).tkFont(.section).foregroundStyle(TK.textPrimary)
+        Text(text).textCase(.uppercase).tkLine(.section).foregroundStyle(TK.textPrimary)
             .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
     }
 }
@@ -183,7 +202,7 @@ struct TeamMeta: View {
     let text: String
     var color: Color = TK.textTertiary
     init(_ text: String, color: Color = TK.textTertiary) { self.text = text; self.color = color }
-    var body: some View { Text(text).tkFont(.meta).foregroundStyle(color) }
+    var body: some View { Text(text).tkLine(.meta).foregroundStyle(color) }
 }
 
 /// `Empty`: a quiet sentence where a list would be.
@@ -191,7 +210,7 @@ struct TeamEmpty: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).tkFont(.bodySm).foregroundStyle(TK.textTertiary).padding(.vertical, 16)
+        Text(text).tkLine(.bodySm).foregroundStyle(TK.textTertiary).padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -201,7 +220,7 @@ struct TeamLoading: View {
     var body: some View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small).tint(TK.textTertiary)
-            if let text { Text(text).tkFont(.bodySm).foregroundStyle(TK.textTertiary) }
+            if let text { Text(text).tkLine(.bodySm).foregroundStyle(TK.textTertiary) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(text ?? "Loading…"))
@@ -252,7 +271,7 @@ struct TeamPill: View {
     init(_ s: TeamBoardStatus, text: String? = nil) { self.init(text ?? s.label, ink: s.ink, bg: s.bg) }
 
     var body: some View {
-        Text(text).tkFont(.labelSm).foregroundStyle(ink).lineLimit(1)
+        Text(text).tkLine(.labelSm).foregroundStyle(ink).lineLimit(1)
             .padding(.horizontal, 8).padding(.vertical, 2)
             .background(bg, in: .rect(cornerRadius: 4)).fixedSize()
     }
@@ -327,7 +346,7 @@ struct TeamSelect: View {
         Button { open = true } label: {
             HStack(spacing: 8) {
                 if let b = chosen?.board { TKBoardIcon(board: b, size: .xs) }
-                Text(chosen?.label ?? placeholder).tkFont(.bodySm).foregroundStyle(chosen == nil ? TK.textPlaceholder : TK.textPrimary).lineLimit(1)
+                Text(chosen?.label ?? placeholder).tkLine(.bodySm).foregroundStyle(chosen == nil ? TK.textPlaceholder : TK.textPrimary).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 TKIcon("chevron-down", size: 15).foregroundStyle(TK.textTertiary)
             }
@@ -354,7 +373,7 @@ struct TeamSelect: View {
                 Button { pick(o.id); open = false } label: {
                     HStack(spacing: 12) {
                         if let b = o.board { TKBoardIcon(board: b, size: .xs) }
-                        Text(o.label).tkFont(.bodySm).foregroundStyle(TK.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(o.label).tkLine(.bodySm).foregroundStyle(TK.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
                         if o.id == value { TKIcon("check", size: 15, strokeWidth: 2).foregroundStyle(TK.accent) }
                     }
                     .padding(.horizontal, 10).padding(.vertical, 8).frame(minHeight: 44)
@@ -364,7 +383,7 @@ struct TeamSelect: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(o.id == value ? .isSelected : [])
             }
-            if shown.isEmpty { Text("No matches for “\(query.trimmingCharacters(in: .whitespaces))”").tkFont(.bodySm).foregroundStyle(TK.textTertiary).padding(.horizontal, 8).padding(.vertical, 12) }
+            if shown.isEmpty { Text("No matches for “\(query.trimmingCharacters(in: .whitespaces))”").tkLine(.bodySm).foregroundStyle(TK.textTertiary).padding(.horizontal, 8).padding(.vertical, 12) }
         }
     }
 }

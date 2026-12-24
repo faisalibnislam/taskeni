@@ -81,7 +81,7 @@ struct TeamTaskChips: View {
             if tasks.isEmpty { TeamMeta(empty) }
             ForEach(tasks.prefix(limit)) { t in
                 Button { router.go(.task(t.id)) } label: {
-                    Text(t.title).tkFont(.bodySm).foregroundStyle(tone).lineLimit(1).contentShape(.rect)
+                    Text(t.title).tkLine(.bodySm).foregroundStyle(tone).lineLimit(1).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .teamTaskMenu(t.id)
@@ -104,7 +104,7 @@ struct TeamDeadlines: View {
                 if !d.overdue.isEmpty {
                     Button { open = TeamTaskList("Overdue", d.overdue) } label: {
                         HStack(spacing: 4) { TKIcon("triangle-alert", size: 14); Text("\(d.overdue.count) overdue") }
-                            .tkFont(.control(13)).foregroundStyle(TK.textDanger).padding(.horizontal, 12).frame(minHeight: 28).contentShape(.rect)
+                            .tkLine(.control(13)).foregroundStyle(TK.textDanger).padding(.horizontal, 12).frame(minHeight: 28).contentShape(.rect)
                     }
                     .buttonStyle(.plain).tkHitSlop()
                 }
@@ -112,7 +112,7 @@ struct TeamDeadlines: View {
             HStack(alignment: .bottom, spacing: 4) {
                 ForEach(Array(d.days.enumerated()), id: \.element.id) { i, day in
                     Button { open = TeamTaskList("Due " + (i == 0 ? "today" : T.fmtShort(day.iso)), day.tasks) } label: { column(i, day, d.max) }
-                        .buttonStyle(.plain).disabled(day.tasks.isEmpty)
+                        .buttonStyle(.plain).allowsHitTesting(!day.tasks.isEmpty)
                         .accessibilityLabel(Text((i == 0 ? "Today" : day.dow + " " + T.fmtShort(day.iso)) + ": \(day.tasks.count) due"))
                 }
             }
@@ -127,7 +127,7 @@ struct TeamDeadlines: View {
         let n = day.tasks.count
         return VStack(spacing: 8) {
             Spacer(minLength: 0)
-            Text(n > 0 ? "\(n)" : " ").tkFont(.labelSm).monospacedDigit().foregroundStyle(n > 0 ? TK.textPrimary : TK.textTertiary)
+            Text(n > 0 ? "\(n)" : " ").tkLine(.labelSm).monospacedDigit().foregroundStyle(n > 0 ? TK.textPrimary : TK.textTertiary)
             Color.clear.frame(height: max(n > 0 ? 6 : 2, CGFloat(n) / CGFloat(most) * 150))
                 .overlay {
                     GeometryReader { g in
@@ -206,7 +206,7 @@ struct TeamTaskText: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).tkFont(TKType.label.with(size: 13)).foregroundStyle(TK.textPrimary)
+            Text(title).tkLine(TKType.label.with(size: 13)).foregroundStyle(TK.textPrimary)
             TeamMeta(detail, color: color)
         }
         .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
@@ -254,7 +254,7 @@ struct TeamMissing: View {
             if dates {
                 Button { picking = t.id } label: {
                     HStack(spacing: 8) { Text("Add date"); TKIcon("calendar", size: 14) }
-                        .tkFont(.bodySm).foregroundStyle(TK.textSecondary).padding(.horizontal, 8).frame(minHeight: 28)
+                        .tkLine(.bodySm).foregroundStyle(TK.textSecondary).padding(.horizontal, 8).frame(minHeight: 28)
                         .background(TK.surfaceDefault, in: .rect(cornerRadius: 4))
                         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(TK.borderDefault, lineWidth: 1)).contentShape(.rect)
                 }

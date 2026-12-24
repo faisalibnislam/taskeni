@@ -7,7 +7,7 @@ import TaskeniKit
 /// (src/shared/reports.ts, timesheet.ts, team.ts) from demo/snapshot.json plus older finished work,
 /// so the tests also check that the app reads their exact shapes. Debug builds only.
 enum TeamFixtures {
-    static var on: Bool { ProcessInfo.processInfo.arguments.contains("-fixtures") }
+    nonisolated(unsafe) static var on = ProcessInfo.processInfo.arguments.contains("-fixtures")
 
     /// As computed, dated at `capturedAt`.
     static let raw: JSONValue = (try? JSONDecoder().decode(JSONValue.self, from: Data(json.utf8))) ?? .null

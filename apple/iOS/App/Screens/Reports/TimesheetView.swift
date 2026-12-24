@@ -57,7 +57,7 @@ struct TimesheetView: View {
                 TKIconButton("chevron-left", label: "Previous week", variant: .secondary, size: .sm) { move(-1) }
                 TKButton("This week", variant: .secondary, size: .sm) { start = thisWeek; pick = nil }.disabled(start == thisWeek)
                 TKIconButton("chevron-right", label: "Next week", variant: .secondary, size: .sm) { move(1) }
-                if !start.isEmpty { Text("\(T.fmtShort(start)) – \(T.fmtShort(T.addDays(start, 6)))").tkFont(.label).foregroundStyle(TK.textPrimary).padding(.leading, 4) }
+                if !start.isEmpty { Text("\(T.fmtShort(start)) – \(T.fmtShort(T.addDays(start, 6)))").tkLine(.label).foregroundStyle(TK.textPrimary).padding(.leading, 4) }
             }
             .fixedSize()
             TeamSelect(options: [.init(id: "all", label: "All boards")] + boards.map { .init(id: $0.id, label: $0.string("name"), board: $0) }, value: board, label: "Board") { board = $0; pick = nil }
@@ -80,7 +80,7 @@ struct TimesheetView: View {
 
     private func hours(_ d: TimesheetData, _ zone: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            ReportCardHead("Timesheet", text: "Hours logged each day, in the workspace’s time zone (\(zone)). Tap a number to see the entries behind it.") {
+            ReportCardHead("Timesheet", text: "Hours logged each day, in the workspace’s time zone (\(zone)). Click a number to see the entries behind it.") {
                 HStack(spacing: 8) {
                     ReportCSVButton("Download CSV", name: csv("Timesheet")) { d.rows(name) }
                     ReportCSVButton("Entries CSV", name: csv("Time entries"), variant: .subtle) { d.entryRows(name) }.disabled(d.entries.isEmpty)
@@ -94,7 +94,7 @@ struct TimesheetView: View {
             }
             .padding(.bottom, 16)
             if d.people.isEmpty {
-                Text("No time logged this week. Start a timer or use Log time on a task.").tkFont(.bodySm).foregroundStyle(TK.textTertiary)
+                Text("No time logged this week. Start a timer or use Log time on a task.").tkLine(.bodySm).foregroundStyle(TK.textTertiary)
                     .multilineTextAlignment(.center).padding(.vertical, 28).frame(maxWidth: .infinity)
             } else {
                 TimesheetGrid(minimum: 720) { grid(d) }
@@ -106,14 +106,15 @@ struct TimesheetView: View {
 
     private func grid(_ d: TimesheetData) -> some View {
         Grid(alignment: .trailing, horizontalSpacing: 0, verticalSpacing: 0) {
+            let names = TimesheetText.width(["Total"] + d.people.map { name($0.userId) }, most: 200)
             GridRow {
-                TimesheetHead("Person", leading: true)
+                TimesheetHead("Person", leading: true, width: names)
                 ForEach(Array(d.days.enumerated()), id: \.offset) { i, day in TimesheetHead("\(Self.weekdays[i]) \(Int(day.suffix(2)) ?? 0)") }
                 TimesheetHead("Total"); TimesheetHead("Billable")
             }
             ForEach(d.people) { p in
                 GridRow {
-                    TimesheetText(name(p.userId), leading: true)
+                    TimesheetText(name(p.userId), leading: true, width: names)
                     ForEach(0..<7, id: \.self) { i in
                         cell(p.minutes[i], d.billable(p.userId, d.days[i]), Pick(userId: p.userId, day: d.days[i]), "\(name(p.userId)), \(Self.weekdays[i])")
                     }
@@ -122,7 +123,7 @@ struct TimesheetView: View {
                 }
             }
             GridRow {
-                TimesheetText("Total", type: .label, leading: true, line: false)
+                TimesheetText("Total", type: .label, leading: true, line: false, width: names)
                 ForEach(0..<7, id: \.self) { i in cell(d.dayTotals[i], 0, Pick(day: d.days[i]), "Everyone, \(Self.weekdays[i])", strong: true) }
                 cell(d.total, d.billable, Pick(), "Everyone, week", strong: true)
                 TimesheetText(d.billable > 0 ? TeamMath.tenth(d.billable / 60) : "–", type: TKType.bodySm.with(weight: .medium), ink: d.billable > 0 ? TK.textPrimary : TK.textTertiary)
@@ -152,20 +153,20 @@ struct TimesheetView: View {
         let title = (p.userId.map(name) ?? "Everyone") + ", " + (p.day.map { T.fmtLong($0) } ?? "the whole week")
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text("\(title) · \(TimesheetData.duration(shown.reduce(0) { $0 + $1.minutes }))").tkFont(.label).foregroundStyle(TK.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
+                Text("\(title) · \(TimesheetData.duration(shown.reduce(0) { $0 + $1.minutes }))").tkLine(.label).foregroundStyle(TK.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
                 TKIconButton("x", label: "Close the entries", size: .sm) { pick = nil }
             }
             .padding(.bottom, 8)
-            if shown.isEmpty { Text("No entries.").tkFont(.bodySm).foregroundStyle(TK.textTertiary) }
+            if shown.isEmpty { Text("No entries.").tkLine(.bodySm).foregroundStyle(TK.textTertiary) }
             ForEach(shown) { e in
                 let t = info[e.taskId]
                 let meta = [p.userId == nil ? name(e.userId) : "", p.day == nil ? T.fmtShort(e.day) : "", e.billable ? "Billable" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
                 Button { openTask(e.taskId) } label: {
                     HStack(spacing: 12) {
-                        Text(TimesheetData.duration(e.minutes)).tkFont(.control(13)).monospacedDigit().foregroundStyle(TK.textPrimary).frame(minWidth: 56, alignment: .leading)
+                        Text(TimesheetData.duration(e.minutes)).tkLine(.control(13)).monospacedDigit().foregroundStyle(TK.textPrimary).frame(minWidth: 56, alignment: .leading)
                         HStack(spacing: 8) {
                             TeamMeta(t?.key ?? "").fixedSize()
-                            Text(t?.title ?? "Task").tkFont(.bodySm).foregroundStyle(TK.textPrimary)
+                            Text(t?.title ?? "Task").tkLine(.bodySm).foregroundStyle(TK.textPrimary)
                         }
                         .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                         if !meta.isEmpty { TeamMeta(meta).lineLimit(1).fixedSize() }
@@ -184,18 +185,19 @@ struct TimesheetView: View {
         VStack(alignment: .leading, spacing: 0) {
             ReportCardHead("Estimate against actual", text: "Tasks with time this week: logged this week, logged in all, and the estimate.") { EmptyView() }
             if d.tasks.isEmpty {
-                Text("No tasks have time this week.").tkFont(.bodySm).foregroundStyle(TK.textTertiary).padding(.vertical, 20).frame(maxWidth: .infinity)
+                Text("No tasks have time this week.").tkLine(.bodySm).foregroundStyle(TK.textTertiary).padding(.vertical, 20).frame(maxWidth: .infinity)
             } else {
                 TimesheetGrid(minimum: 560) {
                     Grid(alignment: .trailing, horizontalSpacing: 0, verticalSpacing: 0) {
+                        let titles = TimesheetText.width(d.tasks.map { $0.key + "  " + $0.title }, most: 320)
                         GridRow {
-                            TimesheetHead("Task", leading: true)
+                            TimesheetHead("Task", leading: true, width: titles)
                             ForEach(["This week", "Logged in all", "Estimate", "Used"], id: \.self) { TimesheetHead($0) }
                         }
                         ForEach(d.tasks) { t in
                             let used = t.estimate.map { TeamMath.round(t.logged / $0 * 100) }
                             GridRow {
-                                Button { openTask(t.id) } label: { TimesheetText(t.title, key: t.key, leading: true).contentShape(.rect) }.buttonStyle(.plain)
+                                Button { openTask(t.id) } label: { TimesheetText(t.title, key: t.key, leading: true, width: titles).contentShape(.rect) }.buttonStyle(.plain)
                                 TimesheetText(TimesheetData.duration(t.week))
                                 TimesheetText(TimesheetData.duration(t.logged))
                                 TimesheetText(t.estimate.map(TimesheetData.duration) ?? "–", ink: t.estimate == nil ? TK.textTertiary : TK.textPrimary)
@@ -227,11 +229,14 @@ private struct TimesheetGrid<Content: View>: View {
 private struct TimesheetHead: View {
     let text: String
     var leading = false
-    init(_ text: String, leading: Bool = false) { self.text = text; self.leading = leading }
+    var width: CGFloat?
+    @ScaledMetric private var scale: CGFloat = 1
+    init(_ text: String, leading: Bool = false, width: CGFloat? = nil) { self.text = text; self.leading = leading; self.width = width }
     var body: some View {
-        Text(text).tkFont(.labelSm).foregroundStyle(TK.textTertiary).lineLimit(1)
+        Text(text).tkLine(.labelSm).foregroundStyle(TK.textTertiary).lineLimit(1)
             .padding(.trailing, 8).padding(.leading, leading ? 0 : 8)
-            .frame(maxWidth: .infinity, minHeight: 36, alignment: leading ? .leading : .trailing)
+            .frame(width: width.map { $0 * scale }, alignment: .leading)
+            .frame(maxWidth: width == nil ? .infinity : nil, minHeight: 36, alignment: leading ? .leading : .trailing)
             .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
             .accessibilityAddTraits(.isHeader)
     }
@@ -243,20 +248,30 @@ private struct TimesheetText: View {
     var ink: Color = TK.textPrimary
     var key: String?
     var leading = false, line = true, underline = false
+    var width: CGFloat?
+    @ScaledMetric private var scale: CGFloat = 1
 
-    init(_ text: String, type: TKType = .bodySm, ink: Color = TK.textPrimary, key: String? = nil, leading: Bool = false, line: Bool = true, underline: Bool = false) {
-        self.text = text; self.type = type; self.ink = ink; self.key = key; self.leading = leading; self.line = line; self.underline = underline
+    /// A first column wide enough for its longest text (a table's automatic layout), up to a limit.
+    static func width(_ texts: [String], most: CGFloat) -> CGFloat {
+        guard let font = UIFont(name: TKType.bodySm.weight.postScript, size: TKType.bodySm.size) else { return most }
+        let longest = texts.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        return min(most, max(116, longest + 32))
+    }
+
+    init(_ text: String, type: TKType = .bodySm, ink: Color = TK.textPrimary, key: String? = nil, leading: Bool = false, line: Bool = true, underline: Bool = false, width: CGFloat? = nil) {
+        self.text = text; self.type = type; self.ink = ink; self.key = key; self.leading = leading; self.line = line; self.underline = underline; self.width = width
     }
 
     var body: some View {
         HStack(spacing: 8) {
             if let key { TeamMeta(key).fixedSize() }
-            Text(text).tkFont(type).monospacedDigit().foregroundStyle(ink)
+            Text(text).tkLine(type).monospacedDigit().foregroundStyle(ink)
                 .overlay(alignment: .bottom) { if underline { Rectangle().fill(TK.borderDefault).frame(height: 1).offset(y: 2) } }
         }
         .lineLimit(1)
         .padding(.trailing, 8).padding(.leading, leading ? 0 : 8)
-        .frame(maxWidth: .infinity, minHeight: 40, alignment: leading ? .leading : .trailing)
+        .frame(width: width.map { $0 * scale }, alignment: .leading)
+        .frame(maxWidth: width == nil ? .infinity : nil, minHeight: 40, alignment: leading ? .leading : .trailing)
         .overlay(alignment: .bottom) { if line { Rectangle().fill(TK.borderSubtle).frame(height: 1) } }
     }
 }

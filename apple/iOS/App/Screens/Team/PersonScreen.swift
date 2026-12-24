@@ -55,12 +55,12 @@ struct PersonScreen: View {
             TKAvatar(person, size: .xl, square: person.id == s.userId)
             VStack(alignment: .leading, spacing: 4) {
                 FlowRow(spacing: 8) {
-                    Text(person.name).tkFont(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
+                    Text(person.name).tkLine(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
                     if let record { TeamPill(record.band) }
                     TeamPinButton(on: engine.teamWatch.people.contains(person.id), name: person.name) { engine.toggleTeamWatch(person: person.id) }
                 }
                 Text(([person.title, role].filter { !$0.isEmpty } + (record.map { [$0.reason] } ?? [])).joined(separator: " · "))
-                    .tkFont(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true)
+                    .tkLine(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .flex(basis: 260, grow: 1)
@@ -106,10 +106,10 @@ struct PersonScreen: View {
                     HStack(spacing: 12) {
                         TKBoardIcon(board: r.board, size: .xs).frame(width: 20, alignment: .leading)
                         HStack(spacing: 12) {
-                            Text(r.board.string("name")).tkFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1).frame(maxWidth: 160, alignment: .leading)
-                            TeamBar(share: Double(r.n) / most, color: TeamInk.data[1], height: 8, track: TK.surfacePage).frame(minWidth: 56)
+                            Text(r.board.string("name")).tkLine(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1).frame(width: 160, alignment: .leading)
+                            TeamBar(share: Double(r.n) / most, color: TeamInk.data[1], height: 8, track: TK.surfacePage)
                         }
-                        Text("\(r.n)").tkFont(.labelSm).monospacedDigit().foregroundStyle(TK.textPrimary).frame(width: 32, alignment: .trailing)
+                        Text("\(r.n)").tkLine(.labelSm).monospacedDigit().foregroundStyle(TK.textPrimary).frame(width: 32, alignment: .trailing)
                     }
                     .padding(8).frame(minHeight: 36).contentShape(.rect)
                 }
@@ -163,7 +163,7 @@ struct TeamRecordCard: View {
     private func stat(_ label: String, _ value: String, _ sub: String, ink: Color = TK.textPrimary) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             TeamMeta(label)
-            Text(value).tkFont(TKType(size: 30, weight: .light, lineHeight: 1, tracking: -0.04, relativeTo: .title)).monospacedDigit().foregroundStyle(ink)
+            Text(value).tkLine(TKType(size: 30, weight: .light, lineHeight: 1, tracking: -0.04, relativeTo: .title)).monospacedDigit().foregroundStyle(ink)
             TeamMeta(sub).fixedSize(horizontal: false, vertical: true)
         }
         .padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).teamRow()
@@ -286,7 +286,7 @@ struct TeamNotesCard: View {
                 }
                 .padding(.top, 4)
             } else {
-                Text(n.body).tkFont(.bodySm).foregroundStyle(TK.textPrimary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                Text(n.body).tkLine(.bodySm).foregroundStyle(TK.textPrimary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading).teamRow(6)

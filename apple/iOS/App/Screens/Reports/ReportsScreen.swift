@@ -8,7 +8,7 @@ struct ReportsScreen: View {
 
     @Environment(Engine.self) private var engine
     @Environment(\.pageWidth) private var width
-    @State private var tab: Tab = .overview
+    @State private var tab: Tab
     @State private var weeks = 12
     @State private var board = "all"
     @State private var person = "any"
@@ -18,6 +18,8 @@ struct ReportsScreen: View {
     @State private var query = ServerQuery()
     @State private var retry = 0
 
+    init(tab: Tab = .overview) { _tab = State(initialValue: tab) }
+
     var body: some View {
         let s = engine.state
         let plan = s.workspace?.string("plan") ?? "free"
@@ -25,7 +27,7 @@ struct ReportsScreen: View {
         let boards = T.visibleBoards(s, s.userId).filter { !$0.bool("archived") }
         Page {
             TeamFlex(alignment: .bottom) {
-                Text("Reports").tkFont(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
+                Text("Reports").tkLine(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
                     .frame(maxWidth: .infinity, alignment: .leading).flex(basis: 260, grow: 1)
                 if allowed {
                     TKSegmented(options: [(.overview, "Overview", nil), (.timesheet, "Timesheet", nil)], selection: $tab, size: .sm, fullWidth: true).flex(basis: 280)
@@ -178,7 +180,7 @@ struct ReportCard<Stats: View, Content: View>: View {
             ReportCardHead(title, text: text) { ReportCSVButton("Download CSV", name: export) { rows } }
             TeamFlex(spacing: 24, alignment: .top) { stats }.padding(.bottom, 12)
             if let empty {
-                Text(empty).tkFont(.bodySm).foregroundStyle(TK.textTertiary).multilineTextAlignment(.center).padding(.vertical, 28).frame(maxWidth: .infinity)
+                Text(empty).tkLine(.bodySm).foregroundStyle(TK.textTertiary).multilineTextAlignment(.center).padding(.vertical, 28).frame(maxWidth: .infinity)
             } else {
                 content
             }
@@ -198,7 +200,7 @@ struct ReportCardHead<Actions: View>: View {
         TeamFlex(alignment: .top) {
             VStack(alignment: .leading, spacing: 8) {
                 TeamTitle(title)
-                if let text { Text(text).tkFont(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true) }
+                if let text { Text(text).tkLine(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true) }
             }
             .frame(maxWidth: .infinity, alignment: .leading).flex(basis: 240, grow: 1)
             if Actions.self != EmptyView.self { actions }
@@ -214,7 +216,7 @@ struct ReportStat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             TeamMeta(label)
-            Text(value).tkFont(TKType(size: 20, weight: .medium, lineHeight: 1.2, relativeTo: .title3)).foregroundStyle(TK.textPrimary)
+            Text(value).tkLine(TKType(size: 20, weight: .medium, lineHeight: 1.2, relativeTo: .title3)).foregroundStyle(TK.textPrimary)
         }
         .accessibilityElement(children: .combine)
     }
