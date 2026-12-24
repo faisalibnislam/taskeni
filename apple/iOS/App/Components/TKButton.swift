@@ -32,6 +32,9 @@ struct TKButton: View {
         self.action = action
     }
 
+    @ScaledMetric private var textScale: CGFloat = 1
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: metrics.gap) {
@@ -40,12 +43,15 @@ struct TKButton: View {
                 } else if let icon {
                     TKIcon(icon, size: variant == .keni && size != .sm ? 20 : metrics.icon)
                 }
-                if !iconOnly { Text(title).lineLimit(1).opacity(loading ? 0.7 : 1) }
+                if !iconOnly {
+                    // At the accessibility text sizes a long label takes two lines.
+                    Text(title).lineLimit(textSize.isAccessibilitySize ? 2 : 1).multilineTextAlignment(.leading).opacity(loading ? 0.7 : 1)
+                }
                 if let iconRight, !loading { TKIcon(iconRight, size: metrics.icon) }
             }
             .tkFont(.control(metrics.font))
             .padding(.horizontal, (iconOnly ? 10 : metrics.padX) + 1) // the web's border sits outside its padding
-            .frame(minHeight: metrics.height)
+            .frame(minHeight: metrics.height * max(1, textScale))
             .frame(maxWidth: fullWidth ? .infinity : nil)
         }
         .buttonStyle(TKButtonStyle(variant: variant, radius: metrics.radius))
@@ -140,10 +146,15 @@ struct TKIconButton: View {
         self.action = action
     }
 
+    @ScaledMetric private var textScale: CGFloat = 1
+
     var body: some View {
+        // The button grows with larger text, up to a point, and its icon with it.
+        let box = m.box * min(1.35, max(1, textScale))
         Button(action: action) {
             TKIcon(icon, size: variant == .keni ? m.icon + 2 : m.icon)
-                .frame(width: m.box, height: m.box)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .frame(width: box, height: box)
         }
         .buttonStyle(TKIconButtonStyle(variant: variant, radius: m.radius, selected: selected))
         .overlay(alignment: .topTrailing) {

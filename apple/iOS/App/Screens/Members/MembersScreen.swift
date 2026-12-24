@@ -57,6 +57,8 @@ struct MembersScreen: View {
         }
     }
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     private func card<C: View>(@ViewBuilder _ content: () -> C) -> some View {
         VStack(spacing: 0) { content() }.clipShape(.rect(cornerRadius: 7)).tkCard(radius: 7, shadow: .xs)
     }
@@ -66,7 +68,9 @@ struct MembersScreen: View {
     private func member(_ id: String, _ u: Doc, _ s: AppState, _ manages: Bool) -> some View {
         let role = s.workspace?.doc("roles").str(id) ?? "member"
         let editable = manages && role != "owner" && id != s.userId
-        return HStack(spacing: 12) {
+        // Large text: the role goes under the name.
+        let row = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        return row {
             HStack(spacing: 12) {
                 TKAvatar(name: u.string("name"), src: u.str("avatar"), color: u.str("color"), size: .md).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
@@ -79,13 +83,15 @@ struct MembersScreen: View {
             if !narrow {
                 Text(u.str("title").flatMap { $0.isEmpty ? nil : $0 } ?? "—").tkFont(.meta).foregroundStyle(TK.textTertiary).lineLimit(1).frame(width: 120, alignment: .leading)
             }
-            if editable { rolePicker(id, u, role) } else {
-                TKTag(text: Engine.roleLabel(role), tone: Engine.roleTone(role), size: .sm).frame(width: narrow ? nil : 140, alignment: .leading)
+            HStack(spacing: 12) {
+                if editable { rolePicker(id, u, role) } else {
+                    TKTag(text: Engine.roleLabel(role), tone: Engine.roleTone(role), size: .sm).frame(width: narrow ? nil : 140, alignment: .leading)
+                }
+                Menu { actions(id, u, role, s, manages) } label: {
+                    TKIcon("ellipsis", size: 14).foregroundStyle(TK.textTertiary).frame(width: 28, height: 28).contentShape(.rect)
+                }
+                .tkHitSlop().accessibilityLabel(Text("Actions for \(u.string("name"))"))
             }
-            Menu { actions(id, u, role, s, manages) } label: {
-                TKIcon("ellipsis", size: 14).foregroundStyle(TK.textTertiary).frame(width: 28, height: 28).contentShape(.rect)
-            }
-            .tkHitSlop().accessibilityLabel(Text("Actions for \(u.string("name"))"))
         }
         .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 59)
         .background(TK.surfaceDefault)

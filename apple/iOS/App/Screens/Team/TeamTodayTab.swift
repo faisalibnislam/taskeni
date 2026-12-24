@@ -56,7 +56,7 @@ struct TeamStandup: View {
                 VStack(alignment: .leading, spacing: 3) {
                     if !r.blocked.isEmpty { TeamTaskChips(tasks: r.blocked, tone: TK.textWarning, empty: "") }
                     if !r.overdue.isEmpty { TeamMeta("\(r.overdue.count) overdue", color: TK.textDanger) }
-                    if r.blocked.isEmpty && r.overdue.isEmpty { TeamMeta("Nothing") }
+                    if r.blocked.isEmpty && r.overdue.isEmpty { TeamNothing("Nothing") }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -65,6 +65,13 @@ struct TeamStandup: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(r.person.name))
     }
+}
+
+/// An empty cell's words. On the web they keep the page's taller line (21.7 pt at 12 pt).
+private struct TeamNothing: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).tkFont(.meta, line: 1.808).foregroundStyle(TK.textTertiary) }
 }
 
 /// The first tasks of a cell, one line each.
@@ -78,7 +85,7 @@ struct TeamTaskChips: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: spacing) {
-            if tasks.isEmpty { TeamMeta(empty) }
+            if tasks.isEmpty { TeamNothing(empty) }
             ForEach(tasks.prefix(limit)) { t in
                 Button { router.go(.task(t.id)) } label: {
                     Text(t.title).tkLine(.bodySm).foregroundStyle(tone).lineLimit(1).contentShape(.rect)
