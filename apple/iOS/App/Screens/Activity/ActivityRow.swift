@@ -19,6 +19,7 @@ struct ActivityRow: View {
                 FlexWrap(spacing: 8, lineSpacing: 2, align: .bottom) {
                     Text(t.string("title")).workFont(.control(13), line: 1.35).foregroundStyle(TK.textPrimary).lineLimit(1)
                         .frame(minWidth: 200, alignment: .leading)
+                        .opensForVoiceOver { open(t, e.focus) }
                     Text(WorkText.join([WorkText.keyOrParent(s, t), s.boards[t.string("boardId")]?.string("name")])).workFont(.meta).foregroundStyle(TK.textTertiary).lineLimit(1)
                 }
                 FlexWrap(spacing: 8) {

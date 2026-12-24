@@ -176,8 +176,8 @@ private struct WaitingCard: View {
         let s = engine.state
         let tab = picked ?? (!d.blocking.isEmpty || d.review.isEmpty ? "blocking" : "review")
         MyCard("Waiting on me", info: "Work others can’t start until yours is done, and tasks waiting for your sign-off.", wide: true) {
-            TKSegmented(options: [("blocking", "Holding up \(d.blocking.count)", nil), ("review", "To sign off \(d.review.count)", nil)],
-                        selection: Binding(get: { tab }, set: { picked = $0 }), size: .sm, fullWidth: true)
+            WorkSegmented(options: [("blocking", "Holding up \(d.blocking.count)", nil), ("review", "To sign off \(d.review.count)", nil)],
+                        selection: Binding(get: { tab }, set: { picked = $0 }))
         } content: {
             CutScroll {
                 if tab == "blocking" {
@@ -257,7 +257,7 @@ struct TrackRecordCard: View {
     var body: some View {
         MyCard("My track record", note: "Last \(Self.periods.first { $0.days == days }?.label ?? "") · only you",
                info: "Your tasks due in this period: how many were finished on time, and what is overdue now.", wide: true) {
-            TKSegmented(options: Self.periods.map { ($0.days, $0.label, nil) }, selection: $days, size: .sm, fullWidth: true)
+            WorkSegmented(options: Self.periods.map { ($0.days, $0.label, nil) }, selection: $days)
         } content: {
             if let r = record {
                 let band = TrackBand(r.string("band"))

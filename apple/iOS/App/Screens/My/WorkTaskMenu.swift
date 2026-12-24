@@ -182,7 +182,9 @@ struct WorkBulkBar: View {
             .background(TK.surfaceInverse, in: .rect(cornerRadius: 8))
             .tkShadow(.popover)
             .padding(.horizontal, 16)
-            .padding(.bottom, width < TKSize.compactMax ? 92 : 24)
+            // Above any toast, so its Undo never sits on the bar's own buttons (Delete among them).
+            .padding(.bottom, max(width < TKSize.compactMax ? 92 : 24, toasts.items.isEmpty ? 0 : 92 + CGFloat(toasts.items.count) * 76))
+            .animation(TKMotion.normal, value: toasts.items.count)
             .transition(.scale(scale: 0.96).combined(with: .opacity))
             .accessibilityElement(children: .contain).accessibilityLabel(Text("\(ids.count) tasks selected"))
         }

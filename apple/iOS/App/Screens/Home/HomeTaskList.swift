@@ -112,6 +112,7 @@ struct HomeTaskLine: View {
             .accessibilityLabel(Text(done ? "Mark \(title) not done" : "Mark \(title) done"))
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).workFont(.control(13), line: 1.3).foregroundStyle(done ? TK.textTertiary : TK.textPrimary)
+                    .opensForVoiceOver(open)
                 HStack(spacing: 8) {
                     if let board { TKBoardIcon(board: board, size: .xs) }
                     Text(WorkText.join([board?.string("name"), s.lists[task.string("listId")]?.string("name"), WorkText.keyOrParent(s, task)]))

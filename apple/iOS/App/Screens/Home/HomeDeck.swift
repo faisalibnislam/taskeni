@@ -10,6 +10,7 @@ struct HomeDeck: View {
     @Environment(Router.self) private var router
     @Environment(Toasts.self) private var toasts
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.dynamicTypeSize) private var textSize
     /// How far the front card is through a flip.
     @State private var pose = Pose.rest
     @State private var flipping = false
@@ -33,7 +34,7 @@ struct HomeDeck: View {
                 if n > 2 { sheet(at(2)).opacity(0.7).padding(.horizontal, 28) }
                 if n > 1 { sheet(at(1)).padding(.horizontal, 14).padding(.top, 12) }
                 front(tasks[idx], pos: "\(idx + 1) OF \(n)", n: n)
-                    .frame(height: 204)
+                    .frame(minHeight: 204, maxHeight: textSize > .xLarge ? nil : 204)
                     .rotation3DEffect(.degrees(pose.angle), axis: (1, 0, 0), anchor: .bottom, perspective: 0.35)
                     .rotationEffect(.degrees(pose.tilt))
                     .scaleEffect(pose.scale).offset(y: pose.y).opacity(pose.opacity)
@@ -41,7 +42,7 @@ struct HomeDeck: View {
                     .simultaneousGesture(swipe)
                     .workTaskMenu(tasks[idx].id)
             }
-            .frame(height: 228, alignment: .top)
+            .frame(minHeight: 228, maxHeight: textSize > .xLarge ? nil : 228, alignment: .top)
             .padding(.top, 8).padding(.bottom, 20)
             Spacer(minLength: 0)
             VStack(spacing: 8) {
@@ -133,9 +134,8 @@ struct HomeDeck: View {
         .foregroundStyle(DueLook.deckInk)
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(look.fill, in: .rect(cornerRadius: 8))
+        .background { RoundedRectangle(cornerRadius: 8).fill(look.fill).shadow(color: Color(hex: 0x1B1A14, opacity: 0.1), radius: 12, y: 10) }
         .contentShape(.contextMenuPreview, .rect(cornerRadius: 8))
-        .shadow(color: Color(hex: 0x1B1A14, opacity: 0.1), radius: 12, y: 10)
     }
 
     /// The title breaks after a hyphen too, as in a browser.
@@ -180,12 +180,14 @@ struct BalancedLines: Layout {
 struct HomeTickets: View {
     let tasks: [Doc]
     @State private var cut = false
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 8) { ForEach(tasks, id: \.id) { HomeTicket(task: $0) } }.padding(.bottom, 20)
         }
         .scrollIndicators(.hidden)
+        .fixedSize(horizontal: false, vertical: textSize > .xLarge)
         .contentMargins(.horizontal, 20, for: .scrollContent)
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 0.5 } action: { _, now in cut = now }
         .padding(.horizontal, -20)
@@ -216,6 +218,7 @@ private struct HomeTicket: View {
             .background(look.fill)
             VStack(alignment: .leading, spacing: 4) {
                 Text(task.string("title")).workFont(TKType(size: 13.5, weight: .medium, lineHeight: 1.2, relativeTo: .subheadline)).foregroundStyle(TK.textPrimary)
+                    .opensForVoiceOver { router.openTask(task.id, engine) }
                 Text(WorkText.join([WorkText.parentLabel(s, task) ?? s.boards[task.string("boardId")]?.string("name"), look.chip]).uppercased())
                     .workFont(.chip).foregroundStyle(TK.textSecondary)
             }

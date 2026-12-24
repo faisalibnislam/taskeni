@@ -78,7 +78,7 @@ struct SearchScreen: View {
         HStack(spacing: 8) {
             TKIcon("search", size: 18).foregroundStyle(TK.textTertiary)
             TextField("Search", text: $q, prompt: Text("Search boards and tasks you can access").foregroundStyle(TK.textPlaceholder))
-                .workFont(.control(16, .regular)).foregroundStyle(TK.textPrimary)
+                .workControl(.control(16, .regular)).foregroundStyle(TK.textPrimary)
                 .focused($focused)
                 .submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
                 .onSubmit { submit(groups) }

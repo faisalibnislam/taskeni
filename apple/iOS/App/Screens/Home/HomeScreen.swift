@@ -32,9 +32,9 @@ private struct HomeGlance: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+            FlexWrap(spacing: 8) {
                 Text("AT A GLANCE").workFont(.section).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading).flex(1)
                 CatchUpButton()
             }
             .frame(minHeight: 28)
@@ -123,13 +123,14 @@ private struct HomeYourTasks: View {
     let data: HomeData
     @Environment(Router.self) private var router
     @State private var ui = WorkUI.shared
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let list = data.list(tab: ui.home.tab)
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 4) {
+            FlexWrap(spacing: 4) {
                 Text("YOUR TASKS").workFont(.section).foregroundStyle(TK.textPrimary).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
+                FlexSpace()
                 HStack(spacing: 2) {
                     toggle("focus", "Cards", "layout-grid")
                     toggle("list", "List", "list")
@@ -140,8 +141,8 @@ private struct HomeYourTasks: View {
             }
             .frame(minHeight: 30)
             .padding(.bottom, 16)
-            TKSegmented(options: [("all", "All", nil), ("overdue", "Overdue", nil), ("soon", "Due soon", nil), ("none", "No date", nil)],
-                        selection: Binding(get: { ui.home.tab }, set: { ui.home.tab = $0; ui.home.index = 0 }), size: .sm, fullWidth: true)
+            WorkSegmented(options: [("all", "All", nil), ("overdue", "Overdue", nil), ("soon", "Due soon", nil), ("none", "No date", nil)],
+                        selection: Binding(get: { ui.home.tab }, set: { ui.home.tab = $0; ui.home.index = 0 }))
                 .padding(.bottom, 12)
             if list.isEmpty {
                 let e = HomeData.empty(tab: ui.home.tab)
@@ -155,7 +156,7 @@ private struct HomeYourTasks: View {
         }
         .padding(.top, 17).padding(.horizontal, 21)
         .frame(maxWidth: .infinity)
-        .frame(height: 460, alignment: .top)
+        .homeCardHeight(textSize)
         .background(TK.surfaceDefault, in: .rect(cornerRadius: 8))
         .clipShape(.rect(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(TK.borderSubtle, lineWidth: 1))

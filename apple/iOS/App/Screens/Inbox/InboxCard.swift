@@ -39,15 +39,22 @@ struct InboxCard: View {
         .modifier(SwipeCard(leading: (g.unread ? "check" : "circle", g.unread ? "Mark read" : "Mark unread", toggleRead),
                             trailing: (archived ? "archive-restore" : "archive", archived ? "Move to inbox" : "Archive", archive)))
         .focusable(interactions: .activate)
-        .onKeyPress(.return) { open(g.items[0]); return .handled }
-        .onKeyPress("e") { archive(); return .handled }
-        .onKeyPress("u") { toggleRead(); return .handled }
+        .onKeyPress(.return) { key { open(g.items[0]) } }
+        .onKeyPress("e") { key(archive) }
+        .onKeyPress("u") { key(toggleRead) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text((t?.string("title") ?? "Update") + (g.unread ? ", unread" : "")))
         .accessibilityAction(named: Text("Open")) { open(g.items[0]) }
     }
 
     private func open(_ n: Doc) { InboxModel.open(g, at: n, engine: engine, router: router) }
+
+    /// The card's keys rest while a reply is being written on it.
+    private func key(_ run: () -> Void) -> KeyPress.Result {
+        if replying { return .ignored }
+        run()
+        return .handled
+    }
 
     private func toggleRead() { engine.inboxMarkRead(g, g.unread) }
 
@@ -62,6 +69,7 @@ struct InboxCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(t.string("title")).workFont(.control(14, g.unread ? .semibold : .medium), line: 1.3)
                     .foregroundStyle(done ? TK.textTertiary : TK.textPrimary).strikethrough(done)
+                    .opensForVoiceOver { open(g.items[0]) }
                 Text(WorkText.join([WorkText.keyOrParent(s, t), board?.string("name"), s.lists[t.string("listId")]?.string("name")]))
                     .workFont(.meta).foregroundStyle(TK.textTertiary)
             }
@@ -169,7 +177,7 @@ struct RemindDialog: View {
         TKDialog("Remind me") {
             Text("Date and time").workFont(.label).foregroundStyle(TK.textPrimary).padding(.bottom, 8)
             HStack(spacing: 8) {
-                Text(date.formatted(date: .numeric, time: .shortened)).workFont(.control(16, .regular)).foregroundStyle(TK.textPrimary)
+                Text(WorkText.plain(date.formatted(date: .numeric, time: .shortened))).workFont(.control(16, .regular)).foregroundStyle(TK.textPrimary)
                 Spacer(minLength: 0)
                 TKIcon("calendar", size: 16).foregroundStyle(TK.textTertiary)
             }

@@ -167,6 +167,31 @@ struct CutScroll<Content: View>: View {
     private var line: some View { Rectangle().fill(TK.borderDefault.opacity(0.5)).frame(height: 1) }
 }
 
+/// A full-width segmented control that scrolls sideways when large text doesn't fit.
+struct WorkSegmented<Value: Hashable>: View {
+    let options: [(value: Value, label: String, icon: String?)]
+    @Binding var selection: Value
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            TKSegmented(options: options, selection: $selection, size: .sm, fullWidth: true)
+            ScrollView(.horizontal) { TKSegmented(options: options, selection: $selection, size: .sm) }.scrollIndicators(.hidden)
+        }
+    }
+}
+
+extension View {
+    /// Home's top cards are 460 tall whatever they show; with large text they grow instead of cutting off.
+    func homeCardHeight(_ size: DynamicTypeSize) -> some View {
+        frame(minHeight: 460, maxHeight: size > .xLarge ? nil : 460, alignment: .top)
+    }
+}
+
+extension View {
+    /// A card's title as VoiceOver's button for the whole card.
+    func opensForVoiceOver(_ open: @escaping () -> Void) -> some View { accessibilityAddTraits(.isButton).accessibilityAction(.default, open) }
+}
+
 /// `DS.Spinner`: an open ring, turning (a system spinner with Reduce Motion).
 struct WorkSpinner: View {
     var size: CGFloat = 16

@@ -5,6 +5,7 @@ struct HomeInboxCard: View {
     @Environment(Engine.self) private var engine
     @Environment(Router.self) private var router
     @State private var cut = false
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let s = engine.state
@@ -43,6 +44,7 @@ struct HomeInboxCard: View {
                     .padding(.bottom, 16)
                 }
                 .scrollIndicators(.hidden)
+                .fixedSize(horizontal: false, vertical: textSize > .xLarge)
                 .contentMargins(.horizontal, 20, for: .scrollContent)
                 .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 0.5 } action: { _, now in cut = now }
                 .padding(.horizontal, -20)
@@ -51,7 +53,7 @@ struct HomeInboxCard: View {
         }
         .padding(.top, 17).padding(.horizontal, 21)
         .frame(maxWidth: .infinity)
-        .frame(height: 460, alignment: .top)
+        .homeCardHeight(textSize)
         .background(TK.surfaceDefault, in: .rect(cornerRadius: 8))
         .clipShape(.rect(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(TK.borderSubtle, lineWidth: 1))
