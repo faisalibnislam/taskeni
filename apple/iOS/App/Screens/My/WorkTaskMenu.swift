@@ -48,6 +48,9 @@ struct WorkBulkBar: View {
     @Environment(Engine.self) private var engine
     @Environment(Toasts.self) private var toasts
     @Environment(\.pageWidth) private var width
+    /// The toasts the bar makes room for. It drops a moment after the last one goes, so a late tap on
+    /// Undo never lands on Delete.
+    @State private var room = 0
 
     var body: some View {
         let ids = menus.selected.filter { engine.state.tasks[$0] != nil }
@@ -73,8 +76,13 @@ struct WorkBulkBar: View {
             .tkShadow(.popover)
             .padding(.horizontal, 16)
             // Above any toast, so its Undo never sits on the bar's own buttons (Delete among them).
-            .padding(.bottom, max(width < TKSize.compactMax ? 92 : 24, toasts.items.isEmpty ? 0 : 92 + CGFloat(toasts.items.count) * 76))
-            .animation(TKMotion.normal, value: toasts.items.count)
+            .padding(.bottom, max(width < TKSize.compactMax ? 92 : 24, room == 0 ? 0 : 92 + CGFloat(room) * 76))
+            .animation(TKMotion.normal, value: room)
+            .task(id: toasts.items.count) {
+                let n = toasts.items.count
+                if n < room { try? await Task.sleep(for: .seconds(2)) }
+                if !Task.isCancelled { room = n }
+            }
             .transition(.scale(scale: 0.96).combined(with: .opacity))
             .accessibilityElement(children: .contain).accessibilityLabel(Text("\(ids.count) tasks selected"))
         }
