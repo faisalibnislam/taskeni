@@ -56,15 +56,27 @@ final class Engine {
         return start.timeIntervalSince1970 * 1000 - 60 * 86_400_000
     }()
 
+    /// Every live client this launch made. convex-swift 0.9 crashes when one is released (its last
+    /// reference goes on one of its own worker threads: `MobileConvexClient.deinit`), which is what
+    /// signing out or switching workspace would do. Stopped clients are kept instead: they're idle
+    /// and few.
+    @ObservationIgnored nonisolated(unsafe) private static var clients: [ConvexClientWithAuth<String>] = []
+
     /// The web demo's sample workspace, offline and local (DemoData).
     @ObservationIgnored let isDemo: Bool
 
-    init(http: KitClient, deploymentURL: String, storage: URL, demo: Bool = false) {
+    init(http: KitClient, deploymentURL: String, storage: URL, demo: Bool = false, seed: ServerParts? = nil) {
         self.http = http
         isDemo = demo
         live = ConvexClientWithAuth(deploymentUrl: deploymentURL, authProvider: DeviceAuthProvider(http: http))
+        Self.clients.append(live)
         outbox = Outbox(file: storage.appendingPathComponent("outbox.json"))
         cache = SnapshotCache(directory: storage)
+        if let seed {
+            parts = seed
+            rebuild()
+            phase = .ready
+        }
         pendingCount = outbox.count
         outbox.onChange = { [weak self] in self?.pendingCount = self?.outbox.count ?? 0 }
     }
@@ -80,7 +92,7 @@ final class Engine {
             online = true
             return
         }
-        if let saved = cache.load(), saved.isComplete {
+        if phase == .loading, let saved = cache.load(), saved.isComplete {
             parts = saved
             rebuild()
             fromSavedCopy = true
@@ -115,6 +127,9 @@ final class Engine {
     func resume() {
         if signedIn { flush() } else { Task { await connect() } }
     }
+
+    /// The server's data as last received, once it's all there for the open workspace.
+    var settledParts: ServerParts? { parts.isComplete && parts.wsId == state.currentWorkspaceId ? parts : nil }
 
     /// The saved copy, written now (the app is going to the background).
     func saveNow() {
@@ -154,6 +169,29 @@ final class Engine {
         if !ops.isEmpty {
             outbox.enqueue(ops)
             flush()
+        }
+    }
+
+    /// An edit with its undo (the web's `undoLast`): the returned closure puts back every record the
+    /// edit changed, as it was, and leaves anything changed since elsewhere alone.
+    @discardableResult
+    func editWithUndo(_ change: (inout AppState) -> Void) -> () -> Void {
+        let old = state
+        edit(change)
+        let new = state
+        return { [weak self] in
+            self?.edit { s in
+                func restore<V: Equatable>(_ path: WritableKeyPath<AppState, [String: V]>) {
+                    for k in Set(old[keyPath: path].keys).union(new[keyPath: path].keys) where old[keyPath: path][k] != new[keyPath: path][k] {
+                        s[keyPath: path][k] = old[keyPath: path][k]
+                    }
+                }
+                restore(\.users); restore(\.workspaces); restore(\.boards); restore(\.categories); restore(\.stars); restore(\.votes)
+                restore(\.placements); restore(\.lists); restore(\.series); restore(\.tasks); restore(\.comments); restore(\.activity)
+                if old.invitations != new.invitations { s.invitations = old.invitations }
+                if old.notifications != new.notifications { s.notifications = old.notifications }
+                if old.prefs != new.prefs { s.prefs = old.prefs }
+            }
         }
     }
 

@@ -28,10 +28,11 @@ struct TopBar: View {
                 SyncStatusLabel(engine: engine).opacity(narrow ? 0 : 1).frame(width: narrow ? 0 : nil)
                 TKButton("Ask Keni AI", icon: "keni-ai", variant: .keni, iconOnly: narrow) { router.keniOpen = true }
                 TKButton("Add a task", icon: "plus", variant: .primary, iconOnly: narrow) { router.quickAdd() }
+                AccountMenu(engine: engine, router: router)
             }
         }
         .padding(8)
-        .frame(minHeight: 54)
+        .frame(minHeight: compact ? 54 : 62)
         .tkCard()
     }
 
@@ -39,14 +40,11 @@ struct TopBar: View {
         let ws = engine.state.workspace
         let name = ws?.string("name") ?? ""
         return HStack(spacing: 8) {
-            if let photo = ws?.str("avatar"), !photo.isEmpty {
-                TKRemoteImage(src: photo) { TK.surfaceMuted }.frame(width: 28, height: 28).clipShape(.rect(cornerRadius: 4))
-            } else { Text(String((ws?.str("icon") ?? String(name.prefix(1))).prefix(1)).uppercased())
+            Text(String((ws?.str("icon") ?? String(name.prefix(1))).prefix(1)).uppercased())
                 .font(.custom("Geist-Medium", size: 15, relativeTo: .body))
                 .foregroundStyle(TK.textInverse)
                 .frame(width: 28, height: 28)
                 .background(TK.accent, in: .rect(cornerRadius: 4))
-            }
             Text(name)
                 .tkFont(TKType.control(13))
                 .foregroundStyle(TK.textPrimary)
@@ -60,7 +58,7 @@ struct TopBar: View {
         Button { router.go(.search) } label: {
             HStack(spacing: 8) {
                 TKIcon("search", size: 16).foregroundStyle(TK.textTertiary)
-                Text("Search").tkFont(.control(14, .regular)).foregroundStyle(TK.textPlaceholder)
+                Text("Search").tkFont(.control(16, .regular)).foregroundStyle(TK.textPlaceholder)
                 Spacer(minLength: 0)
                 Text("⌘K")
                     .tkFont(.control(11))
@@ -68,8 +66,8 @@ struct TopBar: View {
                     .padding(.vertical, 2).padding(.horizontal, 8)
                     .background(TK.surfaceMuted, in: .rect(cornerRadius: 4))
             }
-            .padding(.horizontal, 12)
-            .frame(height: 36)
+            .padding(.leading, 12).padding(.trailing, 8)
+            .frame(height: 44)
             .frame(minWidth: 120, maxWidth: 300)
             .background(TK.surfaceDefault, in: .rect(cornerRadius: 5))
             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(TK.borderDefault, lineWidth: 1))
