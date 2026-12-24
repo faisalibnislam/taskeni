@@ -103,6 +103,7 @@ private struct TKButtonBody: View {
             .modifier(ButtonShadow(on: c.shadow))
             .tkHitSlop()
             .scaleEffect(configuration.isPressed ? TKSize.press : 1)
+            .compositingGroup() // fades as one picture, so the label keeps its contrast with the fill
             .opacity(isEnabled ? 1 : 0.45)
             .animation(TKMotion.fast, value: configuration.isPressed)
     }

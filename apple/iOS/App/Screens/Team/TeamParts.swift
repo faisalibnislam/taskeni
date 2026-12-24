@@ -170,10 +170,12 @@ struct TeamScroll<Content: View>: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.hidden)
-        .frame(height: min(height, maxHeight * scale))
+        .frame(height: min(height, maxHeight * scale - (cutTop ? 1 : 0) - (cutBottom ? 1 : 0)))
         .onScrollGeometryChange(for: Edges.self) { g in
             Edges(top: g.contentOffset.y > 0.5, bottom: g.contentOffset.y + g.containerSize.height < g.contentSize.height - 1)
         } action: { cut = $1 }
+        // The web's box always has a 1 px edge there (clear until something is cut off).
+        .padding(.top, cutTop ? 1 : 0).padding(.bottom, cutBottom ? 1 : 0)
         .overlay(alignment: .top) { if cut.top && cutTop { line } }
         .overlay(alignment: .bottom) { if cut.bottom && cutBottom { line } }
         .padding(.horizontal, -bleed)

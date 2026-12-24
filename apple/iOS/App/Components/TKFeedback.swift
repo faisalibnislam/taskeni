@@ -241,7 +241,7 @@ struct TKDataTable<Row: Identifiable>: View {
         let w = { (c: Column) -> CGFloat in c.width + (c.id == widest ? spare : 0) }
         ScrollView(.horizontal) {
             LazyVStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) { ForEach(columns) { header($0, w($0)) } }
+                HStack(spacing: 0) { ForEach(columns) { header($0, w($0)) } }.padding(.bottom, 1)
                     .background(TK.surfaceSubtle)
                     .overlay(alignment: .bottom) { line }
                 ForEach(rows) { r in
@@ -252,6 +252,7 @@ struct TKDataTable<Row: Identifiable>: View {
                         }
                     }
                     .frame(minHeight: 44)
+                    .padding(.bottom, r.id == rows.last?.id ? 0 : 1) // the row's border adds to its height
                     .background(selected.contains(r.id) ? TK.surfaceAccentSubtle : .clear)
                     .contentShape(.rect)
                     .onTapGesture { onOpen?(r) }
@@ -264,6 +265,7 @@ struct TKDataTable<Row: Identifiable>: View {
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+        .padding(1) // inside the card's border
         .clipShape(.rect(cornerRadius: 7))
         .tkCard(radius: 7, shadow: .xs)
     }

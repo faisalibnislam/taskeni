@@ -59,7 +59,7 @@ struct TeamPeopleCard: View {
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
             TeamMeta(b.rule).padding(.bottom, 12)
             if list.isEmpty {
-                TeamEmpty(searching ? "No one here matches." : b == .support ? "No one needs support right now." : "No one here.")
+                TeamEmpty(searching ? "No one here matches." : b == .support ? "No one needs support right now." : "No one here.").padding(.vertical, 1)
             } else if wide {
                 TeamScroll(maxHeight: 300) { TeamGrid(minimum: 280, spacing: 8, fill: true) { ForEach(list) { row($0) } } }
             } else {

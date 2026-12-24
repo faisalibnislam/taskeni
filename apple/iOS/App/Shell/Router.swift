@@ -23,6 +23,8 @@ enum Route: Hashable, Sendable {
     }
 
     var isTask: Bool { if case .task = self { true } else { false } }
+    /// A Settings page has its own "Settings" link back, as on the web.
+    var hasOwnBack: Bool { if case .settings(let page) = self { page != "menu" } else { false } }
 
     var isRoot: Bool { [.home, .my, .boards, .inbox].contains(self) }
 

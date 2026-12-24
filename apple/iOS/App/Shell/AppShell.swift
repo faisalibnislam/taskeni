@@ -240,7 +240,7 @@ struct PhoneShell: View {
         }
         .overlay(alignment: .top) {
             if bars {
-                TopBar(engine: engine, router: router, compact: true, showBack: !router.stack.isEmpty)
+                TopBar(engine: engine, router: router, compact: true, showBack: !router.stack.isEmpty && !router.current.hasOwnBack)
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
                     .transition(.opacity)
