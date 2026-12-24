@@ -31,7 +31,7 @@ final class TaskUploads {
     func of(_ task: String) -> [Upload] { items.filter { $0.taskId == task } }
 
     /// A folder of the app's own for files being attached.
-    static func scratch(_ name: String) throws -> URL {
+    nonisolated static func scratch(_ name: String) throws -> URL {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("uploads/" + UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let safe = name.replacingOccurrences(of: "/", with: "-")

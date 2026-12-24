@@ -124,7 +124,7 @@ struct TaskTrigger: View {
             Text(text).tkFont(.bodySm).foregroundStyle(TK.textPrimary).multilineTextAlignment(.leading)
             if lead == nil { TKIcon("chevron-down", size: 13).foregroundStyle(TK.textTertiary) }
         }
-        .frame(minHeight: 26)
+        .frame(minHeight: 24)
         .contentShape(.rect)
     }
 }

@@ -52,6 +52,7 @@ final class TaskPage {
     var editingTitle: String?
     /// A comment being written, and who it might mention.
     var comment = ""
+    var commentCaret = 0
     var commentFocused = false
     /// The comment being edited.
     var editingComment: (id: String, body: String)?
@@ -59,10 +60,11 @@ final class TaskPage {
     var focus: String?
     /// "… just updated this task": a teammate changed it while it was open.
     var remoteNote: String?
-    @ObservationIgnored private var mine: Doc?
+    @ObservationIgnored private var seen: Set<String> = []
 
     init(id: String, engine: Engine, router: Router, toasts: Toasts) {
         self.id = id; self.engine = engine; self.router = router; self.toasts = toasts
+        seen = Set((engine.state.activity[id] ?? []).map(\.id))
     }
 
     var state: AppState { engine.state }
@@ -92,25 +94,30 @@ final class TaskPage {
 
     // MARK: edits
 
-    /// Every edit of this page goes through here, so a change from someone else can be told apart.
-    func edit(_ change: (inout AppState) -> Void) {
-        engine.edit(change)
-        mine = Self.watched(task)
-    }
+    func edit(_ change: (inout AppState) -> Void) { engine.edit(change) }
 
+    /// What a teammate changing makes worth a notice (controller `ingest`).
     static func watched(_ t: Doc?) -> Doc? {
         guard let t else { return nil }
         return ["title", "description", "dueDate", "dueTime", "assigneeIds", "listId", "done", "priority", "labelIds", "checklists"]
             .reduce(into: [:]) { $0[$1] = t[$1] ?? .null }
     }
 
-    /// The task changed on screen: say who did it, unless it was me.
+    /// The task changed on screen: say who did it, unless it was me (here, in Keni AI, or an Undo).
     func changed(from old: Doc?, to new: Doc?) {
-        guard let old, let new, !JSONValue.same(.object(old), .object(new)) else { return }
-        if let mine, JSONValue.same(.object(mine), .object(new)) { return }
-        let last = (state.activity[id] ?? []).filter { $0.str("userId") != state.userId }.max { ($0.num("at") ?? 0) < ($1.num("at") ?? 0) }
-        let recent = last.flatMap { Clock.nowMs - ($0.num("at") ?? 0) < 120_000 ? state.users[$0.string("userId")] : nil }
-        remoteNote = recent.flatMap { $0.string("name").split(separator: " ").first.map(String.init) } ?? "A teammate"
+        let news = (state.activity[id] ?? []).filter { !seen.contains($0.id) }
+        seen.formUnion(news.map(\.id))
+        guard !engine.isDemo, let old, let new, !JSONValue.same(.object(old), .object(new)) else { return }
+        remoteNote = Self.whoChanged(news, me: state.userId, waiting: engine.pendingCount > 0, users: state.users) ?? remoteNote
+    }
+
+    /// The first name to show, or nil when the change was mine. An edit made here is still on its way
+    /// to the server when it shows, and one from someone else usually brings their history line.
+    static func whoChanged(_ news: [Doc], me: String, waiting: Bool, users: [String: Doc]) -> String? {
+        if let other = news.last(where: { $0.str("userId") != me }) {
+            return users[other.string("userId")]?.string("name").split(separator: " ").first.map(String.init) ?? "A teammate"
+        }
+        return news.isEmpty && !waiting ? "A teammate" : nil
     }
 
     /// `scopedEdit`: on a repeating task, asks whether the change is for this one or the series.
@@ -130,7 +137,7 @@ final class TaskPage {
         if !v.isEmpty, v != task?.string("title") { scoped(["title": .string(v)], "renamed this task") }
     }
 
-    func setAssignees(_ ids: [String]) { engine.setAssignees(id, ids); edit { _ in } }
+    func setAssignees(_ ids: [String]) { engine.setAssignees(id, ids) }
 
     func setLabels(_ ids: [String], _ log: String = "changed the labels") { scoped(["labelIds": .strings(ids)], log) }
 
@@ -202,7 +209,6 @@ final class TaskPage {
             if n >= limit { toast(to.string("name") + " is over its limit", "It now has \(n + 1) tasks. The limit is \(limit).", tone: .error) }
         }
         engine.moveTask(id, to: list, index: nil, toasts: toasts)
-        edit { _ in }
     }
 
     func moveOrCopy(toBoard b: String, list: String, copy: Bool) {
@@ -214,7 +220,6 @@ final class TaskPage {
         } else {
             engine.finish("Moved to " + to.string("name"), toasts: toasts) { TaskOps.moveToBoard(&$0, id, board: b, list: list) }
         }
-        edit { _ in }
     }
 
     func place(on b: String, list: String) {

@@ -49,7 +49,7 @@ struct TaskPreview: View {
                 TKButton("Close") { dismiss() }.padding(24)
             }
         }
-        .environment(\.colorScheme, .dark)
+        .overlay(alignment: .bottom) { ToastStack(toasts: page.toasts).padding(.bottom, 72) }
         .background(Color(hex: 0x17181A, opacity: 0.88).ignoresSafeArea())
         .presentationBackground(.clear)
         .sheet(item: $sharing) { TaskShareSheet(url: $0.url) }
@@ -84,7 +84,7 @@ struct TaskPreview: View {
                     TKButton("Zoom out", size: .sm) { withAnimation(TKMotion.normal) { zoom = max(0.25, zoom - 0.25) } }
                     TKButton("Fit to screen", size: .sm) { withAnimation(TKMotion.normal) { zoom = 1 } }
                     TKButton("Zoom in", size: .sm) { withAnimation(TKMotion.normal) { zoom = min(3, zoom + 0.25) } }
-                    TKButton("Download", icon: "download", variant: .subtle, size: .sm) { download(f) }.disabled(f.pending)
+                    TKButton("Download", icon: "download", size: .sm) { download(f) }.disabled(f.pending)
                 }
             }
             .padding(12)

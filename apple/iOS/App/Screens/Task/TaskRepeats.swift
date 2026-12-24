@@ -88,7 +88,7 @@ struct TaskRepeatsDialog: View {
     private func pair<C: View>(@ViewBuilder _ content: () -> C) -> some View {
         let c = content()
         return ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 12) { c.frame(minWidth: 180) }.frame(minWidth: 420)
+            HStack(alignment: .top, spacing: 12) { c.frame(minWidth: 180, maxWidth: .infinity, alignment: .leading) }.frame(minWidth: 420)
             VStack(alignment: .leading, spacing: 12) { c }
         }
     }

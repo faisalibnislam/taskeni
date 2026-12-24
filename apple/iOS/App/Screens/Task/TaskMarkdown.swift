@@ -231,16 +231,16 @@ enum TaskMarkdown {
     }
 
     private static func fence(_ t: String) -> (Character, Int)? {
-        guard let m = t.wholeMatch(of: / {0,3}(`{3,}|~{3,})\s*[\w+#.\-]*[^`]*/), let c = m.1.first else { return nil }
+        guard let m = t.wholeMatch(of: /\ {0,3}(`{3,}|~{3,})\s*[\w+#.\-]*[^`]*/), let c = m.1.first else { return nil }
         return (c, m.1.count)
     }
 
     private static func heading(_ t: String) -> (Int, String)? {
-        guard let m = t.wholeMatch(of: / {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*/) else { return nil }
+        guard let m = t.wholeMatch(of: /\ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*/) else { return nil }
         return (min(m.1.count, 3), String(m.2 ?? ""))
     }
 
-    private static func quote(_ t: String) -> String? { t.wholeMatch(of: / {0,3}> ?(.*)/).map { String($0.1) } }
+    private static func quote(_ t: String) -> String? { t.wholeMatch(of: /\ {0,3}> ?(.*)/).map { String($0.1) } }
 
     private static func startsBlock(_ t: String) -> Bool { fence(t) != nil || isRule(t) || heading(t) != nil || quote(t) != nil || bullet(t) != nil }
     private static func isBlank(_ t: String) -> Bool { t.allSatisfy(\.isWhitespace) }
@@ -352,6 +352,8 @@ struct TaskMarkdownView: View {
     var type: TKType = .bodySm
     var color: Color = TK.textPrimary
     var onToggle: ((Int, Bool) -> Void)?
+    /// Called before a link opens a screen of the app (Keni AI closes its sheet).
+    var onOpen: (() -> Void)?
     @Environment(Engine.self) private var engine
     @Environment(Router.self) private var router
 
@@ -361,8 +363,10 @@ struct TaskMarkdownView: View {
             ForEach(Array(TaskMarkdown.parse(text, names: names).enumerated()), id: \.offset) { _, b in AnyView(block(b, keys)) }
         }
         .environment(\.openURL, OpenURLAction { url in
-            guard url.scheme == "taskeni-in" else { return .systemAction }
-            router.go(.task(url.lastPathComponent))
+            if url.scheme == "taskeni-in" { onOpen?(); router.go(.task(url.lastPathComponent)); return .handled }
+            guard url.scheme != "mailto", AppModel.shared.server.isAppOrigin(url) else { return .systemAction }
+            onOpen?()
+            router.open(path: AppModel.pathAndQuery(of: url))
             return .handled
         })
     }

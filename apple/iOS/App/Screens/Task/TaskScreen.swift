@@ -1,390 +1,281 @@
 import SwiftUI
 import TaskeniKit
 
-/// A task (generated/TaskOpen.jsx + controller.jsx `taskVM`): full screen on phones, like the web's
-/// compact drawer. Breadcrumb, title, Complete, the property rows, then Overview / Activity / Files.
+/// An open task (generated/TaskOpen.jsx, controller `taskVM`): the web's white sheet, full screen on
+/// phones and in the shell's centred panel on wider screens. Header, title, properties, then
+/// Overview, Activity and Files.
 struct TaskScreen: View {
     let taskId: String
     @Environment(Engine.self) private var engine
     @Environment(Router.self) private var router
     @Environment(Toasts.self) private var toasts
-    @Environment(\.pageWidth) private var width
-    @State private var tab = "overview"
-    @State private var title = ""
-    @State private var editingDesc = false
-    @State private var desc = ""
-    @State private var comment = ""
-    @State private var newItem: [String: String] = [:]
-    @FocusState private var titleFocused: Bool
+    @State private var page: TaskPage?
 
     var body: some View {
-        let s = engine.state
-        if let t = s.tasks[taskId] {
-            content(t, s)
-        } else {
-            Page {
-                TKEmptyState(icon: "file-text", title: "This task isn’t here", description: "It was deleted, or it’s on a board you can’t see.", big: true,
-                             action: ("Back", { router.back() }))
+        Group {
+            if let page { TaskBody(page: page) } else { TK.surfaceDefault }
+        }
+        .background(TK.surfaceDefault.ignoresSafeArea())
+        .onAppear {
+            guard page == nil else { return }
+            let p = TaskPage(id: taskId, engine: engine, router: router, toasts: toasts)
+            page = p
+            #if DEBUG
+            TaskLaunch.apply(to: p)
+            #endif
+        }
+        // Remember when I last looked, for "Catch me up".
+        .onDisappear { engine.markTaskSeen(taskId) }
+    }
+}
+
+private struct TaskBody: View {
+    @Bindable var page: TaskPage
+
+    var body: some View {
+        let s = page.state
+        VStack(spacing: 0) {
+            if let t = s.tasks[page.id] {
+                TaskHeader(page: page, t: t, s: s)
+                content(t, s)
+            } else {
+                HStack { Spacer(); TKIconButton("x", label: "Close", size: .sm, action: page.close) }.padding(.horizontal, 18).padding(.vertical, 12)
+                TKEmptyState(icon: "triangle-alert", title: "This task was deleted", description: "It is no longer on this board. Anything you had open here is gone.", big: true,
+                             action: ("Back to the board", page.close))
+                Spacer()
             }
         }
+        .sheet(item: $page.sheet) { TaskSheetView(page: page, sheet: $0) }
+        .tkConfirm($page.confirm)
+        .fullScreenCover(item: $page.cover) { cover in
+            switch cover {
+            case .preview(let id): TaskPreview(page: page, fileId: id)
+            case .camera:
+                TaskCamera { image in
+                    let name = TaskUploads.screenshotName().replacingOccurrences(of: "Screenshot", with: "Photo").replacingOccurrences(of: ".png", with: ".jpg")
+                    TaskUploads.shared.add(image, to: page.id, name: name, engine: page.engine, toasts: page.toasts)
+                }
+                .ignoresSafeArea()
+            }
+        }
+        .onChange(of: TaskPage.watched(s.tasks[page.id])) { old, new in page.changed(from: old, to: new) }
     }
 
     private func content(_ t: Doc, _ s: AppState) -> some View {
-        let board = s.boards[t.string("boardId")] ?? [:]
-        let list = s.lists[t.string("listId")]
-        let comments = s.comments[taskId] ?? []
-        let history = s.activity[taskId] ?? []
-        return Page {
-            VStack(alignment: .leading, spacing: 0) {
-                // Breadcrumb
-                HStack(spacing: 6) {
-                    TKBoardIcon(board: board, size: .xs)
-                    Button(board.string("name")) { router.go(.board(board.id, view: nil)) }.buttonStyle(.plain)
-                    TKIcon("chevron-right", size: 12)
-                    Text(list?.string("name") ?? "")
-                    if !t.string("key").isEmpty { Text("· " + t.string("key")) }
-                    Spacer(minLength: 0)
-                    TaskMenu(task: t)
-                }
-                .tkFont(.meta).foregroundStyle(TK.textTertiary)
-                .padding(.bottom, 12)
-
-                TextField("Task title", text: $title, axis: .vertical)
-                    .font(.custom("Geist-Light", size: 24, relativeTo: .title2))
-                    .tracking(-0.48)
-                    .foregroundStyle(t.bool("done") ? TK.textTertiary : TK.textPrimary)
-                    .focused($titleFocused)
-                    .onSubmit { saveTitle(t) }
-                    .onChange(of: titleFocused) { _, f in if !f { saveTitle(t) } }
-                    .onAppear { title = t.string("title") }
-                    .onChange(of: t.string("title")) { _, v in if !titleFocused { title = v } }
-
-                TKButton(t.bool("done") ? "Completed" : "Mark complete", icon: "check", variant: t.bool("done") ? .primary : .secondary, size: .sm) {
-                    engine.toggleDone(taskId, toasts: toasts)
-                }
-                .padding(.top, 12).padding(.bottom, 16)
-
-                properties(t, board: board, s)
-
-                TKTabs(items: [("overview", "Overview", nil), ("activity", "Activity", history.count + comments.count),
-                               ("files", "Files", t.docs("attachments").isEmpty ? nil : t.docs("attachments").count)],
-                       selection: $tab)
-                    .padding(.top, 20).padding(.bottom, 16)
-
-                switch tab {
-                case "activity": activity(history, comments, s)
-                case "files": files(t)
-                default: overview(t, comments, s)
-                }
-            }
-        }
-    }
-
-    private func saveTitle(_ t: Doc) {
-        let v = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !v.isEmpty, v != t.string("title") { engine.patchTask(taskId, ["title": .string(v)], log: "renamed this task") }
-    }
-
-    // MARK: properties
-
-    private func properties(_ t: Doc, board: Doc, _ s: AppState) -> some View {
-        let lists = board.strings("listOrder").compactMap { s.lists[$0] }.filter { !$0.bool("archived") }
-        let members = board.strings("memberIds").compactMap { id in s.users[id].map { (id, $0) } }
-        let assignees = t.strings("assigneeIds")
-        let labels = board.docs("labels")
-        let labelIds = t.strings("labelIds")
-        return VStack(alignment: .leading, spacing: 0) {
-            row("list", "List") {
-                Menu {
-                    ForEach(lists, id: \.id) { l in Button(l.string("name")) { engine.moveTask(taskId, to: l.id, index: nil, toasts: toasts) } }
-                } label: { Text(s.lists[t.string("listId")]?.string("name") ?? "—").tkFont(.bodySm).foregroundStyle(TK.textPrimary) }
-            }
-            row("users", "Assignees") {
-                Menu {
-                    ForEach(members, id: \.0) { id, u in
-                        Button {
-                            engine.setAssignees(taskId, assignees.contains(id) ? assignees.filter { $0 != id } : assignees + [id])
-                        } label: {
-                            if assignees.contains(id) { Label(u.string("name"), systemImage: "checkmark") } else { Text(u.string("name")) }
-                        }
-                    }
-                } label: {
-                    if assignees.isEmpty { Text("No one").tkFont(.bodySm).foregroundStyle(TK.textTertiary) } else {
-                        FlowRow(spacing: 8) {
-                            ForEach(assignees, id: \.self) { id in
-                                if let u = s.users[id] {
-                                    HStack(spacing: 6) { TKAvatar(name: u.string("name"), src: u.str("avatar"), color: u.str("color"), size: .xs); Text(u.string("name")).tkFont(.bodySm).foregroundStyle(TK.textPrimary) }
-                                }
-                            }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    heading(t, s)
+                    if let series = TaskRecurrence.series(s, of: t) { occurrence(t, series) }
+                    TaskProperties(page: page, t: t, s: s)
+                    TaskActions(page: page, t: t, s: s)
+                    TKTabs(items: [("overview", "Overview", nil), ("activity", "Activity", (s.activity[t.id] ?? []).count), ("files", "Files", TaskFile.all(t).count)], selection: $page.tab)
+                    switch page.tab {
+                    case "activity": TaskActivity(page: page, t: t, s: s)
+                    case "files": TaskFiles(page: page, t: t, s: s, full: false)
+                    default:
+                        VStack(alignment: .leading, spacing: 32) {
+                            TaskExtras(page: page, t: t, s: s)
+                            TaskDescription(page: page, t: t)
+                            TaskSubtasks(page: page, t: t, s: s).id("s-subtasks")
+                            TaskDependencies(page: page, t: t, s: s).id("s-dependencies")
+                            TaskTime(page: page, t: t, s: s).id("s-time")
+                            TaskChecklists(page: page, t: t).id("s-checklists")
+                            TaskFiles(page: page, t: t, s: s).id("s-files")
+                            TaskComments(page: page, t: t, s: s)
                         }
                     }
                 }
-                .menuActionDismissBehavior(.disabled)
+                .padding(.horizontal, 24).padding(.vertical, 20)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            row("tag", "Labels") {
-                Menu {
-                    ForEach(labels, id: \.id) { l in
-                        Button {
-                            engine.patchTask(taskId, ["labelIds": .strings(labelIds.contains(l.id) ? labelIds.filter { $0 != l.id } : labelIds + [l.id])])
-                        } label: {
-                            if labelIds.contains(l.id) { Label(l.string("name"), systemImage: "checkmark") } else { Text(l.string("name")) }
-                        }
-                    }
-                } label: {
-                    if labelIds.isEmpty { Text("None").tkFont(.bodySm).foregroundStyle(TK.textTertiary) } else {
-                        FlowRow(spacing: 4) {
-                            ForEach(labels.filter { labelIds.contains($0.id) }, id: \.id) { TKTag(text: $0.string("name"), tone: $0.str("tone"), size: .sm) }
-                        }
-                    }
-                }
-                .menuActionDismissBehavior(.disabled)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: page.focus) { _, f in
+                guard let f else { return }
+                Task { try? await Task.sleep(for: .milliseconds(120)); withAnimation(TKMotion.normal) { proxy.scrollTo(f, anchor: f.hasPrefix("s-") ? .top : .center) } }
             }
-            row("flag", "Priority") {
-                Menu {
-                    ForEach(TKPriority.allCases, id: \.self) { p in
-                        Button(p.label) { engine.patchTask(taskId, ["priority": .string(p.rawValue)], log: "set the priority to " + p.label.lowercased()) }
-                    }
-                } label: {
-                    let p = TKPriority(t.str("priority"))
-                    if p == .none { Text("None").tkFont(.bodySm).foregroundStyle(TK.textTertiary) } else { TKPriorityBadge(level: p, size: .sm) }
-                }
-            }
-            dateRow("calendar", "Start date", t.str("startDate")) { iso in
-                engine.patchTask(taskId, ["startDate": iso.map(JSONValue.string) ?? .null], log: iso.map { "set the start date to " + T.fmtShort($0) } ?? "cleared the start date")
-            }
-            dateRow("calendar-days", "Due date", t.str("dueDate")) { iso in engine.setDue(taskId, iso) }
-            if let series = t.str("seriesId").flatMap({ s.series[$0] }) {
-                row("repeat", "Repeats") { Text(series.doc("rule").str("freq")?.capitalized ?? "Repeats").tkFont(.bodySm) }
+            .onChange(of: page.commentFocused) { _, on in
+                guard on else { return }
+                Task { try? await Task.sleep(for: .milliseconds(350)); withAnimation(TKMotion.normal) { proxy.scrollTo("composer", anchor: .bottom) } }
             }
         }
     }
 
-    private func row<C: View>(_ icon: String, _ label: String, @ViewBuilder _ value: () -> C) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            HStack(spacing: 8) { TKIcon(icon, size: 14); Text(label) }
-                .tkFont(.label).foregroundStyle(TK.textTertiary)
-                .frame(width: 116, alignment: .leading)
-                .padding(.top, 8)
-            value()
-                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
-                .padding(.vertical, 4)
-        }
-        .frame(minHeight: 34)
-    }
+    // MARK: title
 
-    private func dateRow(_ icon: String, _ label: String, _ iso: String?, set: @escaping (String?) -> Void) -> some View {
-        row(icon, label) { TKDateButton(label: label, iso: iso, set: set) }
-    }
-
-    // MARK: overview
-
-    private func overview(_ t: Doc, _ comments: [Doc], _ s: AppState) -> some View {
-        VStack(alignment: .leading, spacing: 24) {
-            section("Description") {
-                if editingDesc {
-                    VStack(alignment: .trailing, spacing: 8) {
-                        TextEditor(text: $desc).font(.custom("Geist-Regular", size: 14, relativeTo: .body))
-                            .frame(minHeight: 140).padding(6)
-                            .background(TK.surfaceDefault, in: .rect(cornerRadius: 5))
-                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(TK.borderDefault, lineWidth: 1))
-                        HStack(spacing: 8) {
-                            TKButton("Cancel", variant: .subtle, size: .sm) { editingDesc = false }
-                            TKButton("Save", variant: .primary, size: .sm) {
-                                engine.patchTask(taskId, ["description": .string(desc)], log: "edited the description"); editingDesc = false
-                            }
-                        }
-                    }
-                } else {
-                    Button { desc = t.string("description"); editingDesc = true } label: {
-                        Group {
-                            if t.string("description").isEmpty {
-                                Text("Add a description…").foregroundStyle(TK.textTertiary)
-                            } else {
-                                Text((try? AttributedString(markdown: t.string("description"), options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(t.string("description")))
-                                    .foregroundStyle(TK.textPrimary)
-                            }
-                        }
-                        .tkFont(.body)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            let subtasks = s.tasks.values.filter { $0.str("parentId") == taskId && !$0.bool("archived") }
-            if !subtasks.isEmpty {
-                section("Subtasks \(subtasks.filter { $0.bool("done") }.count)/\(subtasks.count)") {
-                    VStack(spacing: 0) {
-                        ForEach(subtasks, id: \.id) { st in
-                            TKTaskRow(task: TaskVM(st, in: s), showGrip: false) { engine.toggleDone(st.id, toasts: toasts) } onOpen: { router.go(.task(st.id)) }
-                        }
-                    }
-                    .background(TK.surfaceDefault, in: .rect(cornerRadius: 7))
-                }
-            }
-            ForEach(t.docs("checklists"), id: \.id) { cl in checklist(t, cl) }
-            Button { addChecklist(t) } label: {
-                HStack(spacing: 8) { TKIcon("plus", size: 14); Text("Add a checklist") }.tkFont(.bodySm).foregroundStyle(TK.textSecondary)
-            }
-            .buttonStyle(.plain)
-            section("Comments") {
-                VStack(alignment: .leading, spacing: 16) {
-                    ForEach(comments, id: \.id) { c in commentView(c, s) }
-                    if comments.isEmpty { Text("No comments yet.").tkFont(.bodySm).foregroundStyle(TK.textTertiary) }
-                    VStack(alignment: .trailing, spacing: 8) {
-                        TextField("Comment", text: $comment, prompt: Text("Write a comment. Type @ and a first name to mention someone.").foregroundStyle(TK.textPlaceholder), axis: .vertical)
-                            .lineLimit(2...6).tkFont(.bodySm)
-                            .padding(10)
-                            .background(TK.surfaceDefault, in: .rect(cornerRadius: 5))
-                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(TK.borderDefault, lineWidth: 1))
-                        TKButton("Comment", variant: .primary, size: .sm) {
-                            let b = comment.trimmingCharacters(in: .whitespacesAndNewlines)
-                            guard !b.isEmpty else { return }
-                            engine.addComment(taskId, b, toasts: toasts)
-                            comment = ""
-                        }
-                        .disabled(comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                }
-            }
-        }
-    }
-
-    private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title.uppercased()).tkFont(.section).foregroundStyle(TK.textPrimary)
-            content()
-        }
-    }
-
-    private func checklist(_ t: Doc, _ cl: Doc) -> some View {
-        let items = cl.docs("items")
-        let done = items.filter { $0.bool("done") }.count
-        return section("\(cl.string("title", "Checklist")) \(done)/\(items.count)") {
-            VStack(alignment: .leading, spacing: 8) {
-                ProgressView(value: items.isEmpty ? 0 : Double(done) / Double(items.count)).tint(TK.textPrimary)
-                ForEach(items, id: \.id) { it in
-                    HStack(spacing: 10) {
-                        TKCheckbox(checked: it.bool("done"), size: 18, label: it.string("text")) { toggleItem(t, cl.id, it.id) }
-                        Text(it.string("text")).tkFont(.bodySm).foregroundStyle(it.bool("done") ? TK.textTertiary : TK.textPrimary).strikethrough(it.bool("done"))
-                        Spacer(minLength: 0)
-                        Button { removeItem(t, cl.id, it.id) } label: { TKIcon("x", size: 12).foregroundStyle(TK.textTertiary) }
-                            .buttonStyle(.plain).tkHitSlop().accessibilityLabel(Text("Delete item"))
-                    }
-                }
-                HStack(spacing: 8) {
-                    TextField("Add an item", text: Binding(get: { newItem[cl.id] ?? "" }, set: { newItem[cl.id] = $0 }))
-                        .tkFont(.bodySm).onSubmit { addItem(t, cl.id) }.submitLabel(.done)
-                    TKButton("Add", size: .sm) { addItem(t, cl.id) }
-                }
-            }
-        }
-    }
-
-    private func mutateChecklists(_ t: Doc, _ change: (inout [Doc]) -> Void) {
-        var lists = t.docs("checklists")
-        change(&lists)
-        engine.patchTask(taskId, ["checklists": .docs(lists)])
-    }
-
-    private func toggleItem(_ t: Doc, _ cl: String, _ item: String) {
-        mutateChecklists(t) { lists in
-            guard let i = lists.firstIndex(where: { $0.id == cl }) else { return }
-            var items = lists[i].docs("items")
-            if let j = items.firstIndex(where: { $0.id == item }) { items[j]["done"] = .bool(!items[j].bool("done")) }
-            lists[i]["items"] = .docs(items)
-        }
-    }
-
-    private func removeItem(_ t: Doc, _ cl: String, _ item: String) {
-        mutateChecklists(t) { lists in
-            guard let i = lists.firstIndex(where: { $0.id == cl }) else { return }
-            lists[i]["items"] = .docs(lists[i].docs("items").filter { $0.id != item })
-        }
-    }
-
-    private func addItem(_ t: Doc, _ cl: String) {
-        let text = (newItem[cl] ?? "").trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return }
-        mutateChecklists(t) { lists in
-            guard let i = lists.firstIndex(where: { $0.id == cl }) else { return }
-            lists[i]["items"] = .docs(lists[i].docs("items") + [["id": .string(UID.make("ci")), "text": .string(text), "done": false]])
-        }
-        newItem[cl] = ""
-    }
-
-    private func addChecklist(_ t: Doc) {
-        mutateChecklists(t) { $0.append(["id": .string(UID.make("cl")), "title": "Checklist", "items": .array([])]) }
-    }
-
-    private func commentView(_ c: Doc, _ s: AppState) -> some View {
-        let u = s.users[c.string("authorId")]
-        return HStack(alignment: .top, spacing: 12) {
-            TKAvatar(name: u?.string("name") ?? "Someone", src: u?.str("avatar"), color: u?.str("color"), size: .md)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(u?.string("name") ?? "Someone").font(.custom("Geist-Medium", size: 13, relativeTo: .subheadline)).foregroundStyle(TK.textPrimary)
-                    Text(T.relTime(c.num("createdAt") ?? Clock.nowMs)).tkFont(.meta).foregroundStyle(TK.textTertiary)
-                }
-                Text((try? AttributedString(markdown: c.string("body"), options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(c.string("body")))
-                    .tkFont(.bodySm).foregroundStyle(TK.textPrimary).textSelection(.enabled)
-            }
-        }
-        .contextMenu {
-            Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = c.string("body") }
-            if c.str("authorId") == s.userId {
-                Button("Delete", systemImage: "trash", role: .destructive) {
-                    engine.edit { st in st.comments[taskId]?.removeAll { $0.id == c.id } }
-                }
-            }
-        }
-    }
-
-    // MARK: activity and files
-
-    private func activity(_ history: [Doc], _ comments: [Doc], _ s: AppState) -> some View {
-        let items = (history.map { ($0.num("at") ?? 0, $0.string("userId"), $0.string("text")) }
-                     + comments.map { ($0.num("createdAt") ?? 0, $0.string("authorId"), "commented: " + $0.string("body")) })
-            .sorted { $0.0 > $1.0 }
+    private func heading(_ t: Doc, _ s: AppState) -> some View {
+        let creator = s.users[t.string("createdBy")], name = creator?.string("name") ?? "Someone"
+        let made = T.fmtLong(T.toISO(Date(timeIntervalSince1970: (t.num("createdAt") ?? 0) / 1000)))
         return VStack(alignment: .leading, spacing: 12) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, x in
-                let u = s.users[x.1]
-                HStack(alignment: .top, spacing: 10) {
-                    TKAvatar(name: u?.string("name") ?? "Someone", src: u?.str("avatar"), color: u?.str("color"), size: .xs)
-                    VStack(alignment: .leading, spacing: 2) {
-                        (Text(u?.string("name") ?? "Someone").font(.custom("Geist-Medium", size: 13, relativeTo: .subheadline))
-                         + Text(" " + x.2).font(.custom("Geist-Regular", size: 13, relativeTo: .subheadline)))
-                            .foregroundStyle(TK.textPrimary)
-                        Text(T.relTime(x.0)).tkFont(.meta).foregroundStyle(TK.textTertiary)
-                    }
-                }
-            }
-            if items.isEmpty { Text("No activity yet.").tkFont(.bodySm).foregroundStyle(TK.textTertiary) }
-        }
-    }
-
-    private func files(_ t: Doc) -> some View {
-        let atts = t.docs("attachments")
-        return VStack(alignment: .leading, spacing: 8) {
-            if atts.isEmpty { TKEmptyState(icon: "paperclip", title: "No files", description: "Files attached on the web or the Mac app show here.") }
-            ForEach(atts, id: \.id) { a in
-                Button {
-                    if let u = a.str("url").flatMap(URL.init(string:)) { UIApplication.shared.open(u) }
-                } label: {
-                    HStack(spacing: 12) {
-                        TKIcon("file-text", size: 18).foregroundStyle(TK.textSecondary)
-                            .frame(width: 36, height: 36).background(TK.surfaceMuted, in: .rect(cornerRadius: 6))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(a.string("name")).tkFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1)
-                            Text(ByteCountFormatter.string(fromByteCount: Int64(a.num("size") ?? 0), countStyle: .file)).tkFont(.meta).foregroundStyle(TK.textTertiary)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(10)
-                    .background(TK.surfaceDefault, in: .rect(cornerRadius: 7))
-                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(TK.borderSubtle, lineWidth: 1))
+            if page.editingTitle != nil { TaskTitleEditor(page: page) } else {
+                Button { page.editingTitle = t.string("title") } label: {
+                    Text(t.string("title")).tkFont(.h2).foregroundStyle(TK.textPrimary).multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(.isHeader).accessibilityHint(Text("Edits the title"))
+            }
+            HStack(alignment: .top, spacing: 8) {
+                TKAvatar(name: name, src: creator?.str("avatar"), color: creator?.str("color"), size: .xs).accessibilityHidden(true)
+                Text("\(name) created this on \(made) · updated \(T.relTime(t.num("updatedAt") ?? Clock.nowMs))").tkFont(.meta).foregroundStyle(TK.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 2)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func occurrence(_ t: Doc, _ series: Doc) -> some View {
+        let note = (series.bool("paused") ? "Paused series · " : "") + TaskRecurrence.summary(series.doc("rule"))
+            + (t.str("occurrenceDate").map { " · this occurrence is " + T.fmtLong($0) } ?? "") + ". Completing, rescheduling, or deleting this one does not change the rest."
+        return FlowRow(spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                TKIcon("repeat", size: 15).foregroundStyle(TK.textInfo).padding(.top, 2)
+                Text(note).tkFont(.bodySm).foregroundStyle(TK.textPrimary).fixedSize(horizontal: false, vertical: true)
+            }
+            TKButton("Edit schedule", icon: "repeat", size: .sm) { page.show(.repeats(nil)) }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+        .background(TK.surfaceInfoSubtle, in: .rect(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(TK.borderSubtle, lineWidth: 1))
+    }
+}
+
+private struct TaskTitleEditor: View {
+    @Bindable var page: TaskPage
+    @State private var focused = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TaskTextArea(placeholder: "Task title", text: Binding { page.editingTitle ?? "" } set: { page.editingTitle = $0.replacingOccurrences(of: "\n", with: " ") },
+                         focused: $focused, rows: 2, accessibility: "Task title", onSubmit: page.saveTitle)
+            HStack(spacing: 8) {
+                TKButton("Save title", variant: .primary, size: .sm, action: page.saveTitle)
+                TKButton("Cancel", variant: .subtle, size: .sm) { page.editingTitle = nil }
+            }
+        }
+    }
+}
+
+/// Mark complete, Copy link, votes, and when it was saved.
+private struct TaskActions: View {
+    let page: TaskPage
+    let t: Doc
+    let s: AppState
+
+    var body: some View {
+        let b = page.board, done = t.bool("done")
+        let to = b.str("completionListId").flatMap { $0 == t.str("listId") ? nil : s.lists[$0]?.string("name") }
+        TaskSpringRow {
+            TKButton(done ? "Reopen task" : to.map { "Mark complete and move to " + $0 } ?? "Mark complete", icon: "circle-check", variant: done ? .secondary : .primary) { page.toggleDone(t.id) }
+            TKButton("Copy link", icon: "link", action: page.copyLink)
+            if b.bool("votes") {
+                let mine = s.votes[t.id]?.strings("ids").contains(s.userId) ?? false, n = TaskOps.voteCount(s, t.id)
+                TKButton((mine ? "Voted" : "Vote") + (n > 0 ? " · \(n)" : ""), icon: "thumbs-up", variant: mine ? .primary : .secondary) { page.edit { TaskOps.toggleVote(&$0, t.id) } }
+                    .accessibilityLabel(Text((mine ? "Remove your vote" : "Vote for this") + (n > 0 ? " (\(n) \(n == 1 ? "vote" : "votes"))" : "")))
+                if n > 0 { Text(TaskOps.voters(s, t.id)).tkFont(.meta).foregroundStyle(TK.textTertiary).lineLimit(1).frame(maxWidth: 240) }
+            }
+            TaskSpring()
+            Text("Saved " + T.relTime(t.num("updatedAt") ?? Clock.nowMs)).tkFont(.meta).foregroundStyle(TK.textTertiary)
+        }
+    }
+}
+
+/// The header row: where the task is (each part opens or copies), copy link, "…" and ×.
+private struct TaskHeader: View {
+    let page: TaskPage
+    let t: Doc
+    let s: AppState
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                if let p = TaskOps.parent(s, t), !p.bool("archived") {
+                    Button { page.open(p) } label: {
+                        HStack(spacing: 4) {
+                            TKIcon("arrow-left", size: 13).foregroundStyle(TK.textSecondary)
+                            Text(p.string("title").isEmpty ? "Untitled task" : p.string("title")).foregroundStyle(TK.textPrimary).lineLimit(1)
+                        }
+                        .padding(.horizontal, 8).frame(minHeight: 24)
+                        .background(TK.surfaceSubtle, in: .rect(cornerRadius: 4))
+                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(TK.borderSubtle, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain).tkHitSlop().padding(.leading, -8)
+                    .accessibilityLabel(Text("Back to " + p.string("title")))
+                }
+                crumb
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                TKIconButton("link", label: "Copy link", size: .sm, action: page.copyLink)
+                Menu { TaskPageMenu(page: page, t: t, s: s) } label: {
+                    TKIcon("ellipsis", size: 14).foregroundStyle(TK.textTertiary).frame(width: 28, height: 28).contentShape(.rect)
+                }
+                .buttonStyle(.plain).tkHitSlop().accessibilityLabel(Text("Task actions"))
+                TKIconButton("x", label: "Close", size: .sm, action: page.close).padding(.leading, -4)
+            }
+        }
+        .tkFont(.meta)
+        .padding(.vertical, 12).padding(.leading, 22).padding(.trailing, 18)
+        .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
+    }
+
+    @ViewBuilder private var crumb: some View {
+        // With a home board private to me, the crumb names where I see the task.
+        let home = page.board, stub = home.isEmpty || home.bool("stub")
+        let seen = stub ? TaskOps.placements(s, of: t.id).first : nil
+        let b = seen.flatMap { s.boards[$0.string("boardId")] } ?? home
+        let list = s.lists[seen?.string("listId") ?? t.string("listId")]?.string("name")
+        HStack(spacing: 4) {
+            if stub && seen == nil { Text("From a private board") } else {
+                Button { page.openBoard(b.id) } label: { HStack(spacing: 8) { TKBoardIcon(board: b, size: .xs); Text(b.string("name")).lineLimit(1) } }
+                    .buttonStyle(.plain).tkHitSlop().accessibilityLabel(Text("Open " + b.string("name")))
+                Text("·")
+                Text(list ?? "No list").lineLimit(1)
+            }
+            if TaskOps.parent(s, t) == nil, !t.string("key").isEmpty {
+                Text("·")
+                Button { page.copy(t.string("key"), "Copied " + t.string("key"), tone: .success) } label: { Text(t.string("key")).fixedSize() }
+                    .buttonStyle(.plain).tkHitSlop().accessibilityLabel(Text("Copy " + t.string("key")))
+            }
+        }
+        .foregroundStyle(TK.textTertiary)
+    }
+}
+
+/// The "…" menu (controller `taskMenu`).
+private struct TaskPageMenu: View {
+    let page: TaskPage
+    let t: Doc
+    let s: AppState
+
+    var body: some View {
+        let hidden = t.bool("homeHidden") || page.board.bool("stub")
+        if !hidden {
+            Section("Move to") {
+                ForEach(page.board.strings("listOrder").compactMap { s.lists[$0] }.filter { !$0.bool("archived") }, id: \.id) { l in
+                    let here = l.id == t.str("listId")
+                    Button { page.move(to: l.id) } label: { Label(l.string("name"), systemImage: here ? "checkmark" : "arrow.right") }.disabled(here)
+                }
+                Button("Move or copy to another board…", systemImage: "rectangle.split.3x1") { page.show(.move) }
+                if TaskOps.canPlace(s), TaskOps.parent(s, t) == nil { Button("Also show on…", systemImage: "plus.square.on.square") { page.show(.place) } }
+            }
+        }
+        Section {
+            Button(t.bool("done") ? "Mark incomplete" : "Mark complete", systemImage: "checkmark.circle") { page.toggleDone(t.id) }
+            if TaskOps.isSnoozed(t) {
+                Button("Unsnooze (until \(T.fmtShort(t.str("snoozedUntil"))))", systemImage: "moon") { page.snooze(nil) }
+            } else {
+                Button("Snooze until…", systemImage: "moon") { page.show(.snooze) }
+            }
+            Button("Duplicate", systemImage: "doc.on.doc", action: page.duplicate)
+            if !hidden { Button("Save as template", systemImage: "square.grid.2x2", action: page.saveTemplate) }
+            Button("Copy link", systemImage: "link", action: page.copyLink)
+            Button("Copy as brief", systemImage: "doc.on.clipboard", action: page.copyBrief)
+        }
+        if !hidden {
+            Section {
+                Button("Archive", systemImage: "archivebox", action: page.archive)
+                Button("Delete", systemImage: "trash", role: .destructive, action: page.askDelete)
             }
         }
     }

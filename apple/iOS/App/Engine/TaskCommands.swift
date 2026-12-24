@@ -4,6 +4,7 @@ import TaskeniKit
 /// The task page's store edits, ported from controller.jsx, features/ops.js and taskExtrasVM:
 /// each changes the store the way the web does, history lines included. Static and pure on
 /// `AppState`, so they are tested without a server.
+@MainActor
 enum TaskOps {
     /// `logAct` on the task page: a history line, and the task counts as updated.
     static func log(_ s: inout AppState, _ id: String, _ text: String) {
@@ -78,9 +79,9 @@ enum TaskOps {
     static func place(_ s: inout AppState, _ id: String, board: String, list: String) -> Bool {
         guard let t = s.tasks[id], s.boards[board] != nil, s.lists[list]?.str("boardId") == board, t.str("boardId") != board,
               placement(s, of: id, on: board) == nil else { return false }
-        let pid = UID.make("pl")
+        let pid = UID.make("pl"), last = columnCount(s, list)
         s.placements[pid] = ["id": .string(pid), "taskId": .string(id), "boardId": .string(board), "listId": .string(list),
-                             "order": .num(columnCount(s, list)), "createdBy": .string(s.userId), "createdAt": .nowMs, "listEnteredAt": .nowMs]
+                             "order": .num(last), "createdBy": .string(s.userId), "createdAt": .nowMs, "listEnteredAt": .nowMs]
         return true
     }
 
@@ -95,7 +96,8 @@ enum TaskOps {
     static func settlePlacements(_ s: inout AppState, _ id: String) {
         for p in placements(s, of: id) {
             guard let done = s.boards[p.string("boardId")]?.str("completionListId"), s.lists[done] != nil, p.str("listId") != done else { continue }
-            s.placements[p.id]?["order"] = .num(columnCount(s, done))
+            let last = columnCount(s, done)
+            s.placements[p.id]?["order"] = .num(last)
             s.placements[p.id]?["listId"] = .string(done)
             s.placements[p.id]?["listEnteredAt"] = .nowMs
         }
@@ -405,7 +407,7 @@ enum TaskOps {
 
     // MARK: files (src/shared/core.ts)
 
-    static func fileKind(_ name: String, _ mime: String?) -> String {
+    nonisolated static func fileKind(_ name: String, _ mime: String?) -> String {
         let ext = name.split(separator: ".").last.map { $0.lowercased() } ?? "", m = mime ?? ""
         if m.hasPrefix("image/") || ["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "heic"].contains(ext) { return "image" }
         if ext == "pdf" || m == "application/pdf" { return "pdf" }
@@ -416,9 +418,9 @@ enum TaskOps {
         return "other"
     }
 
-    static func isPreviewable(_ kind: String) -> Bool { ["image", "pdf", "video", "text"].contains(kind) }
+    nonisolated static func isPreviewable(_ kind: String) -> Bool { ["image", "pdf", "video", "text"].contains(kind) }
 
-    static func fmtBytes(_ b: Double?) -> String {
+    nonisolated static func fmtBytes(_ b: Double?) -> String {
         guard let b else { return "" }
         if b < 1024 { return "\(Int(b)) B" }
         if b < 1_048_576 { return String(format: b < 10240 ? "%.1f KB" : "%.0f KB", b / 1024) }
@@ -621,15 +623,15 @@ extension Engine {
 enum TaskTimerStop {
     static func install() { TimerStopHandler.run = { await stop(taskKey: $0) } }
 
-    static func stop(taskKey: String) async {
+    static func stop(taskKey: String, engine current: () -> Engine? = { AppModel.shared.engine }) async {
         for _ in 0..<100 {
-            if let engine = AppModel.shared.engine, engine.phase == .ready, let id = running(engine.state, taskKey) {
+            if let engine = current(), engine.phase == .ready, let id = running(engine.state, taskKey) {
                 engine.edit { TaskOps.stopTimer(&$0, id) }
                 _ = await engine.settled()
                 return
             }
             // Once the server has answered and no timer of mine runs there, there is nothing to stop.
-            if let engine = AppModel.shared.engine, engine.phase == .ready, !engine.fromSavedCopy { return }
+            if let engine = current(), engine.phase == .ready, !engine.fromSavedCopy { return }
             try? await Task.sleep(for: .milliseconds(100))
         }
     }

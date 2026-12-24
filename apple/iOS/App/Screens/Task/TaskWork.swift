@@ -26,9 +26,9 @@ struct TaskDescription: View {
                     if text.isEmpty {
                         Text("Add a description. What does done look like? Markdown works.").tkFont(.body).foregroundStyle(TK.textPlaceholder)
                     } else {
-                        TaskMarkdownView(text: text, names: names) { line, on in
+                        TaskMarkdownView(text: text, names: names, onToggle: { line, on in
                             page.edit { TaskOps.patch(&$0, t.id, ["description": .string(TaskMarkdown.toggle(text, line: line, checked: on))]) }
-                        }
+                        })
                     }
                 }
                 .padding(.vertical, 12)

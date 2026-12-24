@@ -25,7 +25,7 @@ struct OpenQuickAddIntent: AppIntent {
 /// this file too, but never runs the intent.
 @MainActor
 enum TimerStopHandler {
-    static var run: ((String) async -> Void)?
+    static var run: (@MainActor @Sendable (String) async -> Void)?
 }
 
 /// The Live Activity's Stop button. Runs in the app's process (a `LiveActivityIntent`): ends the

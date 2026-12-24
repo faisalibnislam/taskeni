@@ -118,7 +118,7 @@ private struct TaskPresence: View {
                     TKAvatarGroup(people: people.map { ($0.string("name"), $0.str("avatar"), $0.str("color")) }, max: 3, size: .sm)
                 }
                 .accessibilityElement(children: .ignore).accessibilityLabel(Text(label(people)))
-            }
+            } else { Color.clear.frame(height: 0).accessibilityHidden(true) }
         }
         .task(id: id) { await beat() }
         .task(id: token) {
@@ -272,7 +272,6 @@ private struct TaskKeniHelpers: View {
         page.engine.finish("\(chosen.count) " + (asSubtasks ? "subtasks added" : "checklist items added"), toasts: page.toasts) {
             TaskOps.addSteps(&$0, page.id, chosen, asSubtasks: asSubtasks)
         }
-        page.edit { _ in }
         steps = nil
     }
 }

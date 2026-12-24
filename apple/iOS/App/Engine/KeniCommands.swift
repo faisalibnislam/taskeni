@@ -10,6 +10,7 @@ import TaskeniKit
 ///
 /// Things created in the batch carry temporary ids ("new:t1"), mapped to real ids as they're made.
 /// What no longer fits, or needs a change that wasn't applied, is skipped with a reason.
+@MainActor
 enum KeniApply {
     static let settings: Set<String> = ["invite", "set_role", "workspace_settings", "notification_setting"]
     static let server: Set<String> = ["automation", "share_link"]

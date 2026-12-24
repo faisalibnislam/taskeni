@@ -3,6 +3,7 @@ import TaskeniKit
 
 /// Recurrence math (src/shared/core.ts, "recurrence"), on a rule as the store keeps it:
 /// `{freq, interval, unit, weekdays, monthDay, startDate, time, end: {type, date, count}}`.
+@MainActor
 enum TaskRecurrence {
     private static let cal: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = .current; return c }()
 

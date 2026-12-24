@@ -6,7 +6,6 @@ struct TaskComments: View {
     @Bindable var page: TaskPage
     let t: Doc
     let s: AppState
-    @State private var caret = 0
     @State private var editFocused = false
 
     private static let reactions = [("like", "thumbs-up", "Like"), ("agree", "check", "Agree"), ("great", "star", "Great"), ("seen", "eye", "Seen")]
@@ -34,7 +33,7 @@ struct TaskComments: View {
         let u = s.users[c.string("authorId")], name = u?.string("name") ?? "Someone", mine = c.str("authorId") == s.userId
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 12) {
-                TKAvatar(name: name, src: u?.str("avatar"), color: u?.str("color"), size: .md)
+                TKAvatar(name: name, src: u?.str("avatar"), color: u?.str("color"), size: .md).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(name).tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary).lineLimit(1)
@@ -64,7 +63,7 @@ struct TaskComments: View {
         Button("Copy link to comment", systemImage: "link") { page.copy(AppModel.shared.server.appURL(path: "/b/\(t.string("boardId"))/t/\(t.id)").absoluteString + "#c-" + c.id, "Link copied") }
         Button("Quote in a reply", systemImage: "text.quote") {
             page.comment = "> " + c.string("body").replacingOccurrences(of: "\n", with: "\n> ") + "\n\n"
-            caret = (page.comment as NSString).length
+            page.commentCaret = (page.comment as NSString).length
             page.commentFocused = true
         }
         if mine {
@@ -128,17 +127,17 @@ struct TaskComments: View {
     // MARK: writing one
 
     private func composer(_ people: [Doc]) -> some View {
-        let mention = page.commentFocused ? TaskMention.at(page.comment, caret: caret) : nil
+        let mention = page.commentFocused ? TaskMention.at(page.comment, caret: page.commentCaret) : nil
         let matches = mention.map { TaskMention.matches(people, $0.query) } ?? []
         return HStack(alignment: .top, spacing: 12) {
-            TKAvatar(name: s.me.string("name"), src: s.me.str("avatar"), color: s.me.str("color"), size: .sm)
+            TKAvatar(name: s.me.string("name"), src: s.me.str("avatar"), color: s.me.str("color"), size: .sm).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 if let mention, !matches.isEmpty {
                     VStack(spacing: 0) {
                         ForEach(matches, id: \.id) { u in
                             Button {
-                                let r = mention.inserting(u, into: page.comment, caret: caret)
-                                caret = r.caret
+                                let r = mention.inserting(u, into: page.comment, caret: page.commentCaret)
+                                page.commentCaret = r.caret
                                 page.comment = r.text
                             } label: {
                                 HStack(spacing: 8) {
@@ -157,7 +156,7 @@ struct TaskComments: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(TK.borderSubtle, lineWidth: 1))
                     .tkShadow(.popover)
                 }
-                TaskTextArea(placeholder: "Write a comment… Markdown works: **bold**, lists, `code`, links", text: $page.comment, focused: $page.commentFocused, caret: $caret,
+                TaskTextArea(placeholder: "Write a comment… Markdown works: **bold**, lists, `code`, links", text: $page.comment, focused: $page.commentFocused, caret: $page.commentCaret,
                              hint: "Type @ to mention someone · paste a screenshot to attach it · ⌘↩ to post", accessibility: "Write a comment",
                              onSubmit: page.postComment, onPasteImages: paste)
                 TKButton("Comment", variant: .primary, size: .sm, action: page.postComment)
@@ -184,7 +183,7 @@ struct TaskActivity: View {
             ForEach((s.activity[t.id] ?? []).sorted { ($0.num("at") ?? 0) > ($1.num("at") ?? 0) }, id: \.id) { a in
                 let u = s.users[a.string("userId")], name = u?.string("name") ?? "Someone"
                 HStack(alignment: .top, spacing: 12) {
-                    TKAvatar(name: name, src: u?.str("avatar"), color: u?.str("color"), size: .sm)
+                    TKAvatar(name: name, src: u?.str("avatar"), color: u?.str("color"), size: .sm).accessibilityHidden(true)
                     Text("\(Text(name).font(TKType.bodySm.with(weight: .medium).font).foregroundStyle(TK.textPrimary)) \(a.string("text"))")
                         .tkFont(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                     Text(T.relTime(a.num("at") ?? 0)).tkFont(.meta).foregroundStyle(TK.textTertiary).fixedSize().padding(.top, 1)

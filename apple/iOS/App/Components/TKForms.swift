@@ -89,7 +89,7 @@ struct TKDatePicker: View {
         VStack(alignment: .leading, spacing: 12) {
             if shortcuts { quick }
             HStack(alignment: .top, spacing: 12) {
-                calendar.frame(minWidth: 252)
+                calendar.frame(minWidth: onTime == nil ? 252 : 228)
                 if onTime != nil { times }
             }
             HStack(spacing: 8) {

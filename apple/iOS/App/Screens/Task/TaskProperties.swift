@@ -58,7 +58,7 @@ struct TaskProperties: View {
                         let ids = page.task?.strings("assigneeIds") ?? [], picked = ids.contains(u.id)
                         let title = u.string("title")
                         TaskPickRow(selected: picked) { page.setAssignees(picked ? ids.filter { $0 != u.id } : ids + [u.id]) } content: {
-                            TKAvatar(name: u.string("name"), src: u.str("avatar"), color: u.str("color"), size: .sm)
+                            TKAvatar(name: u.string("name"), src: u.str("avatar"), color: u.str("color"), size: .sm).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(u.string("name")).tkFont(.bodySm).foregroundStyle(TK.textPrimary)
                                 Text(title.isEmpty ? ["owner": "Owner", "admin": "Admin", "guest": "Guest"][roles.string(u.id)] ?? "Member" : title)
@@ -109,7 +109,7 @@ struct TaskProperties: View {
 
     private var due: some View {
         let iso = t.str("dueDate"), time = t.str("dueTime").map { T.fmtTime($0) }
-        return row("calendar-days", "Due date", .due, value: iso.map { T.fmtLong($0) + (time.map { ", " + $0 } ?? "") } ?? "No due date", width: 388, padding: 12) {
+        return row("calendar-days", "Due date", .due, value: iso.map { T.fmtLong($0) + (time.map { ", " + $0 } ?? "") } ?? "No due date", width: 380, padding: 8) {
             if let iso {
                 HStack(spacing: 8) {
                     TKDueBadge(date: T.fmtLong(iso), status: T.dueStatus(iso, today: T.todayISO(), done: t.bool("done")))
