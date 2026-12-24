@@ -73,8 +73,8 @@ async function endAllSessions(ctx: Ctx, userId: UserId) {
  * Sign in with Google or Apple. An account whose email the provider has confirmed joins the Taskeni
  * account with that email. If that account's email was never confirmed (someone could have signed
  * up with an address they don't own), the provider's confirmation wins: the email is marked
- * confirmed, the password on it is removed (the owner can set one with "Forgot password") and its
- * sessions end. Apple's "Hide My Email" addresses are their own accounts.
+ * confirmed, the password on it is removed (the owner can set one with "Forgot password"), and its
+ * sessions, linked devices and API tokens end. Apple's "Hide My Email" addresses are their own accounts.
  */
 async function upsertOAuthUser(ctx: Ctx, existingUserId: UserId | null, profile: Record<string, unknown>, providerName: string): Promise<UserId> {
   const email = String(profile.email ?? "").trim().toLowerCase();
@@ -95,6 +95,7 @@ async function upsertOAuthUser(ctx: Ctx, existingUserId: UserId | null, profile:
         const passwords = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", match._id).eq("provider", "password")).take(5);
         for (const a of passwords) await ctx.db.delete(a._id);
         await endAllSessions(ctx, match._id);
+        await revokeLinkedDevices(ctx, match._id, { apiTokens: true });
       }
       await ctx.db.patch(match._id, {
         ...(match.emailVerificationTime ? {} : { emailVerificationTime: Date.now() }),

@@ -7,6 +7,7 @@ import { requireRole, requireViewer } from "./lib/viewer";
 import { randomToken, sha256Hex } from "./lib/random";
 import { limits } from "./lib/limits";
 import { audit } from "./lib/audit";
+import { revokeWithDevices } from "./devices";
 import { briefingFacts } from "./mobile";
 
 /*
@@ -84,14 +85,15 @@ export const createToken = mutation({
   },
 });
 
+/** Also "disconnect" for a linked device: its app is signed out and stops getting notifications. */
 export const revokeToken = mutation({
   args: { id: v.id("apiTokens") },
   handler: async (ctx, { id }) => {
     const me = await requireViewer(ctx);
     const row = await ctx.db.get(id);
-    if (!row || row.userId !== me.userId) return null;
-    if (!row.revokedAt && !row.deviceId) await audit(ctx, { wsId: row.wsId, actorId: me.userId, action: "api_token.revoked", targetName: row.name });
-    await ctx.db.patch(id, { revokedAt: Date.now() });
+    if (!row || row.userId !== me.userId || row.revokedAt) return null;
+    if (!row.deviceId) await audit(ctx, { wsId: row.wsId, actorId: me.userId, action: "api_token.revoked", targetName: row.name });
+    await revokeWithDevices(ctx, id, Date.now());
     return null;
   },
 });

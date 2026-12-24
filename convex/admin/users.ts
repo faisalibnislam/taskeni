@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
+import { revokeLinkedDevices } from "../devices";
 import { audit, requireAdmin } from "../lib/admin";
 import { endAllSessions, eraseAccount, ownedSharedWorkspaces } from "../lib/accountDeletion";
 import { planOf } from "../../src/shared/plans";
@@ -207,14 +208,15 @@ export const unsuspend = mutation({
   },
 });
 
-/** Ends every session; they sign in again on each device. */
+/** Ends every session and disconnects linked devices; they sign in again on each one. API tokens stay. */
 export const signOutEverywhere = mutation({
   args: { userId: v.id("users") },
   handler: async (ctx, { userId }) => {
     const admin = await requireAdmin(ctx);
     const u = await target(ctx, admin.viewer.userId, userId, "sign out");
     const n = await endAllSessions(ctx, u._id);
-    await audit(ctx, admin, "user.signout", u._id, `${who(u)}: ${n} sessions ended`);
+    const devices = await revokeLinkedDevices(ctx, u._id);
+    await audit(ctx, admin, "user.signout", u._id, `${who(u)}: ${n} ${n === 1 ? "session" : "sessions"} ended, ${devices} linked ${devices === 1 ? "device" : "devices"} disconnected`);
     return n;
   },
 });
