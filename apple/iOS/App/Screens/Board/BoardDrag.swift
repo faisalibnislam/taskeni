@@ -184,7 +184,8 @@ final class BoardDragController {
             guard let s else { return }
             let r = s.convert(s.bounds, to: nil), inset = s.adjustedContentInset
             if axis == .horizontal {
-                let v = finger.x > r.maxX - edge ? step : finger.x < r.minX + edge ? -step : 0
+                // Narrower on a phone, where 76 would cover a whole day of the calendar.
+                let edge = min(edge, r.width * 0.09), v = finger.x > r.maxX - edge ? step : finger.x < r.minX + edge ? -step : 0
                 let x = max(-inset.left, min(s.contentOffset.x + v, s.contentSize.width + inset.right - s.bounds.width))
                 if v != 0, abs(x - s.contentOffset.x) > 0.1 { s.contentOffset.x = x; scrolled = true }
             } else {

@@ -77,6 +77,8 @@ struct BoardTimelineView: View {
                 .lineLimit(1).padding(.horizontal, 16).padding(.vertical, 8).frame(width: names, alignment: .leading).contentShape(.rect)
             }
             .buttonStyle(.plain).accessibilityValue(Text(dates(t)))
+            // Here and not on the whole row: on the bar, holding slides it.
+            .taskContextMenu(t, selects: true)
             ZStack(alignment: .topLeading) {
                 Canvas { ctx, size in
                     for i in 0..<BoardTimelineModel.count { ctx.fill(Path(CGRect(x: dayW * CGFloat(i), y: 0, width: 1, height: size.height)), with: .color(TK.borderSubtle)) }
@@ -89,7 +91,6 @@ struct BoardTimelineView: View {
         .frame(minHeight: 40)
         .background(actions.model.selection.contains(id) ? TK.surfaceAccentSubtle : .clear)
         .overlay(alignment: .bottom) { line.frame(height: 1) }
-        .taskContextMenu(t, selects: true)
         .accessibilityElement(children: .contain)
     }
 
@@ -105,7 +106,7 @@ struct BoardTimelineView: View {
         let x = dayW * CGFloat(r.start) + (s?.part == .end ? 0 : shift) * dayW
         let names = t.strings("assigneeIds").compactMap { data.state.users[$0]?.string("name").split(separator: " ").first.map(String.init) }.joined(separator: ", ")
         return Text(names).tkFont(.control(12)).foregroundStyle(r.look == .done ? TK.ink : TK.textPrimary).lineLimit(1)
-            .padding(.horizontal, 8).frame(width: width, height: 24, alignment: .leading)
+            .padding(.leading, 8).padding(.trailing, 4).frame(width: width, height: 24, alignment: .leading)
             .background(fill, in: .rect(cornerRadius: 4))
             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(s == nil ? edge : TK.accent, lineWidth: 1))
             .overlay(alignment: .top) {
@@ -113,21 +114,22 @@ struct BoardTimelineView: View {
             }
             .contentShape(.rect)
             .onTapGesture { actions.open(t.id) }
-            .gesture(slideGesture(t, width: width, dayW))
+            .gesture(BoardSlideGesture { slid(t, width: width, dayW, $0) })
             .offset(x: x)
             .accessibilityHidden(true)
     }
 
-    private func slideGesture(_ t: Doc, width: CGFloat, _ dayW: CGFloat) -> some Gesture {
-        LongPressGesture(minimumDuration: 0.3).sequenced(before: DragGesture(minimumDistance: 0)).onChanged { v in
-            guard case .second(true, let drag) = v else { return }
-            guard let drag else { slide = Slide(id: t.id, part: .all, days: 0); return }
+    private func slid(_ t: Doc, width: CGFloat, _ dayW: CGFloat, _ e: BoardSlideGesture.Event) {
+        switch e {
+        case .held(let x):
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             // Near an end only that end moves, when the bar is wide enough to tell.
-            let x = drag.startLocation.x, part: Slide.Part = width < 48 ? .all : x < 14 ? .start : x > width - 14 ? .end : .all
-            let days = Int((drag.translation.width / dayW).rounded())
-            slide = Slide(id: t.id, part: part, days: days)
-        }
-        .onEnded { _ in
+            slide = Slide(id: t.id, part: width < 48 ? .all : x < 14 ? .start : x > width - 14 ? .end : .all, days: 0)
+        case .moved(let dx):
+            let days = Int((dx / dayW).rounded())
+            if slide?.days != days { slide?.days = days }
+        case .cancelled: slide = nil
+        case .ended:
             defer { slide = nil }
             guard let s = slide, s.days != 0 else { return }
             let (start, due) = moved(t, s)
@@ -147,6 +149,33 @@ struct BoardTimelineView: View {
     }
 
     private func dates(_ t: Doc) -> String { [t.str("startDate"), t.str("dueDate")].compactMap { $0 }.map { T.fmtShort($0) }.joined(separator: " – ") }
+}
+
+/// Hold, then slide sideways. UIKit's long press, so a flick across a bar still scrolls the timeline.
+struct BoardSlideGesture: UIGestureRecognizerRepresentable {
+    enum Event { case held(CGFloat), moved(CGFloat), ended, cancelled }
+    let on: (Event) -> Void
+
+    final class Coordinator { var start: CGFloat = 0 }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let g = UILongPressGestureRecognizer()
+        g.minimumPressDuration = 0.24
+        return g
+    }
+
+    func handleUIGestureRecognizerAction(_ g: UILongPressGestureRecognizer, context: Context) {
+        // The bar moves with the finger, so distance is measured in the window.
+        let x = g.location(in: nil).x
+        switch g.state {
+        case .began: context.coordinator.start = x; on(.held(context.converter.localLocation.x))
+        case .changed: on(.moved(x - context.coordinator.start))
+        case .ended: on(.ended)
+        case .cancelled, .failed: on(.cancelled)
+        default: break
+        }
+    }
 }
 
 extension BoardTimelineModel {

@@ -115,7 +115,9 @@ struct BoardCalendarView: View {
         .background(tint.bg, in: .rect(cornerRadius: 3)).opacity(e.done ? 0.55 : 1).contentShape(.rect)
         switch e.kind {
         case .task(let t):
-            Button { actions.open(t.id) } label: { pill }.buttonStyle(.plain)
+            // A tap, not a Button: a button's press would keep the hold from lifting it.
+            pill.onTapGesture { actions.open(t.id) }
+                .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton).accessibilityAction { actions.open(t.id) }
                 .boardDraggable("event:\(t.id)@\(d.iso)", actions.model.drops, id: t.id)
                 .opacity(actions.model.drag?.id == t.id ? 0.4 : 1)
         case .projected:
