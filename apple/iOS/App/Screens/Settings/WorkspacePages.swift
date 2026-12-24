@@ -34,7 +34,7 @@ struct GeneralPage: View {
         SettingsSection("Workspace details", anchor: "set-ws") {
             WrapPair(basis: 48 + 16 + 160, gap: 16, lineGap: 16) {
                 HStack(spacing: 16) {
-                    WorkspaceTile(workspace: ws, size: 48)
+                    WorkspaceTile(workspace: ws, state: s, size: 48)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(ws.string("name")).tkFont(TKType.body.with(weight: .medium)).foregroundStyle(TK.textPrimary)
                         SettingsMeta(picture == nil ? "Without a picture, Taskeni shows the owner’s photo, or the first letter of the name."

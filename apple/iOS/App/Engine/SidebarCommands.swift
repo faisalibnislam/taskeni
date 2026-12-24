@@ -172,6 +172,7 @@ extension Engine {
                                 "timezone": .string(timezone), "defaultVisibility": "workspace", "ownerId": .string(me),
                                 "roles": .object([me: "owner"]), "memberIds": .strings([me]), "taskSeq": 1]
         }
+        if !isDemo { making.insert(id) }
         switchWorkspace(id)
     }
 }

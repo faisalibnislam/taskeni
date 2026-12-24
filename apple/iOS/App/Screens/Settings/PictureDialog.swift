@@ -9,6 +9,7 @@ struct PictureDialog: View {
     @Environment(Engine.self) private var engine
     @Environment(Toasts.self) private var toasts
     @Environment(\.dismiss) private var dismiss
+    @State private var choosing = false
     @State private var pick: PhotosPickerItem?
     @State private var image: UIImage?
     @State private var changed = false
@@ -37,6 +38,7 @@ struct PictureDialog: View {
             loading = false
             if image == nil { error = "Couldn't read that image" }
         }
+        .photosPicker(isPresented: $choosing, selection: $pick, matching: .images)
         .onChange(of: pick) { _, item in if let item { Task { await load(item) } } }
     }
 
@@ -90,7 +92,7 @@ struct PictureDialog: View {
             }
             .frame(maxWidth: 300)
             FlowRow(spacing: 8) {
-                PhotosPicker(selection: $pick, matching: .images) { chooserLabel("Choose another") }.tkHitSlop()
+                Button { choosing = true } label: { chooserLabel("Choose another") }.buttonStyle(.plain).tkHitSlop()
                 TKButton("Recenter", variant: .subtle, size: .sm) { zoom = 1; offset = .zero }
                 if current != nil {
                     TKButton("Remove", icon: "trash", variant: .destructiveSubtle, size: .sm) {
@@ -113,7 +115,7 @@ struct PictureDialog: View {
     }
 
     private var empty: some View {
-        PhotosPicker(selection: $pick, matching: .images) {
+        Button { choosing = true } label: {
             VStack(spacing: 12) {
                 TKAvatar(name: doc.string("name"), color: doc.str("color") ?? "orange", size: .xl)
                 Text("Choose an image").tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)

@@ -29,7 +29,7 @@ extension Engine {
         }
     }
 
-    static func demoAnswer(_ name: String) -> JSONValue {
+    nonisolated static func demoAnswer(_ name: String) -> JSONValue {
         switch name {
         case "ai:status":
             ["configured": true, "enabled": true, "plan": "business", "planName": "Business", "exhausted": false,
@@ -46,7 +46,7 @@ extension Engine {
     }
 
     /// The words of a failed call: the function's own message, or what to do about the connection.
-    static func errorText(_ error: Error) -> String {
+    nonisolated static func errorText(_ error: Error) -> String {
         let text = (error as? LocalizedError)?.errorDescription ?? ""
         return text.isEmpty ? "Something went wrong. Check your connection and try again." : text
     }
@@ -91,9 +91,9 @@ final class ServerValue {
 // MARK: the controller's settings commands
 
 extension Engine {
-    static let planNames = ["free": "Free", "pro": "Pro", "business": "Business"]
+    nonisolated static let planNames = ["free": "Free", "pro": "Pro", "business": "Business"]
 
-    static func canManageWorkspace(_ s: AppState) -> Bool {
+    nonisolated static func canManageWorkspace(_ s: AppState) -> Bool {
         let r = T.roleOf(s, s.userId)
         return r == "owner" || r == "admin"
     }
@@ -171,7 +171,7 @@ extension Engine {
     }
 
     /// My workspaces, as the web lists them.
-    static func myWorkspaces(_ s: AppState) -> [Doc] {
+    nonisolated static func myWorkspaces(_ s: AppState) -> [Doc] {
         s.workspaces.values.filter { !$0.bool("invitedOnly") && $0.strings("memberIds").contains(s.userId) }
             .sorted { $0.string("name").localizedCaseInsensitiveCompare($1.string("name")) == .orderedAscending }
     }
@@ -207,26 +207,6 @@ extension Engine {
         return next
     }
 
-    /// `createWorkspace`. The workspace is made on the server first, then opened, so its live data
-    /// has something to load.
-    func createWorkspace(name: String, timezone: String) async throws -> String {
-        let id = UID.make("ws")
-        let fields: Doc = ["name": .string(name), "icon": .string(String(name.prefix(1)).uppercased()),
-                           "timezone": .string(timezone), "defaultVisibility": "workspace"]
-        if isDemo {
-            edit { s in
-                var w = fields
-                w["id"] = .string(id); w["ownerId"] = .string(s.userId); w["taskSeq"] = 1
-                w["roles"] = .object([s.userId: "owner"]); w["memberIds"] = .strings([s.userId])
-                s.workspaces[id] = w
-            }
-            return id
-        }
-        try await mutation("sync:apply", ["ops": [SyncOp.put("workspaces", id, fields).json]])
-        await openWhenListed(id)
-        return id
-    }
-
     /// `acceptInvitation` (Settings, or an invite link): joins and opens the workspace. Returns its id.
     func joinWorkspace(invitationId: String? = nil, token: String? = nil) async throws -> String {
         var args: [String: JSONValue] = [:]
@@ -248,7 +228,7 @@ extension Engine {
     }
 
     /// `downloadMyData`: my profile, workspaces, assigned tasks, comments and notifications.
-    static func myData(_ s: AppState, now: Date = Date()) -> JSONValue {
+    nonisolated static func myData(_ s: AppState, now: Date = Date()) -> JSONValue {
         let me = s.userId
         let tasks = s.tasks.values.sorted { (s.taskOrder[$0.id] ?? 0) < (s.taskOrder[$1.id] ?? 0) }
         let comments: [JSONValue] = tasks.flatMap { t in
@@ -270,11 +250,11 @@ extension Engine {
     }
 
     /// Workspaces I own with other people in them: they need a new owner before my account can go.
-    static func workspacesBlockingDeletion(_ s: AppState) -> [Doc] {
+    nonisolated static func workspacesBlockingDeletion(_ s: AppState) -> [Doc] {
         myWorkspaces(s).filter { $0.str("ownerId") == s.userId && $0.strings("memberIds").count > 1 }
     }
 
-    static func passwordProblem(_ next: String, _ again: String) -> String? {
+    nonisolated static func passwordProblem(_ next: String, _ again: String) -> String? {
         let ascii = { (r: ClosedRange<Character>) in next.contains { r.contains(Character($0.lowercased())) } }
         guard next.count >= 8, ascii("a"..."z"), ascii("0"..."9") else { return "Use 8 or more characters, with a letter and a number" }
         return next == again ? nil : "The new passwords don't match"

@@ -37,9 +37,8 @@ struct AccountPage: View {
         }
         SettingsSection("Sign out", description: "On this \(NotificationsPage.device) only.", anchor: "set-signout") { EmptyView() } actions: {
             TKButton("Sign out", icon: "arrow-right", size: .sm) {
-                let n = engine.pendingCount
-                ask = SettingsAsk(title: "Sign out?", message: n > 0 ? "\(n) change\(n == 1 ? " hasn’t" : "s haven’t") synced yet and will be lost." : "You can sign in again any time.",
-                                  action: "Sign out", danger: n > 0) { await model.signOut(); return nil }
+                // Edits that haven't reached the server would be lost: ask first.
+                if engine.pendingCount > 0 { model.confirmingSignOut = true } else { Task { await model.signOut() } }
             }
         }
         SettingsSection("Danger zone", description: "This can’t be undone.", danger: true, anchor: "set-danger") {
@@ -51,7 +50,7 @@ struct AccountPage: View {
         .sharesFile($file)
         .sheet(item: $sheet) { which in
             switch which {
-            case .newWorkspace: NewWorkspaceDialog()
+            case .newWorkspace: NewWorkspaceDialog(engine: engine, router: router)
             case .delete: DeleteAccountDialog()
             case .invite: InviteDialog()
             }
@@ -66,9 +65,9 @@ struct AccountPage: View {
         // Only the open workspace's boards are on this device.
         let meta = ["\(people) \(people == 1 ? "person" : "people")", current ? "\(boards) board\(boards == 1 ? "" : "s")" : nil,
                     TimeZones.label(w.str("timezone") ?? "UTC")].compactMap { $0 }.joined(separator: " · ")
-        return FlowRow(spacing: 12) {
+        return WrapPair(basis: 32 + 12 + 140 + 12 + 48) {
             HStack(spacing: 12) {
-                WorkspaceTile(workspace: w, size: 32)
+                WorkspaceTile(workspace: w, state: s, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(w.string("name")).tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)
                     SettingsMeta(meta)
@@ -132,73 +131,6 @@ struct AccountPage: View {
         guard !blocking.isEmpty else { sheet = .delete; return }
         ask = SettingsAsk(title: "Transfer ownership first", message: "Make someone else the owner of \(blocking.map { $0.string("name") }.joined(separator: ", ")) first.",
                           action: "Open workspace settings", danger: false) { go("members", "set-owner"); return nil }
-    }
-}
-
-/// A workspace's picture: its own, else its owner's photo, else its first letter (`wsTile`).
-struct WorkspaceTile: View {
-    let workspace: Doc
-    var size: CGFloat = 32
-    @Environment(Engine.self) private var engine
-
-    var body: some View {
-        let own = workspace.str("avatar").flatMap { $0.isEmpty ? nil : $0 }
-        let src = own ?? engine.state.users[workspace.string("ownerId")]?.str("avatar")
-        let letter = (workspace.str("icon") ?? workspace.string("name")).prefix(1).uppercased()
-        TKRemoteImage(src: src) {
-            Text(letter.isEmpty ? "T" : letter).tkFont(.control((size / 2.1).rounded())).foregroundStyle(TK.textInverse)
-                .frame(maxWidth: .infinity, maxHeight: .infinity).background(TK.accent)
-        }
-        .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: min(5, (size / 4).rounded())))
-        .accessibilityHidden(true)
-    }
-}
-
-struct NewWorkspaceDialog: View {
-    @Environment(Engine.self) private var engine
-    @Environment(Toasts.self) private var toasts
-    @Environment(Router.self) private var router
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var zone: String?
-    @State private var busy = false
-    @State private var error: String?
-
-    var body: some View {
-        TKDialog("New workspace") {
-            VStack(alignment: .leading, spacing: 16) {
-                if let error { TKErrorState(title: error) }
-                TKInput("Workspace name", placeholder: "Northlight Studio", text: $name, size: .md, onSubmit: create)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Time zone").tkFont(.label).foregroundStyle(TK.textSecondary)
-                    TimeZoneSelect(value: chosen) { zone = $0 }
-                }
-            }
-        } footer: {
-            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }.disabled(busy)
-            TKButton("Create workspace", variant: .primary, fullWidth: true, loading: busy, action: create)
-        }
-        .interactiveDismissDisabled(busy)
-    }
-
-    private var chosen: String { zone ?? engine.state.workspace?.str("timezone") ?? TimeZone.current.identifier }
-
-    private func create() {
-        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !n.isEmpty else { error = "Give the workspace a name"; return }
-        guard !busy else { return }
-        busy = true
-        error = nil
-        Task {
-            do {
-                _ = try await engine.createWorkspace(name: n, timezone: chosen)
-                dismiss()
-                router.go(.boards)
-                toasts.push(Toast(tone: .success, title: n + " created"))
-            } catch { self.error = Engine.errorText(error) }
-            busy = false
-        }
     }
 }
 

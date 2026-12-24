@@ -75,10 +75,10 @@ struct SettingsSection<Content: View, Actions: View>: View {
         HStack(alignment: .top, spacing: 12) {
             if let mark { BrandMark(mark) }
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).tkFont(TKType.cardTitle.with(weight: .semibold)).foregroundStyle(danger ? TK.textDanger : TK.textPrimary)
+                Text(title).settingsLine(TKType.cardTitle.with(weight: .semibold)).foregroundStyle(danger ? TK.textDanger : TK.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.top, mark == nil ? 0 : 4)
-                if let description { Text(description).tkFont(.bodySm).foregroundStyle(TK.textSecondary) }
+                if let description { Text(description).settingsLine(.bodySm).foregroundStyle(TK.textSecondary) }
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -107,8 +107,8 @@ struct SettingControlRow<Control: View>: View {
     var body: some View {
         WrapPair(basis: 240, gap: 20, box: 300) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(label).tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)
-                if let help { Text(help).tkFont(.meta).foregroundStyle(TK.textTertiary) }
+                Text(label).settingsLine(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)
+                if let help { Text(help).settingsLine(.meta).foregroundStyle(TK.textTertiary) }
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -133,8 +133,8 @@ struct SettingsListRow<Controls: View>: View {
     var body: some View {
         WrapPair(basis: 220) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)
-                if let meta { Text(meta).tkFont(.meta).foregroundStyle(TK.textTertiary) }
+                Text(title).settingsLine(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)
+                if let meta { Text(meta).settingsLine(.meta).foregroundStyle(TK.textTertiary) }
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -143,6 +143,15 @@ struct SettingsListRow<Controls: View>: View {
         .padding(.vertical, 12)
         .overlay(alignment: .top) { if !first { SettingsLine() } }
         .contentShape(.rect)
+    }
+}
+
+extension View {
+    /// `tkFont` with the web's whole line box: CSS spreads the line height above and below the text,
+    /// SwiftUI only puts it between lines.
+    func settingsLine(_ type: TKType) -> some View {
+        let natural = UIFont(name: type.weight.postScript, size: type.size)?.lineHeight ?? type.size * 1.2
+        return tkFont(type).padding(.vertical, (type.size * type.lineHeight - natural) / 2)
     }
 }
 
@@ -155,7 +164,7 @@ struct SettingsMeta: View {
     let text: String
     var color: Color = TK.textTertiary
     init(_ text: String, color: Color = TK.textTertiary) { self.text = text; self.color = color }
-    var body: some View { Text(text).tkFont(.meta).foregroundStyle(color).fixedSize(horizontal: false, vertical: true) }
+    var body: some View { Text(text).settingsLine(.meta).foregroundStyle(color).fixedSize(horizontal: false, vertical: true) }
 }
 
 struct SettingsEyebrow: View {
@@ -216,8 +225,8 @@ struct SettingsStats: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 12)], spacing: 12) {
             ForEach(items, id: \.label) { it in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(it.value.formatted()).tkFont(TKType.metricSm.with(tracking: -0.055)).foregroundStyle(TK.textPrimary)
-                    Text(it.label).tkFont(.labelSm).foregroundStyle(TK.textSecondary)
+                    Text(it.value.formatted()).settingsLine(TKType.metricSm.with(tracking: -0.055)).foregroundStyle(TK.textPrimary)
+                    Text(it.label).settingsLine(.labelSm).foregroundStyle(TK.textSecondary)
                 }
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.horizontal, 16).padding(.vertical, 12)

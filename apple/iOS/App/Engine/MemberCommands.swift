@@ -3,14 +3,14 @@ import TaskeniKit
 
 /// People and invitations (controller.jsx `teamVM`, `openInvite`, `addInvite`; features/people/Workload.jsx).
 extension Engine {
-    static func roleLabel(_ role: String) -> String { role.prefix(1).uppercased() + role.dropFirst() }
+    nonisolated static func roleLabel(_ role: String) -> String { role.prefix(1).uppercased() + role.dropFirst() }
 
-    static func roleTone(_ role: String) -> String {
+    nonisolated static func roleTone(_ role: String) -> String {
         ["owner": "orange", "admin": "blue", "member": "gray", "guest": "leaf"][role] ?? "gray"
     }
 
     /// "8 people · you are the owner. You can change roles and invite people."
-    static func membersSubtitle(_ s: AppState) -> String {
+    nonisolated static func membersSubtitle(_ s: AppState) -> String {
         let role = T.roleOf(s, s.userId)
         let you = switch role { case "owner": "the owner"; case "admin": "an admin"; default: "a " + role }
         return "\(s.workspace?.strings("memberIds").count ?? 0) people · you are \(you). "
@@ -32,7 +32,7 @@ extension Engine {
         edit { s in s.users[person]?["title"] = .string(title.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }
 
-    static func dropMember(_ s: inout AppState, workspace ws: String, person: String) {
+    nonisolated static func dropMember(_ s: inout AppState, workspace ws: String, person: String) {
         guard var w = s.workspaces[ws] else { return }
         w["memberIds"] = .strings(w.strings("memberIds").filter { $0 != person })
         var roles = w.doc("roles")
@@ -58,7 +58,7 @@ extension Engine {
     // MARK: invitations
 
     /// Splits typed addresses and says which aren't addresses. `spaces`: onboarding also splits on spaces.
-    static func parseEmails(_ text: String, spaces: Bool = false) -> (emails: [String], bad: [String]) {
+    nonisolated static func parseEmails(_ text: String, spaces: Bool = false) -> (emails: [String], bad: [String]) {
         let emails = text.split { ",;\n\r".contains($0) || (spaces && $0.isWhitespace) }
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         return (emails, emails.filter { $0.wholeMatch(of: /[^\s@]+@[^\s@]+\.[^\s@]+/) == nil })
@@ -89,12 +89,12 @@ extension Engine {
     func revokeInvitation(_ id: String) { patchInvitation(id, ["status": "revoked"]) }
 
     /// The invitations of the open workspace (not the ones addressed to me).
-    static func workspaceInvitations(_ s: AppState) -> [Doc] {
+    nonisolated static func workspaceInvitations(_ s: AppState) -> [Doc] {
         s.invitations.filter { !$0.bool("mine") && $0.str("wsId") == s.currentWorkspaceId }
     }
 
     /// Pending invitations for me, to workspaces I'm not in.
-    static func myInvitations(_ s: AppState) -> [Doc] {
+    nonisolated static func myInvitations(_ s: AppState) -> [Doc] {
         let email = s.account.string("email").lowercased()
         var seen = Set<String>()
         return s.invitations.filter { i in
@@ -104,7 +104,7 @@ extension Engine {
     }
 
     /// "Expires Dec 31, 2026 · email sent".
-    static func invitationExpiry(_ i: Doc) -> String {
+    nonisolated static func invitationExpiry(_ i: Doc) -> String {
         let day = { (k: String) in T.fmtLong(T.toISO(Date(timeIntervalSince1970: (i.num(k) ?? 0) / 1000))) }
         switch i.string("status") {
         case "pending":
@@ -143,7 +143,7 @@ struct WorkloadTable {
     let rows: [Row]
 
     /// The Monday of the week `iso` is in.
-    static func weekStart(_ iso: String) -> String {
+    nonisolated static func weekStart(_ iso: String) -> String {
         let d = T.weekday(iso)
         return T.addDays(iso, d == 0 ? -6 : 1 - d)
     }
@@ -173,12 +173,12 @@ struct WorkloadTable {
         self.rows = rows
     }
 
-    static func hours(_ m: Double) -> String {
+    nonisolated static func hours(_ m: Double) -> String {
         if m <= 0 { return "" }
         if m < 60 { return "\(Int(m)) min" }
         let h = (m / 60 * 10).rounded() / 10
         return (h == h.rounded() ? "\(Int(h))" : "\(h)") + " h"
     }
 
-    static func heavy(_ c: Cell) -> Bool { c.minutes >= 40 * 60 || c.tasks.count >= 12 }
+    nonisolated static func heavy(_ c: Cell) -> Bool { c.minutes >= 40 * 60 || c.tasks.count >= 12 }
 }

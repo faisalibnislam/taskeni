@@ -50,6 +50,8 @@ final class Engine {
     @ObservationIgnored private var subscriptions: [String: AnyCancellable] = [:]
     @ObservationIgnored private var flushing = false
     @ObservationIgnored private var wsSubscribed: String?
+    /// Workspaces created on this device that the server hasn't answered for yet.
+    @ObservationIgnored var making: Set<String> = []
     /// Tasks finished or archived more than 60 days ago are "cold" (loaded per board on request).
     @ObservationIgnored let cutoff: Double = {
         let start = Calendar.current.startOfDay(for: Date())
@@ -252,6 +254,11 @@ final class Engine {
             if boot["mfaRequired"].bool == true { phase = .secondStep(email: boot["email"].string ?? ""); return }
             let ws = parts.wsId ?? boot["currentWorkspaceId"].string
             if let ws, ws != wsSubscribed { parts.wsId = ws; subscribeWorkspace(ws) }
+        }
+        if key == "core", let ws = parts.wsId, making.contains(ws) {
+            // Just made here: empty until the server has it, which isn't the same as gone.
+            if parts.core == .null { parts.core = nil; return }
+            making.remove(ws)
         }
         if key == "core", parts.core == .null, parts.wsId != nil {
             // The workspace is gone (deleted, or I was removed): fall back to the server's choice.
