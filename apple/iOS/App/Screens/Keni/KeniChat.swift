@@ -55,6 +55,13 @@ struct KeniPanel: View {
         }
         .background(TK.surfaceDefault.ignoresSafeArea())
         .onAppear { KeniMotion.shared.react(.hi) }
+        // "Ask Keni AI about …" in Search: the question replaces what was typed here.
+        .onChange(of: WorkUI.shared.keniQuestion, initial: true) { _, q in
+            guard let q else { return }
+            WorkUI.shared.keniQuestion = nil
+            session.question = q
+            focused = true
+        }
         .task { await session.loadStatus() }
         .task(id: "\(session.status?.configured == true) \(session.threadLimit)") { await session.watchThreads() }
         .task(id: "\(session.threadId ?? "") \(session.messageLimit)") { await session.watchMessages() }

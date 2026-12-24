@@ -243,25 +243,12 @@ struct TaskTimeTests {
 struct TaskOpsTests {
     @Test func completingMovesHereAndOnOtherBoards() {
         var s = TaskFixture.state
-        #expect(TaskOps.place(&s, "t1", board: "b2", list: "l_ideas"))
-        #expect(!TaskOps.place(&s, "t1", board: "b2", list: "l_ideas"), "once per board")
-        #expect(!TaskOps.place(&s, "t1", board: "b", list: "l_doing"), "never on its home board")
+        s.placements["pl"] = ["id": "pl", "taskId": "t1", "boardId": "b2", "listId": "l_ideas", "order": 0]
         #expect(TaskOps.toggleDone(&s, "t1") == "Done")
         #expect(s.tasks["t1"]?.str("listId") == "l_done")
         #expect(TaskOps.placement(s, of: "t1", on: "b2")?.str("listId") == "l_out")
         #expect(TaskOps.toggleDone(&s, "t1") == nil)
         #expect(s.tasks["t1"]?.bool("done") == false)
-    }
-
-    @Test func movingToAnotherBoardMapsLabelsAndCopyingMakesANewTask() throws {
-        var s = TaskFixture.state
-        s.tasks["t1"]?["labelIds"] = ["lb"]
-        let copy = try #require(TaskOps.copyToBoard(&s, "t1", board: "b2", list: "l_ideas"))
-        #expect(s.tasks[copy]?.strings("labelIds") == ["lb2"])
-        #expect(s.tasks["t1"]?.str("boardId") == "b")
-        TaskOps.moveToBoard(&s, "t1", board: "b2", list: "l_ideas")
-        #expect(s.tasks["t1"]?.str("boardId") == "b2" && s.tasks["t1"]?.strings("labelIds") == ["lb2"])
-        #expect(s.tasks["t1"]?.string("key") == "TSK-1")
     }
 
     @Test func undoPutsBackAndKnowsWhenItIsStale() throws {
@@ -306,15 +293,6 @@ struct TaskOpsTests {
         #expect(TaskOps.labelProblem("Due date", labels) == "“Due date” is already a task field")
         #expect(TaskOps.labelProblem("Launch", labels, selfId: "lb") == nil)
         #expect(TaskOps.nextLabelTone(labels) == "teal")
-    }
-
-    @Test func snoozeReadsTypedDates() {
-        #expect(TaskOps.parseSnooze("2026-12-31", today: "2026-12-24") == "2026-12-31")
-        #expect(TaskOps.parseSnooze("2026-12-24", today: "2026-12-24") == nil)
-        #expect(TaskOps.parseSnooze("2026-02-31", today: "2026-01-01") == nil)
-        #expect(TaskOps.parseSnooze("tomorrow", today: "2026-12-24") == "2026-12-25")
-        #expect(TaskOps.parseSnooze("whenever", today: "2026-12-24") == nil)
-        #expect(TaskOps.snoozePicks("2026-12-24").map(\.date) == ["2026-12-25", "2026-12-28", "2027-01-24"])
     }
 
     @Test func aChangeIsOnlyATeammatesWhenItIs() {
@@ -371,12 +349,5 @@ struct TaskOpsTests {
             .quote([.paragraph([.text("quoted")])]), .code("code"), .rule, .list(M.List(ordered: true, start: 3, items: [M.Item(checked: nil, line: 6, children: [.text("three")])])),
         ])
         #expect(M.toggle("a\n- [ ] b", line: 1, checked: true) == "a\n- [x] b")
-    }
-
-    @Test func theBriefHasWhatTheWebPuts() {
-        var s = TaskFixture.state
-        s.tasks["t1"]?["priority"] = "high"
-        s.comments["t1"] = [["id": "c", "authorId": "priya", "body": "On it", "createdAt": 0]]
-        #expect(TaskOps.brief(s, "t1", url: "https://x/t") == "# TSK-1: Write brief\n\n- Board: Sprint → To do\n- Status: Open\n- Priority: High\n- Link: https://x/t\n\n## Description\nOld text\n\n## Steps\n- [ ] Outline\n\n## Recent comments\n**Priya Shah** (1970-01-01):\nOn it\n")
     }
 }

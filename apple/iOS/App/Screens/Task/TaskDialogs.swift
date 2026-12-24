@@ -21,9 +21,7 @@ struct TaskSheetView: View {
             let e = page.task?.num("estimate") ?? 0
             TaskDurationDialog(title: "Estimate", description: "How long should this take? Leave empty to clear it.", initial: e > 0 ? TaskNumbers.fmtMins(e) : "",
                                action: "Save estimate", allowEmpty: true, close: close) { m in page.edit { TaskOps.setEstimate(&$0, page.id, minutes: m) } }
-        case .move: TaskMoveDialog(page: page, close: close)
-        case .place: TaskPlaceDialog(page: page, close: close)
-        case .snooze: TaskSnoozeDialog(page: page, close: close)
+        case .work(let kind): WorkPicker(kind: kind, ids: [page.id])
         case .labels: TaskLabelsDialog(page: page, close: close)
         case .completion: TaskCompletionDialog(page: page, close: close)
         }
@@ -83,28 +81,6 @@ private struct TaskDurationDialog: View {
     }
 }
 
-/// `Choice` in Pickers.jsx.
-private struct TaskChoice: View {
-    let label: String
-    var meta: String?
-    var selected = false
-    let pick: () -> Void
-
-    var body: some View {
-        Button(action: pick) {
-            HStack(spacing: 12) {
-                TKIcon(selected ? "check" : "arrow-right", size: 15).foregroundStyle(selected ? TK.textPrimary : TK.textTertiary)
-                Text(label).tkFont(.bodySm).foregroundStyle(TK.textPrimary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
-                if let meta { Text(meta).tkFont(.meta).foregroundStyle(TK.textTertiary) }
-            }
-            .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 36)
-            .background(selected ? TK.surfaceAccentSubtle : .clear, in: .rect(cornerRadius: 4)).contentShape(.rect)
-        }
-        .buttonStyle(.plain).tkHitSlop()
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
 /// A board choice with its tile (`DS.Select` with board options).
 struct TaskBoardSelect: View {
     var label = "Board"
@@ -138,119 +114,6 @@ struct TaskBoardSelect: View {
 
 private func openLists(_ s: AppState, _ b: Doc?) -> [Doc] {
     (b?.strings("listOrder") ?? []).compactMap { s.lists[$0] }.filter { !$0.bool("archived") }
-}
-
-/// "Move or copy to another board…" (Pickers.jsx `move`).
-private struct TaskMoveDialog: View {
-    let page: TaskPage
-    let close: () -> Void
-    @State private var board = ""
-    @State private var copy = false
-
-    var body: some View {
-        let s = page.state, t = page.task ?? [:], target = s.boards[board], same = board == t.str("boardId")
-        TKDialog((copy ? "Copy " : "Move ") + "“\(t.string("title"))”", large: true) {
-            VStack(alignment: .leading, spacing: 12) {
-                TaskBoardSelect(boards: T.visibleBoards(s, s.userId).filter { !$0.bool("archived") }, selection: $board)
-                TaskCheck(label: "Copy instead of move", checked: copy) { copy.toggle() }.frame(minHeight: 36)
-                VStack(spacing: 2) {
-                    ForEach(openLists(s, target), id: \.id) { l in
-                        TaskChoice(label: l.string("name"), meta: target?.str("completionListId") == l.id ? "Completes tasks" : nil, selected: !copy && same && t.str("listId") == l.id) {
-                            close()
-                            page.moveOrCopy(toBoard: board, list: l.id, copy: copy)
-                        }
-                    }
-                }
-                if copy { TaskNoteText("Copies get new keys and keep the description, checklists, files, dates, and matching labels. Comments aren’t copied.") } else if !same {
-                    TaskNoteText("Comments, files, and history move with the task, and its key stays the same. Labels are matched by name.")
-                }
-            }
-        }
-        .onAppear { if board.isEmpty { board = t.string("boardId") } }
-    }
-}
-
-private struct TaskNoteText: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View { Text(text).tkFont(.meta).foregroundStyle(TK.textTertiary).fixedSize(horizontal: false, vertical: true) }
-}
-
-/// "Also show on…" (Pickers.jsx `place`).
-private struct TaskPlaceDialog: View {
-    let page: TaskPage
-    let close: () -> Void
-    @State private var board = ""
-
-    var body: some View {
-        let s = page.state, t = page.task ?? [:], boards = TaskOps.placeBoards(s, t)
-        let target = boards.first { $0.id == board } ?? boards.first
-        let able = TaskOps.parent(s, t) == nil && !t.bool("homeHidden")
-        TKDialog("Also show “\(t.string("title"))” on…", large: true) {
-            if !TaskOps.planHasPlacements(s) {
-                text("Showing one task on several boards is part of the Pro plan. Tasks already on other boards stay there.")
-            } else if !able {
-                text("Subtasks show inside their parent, and a task whose home board is private to you can only be shown elsewhere by someone on that board.")
-            } else if let target {
-                VStack(alignment: .leading, spacing: 12) {
-                    TaskBoardSelect(boards: boards, selection: Binding { target.id } set: { board = $0 })
-                    VStack(spacing: 2) {
-                        ForEach(openLists(s, target), id: \.id) { l in
-                            TaskChoice(label: l.string("name"), meta: target.str("completionListId") == l.id ? "Completes tasks" : nil) { close(); page.place(on: target.id, list: l.id) }
-                        }
-                    }
-                    TaskNoteText("It’s the same task, not a copy: one title, one set of comments and one done state. It keeps its home board, and moving it on \(target.string("name")) doesn’t move it there.")
-                }
-            } else {
-                text("There’s no other board to show it on. It already shows on every board you can see.")
-            }
-        }
-    }
-
-    private func text(_ s: String) -> some View { Text(s).tkFont(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true) }
-}
-
-/// "Snooze until…" (Pickers.jsx `snooze`).
-private struct TaskSnoozeDialog: View {
-    let page: TaskPage
-    let close: () -> Void
-    @State private var text = ""
-    @State private var calendar = false
-
-    var body: some View {
-        let t = page.task ?? [:], today = T.todayISO(), date = TaskOps.parseSnooze(text, today: today)
-        let go = { (iso: String?) in close(); page.snooze(iso) }
-        TKDialog("Snooze “\(t.string("title"))”") {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("It leaves your boards and My tasks until then, and you get an Inbox note when it comes back.").tkFont(.bodySm).foregroundStyle(TK.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                FlowRow(spacing: 8) { ForEach(TaskOps.snoozePicks(today), id: \.label) { q in TKButton(q.label, size: .sm) { go(q.date) } } }
-                TKInput("Pick a date", placeholder: "Friday, in 2 weeks, Dec 3", text: $text,
-                        hint: text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : date.map { "Until " + T.fmtLong($0) } ?? "Type a date after today",
-                        onSubmit: { if let date { go(date) } })
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Or choose on the calendar").tkFont(.label).foregroundStyle(TK.textSecondary)
-                    Button { calendar = true } label: {
-                        HStack(spacing: 8) {
-                            TKIcon("calendar", size: 16).foregroundStyle(TK.textTertiary)
-                            Text(date.map { T.fmtLong($0) } ?? "Choose a date").tkFont(.control(16, .regular)).foregroundStyle(date == nil ? TK.textPlaceholder : TK.textPrimary)
-                            Spacer(minLength: 0)
-                        }
-                        .modifier(TKFieldBox())
-                    }
-                    .buttonStyle(.plain)
-                    .tkPopover(isPresented: $calendar, width: 300) {
-                        TKDatePicker(value: date, shortcuts: false) { iso in if iso > today { text = iso; calendar = false } }
-                    }
-                }
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    if TaskOps.isSnoozed(t) { TKButton("Unsnooze", variant: .subtle, size: .sm) { go(nil) } }
-                    TKButton(date.map { "Snooze until " + T.fmtShort($0) } ?? "Snooze", variant: .primary, size: .sm) { go(date) }.disabled(date == nil)
-                }
-            }
-        }
-    }
 }
 
 /// "Board labels" (`openLabelEditor`): rename, clear to delete, add.

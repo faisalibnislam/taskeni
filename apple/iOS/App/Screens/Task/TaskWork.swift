@@ -108,7 +108,7 @@ struct TaskSubtasks: View {
         }
         .padding(.horizontal, 12)
         .overlay(alignment: .bottom) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
-        .contextMenu { TaskRowMenu(page: page, task: st) }
+        .workTaskMenu(st.id)
     }
 
     private func add() {
@@ -119,22 +119,6 @@ struct TaskSubtasks: View {
             TaskOps.log(&s, t.id, "added subtask \"\(title)\"")
         }
         draft = ""
-    }
-}
-
-/// Holding a subtask or a linked task: the quick actions of its own menu.
-struct TaskRowMenu: View {
-    let page: TaskPage
-    let task: Doc
-
-    var body: some View {
-        Button("Open", systemImage: "arrow.up.right") { page.open(task) }
-        Button(task.bool("done") ? "Mark incomplete" : "Mark complete", systemImage: "checkmark.circle") { page.toggleDone(task.id) }
-        Button("Copy link", systemImage: "link") { page.copy(AppModel.shared.server.appURL(path: "/b/\(task.string("boardId"))/t/\(task.id)").absoluteString, "Link copied") }
-        Divider()
-        Button("Archive", systemImage: "archivebox") {
-            page.engine.finish("Task archived", toasts: page.toasts) { TaskOps.patch(&$0, task.id, ["archived": true], log: "archived this task") }
-        }
     }
 }
 
@@ -190,7 +174,7 @@ struct TaskDependencies: View {
         }
         .padding(.leading, 12).padding(.trailing, removable ? 4 : 12)
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(TK.borderSubtle, lineWidth: 1))
-        .contextMenu { TaskRowMenu(page: page, task: x) }
+        .workTaskMenu(x.id)
     }
 }
 

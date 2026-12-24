@@ -96,6 +96,8 @@ struct TaskPropertyRow<Value: View>: View {
     let icon: String
     let label: String
     @ViewBuilder let value: Value
+    /// Wider with larger text, so labels keep to whole words.
+    @ScaledMetric(relativeTo: .footnote) private var labelWidth: CGFloat = 116
 
     init(_ icon: String, _ label: String, @ViewBuilder value: () -> Value) { self.icon = icon; self.label = label; self.value = value() }
 
@@ -103,7 +105,7 @@ struct TaskPropertyRow<Value: View>: View {
         HStack(alignment: .top, spacing: 12) {
             HStack(spacing: 8) { TKIcon(icon, size: 14); Text(label).multilineTextAlignment(.leading) }
                 .tkFont(.label).foregroundStyle(TK.textTertiary)
-                .frame(width: 116, alignment: .leading).padding(.top, 8)
+                .frame(width: min(labelWidth, 150), alignment: .leading).padding(.top, 8)
             value.padding(.vertical, 4)
                 .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
         }

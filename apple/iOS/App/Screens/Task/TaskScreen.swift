@@ -20,6 +20,9 @@ struct TaskScreen: View {
             guard page == nil else { return }
             let p = TaskPage(id: taskId, engine: engine, router: router, toasts: toasts)
             page = p
+            engine.workRemember("task", taskId)
+            // What a notification or a search hit came for.
+            if let spot = WorkUI.shared.takeFocus(taskId) { p.land(on: spot) }
             #if DEBUG
             TaskLaunch.apply(to: p)
             #endif
@@ -31,6 +34,7 @@ struct TaskScreen: View {
 
 private struct TaskBody: View {
     @Bindable var page: TaskPage
+    @State private var menus = WorkMenuState()
 
     var body: some View {
         let s = page.state
@@ -47,6 +51,8 @@ private struct TaskBody: View {
         }
         .sheet(item: $page.sheet) { TaskSheetView(page: page, sheet: $0) }
         .tkConfirm($page.confirm)
+        // Long-pressing a subtask or a linked task: the same menu as everywhere else.
+        .workMenus(menus)
         .fullScreenCover(item: $page.cover) { cover in
             switch cover {
             case .preview(let id): TaskPreview(page: page, fileId: id)
@@ -90,9 +96,9 @@ private struct TaskBody: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: page.focus) { _, f in
+            .onChange(of: page.focus, initial: true) { _, f in
                 guard let f else { return }
-                Task { try? await Task.sleep(for: .milliseconds(120)); withAnimation(TKMotion.normal) { proxy.scrollTo(f, anchor: f.hasPrefix("s-") ? .top : .center) } }
+                Task { try? await Task.sleep(for: .milliseconds(250)); withAnimation(TKMotion.normal) { proxy.scrollTo(f, anchor: f.hasPrefix("s-") ? .top : .center) } }
             }
             .onChange(of: page.commentFocused) { _, on in
                 guard on else { return }
@@ -167,7 +173,7 @@ private struct TaskActions: View {
         let to = b.str("completionListId").flatMap { $0 == t.str("listId") ? nil : s.lists[$0]?.string("name") }
         TaskSpringRow {
             TKButton(done ? "Reopen task" : to.map { "Mark complete and move to " + $0 } ?? "Mark complete", icon: "circle-check", variant: done ? .secondary : .primary) { page.toggleDone(t.id) }
-            TKButton("Copy link", icon: "link", action: page.copyLink)
+            TKButton("Copy link", icon: "link", action: { page.engine.workCopyLink(t.id, toasts: page.toasts) })
             if b.bool("votes") {
                 let mine = s.votes[t.id]?.strings("ids").contains(s.userId) ?? false, n = TaskOps.voteCount(s, t.id)
                 TKButton((mine ? "Voted" : "Vote") + (n > 0 ? " · \(n)" : ""), icon: "thumbs-up", variant: mine ? .primary : .secondary) { page.edit { TaskOps.toggleVote(&$0, t.id) } }
@@ -206,7 +212,7 @@ private struct TaskHeader: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
-                TKIconButton("link", label: "Copy link", size: .sm, action: page.copyLink)
+                TKIconButton("link", label: "Copy link", size: .sm, action: { page.engine.workCopyLink(t.id, toasts: page.toasts) })
                 Menu { TaskPageMenu(page: page, t: t, s: s) } label: {
                     TKIcon("ellipsis", size: 14).foregroundStyle(TK.textTertiary).frame(width: 28, height: 28).contentShape(.rect)
                 }
@@ -256,21 +262,21 @@ private struct TaskPageMenu: View {
                     let here = l.id == t.str("listId")
                     Button { page.move(to: l.id) } label: { Label(l.string("name"), systemImage: here ? "checkmark" : "arrow.right") }.disabled(here)
                 }
-                Button("Move or copy to another board…", systemImage: "rectangle.split.3x1") { page.show(.move) }
-                if TaskOps.canPlace(s), TaskOps.parent(s, t) == nil { Button("Also show on…", systemImage: "plus.square.on.square") { page.show(.place) } }
+                Button("Move or copy to another board…", systemImage: "rectangle.split.3x1") { page.show(.work(.move)) }
+                if page.engine.workCanPlace, TaskOps.parent(s, t) == nil { Button("Also show on…", systemImage: "plus.square.on.square") { page.show(.work(.place)) } }
             }
         }
         Section {
             Button(t.bool("done") ? "Mark incomplete" : "Mark complete", systemImage: "checkmark.circle") { page.toggleDone(t.id) }
-            if TaskOps.isSnoozed(t) {
-                Button("Unsnooze (until \(T.fmtShort(t.str("snoozedUntil"))))", systemImage: "moon") { page.snooze(nil) }
+            if WorkSnooze.isSnoozed(t, T.todayISO()) {
+                Button("Unsnooze (until \(T.fmtShort(t.str("snoozedUntil"))))", systemImage: "moon") { page.engine.workSnooze([t.id], nil, toasts: page.toasts) }
             } else {
-                Button("Snooze until…", systemImage: "moon") { page.show(.snooze) }
+                Button("Snooze until…", systemImage: "moon") { page.show(.work(.snooze)) }
             }
-            Button("Duplicate", systemImage: "doc.on.doc", action: page.duplicate)
-            if !hidden { Button("Save as template", systemImage: "square.grid.2x2", action: page.saveTemplate) }
-            Button("Copy link", systemImage: "link", action: page.copyLink)
-            Button("Copy as brief", systemImage: "doc.on.clipboard", action: page.copyBrief)
+            Button("Duplicate", systemImage: "doc.on.doc") { page.engine.workDuplicate(t.id, toasts: page.toasts) }
+            if !hidden { Button("Save as template", systemImage: "square.grid.2x2") { page.engine.workSaveTemplate(t.id, toasts: page.toasts) } }
+            Button("Copy link", systemImage: "link", action: { page.engine.workCopyLink(t.id, toasts: page.toasts) })
+            Button("Copy as brief", systemImage: "doc.on.clipboard") { page.engine.workCopyBrief(t.id, toasts: page.toasts) }
         }
         if !hidden {
             Section {

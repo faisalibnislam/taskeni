@@ -33,13 +33,13 @@ struct TaskExtras: View {
 
     @ViewBuilder private var alsoOn: some View {
         let placed = TaskOps.placements(s, of: t.id).filter { s.boards[$0.string("boardId")].map { !$0.bool("archived") } ?? false }
-        let canAdd = TaskOps.canPlace(s) && !t.bool("homeHidden") && TaskOps.parent(s, t) == nil
+        let canAdd = page.engine.workCanPlace && !t.bool("homeHidden") && TaskOps.parent(s, t) == nil
         if !placed.isEmpty || canAdd {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text("Shows on").tkFont(.label).foregroundStyle(TK.textSecondary).accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
-                    if canAdd { TKButton("Also show on…", icon: "copy-plus", variant: .subtle, size: .sm) { page.show(.place) } }
+                    if canAdd { TKButton("Also show on…", icon: "copy-plus", variant: .subtle, size: .sm) { page.show(.work(.place)) } }
                 }
                 let home = page.board
                 if home.isEmpty || home.bool("stub") {

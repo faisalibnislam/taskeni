@@ -1,7 +1,8 @@
 import Foundation
 import TaskeniKit
 
-/// The task page's store edits, ported from controller.jsx, features/ops.js and taskExtrasVM:
+/// The task page's own store edits, ported from controller.jsx and taskExtrasVM (moving, copying,
+/// snoozing and the rest of the task menu are `work…` in HomeCommands.swift):
 /// each changes the store the way the web does, history lines included. Static and pure on
 /// `AppState`, so they are tested without a server.
 @MainActor
@@ -47,11 +48,7 @@ enum TaskOps {
         parent(s, t) != nil || t.string("key").isEmpty ? "\"" + t.string("title") + "\"" : t.string("key")
     }
 
-    static func isSnoozed(_ t: Doc, today: String = T.todayISO()) -> Bool { (t.str("snoozedUntil") ?? "") > today }
-
     // MARK: placements (src/shared/placements.ts)
-
-    static let maxPlacements = 10
 
     static func placements(_ s: AppState, of id: String) -> [Doc] {
         s.placements.values.filter { $0.str("taskId") == id }.sorted { ($0.num("createdAt") ?? 0, $0.id) < ($1.num("createdAt") ?? 0, $1.id) }
@@ -61,42 +58,11 @@ enum TaskOps {
         s.placements.values.first { $0.str("taskId") == id && $0.str("boardId") == board }
     }
 
-    /// The plan includes showing one task on several boards (Pro and Business).
-    static func planHasPlacements(_ s: AppState) -> Bool { ["pro", "business"].contains(s.workspace?.str("plan") ?? "free") }
-
-    static func canPlace(_ s: AppState) -> Bool { planHasPlacements(s) && T.roleOf(s, s.userId) != "guest" }
-
-    /// Boards this task can also show on: not its home, not there already, room left.
-    static func placeBoards(_ s: AppState, _ t: Doc) -> [Doc] {
-        guard !t.bool("homeHidden"), parent(s, t) == nil else { return [] }
-        let mine = placements(s, of: t.id)
-        guard mine.count < maxPlacements else { return [] }
-        let there = Set(mine.map { $0.string("boardId") })
-        return T.visibleBoards(s, s.userId).filter { !$0.bool("archived") && $0.id != t.str("boardId") && !there.contains($0.id) }
-    }
-
-    @discardableResult
-    static func place(_ s: inout AppState, _ id: String, board: String, list: String) -> Bool {
-        guard let t = s.tasks[id], s.boards[board] != nil, s.lists[list]?.str("boardId") == board, t.str("boardId") != board,
-              placement(s, of: id, on: board) == nil else { return false }
-        let pid = UID.make("pl"), last = columnCount(s, list)
-        s.placements[pid] = ["id": .string(pid), "taskId": .string(id), "boardId": .string(board), "listId": .string(list),
-                             "order": .num(last), "createdBy": .string(s.userId), "createdAt": .nowMs, "listEnteredAt": .nowMs]
-        return true
-    }
-
-    /// Cards in a column: the board's own tasks and tasks placed there.
-    static func columnCount(_ s: AppState, _ list: String) -> Int {
-        listCount(s, list) + s.placements.values.count { p in
-            p.str("listId") == list && s.tasks[p.string("taskId")].map { !$0.bool("archived") && $0.str("boardId") != p.str("boardId") } ?? false
-        }
-    }
-
     /// Completing a task moves its cards on other boards into those boards' completion lists too.
     static func settlePlacements(_ s: inout AppState, _ id: String) {
         for p in placements(s, of: id) {
             guard let done = s.boards[p.string("boardId")]?.str("completionListId"), s.lists[done] != nil, p.str("listId") != done else { continue }
-            let last = columnCount(s, done)
+            let last = Engine.workColumnCount(s, done)
             s.placements[p.id]?["order"] = .num(last)
             s.placements[p.id]?["listId"] = .string(done)
             s.placements[p.id]?["listEnteredAt"] = .nowMs
@@ -116,81 +82,8 @@ enum TaskOps {
         patch(&s, id, ["done": true, "completedAt": .nowMs], log: "marked this complete")
         settlePlacements(&s, id)
         guard let to = s.boards[t.string("boardId")]?.str("completionListId"), let list = s.lists[to], t.str("listId") != to else { return nil }
-        patch(&s, id, ["listId": .string(to), "order": .num(columnCount(s, to))], log: "moved this to " + list.string("name"))
+        patch(&s, id, ["listId": .string(to), "order": .num(Engine.workColumnCount(s, to))], log: "moved this to " + list.string("name"))
         return list.string("name")
-    }
-
-    /// Labels follow a task to another board by name (`mapLabelsByName`).
-    static func mapLabels(from: Doc?, to: Doc?, _ ids: [String]) -> [String] {
-        let key = { (d: Doc) in d.string("name").trimmingCharacters(in: .whitespaces).lowercased() }
-        return ids.compactMap { id in
-            guard let l = from?.docs("labels").first(where: { $0.id == id }) else { return nil }
-            return to?.docs("labels").first { key($0) == key(l) }?.id
-        }
-    }
-
-    /// `moveToBoard`: comments, files, history and the key stay with the task.
-    static func moveToBoard(_ s: inout AppState, _ id: String, board: String, list: String) {
-        guard let t = s.tasks[id], let to = s.boards[board], s.lists[list] != nil else { return }
-        let from = s.boards[t.string("boardId")]
-        var f: Doc = ["boardId": .string(board), "listId": .string(list), "order": .num(s.tasks.values.count { $0.str("listId") == list }),
-                      "labelIds": .strings(mapLabels(from: from, to: to, t.strings("labelIds"))), "parentId": .null]
-        if to.str("visibility") == "private" {
-            let members = Set(to.strings("memberIds"))
-            f["assigneeIds"] = .strings(t.strings("assigneeIds").filter(members.contains))
-        }
-        if let p = placement(s, of: id, on: board) { s.placements[p.id] = nil }
-        patch(&s, id, f, log: "moved this from \(from?.str("name") ?? "another board") to \(to.string("name"))")
-    }
-
-    private static func freshChecklists(_ t: Doc, keepDone: Bool) -> JSONValue {
-        .docs(t.docs("checklists").map { cl in
-            ["id": .string(UID.make("cl")), "title": cl["title"] ?? "Checklist", "items": .docs(cl.docs("items").map {
-                ["id": .string(UID.make("ci")), "text": $0["text"] ?? "", "done": .bool(keepDone && $0.bool("done"))]
-            })]
-        })
-    }
-
-    /// `copyToBoard`: a new task; comments and history don't come along.
-    @discardableResult
-    static func copyToBoard(_ s: inout AppState, _ id: String, board: String, list: String) -> String? {
-        guard let t = s.tasks[id], let to = s.boards[board], s.lists[list] != nil else { return nil }
-        let members = Set(to.strings("memberIds"))
-        let nid = Engine.addTask(&s, board: board, list: list, title: t.string("title"), extra: [
-            "description": .string(t.string("description")), "priority": t["priority"] ?? "none",
-            "labelIds": .strings(mapLabels(from: s.boards[t.string("boardId")], to: to, t.strings("labelIds"))),
-            "assigneeIds": .strings(to.str("visibility") == "private" ? t.strings("assigneeIds").filter(members.contains) : t.strings("assigneeIds")),
-            "startDate": t["startDate"] ?? .null, "dueDate": t["dueDate"] ?? .null, "dueTime": t["dueTime"] ?? .null,
-            "checklists": freshChecklists(t, keepDone: true),
-            "attachments": .docs(t.docs("attachments").filter { $0.str("storageId") != nil }), "estimate": t["estimate"] ?? .null,
-        ])
-        log(&s, nid, "copied this from " + (t.string("key").isEmpty ? t.string("title") : t.string("key")))
-        return nid
-    }
-
-    /// `duplicateTask`.
-    @discardableResult
-    static func duplicate(_ s: inout AppState, _ id: String) -> String? {
-        guard let t = s.tasks[id] else { return nil }
-        let nid = UID.make("t")
-        var copy = t
-        for k in ["timer", "prs", "startedAt", "settledAt", "listTime", "homeHidden", "wsId"] { copy[k] = nil }
-        copy["id"] = .string(nid)
-        copy["key"] = ""
-        copy["title"] = .string(t.string("title") + " (copy)")
-        copy["checklists"] = freshChecklists(t, keepDone: false)
-        copy["attachments"] = .docs(t.docs("attachments").map { var a = $0; a["id"] = .string(UID.make("f")); return a })
-        for k in ["coverAttachmentId", "completedAt", "seriesId", "occurrenceDate"] { copy[k] = .null }
-        copy["done"] = false
-        copy["order"] = .num(s.tasks.values.count { $0.str("listId") == t.str("listId") })
-        copy["createdAt"] = .nowMs
-        copy["updatedAt"] = .nowMs
-        copy["createdBy"] = .string(s.userId)
-        s.tasks[nid] = copy
-        s.taskOrder[nid] = (s.taskOrder.values.max() ?? 0) + 1
-        s.activity[nid] = []
-        Engine.logAct(&s, nid, "duplicated this from " + (t.string("key").isEmpty ? t.string("title") : t.string("key")))
-        return nid
     }
 
     /// `deleteTask`: to Trash. One occurrence of a series is skipped, so it isn't made again.
@@ -210,24 +103,6 @@ enum TaskOps {
         s.tasks[id] = nil
         s.notifications.removeAll { $0.str("taskId") == id }
         return occurrence
-    }
-
-    /// `saveTemplate`: the board keeps this task as a template.
-    static func saveTemplate(_ s: inout AppState, _ id: String) {
-        guard let t = s.tasks[id], let b = s.boards[t.string("boardId")] else { return }
-        let checklists = t.docs("checklists").map { cl -> Doc in
-            ["title": cl["title"] ?? "Checklist", "items": .strings(cl.docs("items").map { $0.string("text") })]
-        }
-        let tpl: Doc = ["id": .string(UID.make("tt")), "name": t["title"] ?? "", "title": t["title"] ?? "", "description": .string(t.string("description")),
-                        "priority": t["priority"] ?? "none", "labelIds": .strings(t.strings("labelIds")), "estimate": t["estimate"] ?? .null,
-                        "custom": .object(t.doc("custom")), "checklists": .docs(checklists),
-                        "subtasks": .strings(subtasks(s, of: id).map { $0.string("title") })]
-        s.boards[b.id]?["templates"] = .docs(b.docs("templates") + [tpl])
-    }
-
-    static func setSnooze(_ s: inout AppState, _ id: String, _ iso: String?) {
-        patch(&s, id, ["snoozedUntil": .from(iso), "snoozedBy": iso == nil ? .null : .string(s.userId)],
-              log: iso.map { "snoozed this until " + T.fmtLong($0) } ?? "unsnoozed this")
     }
 
     // MARK: time tracking
@@ -446,54 +321,6 @@ enum TaskOps {
         s.votes[id] = e
     }
 
-    // MARK: brief (src/shared/brief.ts)
-
-    /// "Copy as brief": the task as Markdown, for pasting into another tool.
-    static func brief(_ s: AppState, _ id: String, url: String) -> String {
-        guard let t = s.tasks[id] else { return "" }
-        let board = s.boards[t.string("boardId")]
-        let name = { (u: String) in s.users[u]?.str("name") ?? "Someone" }
-        var out = ["# \(t.string("key")): \(t.string("title"))"]
-        var meta: [String] = []
-        if let board { meta.append("Board: \(board.string("name"))" + (s.lists[t.string("listId")].map { " → " + $0.string("name") } ?? "")) }
-        meta.append("Status: " + (t.bool("done") ? "Done" : "Open"))
-        let p = TKPriority(t.str("priority"))
-        if p != .none { meta.append("Priority: " + p.label) }
-        if !t.strings("assigneeIds").isEmpty { meta.append("Assignees: " + t.strings("assigneeIds").map(name).joined(separator: ", ")) }
-        let labels = t.strings("labelIds").compactMap { l in board?.docs("labels").first { $0.id == l }?.str("name") }
-        if !labels.isEmpty { meta.append("Labels: " + labels.joined(separator: ", ")) }
-        if let d = t.str("startDate") { meta.append("Start: " + d) }
-        if let d = t.str("dueDate") { meta.append("Due: " + d + (t.str("dueTime").map { " " + $0 } ?? "")) }
-        meta.append("Link: " + url)
-        out.append(meta.map { "- " + $0 }.joined(separator: "\n"))
-        let fields = (board?.docs("fields") ?? []).compactMap { f -> String? in
-            guard let v = t.doc("custom")[f.id], v != .null, v != "" else { return nil }
-            return "- \(f.string("name")): " + (f.str("type") == "checkbox" ? (v.bool == true ? "Yes" : "No") : text(v))
-        }
-        if !fields.isEmpty { out.append("## Fields\n" + fields.joined(separator: "\n")) }
-        let desc = t.string("description").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !desc.isEmpty { out.append("## Description\n" + desc) }
-        for c in t.docs("checklists") where !c.docs("items").isEmpty {
-            out.append("## \(c.str("title") ?? "Checklist")\n" + c.docs("items").map { "- [\($0.bool("done") ? "x" : " ")] \($0.string("text"))" }.joined(separator: "\n"))
-        }
-        let subs = s.tasks.values.filter { $0.str("parentId") == id }.sorted { ($0.num("createdAt") ?? 0) < ($1.num("createdAt") ?? 0) }
-        if !subs.isEmpty { out.append("## Subtasks\n" + subs.map { "- [\($0.bool("done") ? "x" : " ")] \($0.string("key")) \($0.string("title"))" }.joined(separator: "\n")) }
-        var related: [String] = []
-        if let p = parent(s, t) { related.append("- Parent: \(p.string("key")) \(p.string("title"))") }
-        for b in t.strings("blockedBy").compactMap({ s.tasks[$0] }) { related.append("- Blocked by: \(b.string("key")) \(b.string("title"))\(b.bool("done") ? " (done)" : "")") }
-        for p in t.docs("prs") { related.append("- Pull request: \(p.string("repo"))#\(p.int("number") ?? 0) (\(p.string("state"))) \(p.string("url"))") }
-        if !related.isEmpty { out.append("## Related\n" + related.joined(separator: "\n")) }
-        if !t.docs("attachments").isEmpty { out.append("## Files\n" + t.docs("attachments").map { "- " + $0.string("name") }.joined(separator: "\n")) }
-        let comments = (s.comments[id] ?? []).sorted { ($0.num("createdAt") ?? 0) < ($1.num("createdAt") ?? 0) }.suffix(10)
-        if !comments.isEmpty {
-            out.append("## Recent comments\n" + comments.map { c in
-                let day = Date(timeIntervalSince1970: (c.num("createdAt") ?? 0) / 1000).ISO8601Format(.iso8601.year().month().day())
-                return "**\(name(c.string("authorId")))** (\(day)):\n\(c.string("body").trimmingCharacters(in: .whitespacesAndNewlines))"
-            }.joined(separator: "\n\n"))
-        }
-        return out.joined(separator: "\n\n") + "\n"
-    }
-
     /// A stored custom value as text ("12", not "12.0").
     static func text(_ v: JSONValue?) -> String {
         switch v {
@@ -502,22 +329,6 @@ enum TaskOps {
         case .bool(let b): b ? "true" : "false"
         default: ""
         }
-    }
-
-    // MARK: snooze (src/shared/snooze.ts)
-
-    static func snoozePicks(_ today: String) -> [(label: String, date: String)] {
-        let d = (8 - T.weekday(today)) % 7
-        return [("Tomorrow", T.addDays(today, 1)), ("Next Monday", T.addDays(today, d == 0 ? 7 : d)), ("Next month", TaskRecurrence.addMonthsClamped(today, 1))]
-    }
-
-    /// A typed date ("friday", "in 2 weeks", "Dec 3"), or nil when it isn't one after today.
-    static func parseSnooze(_ text: String, today: String) -> String? {
-        let s = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if s.isEmpty { return nil }
-        if TaskRecurrence.isDate(s) { return s > today && T.toISO(T.fromISO(s)) == s ? s : nil }
-        let due = QuickAdd.parse(s, context: QuickAddContext(today: today, members: [], labels: [])).dueDate
-        return due.flatMap { $0 > today ? $0 : nil }
     }
 }
 

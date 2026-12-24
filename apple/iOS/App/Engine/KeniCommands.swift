@@ -129,7 +129,7 @@ enum KeniApply {
                   to.str("boardId") == toBoardId, !to.bool("archived") else { return gone }
             if toBoardId != t.str("boardId") {
                 let members = Set(toBoard.strings("memberIds"))
-                var f: Doc = ["labelIds": .strings(TaskOps.mapLabels(from: b, to: toBoard, t.strings("labelIds"))), "boardId": .string(toBoardId),
+                var f: Doc = ["labelIds": .strings(Engine.workMapLabels(from: b, to: toBoard, t.strings("labelIds"))), "boardId": .string(toBoardId),
                               "listId": .string(lid), "order": .num(TaskOps.listCount(s, lid)), "parentId": .null]
                 if toBoard.str("visibility") == "private" { f["assigneeIds"] = .strings(t.strings("assigneeIds").filter(members.contains)) }
                 patch(f, "moved this from \(b?.str("name") ?? "another board") to \(toBoard.string("name"))")

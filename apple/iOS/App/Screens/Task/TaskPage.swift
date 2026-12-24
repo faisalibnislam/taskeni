@@ -10,7 +10,9 @@ enum TaskSheet: Identifiable {
     /// The Repeats dialog; a rule prefills it (quick add's "every monday").
     case repeats(Doc?)
     case logTime, estimate
-    case move, place, snooze, labels, completion
+    case labels, completion
+    /// The task menu's pickers: move or copy, also show on, snooze.
+    case work(WorkMenuState.Kind)
 
     var id: String {
         switch self {
@@ -19,9 +21,7 @@ enum TaskSheet: Identifiable {
         case .repeats: "repeats"
         case .logTime: "log"
         case .estimate: "estimate"
-        case .move: "move"
-        case .place: "place"
-        case .snooze: "snooze"
+        case .work(let k): "work-" + k.rawValue
         case .labels: "labels"
         case .completion: "completion"
         }
@@ -211,55 +211,13 @@ final class TaskPage {
         engine.moveTask(id, to: list, index: nil, toasts: toasts)
     }
 
-    func moveOrCopy(toBoard b: String, list: String, copy: Bool) {
-        guard let t = task, let to = state.boards[b] else { return }
-        if copy {
-            engine.finish("Copied to " + to.string("name"), toasts: toasts) { TaskOps.copyToBoard(&$0, id, board: b, list: list) }
-        } else if t.str("boardId") == b {
-            move(to: list)
-        } else {
-            engine.finish("Moved to " + to.string("name"), toasts: toasts) { TaskOps.moveToBoard(&$0, id, board: b, list: list) }
-        }
-    }
-
-    func place(on b: String, list: String) {
-        guard let to = state.boards[b], let l = state.lists[list],
-              let u = engine.undoable("Show on " + to.string("name"), { TaskOps.place(&$0, id, board: b, list: list) }) else { return }
-        toasts.push(Toast(tone: .success, title: "Also shows on " + to.string("name"),
-                          description: "In \(l.string("name")). It’s the same task, so changes show on both boards.", actionLabel: "Undo") { [engine, toasts] in engine.undo(u, toasts: toasts) })
-    }
-
     func unplace(_ p: Doc) {
         let name = state.boards[p.string("boardId")]?.string("name")
         guard let u = engine.undoable("Remove from " + (name ?? "board"), { $0.placements[p.id] = nil }) else { return }
         toasts.push(Toast(title: "No longer shows on " + (name ?? "that board"), actionLabel: "Undo") { [engine, toasts] in engine.undo(u, toasts: toasts) })
     }
 
-    func snooze(_ iso: String?) {
-        engine.finish(iso.map { "Task snoozed until " + T.fmtShort($0) } ?? "Task unsnoozed", toasts: toasts) { TaskOps.setSnooze(&$0, id, iso) }
-    }
-
-    func duplicate() { edit { TaskOps.duplicate(&$0, id) }; toast("Task duplicated", tone: .success) }
-    func saveTemplate() { edit { TaskOps.saveTemplate(&$0, id) }; toast("Template saved", tone: .success) }
-
-    /// The board a link to the task opens on: its home, or (home private to me) one it's placed on.
-    var linkBoard: String {
-        guard let t = task else { return "" }
-        return board.bool("stub") ? TaskOps.placements(state, of: id).first?.str("boardId") ?? t.string("boardId") : t.string("boardId")
-    }
-
-    var link: URL { AppModel.shared.server.appURL(path: "/b/\(linkBoard)/t/\(id)") }
-    func copyLink() { copy(link.absoluteString, "Link copied") }
-    func copyBrief() { copy(TaskOps.brief(state, id, url: link.absoluteString), "Brief copied", tone: .success) }
-
-    func archive() {
-        edit { TaskOps.patch(&$0, id, ["archived": true], log: "archived this task") }
-        close()
-        toasts.push(Toast(title: "Task archived", actionLabel: "Undo") { [engine, toasts, id] in
-            engine.edit { TaskOps.patch(&$0, id, ["archived": false], log: "restored this task") }
-            toasts.push(Toast(tone: .success, title: "Task restored"))
-        })
-    }
+    func archive() { close(); engine.workArchive([id], toasts: toasts) }
 
     func askDelete() {
         ask(TKConfirm(title: "Delete this task?", message: "You can restore it for 30 days.", action: "Move to Trash") { [weak self] in self?.delete() })
@@ -302,6 +260,12 @@ final class TaskPage {
             guard let self else { return }
             self.edit { $0.comments[self.id]?.removeAll { $0.id == c } }
         })
+    }
+
+    /// Lands on a comment ("c-…"), a change ("a-…"), Assignees, Due date, or the comment box.
+    func land(on spot: String) {
+        tab = spot.hasPrefix("a-") ? "activity" : "overview"
+        if spot == "comment" { commentFocused = true } else { focus = spot }
     }
 
     // MARK: links

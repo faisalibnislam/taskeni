@@ -10,11 +10,11 @@ struct TaskProperties: View {
     var body: some View {
         let b = page.board
         VStack(alignment: .leading, spacing: 2) {
-            assignees(b)
+            assignees(b).modifier(TaskFlash(page: page, anchor: "tf-assignees")).id("tf-assignees")
             priority
             labels(b)
             start
-            due
+            due.modifier(TaskFlash(page: page, anchor: "tf-due")).id("tf-due")
             repeats
             list(b)
             TaskPropertyRow("clock", "Created") {

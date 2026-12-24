@@ -28,9 +28,9 @@ enum TaskLaunch {
                 page.edit { TaskRecurrence.save(&$0, page.id, rule: TaskRecurrence.defaultRule(for: page.task ?? [:])) }
                 page.sheet = .repeats(nil)
             case "scope": page.sheet = .scope(patch: ["priority": "low"], label: "set the priority to Low")
-            case "move": page.sheet = .move
-            case "place": page.sheet = .place
-            case "snooze": page.sheet = .snooze
+            case "move": page.sheet = .work(.move)
+            case "place": page.sheet = .work(.place)
+            case "snooze": page.sheet = .work(.snooze)
             case "log": page.sheet = .logTime
             case "estimate": page.sheet = .estimate
             case "board-labels": page.sheet = .labels
@@ -64,6 +64,7 @@ enum TaskLaunch {
             case "keni", "keni:busy", "keni:error", "keni:off", "keni:used": page.router.keniOpen = true; KeniSession.of(page.engine).seed(state)
             case "keni:answer": KeniSession.of(page.engine).seed(state); page.router.keniOpen = true
             default:
+                if state.hasPrefix("land:") { page.land(on: String(state.dropFirst(5))); return }
                 if state.hasPrefix("quick:") { page.router.quickAdd(); return }
                 if state.hasPrefix("scroll:") { page.focus = String(state.dropFirst(7)) }
             }
