@@ -134,9 +134,14 @@ export const viewerForAction = internalQuery({
   },
 });
 
+/**
+ * Every other session and linked device signs in again with the new password. A native app's own
+ * session keeps its device linked; the web app inside a shell (Mac, Windows, Linux) sends that
+ * shell's deviceId, since its session isn't tied to the device's token.
+ */
 export const changePassword = action({
-  args: { current: v.string(), next: v.string() },
-  handler: async (ctx, { current, next }) => {
+  args: { current: v.string(), next: v.string(), deviceId: v.optional(v.string()) },
+  handler: async (ctx, { current, next, deviceId }) => {
     const me = await ctx.runQuery(internal.account.viewerForAction, {});
     if (!me) throw new ConvexError("Sign in to continue.");
     if (next.length < 8 || !/[A-Za-z]/.test(next) || !/\d/.test(next)) {
@@ -148,17 +153,23 @@ export const changePassword = action({
       throw new ConvexError("Your current password isn't right.");
     }
     await modifyAccountCredentials(ctx, { provider: "password", account: { id: me.email, secret: next } });
-    // Every other device signs in again with the new password.
+    // Device tokens first, so none can open a session after the sessions have ended.
+    await ctx.runMutation(internal.devices.revokeLinked, { userId: me.userId, keepSession: me.sessionId ?? undefined, keepDeviceId: deviceId });
     await invalidateSessions(ctx, { userId: me.userId, except: me.sessionId ? [me.sessionId] : [] });
     return null;
   },
 });
 
+/**
+ * Ends every session and linked device but the one calling. "Sign out everywhere" on the web and
+ * iPhone/iPad then signs itself out; the Android app stays signed in ("Signed out everywhere else").
+ */
 export const signOutOtherSessions = action({
   args: {},
   handler: async (ctx) => {
     const me = await ctx.runQuery(internal.account.viewerForAction, {});
     if (!me) throw new ConvexError("Sign in to continue.");
+    await ctx.runMutation(internal.devices.revokeLinked, { userId: me.userId, keepSession: me.sessionId ?? undefined });
     await invalidateSessions(ctx, { userId: me.userId, except: me.sessionId ? [me.sessionId] : [] });
     return null;
   },

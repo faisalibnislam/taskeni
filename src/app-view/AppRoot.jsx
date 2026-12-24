@@ -4,7 +4,7 @@
    connection it starts from the copy of the last workspace saved on this device (./offline). */
 import { useAuthActions } from '@convex-dev/auth/react';
 import { useAction, useConvex, useConvexAuth, useConvexConnectionState, useMutation, useQuery } from 'convex/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Sentry from '@sentry/nextjs';
 import { api } from '../../convex/_generated/api';
 import AuthScreen from '@/auth-view/AuthScreen';
@@ -12,7 +12,7 @@ import TaskeniApp from './controller';
 import Booting from './generated/Booting';
 import ConnectionBanner from './ConnectionBanner';
 import AnnouncementBanner from './features/AnnouncementBanner';
-import { postNative } from './features/NativeBridge';
+import { nativeShell, postNative } from './features/NativeBridge';
 import { preloadScreens } from './features/lazyScreen';
 import { offline } from './offline';
 
@@ -84,7 +84,12 @@ export default function AppRoot() {
   const disableTotp = useMutation(api.account.disableTotp);
   const regenerateBackupCodes = useMutation(api.account.regenerateBackupCodes);
   const deleteAccount = useMutation(api.account.deleteAccount);
-  const changePassword = useAction(api.account.changePassword);
+  const changePasswordAction = useAction(api.account.changePassword);
+  // Inside a native app's window, this device stays linked; every other one is disconnected.
+  const changePassword = useCallback((args) => {
+    const shell = nativeShell();
+    return changePasswordAction(shell && shell.deviceId ? { ...args, deviceId: shell.deviceId } : args);
+  }, [changePasswordAction]);
   const signOutOtherSessions = useAction(api.account.signOutOtherSessions);
   const requestVerification = useMutation(api.emails.requestVerification);
   // Feature code calls any other function through the client: convex.query/mutation/action(api.x.y, args).

@@ -15,11 +15,13 @@ import { issueVerification } from "./emails";
 import { getFlags } from "./lib/settings";
 import { sha256Hex } from "./lib/random";
 import { internal } from "./_generated/api";
+import { revokeLinkedDevices } from "./devices";
 import { APPLE_ISSUER, appleClientSecret, appleEmailVerified, verifyAppleIdentityToken } from "./lib/apple";
 
 const RESET_MINUTES = 15;
 
-/** "Forgot password": an 8-digit code by email; the reset-verification flow signs other sessions out. */
+/** "Forgot password": an 8-digit code by email; the reset-verification flow signs other sessions out,
+    and createOrUpdateUser below disconnects the linked devices. */
 const PasswordReset = Email({
   id: "password-reset",
   maxAge: RESET_MINUTES * 60,
@@ -241,6 +243,9 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       const existing = args.existingUserId as UserId | null;
       if (args.provider.id === "google") return upsertOAuthUser(c, existing, args.profile, "Google");
       if (args.provider.id === "apple") return upsertOAuthUser(c, existing, args.profile, "Apple");
+      // The only codes Convex Auth checks here are password resets. The linked devices go when the
+      // code is accepted, just before the library ends the old sessions.
+      if (existing && args.type === "verification" && args.provider.id === "password") await revokeLinkedDevices(c, existing);
       return upsertDefault(c, { ...args, existingUserId: existing });
     },
   },

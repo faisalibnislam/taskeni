@@ -58,6 +58,31 @@ async function revokeWithDevices(ctx: MutationCtx, tokenId: Id<"apiTokens">, at:
   }
 }
 
+/**
+ * Disconnects a person's linked devices, for a password change or reset and "Sign out everywhere".
+ * Ending sessions isn't enough: an app trades its device token for a new one. The device whose app
+ * session is `keepSession`, and the one named `keepDeviceId`, stay linked. Personal API tokens (no
+ * deviceId) are never touched.
+ */
+export async function revokeLinkedDevices(ctx: MutationCtx, userId: Id<"users">, { keepSession, keepDeviceId }: { keepSession?: Id<"authSessions">; keepDeviceId?: string } = {}) {
+  const own = keepSession ? await ctx.db.query("deviceSessions").withIndex("by_session", (q) => q.eq("sessionId", keepSession)).unique() : null;
+  const now = Date.now();
+  // Every row, not the first few hundred: each link adds one, and the live ones are the newest.
+  for await (const token of ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", userId))) {
+    if (!token.deviceId || token.revokedAt || token._id === own?.apiTokenId || token.deviceId === keepDeviceId) continue;
+    await revokeWithDevices(ctx, token._id, now);
+  }
+}
+
+/** revokeLinkedDevices for the actions in convex/account.ts. */
+export const revokeLinked = internalMutation({
+  args: { userId: v.id("users"), keepSession: v.optional(v.id("authSessions")), keepDeviceId: v.optional(v.string()) },
+  handler: async (ctx, { userId, ...keep }) => {
+    await revokeLinkedDevices(ctx, userId, keep);
+    return null;
+  },
+});
+
 /* ───────── the apps' own session ─────────
  * The apps call the same Convex functions as the web app. They trade their device token for an
  * ordinary Convex Auth session (the "device" provider in convex/auth.ts), then confirm it here.
