@@ -157,6 +157,29 @@ final class Engine {
         }
     }
 
+    /// An edit with its undo (the web's `undoLast`): the returned closure puts back every record the
+    /// edit changed, as it was, and leaves anything changed since elsewhere alone.
+    @discardableResult
+    func editWithUndo(_ change: (inout AppState) -> Void) -> () -> Void {
+        let old = state
+        edit(change)
+        let new = state
+        return { [weak self] in
+            self?.edit { s in
+                func restore<V: Equatable>(_ path: WritableKeyPath<AppState, [String: V]>) {
+                    for k in Set(old[keyPath: path].keys).union(new[keyPath: path].keys) where old[keyPath: path][k] != new[keyPath: path][k] {
+                        s[keyPath: path][k] = old[keyPath: path][k]
+                    }
+                }
+                restore(\.users); restore(\.workspaces); restore(\.boards); restore(\.categories); restore(\.stars); restore(\.votes)
+                restore(\.placements); restore(\.lists); restore(\.series); restore(\.tasks); restore(\.comments); restore(\.activity)
+                if old.invitations != new.invitations { s.invitations = old.invitations }
+                if old.notifications != new.notifications { s.notifications = old.notifications }
+                if old.prefs != new.prefs { s.prefs = old.prefs }
+            }
+        }
+    }
+
     /// Switches workspace: the subscriptions follow, and the choice is saved for next time.
     func switchWorkspace(_ id: String) {
         guard id != state.currentWorkspaceId else { return }

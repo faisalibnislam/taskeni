@@ -51,6 +51,12 @@ struct AppShell: View {
         }
         .sheet(isPresented: Binding(get: { router.keniOpen && !router.keniDocks }, set: { router.keniOpen = $0 })) { KeniChat().presentationDetents([.large]) }
         .sheet(isPresented: $router.moreOpen) { MoreSheet(engine: engine, router: router) }
+        .sheet(isPresented: Binding(get: { model.confirmingSignOut }, set: { model.confirmingSignOut = $0 })) {
+            TKDialog("Sign out with unsaved changes?", description: "Some of your changes haven’t reached Taskeni yet. If you sign out now, they’re lost.") { EmptyView() } footer: {
+                TKButton("Stay signed in", fullWidth: true) { model.confirmingSignOut = false }
+                TKButton("Sign out", variant: .destructive, fullWidth: true) { model.confirmingSignOut = false; Task { await model.signOut() } }
+            }
+        }
         .task { openStart() }
         .onChange(of: model.pending, initial: true) { _, pending in if let pending { open(pending) } }
         .onChange(of: engine.rejected) { _, message in
