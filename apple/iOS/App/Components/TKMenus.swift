@@ -172,7 +172,6 @@ struct TKSwitch: View {
 struct TKSwitchStyle: ToggleStyle {
     var size: TKSwitch.Size = .md
     var labelHidden = false
-    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         let w: CGFloat = size == .sm ? 30 : 38, h: CGFloat = size == .sm ? 18 : 22, knob: CGFloat = size == .sm ? 14 : 18
@@ -193,9 +192,8 @@ struct TKSwitchStyle: ToggleStyle {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain) // dims itself when disabled
         .tkHitSlop()
-        .opacity(isEnabled ? 1 : 0.5)
         .sensoryFeedback(.selection, trigger: on)
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
     }

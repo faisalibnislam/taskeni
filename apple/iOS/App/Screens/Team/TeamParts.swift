@@ -401,18 +401,11 @@ private struct TeamTaskMenu: ViewModifier {
     let id: String
     let open: (() -> Void)?
     @Environment(Engine.self) private var engine
-    @Environment(Router.self) private var router
     @Environment(Toasts.self) private var toasts
 
     func body(content: Content) -> some View {
-        content.contextMenu {
-            if let t = engine.state.tasks[id] {
-                Button("Open", systemImage: "arrow.up.right") { if let open { open() } else { router.go(.task(id)) } }
-                Button(t.bool("done") ? "Mark incomplete" : "Mark complete", systemImage: "checkmark.circle") { engine.toggleDone(id, toasts: toasts) }
-                if t.strings("assigneeIds").contains(where: { $0 != engine.state.userId }) {
-                    Button("Nudge", systemImage: "bell") { engine.teamNudge(id, toasts: toasts) }
-                }
-            }
-        }
+        let others = engine.state.tasks[id]?.strings("assigneeIds").contains { $0 != engine.state.userId } ?? false
+        // The app's one task menu, with Nudge for someone else's task.
+        content.taskContextMenu(id, open: open, nudge: others ? { engine.teamNudge(id, toasts: toasts) } : nil)
     }
 }

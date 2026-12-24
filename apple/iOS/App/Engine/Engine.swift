@@ -267,18 +267,40 @@ final class Engine {
     /// The older tasks (finished or archived over 60 days ago) of the boards asked for, with their
     /// comments and history (AppRoot.jsx `onColdBoard`, `app:coldTasks`).
     @ObservationIgnored private var older: JSONValue?
-    @ObservationIgnored private var olderBoards: [String] = []
+    /// The boards showing their older tasks, whether they're on their way, and how many each board has
+    /// ("Show older (12)" on a board).
+    private(set) var olderBoards: [String] = []
+    private(set) var olderLoading = false
+    private(set) var olderCounts: [String: Int] = [:]
+
+    /// Brings a board's older tasks in, or puts them away again.
+    func showOlder(_ board: String, _ on: Bool) {
+        olderBoards = Array((olderBoards.filter { $0 != board } + (on ? [board] : [])).suffix(20))
+        subscribeOlder()
+    }
+
+    private func subscribeOlder() {
+        subscriptions["older"]?.cancel()
+        subscriptions["older"] = nil
+        guard !isDemo, let ws = parts.wsId, !olderBoards.isEmpty else {
+            olderLoading = false
+            if older != nil { older = nil; rebuild() }
+            return
+        }
+        olderLoading = true
+        subscriptions["older"] = live.subscribe(to: "app:coldTasks", with: ["wsId": ws, "cutoff": cutoff, "boardIds": JSONValue.strings(olderBoards)] as [String: ConvexEncodable?], yielding: JSONValue.self)
+            .receive(on: DispatchQueue.main)
+            .sink(receiveCompletion: { [weak self] _ in self?.olderLoading = false }, receiveValue: { [weak self] in
+                self?.olderLoading = false
+                self?.older = $0
+                self?.rebuild()
+            })
+    }
 
     /// Adds a board's older tasks to the store; returns once `task` is there, or after 8 seconds.
     func loadOlderTasks(board: String, until task: String) async {
-        guard !isDemo, let ws = parts.wsId else { return }
-        if !olderBoards.contains(board) {
-            olderBoards = Array((olderBoards + [board]).suffix(20))
-            subscriptions["older"]?.cancel()
-            subscriptions["older"] = live.subscribe(to: "app:coldTasks", with: ["wsId": ws, "cutoff": cutoff, "boardIds": JSONValue.strings(olderBoards)] as [String: ConvexEncodable?], yielding: JSONValue.self)
-                .receive(on: DispatchQueue.main)
-                .sink(receiveCompletion: { _ in }, receiveValue: { [weak self] in self?.older = $0; self?.rebuild() })
-        }
+        guard !isDemo, parts.wsId != nil else { return }
+        if !olderBoards.contains(board) { showOlder(board, true) }
         for _ in 0..<40 where state.tasks[task] == nil { try? await Task.sleep(for: .milliseconds(200)) }
         if state.tasks[task] == nil { olderBoards.removeAll { $0 == board } }
     }
@@ -337,6 +359,10 @@ final class Engine {
     private func subscribeWorkspace(_ ws: String) {
         wsSubscribed = ws
         let w: JSONValue = .string(ws)
+        olderCounts = [:]
+        subscriptions["olderCounts"] = live.subscribe(to: "app:coldCounts", with: ["wsId": ws, "cutoff": cutoff] as [String: ConvexEncodable?], yielding: JSONValue.self)
+            .receive(on: DispatchQueue.main)
+            .sink(receiveCompletion: { _ in }, receiveValue: { [weak self] in self?.olderCounts = $0.object.compactMapValues(\.int) })
         subscribe("core", "app:workspaceCore", ["wsId": w]) { $0.core = $1 }
         subscribe("tasks", "app:workspaceTasks", ["wsId": w, "cutoff": .number(cutoff)]) { $0.tasks = $1 }
         subscribe("comments", "app:workspaceComments", ["wsId": w]) { $0.comments = $1 }
