@@ -45,8 +45,9 @@ struct ReportChart: View {
     }
 
     /// Weeks with a label: every one, second or fourth, and always the last.
-    static func labelled(_ n: Int) -> [Int] {
-        let every = n > 13 ? 4 : n > 6 ? 2 : 1
+    /// `room`: how many weeks one label covers when the text is large.
+    static func labelled(_ n: Int, room: Int = 1) -> [Int] {
+        let every = max(room, n > 13 ? 4 : n > 6 ? 2 : 1)
         return (0..<n).filter { $0 == n - 1 || ($0 % every == 0 && n - 1 - $0 >= every) }
     }
 
@@ -86,7 +87,9 @@ struct ReportChart: View {
             c.draw(label(TeamMath.tenth(t)), at: CGPoint(x: p.left - 8, y: py), anchor: .trailing)
         }
         if let i = picked { c.fill(Path(CGRect(x: p.left + p.slot * CGFloat(i), y: p.top, width: p.slot, height: p.plotH)), with: .color(TK.textPrimary.opacity(0.06))) }
-        for i in Self.labelled(starts.count) { c.draw(label(T.fmtShort(starts[i])), at: CGPoint(x: p.x(i), y: p.height - 8 * scale), anchor: UnitPoint(x: 0.5, y: 0.78)) }
+        for i in Self.labelled(starts.count, room: Int((40 * scale / p.slot).rounded(.up))) {
+            c.draw(label(T.fmtShort(starts[i])), at: CGPoint(x: min(p.x(i), p.width + 4 - 20 * scale), y: p.height - 8 * scale), anchor: UnitPoint(x: 0.5, y: 0.78))
+        }
         let bars = series.filter { $0.kind == .bar }
         let barW = min(28, p.slot * 0.62 / CGFloat(max(1, bars.count)))
         for (si, s) in bars.enumerated() {
@@ -138,20 +141,29 @@ struct ReportChart: View {
 struct ReportColumnBars: View {
     let columns: [ReportData.Column]
     let color: Color
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let most = max(0.1, columns.map(\.avgDays).max() ?? 0)
         VStack(spacing: 12) {
             ForEach(columns) { c in
                 let text = "\(TeamMath.tenth(c.avgDays)) \(c.avgDays == 1 ? "day" : "days") · \(c.tasks) \(c.tasks == 1 ? "task" : "tasks")"
-                HStack(spacing: 12) {
-                    Text(c.name).tkLine(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1).frame(width: 140, alignment: .leading)
-                    GeometryReader { g in
-                        RoundedRectangle(cornerRadius: 4).fill(TK.surfaceMuted)
-                            .overlay(alignment: .leading) { RoundedRectangle(cornerRadius: 4).fill(color).frame(width: g.size.width * max(0.02, c.avgDays / most)) }
+                let bar = GeometryReader { g in
+                    RoundedRectangle(cornerRadius: 4).fill(TK.surfaceMuted)
+                        .overlay(alignment: .leading) { RoundedRectangle(cornerRadius: 4).fill(color).frame(width: g.size.width * max(0.02, c.avgDays / most)) }
+                }
+                .frame(height: 12).clipShape(.rect(cornerRadius: 4))
+                let name = Text(c.name).tkLine(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1)
+                Group {
+                    if textSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 4) { name; bar; TeamMeta(text, color: TK.textSecondary) }
+                    } else {
+                        HStack(spacing: 12) {
+                            name.frame(width: 140, alignment: .leading)
+                            bar
+                            TeamMeta(text, color: TK.textSecondary).fixedSize()
+                        }
                     }
-                    .frame(height: 12).clipShape(.rect(cornerRadius: 4)).accessibilityHidden(true)
-                    TeamMeta(text, color: TK.textSecondary).fixedSize()
                 }
                 .accessibilityElement(children: .ignore).accessibilityLabel(Text("\(c.name): \(text)"))
             }

@@ -193,6 +193,6 @@ struct TeamWeekLabels: View {
                     .frame(minWidth: 0, maxWidth: .infinity, alignment: w.id == 7 ? .center : .leading)
             }
         }
-        .padding(.top, 4).accessibilityHidden(true)
+        .padding(.top, 4).accessibilityHidden(true).dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 }

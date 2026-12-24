@@ -34,7 +34,7 @@ struct TeamStandup: View {
             }
             TKSearchField(placeholder: "Search \(rows.count) people", text: $query).padding(.bottom, 12)
             HStack(spacing: 12) {
-                ForEach([since, "Today", "In the way"], id: \.self) { TeamMeta($0).frame(maxWidth: .infinity, alignment: .leading) }
+                ForEach([since, "Today", "In the way"], id: \.self) { TeamMeta($0).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, alignment: .leading) }
             }
             .padding(.leading, 48).padding(.trailing, 12).padding(.bottom, 8)
             if list.isEmpty {
@@ -48,7 +48,7 @@ struct TeamStandup: View {
 
     private func row(_ r: TeamIndex.StandupRow) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Button { router.go(.person(r.id)) } label: { TKAvatar(r.person, size: .sm) }
+            Button { router.go(.person(r.id)) } label: { TKAvatar(r.person, size: .sm).frame(minHeight: 30, alignment: .top) }
                 .buttonStyle(.plain).tkHitSlop().accessibilityLabel(Text(r.person.name))
             HStack(alignment: .top, spacing: 12) {
                 TeamTaskChips(tasks: r.done, empty: "Nothing finished").frame(maxWidth: .infinity, alignment: .leading)
@@ -95,7 +95,6 @@ struct TeamTaskChips: View {
 struct TeamDeadlines: View {
     let index: TeamIndex
     @State private var open: TeamTaskList?
-    @ScaledMetric(relativeTo: .footnote) private var scale: CGFloat = 1
 
     var body: some View {
         let d = index.deadlines
@@ -117,6 +116,8 @@ struct TeamDeadlines: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 220, maxHeight: .infinity, alignment: .bottom)
+            // Fourteen columns: past this size the days run into each other (VoiceOver reads each in full).
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
         .teamCard()
         .frame(maxHeight: .infinity)

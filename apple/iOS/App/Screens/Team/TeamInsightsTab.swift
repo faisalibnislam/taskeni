@@ -33,6 +33,7 @@ struct TeamTimeCard: View {
     let days: Int
     let retry: () -> Void
     @Environment(Router.self) private var router
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let records = ranking.value.map(TeamRankingData.init)?.records
@@ -57,17 +58,17 @@ struct TeamTimeCard: View {
         if let u = index.person(r.userId) {
             let ratio = r.logged / r.estimated, over = ratio > 1.25
             Button { router.go(.person(u.id)) } label: {
+                let name = Text(u.name).tkLine(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1)
+                let hours = TeamMeta(TeamMath.minutes(r.logged) + " / " + TeamMath.minutes(r.estimated), color: over ? TK.textWarning : TK.textSecondary).monospacedDigit().lineLimit(1)
                 HStack(spacing: 12) {
                     TKAvatar(u, size: .xs).frame(width: 24, alignment: .leading)
-                    Text(u.name).tkLine(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1).frame(width: 130, alignment: .leading)
-                    GeometryReader { g in
-                        RoundedRectangle(cornerRadius: 4).fill(TK.surfacePage)
-                            .overlay(alignment: .leading) { RoundedRectangle(cornerRadius: 4).fill(over ? TK.stateWarning : TeamInk.data[2]).frame(width: g.size.width * min(1, ratio / most)) }
-                            .overlay(alignment: .topLeading) { RoundedRectangle(cornerRadius: 1).fill(TK.textPrimary).frame(width: 2, height: 14).offset(x: g.size.width / most, y: -3) }
+                    if textSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 8) { name; hours; bar(ratio, most, over) }
+                    } else {
+                        name.frame(width: 130, alignment: .leading)
+                        bar(ratio, most, over)
+                        hours.fixedSize().frame(minWidth: 92, alignment: .trailing)
                     }
-                    .frame(maxWidth: .infinity).frame(height: 8)
-                    TeamMeta(TeamMath.minutes(r.logged) + " / " + TeamMath.minutes(r.estimated), color: over ? TK.textWarning : TK.textSecondary)
-                        .monospacedDigit().lineLimit(1).frame(width: 92, alignment: .trailing)
                 }
                 .padding(8).contentShape(.rect)
             }
@@ -76,6 +77,15 @@ struct TeamTimeCard: View {
             .accessibilityLabel(Text("\(u.name): \(TeamMath.minutes(r.logged)) logged of \(TeamMath.minutes(r.estimated)) estimated"))
             .accessibilityAddTraits(.isButton)
         }
+    }
+
+    private func bar(_ ratio: Double, _ most: Double, _ over: Bool) -> some View {
+        GeometryReader { g in
+            RoundedRectangle(cornerRadius: 4).fill(TK.surfacePage)
+                .overlay(alignment: .leading) { RoundedRectangle(cornerRadius: 4).fill(over ? TK.stateWarning : TeamInk.data[2]).frame(width: g.size.width * min(1, ratio / most)) }
+                .overlay(alignment: .topLeading) { RoundedRectangle(cornerRadius: 1).fill(TK.textPrimary).frame(width: 2, height: 14).offset(x: g.size.width / most, y: -3) }
+        }
+        .frame(maxWidth: .infinity).frame(height: 8)
     }
 }
 

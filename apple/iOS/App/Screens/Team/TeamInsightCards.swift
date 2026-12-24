@@ -236,7 +236,7 @@ struct TeamDeepDiveCard: View {
             HStack(spacing: 8) {
                 if dive.stages.count > 5 { TKButton("All \(TeamMath.grouped(dive.stages.count)) stages", iconRight: "arrow-right", variant: .subtle, size: .sm) { allStages = true } }
                 Spacer(minLength: 0)
-                TeamMeasured()
+                TeamMeasured().lineLimit(1).minimumScaleFactor(0.8)
             }
             .padding(.top, 8)
         }
@@ -379,7 +379,7 @@ struct TeamSignalsCard: View {
                 HStack(spacing: 8) {
                     ForEach(TeamSignals.weekdays, id: \.self) { Text($0).tkLine(TKType.meta.with(size: 10.5)).foregroundStyle(TK.textTertiary).fixedSize().frame(minWidth: 0, maxWidth: .infinity) }
                 }
-                .accessibilityHidden(true)
+                .accessibilityHidden(true).dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
             .frame(minHeight: 110, alignment: .bottom).padding(.top, 12)
         }

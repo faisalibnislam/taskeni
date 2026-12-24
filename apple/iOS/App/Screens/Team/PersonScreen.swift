@@ -185,10 +185,12 @@ struct TeamOpenWork: View {
         let shown = lists[filter] ?? open
         let n = { (k: String) in lists[k]?.count ?? 0 }
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                TeamTitle("Open work").frame(maxWidth: .infinity, alignment: .leading)
-                TKSegmented(options: [("open", "All \(n("open"))", nil), ("overdue", "Overdue \(n("overdue"))", nil), ("blocked", "Blocked \(n("blocked"))", nil), ("nodate", "No date \(n("nodate"))", nil)],
-                            selection: $filter, size: .sm)
+            let tabs = TKSegmented(options: [("open", "All \(n("open"))", nil), ("overdue", "Overdue \(n("overdue"))", nil), ("blocked", "Blocked \(n("blocked"))", nil), ("nodate", "No date \(n("nodate"))", nil)],
+                                   selection: $filter, size: .sm)
+            TeamFlex {
+                TeamTitle("Open work").frame(maxWidth: .infinity, alignment: .leading).flex(basis: 0, grow: 1)
+                // Wider than the card (large text): it scrolls.
+                ViewThatFits(in: .horizontal) { tabs; ScrollView(.horizontal) { tabs }.scrollIndicators(.hidden) }
             }
             if shown.isEmpty {
                 TeamMeta("Nothing here.").padding(.vertical, 12)

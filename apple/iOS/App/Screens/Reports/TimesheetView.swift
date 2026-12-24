@@ -192,7 +192,7 @@ struct TimesheetView: View {
                         let titles = TimesheetText.width(d.tasks.map { $0.key + "  " + $0.title }, most: 320)
                         GridRow {
                             TimesheetHead("Task", leading: true, width: titles)
-                            ForEach(["This week", "Logged in all", "Estimate", "Used"], id: \.self) { TimesheetHead($0) }
+                            TimesheetHead("This week"); TimesheetHead("Logged in all").frame(minWidth: 92); TimesheetHead("Estimate"); TimesheetHead("Used")
                         }
                         ForEach(d.tasks) { t in
                             let used = t.estimate.map { TeamMath.round(t.logged / $0 * 100) }
@@ -255,7 +255,7 @@ private struct TimesheetText: View {
     static func width(_ texts: [String], most: CGFloat) -> CGFloat {
         guard let font = UIFont(name: TKType.bodySm.weight.postScript, size: TKType.bodySm.size) else { return most }
         let longest = texts.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        return min(most, max(116, longest + 32))
+        return min(most, max(116, longest + 24))
     }
 
     init(_ text: String, type: TKType = .bodySm, ink: Color = TK.textPrimary, key: String? = nil, leading: Bool = false, line: Bool = true, underline: Bool = false, width: CGFloat? = nil) {
