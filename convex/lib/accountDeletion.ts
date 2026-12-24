@@ -28,15 +28,17 @@ export async function ownedSharedWorkspaces(ctx: QueryCtx, userId: Id<"users">) 
 
 /** Every session of this person ends: sign-in sessions, their refresh tokens and second-step passes. Returns how many sessions. */
 export async function endAllSessions(ctx: MutationCtx, userId: Id<"users">) {
-  const sessions = await ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", userId)).take(200);
-  for (const s of sessions) {
+  let n = 0;
+  // Every one, not the first 200: the oldest come first, and the live ones are the newest.
+  for await (const s of ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", userId))) {
     const tokens = await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", s._id)).take(200);
     for (const t of tokens) await ctx.db.delete(t._id);
     const mfa = await ctx.db.query("sessionMfa").withIndex("by_session", (q) => q.eq("sessionId", s._id)).take(5);
     for (const r of mfa) await ctx.db.delete(r._id);
     await ctx.db.delete(s._id);
+    n++;
   }
-  return sessions.length;
+  return n;
 }
 
 /**

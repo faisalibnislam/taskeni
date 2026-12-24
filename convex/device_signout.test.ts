@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import mcpTest from "@convex-dev/mcp/test";
 import presenceTest from "@convex-dev/presence/test";
-import { api, internal } from "./_generated/api";
+import { api, components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
@@ -349,14 +349,84 @@ describe("Google confirms an email somebody else signed up with", () => {
     await expect(passwordSignIn(t, { flow: "signIn", email: squatter.email, password: PASSWORD })).rejects.toThrow();
   });
 
+  /** An AI agent connected with an API key, as Settings > Connected agents makes it. */
+  const connectAgent = (t: T, userId: Id<"users">, name: string) =>
+    t.run((ctx) => ctx.runMutation(components.mcp.grants.createApiKey, { userId, name, scopes: ["tasks:read"], resource: "https://taskeni.test/mcp", hash: "hash-" + name }));
+  const agents = (t: T, userId: Id<"users">) => t.run(async (ctx) => (await ctx.runQuery(components.mcp.grants.list, { userId })).length);
+  const feedStatus = async (t: T, url: string) => (await t.fetch(new URL(url).pathname)).status;
+  const turnOnTwoStep = (t: T, userId: Id<"users">) => t.run(async (ctx) => {
+    const row = (await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId)).first())!;
+    await ctx.db.patch(row._id, { totpSecret: "JBSWY3DPEHPK3PXP", totpPendingSecret: "JBSWY3DPEHPK3PXQ", totpEnabledAt: 1, backupCodes: ["x"] });
+  });
+
+  test("the earlier person's AI agents are disconnected, however many; other people's stay", async () => {
+    const t = makeT();
+    const squatter = await signUp(t, "Dana");
+    const other = await signUp(t, "Omar");
+    for (let i = 0; i < 205; i++) await connectAgent(t, squatter.userId, "a" + i);
+    await connectAgent(t, other.userId, "omar");
+
+    await google(t, squatter.email);
+
+    expect(await agents(t, squatter.userId)).toBe(0);
+    expect(await agents(t, other.userId)).toBe(1);
+  });
+
+  test("the earlier person's calendar feed link stops working", async () => {
+    const t = makeT();
+    const squatter = await signUp(t, "Dana");
+    const { url } = await squatter.as.mutation(api.platform.createIcalFeed, {});
+    expect(await feedStatus(t, url)).toBe(200);
+
+    await google(t, squatter.email);
+
+    expect(await feedStatus(t, url)).toBe(404);
+  });
+
+  test("two-step verification the earlier person turned on doesn't lock the owner out", async () => {
+    const t = makeT();
+    const squatter = await signUp(t, "Dana");
+    await turnOnTwoStep(t, squatter.userId);
+
+    await google(t, squatter.email);
+
+    const sessionId = await t.run((ctx) => ctx.db.insert("authSessions", { userId: squatter.userId, expirationTime: Date.now() + 1000 }));
+    const owner = t.withIdentity({ subject: `${squatter.userId}|${sessionId}` });
+    expect(await owner.query(api.platform.icalStatus, {})).toEqual({ enabled: false });
+    const secrets = await t.run((ctx) => ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", squatter.userId)).first());
+    expect([secrets?.totpSecret, secrets?.totpPendingSecret, secrets?.totpEnabledAt, secrets?.backupCodes ?? []]).toEqual([undefined, undefined, undefined, []]);
+  });
+
+  test("any other way the earlier person could sign in goes, and their newest session with it", async () => {
+    const t = makeT();
+    const squatter = await signUp(t, "Dana");
+    const newest = await t.run(async (ctx) => {
+      await ctx.db.insert("authAccounts", { userId: squatter.userId, provider: "apple", providerAccountId: "a-1" });
+      let id = squatter.sessionId;
+      for (let i = 0; i < 205; i++) id = await ctx.db.insert("authSessions", { userId: squatter.userId, expirationTime: Date.now() + 1000 });
+      return id;
+    });
+
+    await google(t, squatter.email);
+
+    expect(await t.run(async (ctx) => (await ctx.db.query("authAccounts").collect()).map((a) => a.provider))).toEqual(["google"]);
+    expect(await sessionExists(t, newest)).toBe(false);
+  });
+
   test("a confirmed account keeps its devices and tokens when Google is added", async () => {
     const t = makeT();
     const dana = await signUp(t, "Dana");
     await t.run((ctx) => ctx.db.patch(dana.userId, { emailVerificationTime: Date.now() }));
     const phone = await link(dana, "phone-0001");
+    await connectAgent(t, dana.userId, "dana");
+    const { url } = await dana.as.mutation(api.platform.createIcalFeed, {});
+    await turnOnTwoStep(t, dana.userId);
 
     await google(t, dana.email);
 
+    expect(await agents(t, dana.userId)).toBe(1);
+    expect(await feedStatus(t, url)).toBe(200);
+    expect(await t.run(async (ctx) => (await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", dana.userId)).first())?.totpSecret)).toBe("JBSWY3DPEHPK3PXP");
     expect(await canSignIn(t, phone)).toBe(true);
     expect(await restStatus(t, dana.apiToken)).toBe(200);
     expect(await sessionExists(t, dana.sessionId)).toBe(true);

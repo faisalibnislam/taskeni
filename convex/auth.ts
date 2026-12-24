@@ -14,8 +14,9 @@ import { resetCodeEmail } from "./lib/emailTemplates";
 import { issueVerification } from "./emails";
 import { getFlags } from "./lib/settings";
 import { sha256Hex } from "./lib/random";
-import { internal } from "./_generated/api";
+import { components, internal } from "./_generated/api";
 import { revokeAllTokens, revokeLinkedDevices } from "./devices";
+import { endAllSessions } from "./lib/accountDeletion";
 import { APPLE_ISSUER, appleClientSecret, appleEmailVerified, verifyAppleIdentityToken } from "./lib/apple";
 
 const RESET_MINUTES = 15;
@@ -59,22 +60,35 @@ async function setUpNewUser(ctx: Ctx, userId: UserId, verified: boolean) {
   if (!verified) await issueVerification(ctx as never, userId);
 }
 
-/** Every session and refresh token of a user (used when an unconfirmed account is claimed via Google). */
-async function endAllSessions(ctx: Ctx, userId: UserId) {
-  const sessions = await ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", userId)).take(200);
-  for (const session of sessions) {
-    const tokens = await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", session._id)).take(500);
-    for (const t of tokens) await ctx.db.delete(t._id);
-    await ctx.db.delete(session._id);
+/**
+ * Ends every way in that the person who signed up had, for when Google or Apple shows the address
+ * belongs to somebody else: how they sign in, sessions, linked devices, API tokens, AI agents,
+ * browser notifications, the calendar feed link, and two-step verification (their authenticator
+ * would lock the owner out). Everything, not the first few hundred: what is left over still works.
+ */
+async function endEarlierAccess(ctx: Ctx, userId: UserId) {
+  for await (const a of ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId))) await ctx.db.delete(a._id);
+  // Tokens too: a linked device trades its token for a new session, and API tokens need none.
+  await revokeAllTokens(ctx, userId);
+  for (;;) {
+    // The MCP component lists up to 200 at a time.
+    const grants = await ctx.runQuery(components.mcp.grants.list, { userId });
+    if (!grants.length) break;
+    for (const g of grants) await ctx.runMutation(components.mcp.grants.revoke, { userId, grantId: g._id });
   }
+  for await (const p of ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", userId))) await ctx.db.delete(p._id);
+  for await (const row of ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId))) {
+    await ctx.db.patch(row._id, { icalTokenHash: undefined, totpSecret: undefined, totpPendingSecret: undefined, totpEnabledAt: undefined, backupCodes: [] });
+  }
+  await endAllSessions(ctx, userId);
 }
 
 /**
  * Sign in with Google or Apple. An account whose email the provider has confirmed joins the Taskeni
  * account with that email. If that account's email was never confirmed (someone could have signed
  * up with an address they don't own), the provider's confirmation wins: the email is marked
- * confirmed, the password on it is removed (the owner can set one with "Forgot password") and its
- * sessions, linked devices, API tokens and browser notifications end. Apple's "Hide My Email" addresses are their own accounts.
+ * confirmed and everything the earlier person could get in with ends, their password included (the
+ * owner can set one with "Forgot password"). Apple's "Hide My Email" addresses are their own accounts.
  */
 async function upsertOAuthUser(ctx: Ctx, existingUserId: UserId | null, profile: Record<string, unknown>, providerName: string): Promise<UserId> {
   const email = String(profile.email ?? "").trim().toLowerCase();
@@ -91,14 +105,7 @@ async function upsertOAuthUser(ctx: Ctx, existingUserId: UserId | null, profile:
     const matches = (await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).take(5)).filter((u) => !u.deleted);
     const match = matches.find((u) => u.emailVerificationTime) ?? matches[0];
     if (match) {
-      if (!match.emailVerificationTime) {
-        const passwords = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", match._id).eq("provider", "password")).take(5);
-        for (const a of passwords) await ctx.db.delete(a._id);
-        // Tokens too: a linked device trades its token for a new session, and API tokens need none.
-        await revokeAllTokens(ctx, match._id);
-        for (const p of await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", match._id)).take(50)) await ctx.db.delete(p._id);
-        await endAllSessions(ctx, match._id);
-      }
+      if (!match.emailVerificationTime) await endEarlierAccess(ctx, match._id);
       await ctx.db.patch(match._id, {
         ...(match.emailVerificationTime ? {} : { emailVerificationTime: Date.now() }),
         ...(!match.name && name ? { name } : {}),
