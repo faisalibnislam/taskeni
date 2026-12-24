@@ -200,6 +200,7 @@ final class Engine {
         guard id != state.currentWorkspaceId else { return }
         edit { $0.currentWorkspaceId = id }
         parts.wsId = id
+        older = nil; olderBoards = []; subscriptions["older"]?.cancel()
         parts.core = nil; parts.tasks = nil; parts.comments = nil; parts.activity = nil; parts.votes = nil; parts.placements = nil
         subscribeWorkspace(id)
     }
@@ -228,6 +229,39 @@ final class Engine {
                 .sink(receiveCompletion: { _ in continuation.finish() }, receiveValue: { continuation.yield($0) })
             continuation.onTermination = { _ in c.cancel() }
         }
+    }
+
+    // MARK: older tasks
+
+    /// The older tasks (finished or archived over 60 days ago) of the boards asked for, with their
+    /// comments and history (AppRoot.jsx `onColdBoard`, `app:coldTasks`).
+    @ObservationIgnored private var older: JSONValue?
+    @ObservationIgnored private var olderBoards: [String] = []
+
+    /// Adds a board's older tasks to the store; returns once `task` is there, or after 8 seconds.
+    func loadOlderTasks(board: String, until task: String) async {
+        guard !isDemo, let ws = parts.wsId else { return }
+        if !olderBoards.contains(board) {
+            olderBoards = Array((olderBoards + [board]).suffix(20))
+            subscriptions["older"]?.cancel()
+            subscriptions["older"] = live.subscribe(to: "app:coldTasks", with: ["wsId": ws, "cutoff": cutoff, "boardIds": JSONValue.strings(olderBoards)] as [String: ConvexEncodable?], yielding: JSONValue.self)
+                .receive(on: DispatchQueue.main)
+                .sink(receiveCompletion: { _ in }, receiveValue: { [weak self] in self?.older = $0; self?.rebuild() })
+        }
+        for _ in 0..<40 where state.tasks[task] == nil { try? await Task.sleep(for: .milliseconds(200)) }
+        if state.tasks[task] == nil { olderBoards.removeAll { $0 == board } }
+    }
+
+    /// The live rows plus the older ones that aren't among them.
+    private func withOlder() -> ServerParts {
+        guard let older else { return parts }
+        var p = parts
+        let add = { (rows: JSONValue?, extra: JSONValue) -> JSONValue in
+            let have = Set((rows?.array ?? []).compactMap { $0["id"].string })
+            return .array((rows?.array ?? []) + extra.array.filter { !have.contains($0["id"].string ?? "") })
+        }
+        p.tasks = add(p.tasks, older["tasks"]); p.comments = add(p.comments, older["comments"]); p.activity = add(p.activity, older["activity"])
+        return p
     }
 
     // MARK: internals
@@ -277,7 +311,7 @@ final class Engine {
 
     /// buildState + the unconfirmed ops (the web's ingest).
     private func rebuild() {
-        var s = Sync.buildState(parts)
+        var s = Sync.buildState(withOlder())
         Sync.apply(outbox.pendingOps, to: &s)
         shadow = s
         if s != state { state = s }

@@ -127,7 +127,7 @@ struct TKTabs<Value: Hashable>: View {
                         .tkFont(.control(14))
                         .foregroundStyle(on ? TK.textPrimary : TK.textTertiary)
                         .padding(.horizontal, 12)
-                        .padding(.top, 4).padding(.bottom, 11)
+                        .padding(.bottom, 11)
                         .contentShape(.rect)
                         .overlay(alignment: .bottom) {
                             if on { Rectangle().fill(TK.textPrimary).frame(height: 2).padding(.horizontal, 4).offset(y: 1) }

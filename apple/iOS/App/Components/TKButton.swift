@@ -44,7 +44,7 @@ struct TKButton: View {
                 if let iconRight, !loading { TKIcon(iconRight, size: metrics.icon) }
             }
             .tkFont(.control(metrics.font))
-            .padding(.horizontal, iconOnly ? 10 : metrics.padX)
+            .padding(.horizontal, (iconOnly ? 10 : metrics.padX) + 1) // the web's border sits outside its padding
             .frame(minHeight: metrics.height)
             .frame(maxWidth: fullWidth ? .infinity : nil)
         }
