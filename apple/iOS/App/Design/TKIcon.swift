@@ -19,20 +19,13 @@ struct TKIcon: View {
 
     var body: some View {
         let side = size * scale
-        let icon = TKIconCache.icon(name)
-        Canvas { context, canvasSize in
-            guard let icon else { return }
-            let k = canvasSize.width / 24
-            context.scaleBy(x: k, y: k)
-            for element in icon.elements {
-                let path = Path(element.path)
-                if let fill = element.fill {
-                    context.fill(path, with: shading(fill), style: FillStyle(eoFill: element.evenOdd))
-                }
-                let stroke = element.stroke ?? (element.fill == nil ? .current : nil)
-                if let stroke {
-                    context.stroke(path, with: shading(stroke),
-                                   style: StrokeStyle(lineWidth: element.lineWidth(weight: strokeWidth), lineCap: .round, lineJoin: .round))
+        ZStack {
+            ForEach(TKIconCache.layers(name)) { layer in
+                let shape = TKIconShape(path: layer.path)
+                switch layer.kind {
+                case .fill(let paint, let evenOdd): shape.fill(style(paint), style: FillStyle(eoFill: evenOdd))
+                case .stroke(let paint, let width):
+                    shape.stroke(style(paint), style: StrokeStyle(lineWidth: (width ?? strokeWidth) * side / 24, lineCap: .round, lineJoin: .round))
                 }
             }
         }
@@ -40,18 +33,60 @@ struct TKIcon: View {
         .accessibilityHidden(true)
     }
 
-    private func shading(_ paint: SVGIcon.Paint) -> GraphicsContext.Shading {
+    private func style(_ paint: SVGIcon.Paint) -> AnyShapeStyle {
         switch paint {
-        case .current: .foreground
-        case .color(let r, let g, let b, let a): .color(Color(.sRGB, red: r, green: g, blue: b, opacity: a))
+        case .current: AnyShapeStyle(.foreground)
+        case .color(let r, let g, let b, let a): AnyShapeStyle(Color(.sRGB, red: r, green: g, blue: b, opacity: a))
         }
     }
+}
+
+/// One paint of an icon: every neighbouring part drawn the same way, as a single path in the
+/// 24-unit viewBox. Most icons are one stroke layer.
+struct TKIconLayer: Identifiable {
+    enum Kind { case fill(SVGIcon.Paint, evenOdd: Bool), stroke(SVGIcon.Paint, width: CGFloat?) }
+    let id: Int
+    var path: Path
+    let kind: Kind
+}
+
+private struct TKIconShape: Shape {
+    let path: Path
+    func path(in rect: CGRect) -> Path { path.applying(CGAffineTransform(scaleX: rect.width / 24, y: rect.height / 24)) }
 }
 
 /// Parsed icons, parsed once on first use.
 enum TKIconCache {
     nonisolated(unsafe) private static var cache: [String: SVGIcon] = [:]
     private static let lock = NSLock()
+
+    nonisolated(unsafe) private static var layered: [String: [TKIconLayer]] = [:]
+
+    static func layers(_ name: String) -> [TKIconLayer] {
+        lock.lock()
+        let hit = layered[name]
+        lock.unlock()
+        if let hit { return hit }
+        var out: [TKIconLayer] = []
+        for e in icon(name)?.elements ?? [] {
+            if let fill = e.fill { add(Path(e.path), .fill(fill, evenOdd: e.evenOdd), to: &out) }
+            // A stroke of its own keeps its width; the rest take the icon's `strokeWidth`.
+            let fixed = e.lineWidth(weight: 1) == e.lineWidth(weight: 2) ? e.lineWidth(weight: 1) : nil
+            if let stroke = e.stroke ?? (e.fill == nil ? .current : nil) { add(Path(e.path), .stroke(stroke, width: fixed), to: &out) }
+        }
+        lock.lock()
+        layered[name] = out
+        lock.unlock()
+        return out
+    }
+
+    private static func add(_ path: Path, _ kind: TKIconLayer.Kind, to out: inout [TKIconLayer]) {
+        if case .stroke(let paint, let width) = kind, let last = out.indices.last, case .stroke(let p, let w) = out[last].kind, p == paint, w == width {
+            out[last].path.addPath(path)
+        } else {
+            out.append(TKIconLayer(id: out.count, path: path, kind: kind))
+        }
+    }
 
     static func icon(_ name: String) -> SVGIcon? {
         lock.lock(); defer { lock.unlock() }
