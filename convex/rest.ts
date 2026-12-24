@@ -8,6 +8,7 @@ import { randomToken, sha256Hex } from "./lib/random";
 import { limits } from "./lib/limits";
 import { audit } from "./lib/audit";
 import { briefingFacts } from "./mobile";
+import { revokeWithDevices } from "./devices";
 
 /*
  * Public REST API v1 with personal access tokens.
@@ -60,7 +61,7 @@ export const listTokens = query({
   args: {},
   handler: async (ctx) => {
     const me = await requireViewer(ctx);
-    const rows = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(100);
+    const rows = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).order("desc").take(500);
     return rows
       .filter((r) => !r.revokedAt)
       .map((r) => ({ id: r._id, name: r.name, wsId: r.wsId, scope: r.scope, prefix: r.prefix, createdAt: r.createdAt, lastUsedAt: r.lastUsedAt ?? null, device: !!r.deviceId }));
@@ -72,7 +73,7 @@ export const createToken = mutation({
   handler: async (ctx, { wsId, name, scope }) => {
     const me = await requireViewer(ctx);
     await requireRole(ctx, wsId, me.userId);
-    const mine = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(101);
+    const mine = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).order("desc").take(500);
     if (mine.filter((t) => !t.revokedAt && !t.deviceId).length >= 25) throw new ConvexError("You can have up to 25 API tokens. Revoke one first.");
     const token = "tk_" + randomToken() + randomToken().slice(0, 8);
     await ctx.db.insert("apiTokens", {
@@ -91,7 +92,8 @@ export const revokeToken = mutation({
     const row = await ctx.db.get(id);
     if (!row || row.userId !== me.userId) return null;
     if (!row.revokedAt && !row.deviceId) await audit(ctx, { wsId: row.wsId, actorId: me.userId, action: "api_token.revoked", targetName: row.name });
-    await ctx.db.patch(id, { revokedAt: Date.now() });
+    // A linked device also loses its app session and push registration, not only the token.
+    if (!row.revokedAt) await revokeWithDevices(ctx, id, Date.now());
     return null;
   },
 });

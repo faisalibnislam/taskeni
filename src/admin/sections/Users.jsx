@@ -209,6 +209,7 @@ function UserActions({ u, liveTokens }) {
   const label = u.email || u.name || 'this person';
   const confirmWord = u.email || u.id;
   const blocked = u.blockingWorkspaces.length > 0;
+  const linkedDevices = u.tokens.filter((t) => t.deviceId && !t.revokedAt).length;
 
   return (
     <Card title="Actions" description="Each action asks first and is recorded in the audit log.">
@@ -228,13 +229,13 @@ function UserActions({ u, liveTokens }) {
           </DS.Button>
         </ActionRow>
 
-        <ActionRow title="Sessions" text="End every session. They sign in again on each device; linked apps keep working.">
+        <ActionRow title="Sessions" text="End every session and disconnect linked apps. API tokens keep working.">
           <DS.Button
             size="sm"
-            disabled={u.isMe || u.sessions === 0}
+            disabled={u.isMe || (u.sessions === 0 && !linkedDevices)}
             onClick={() => ask({
               title: 'Sign out everywhere?',
-              description: `Ends all ${u.sessionsMore ? '200+' : u.sessions} sessions for ${label}.`,
+              description: `Ends all ${u.sessionsMore ? '200+' : u.sessions} sessions for ${label}${linkedDevices ? ` and disconnects ${linkedDevices} linked ${linkedDevices === 1 ? 'app' : 'apps'}` : ''}. They sign in again on each device.`,
               confirmLabel: 'Sign out everywhere',
               onConfirm: () => run(() => signOut({ userId: u.id }), { ok: 'Signed out everywhere' }),
             })}

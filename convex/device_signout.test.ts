@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import mcpTest from "@convex-dev/mcp/test";
 import presenceTest from "@convex-dev/presence/test";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
@@ -237,5 +237,111 @@ describe("resetting the password by email", () => {
     expect(await pushTokens(t)).toEqual([]);
     expect(await sessionExists(t, fresh.sessionId)).toBe(true);
     expect(await restStatus(t, dana.apiToken)).toBe(200);
+  });
+});
+
+describe("disconnecting one device in Settings", () => {
+  test("ends that app's session and notifications; other devices stay linked", async () => {
+    const t = makeT();
+    const dana = await signUp(t, "Dana");
+    const phone = await link(dana, "phone-0001");
+    const mac = await link(dana, "mac-00001", "macos");
+    const app = (await openApp(t, phone))!;
+    await registerPush(t, phone, "a".repeat(64));
+    await registerPush(t, mac, "b".repeat(64));
+
+    const row = (await dana.as.query(api.rest.listTokens, {})).find((r) => r.name.startsWith("phone-0001"))!;
+    await dana.as.mutation(api.rest.revokeToken, { id: row.id });
+
+    expect(await canSignIn(t, phone)).toBe(false);
+    expect(await sessionExists(t, app.sessionId)).toBe(false);
+    expect(await pushTokens(t)).toEqual(["b".repeat(64)]);
+    expect(await canSignIn(t, mac)).toBe(true);
+    expect(await sessionExists(t, dana.sessionId)).toBe(true);
+  });
+
+  test("a device linked after hundreds of earlier links is still listed", async () => {
+    const t = makeT();
+    const dana = await signUp(t, "Dana");
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 250; i++) {
+        await ctx.db.insert("apiTokens", { userId: dana.userId, wsId: dana.wsId, name: "Old", hash: "old" + i, prefix: "tk_old", scope: "write", createdAt: 1, revokedAt: 2, deviceId: "phone-0001", platform: "ios" });
+      }
+    });
+    await link(dana, "phone-0001");
+    expect((await dana.as.query(api.rest.listTokens, {})).filter((r) => r.device)).toHaveLength(1);
+    // Linking the same device again replaces the live link instead of adding a second one.
+    await link(dana, "phone-0001");
+    expect((await dana.as.query(api.rest.listTokens, {})).filter((r) => r.device)).toHaveLength(1);
+  });
+});
+
+describe("an admin signing someone out everywhere", () => {
+  test("disconnects their devices; personal API tokens and other people are left alone", async () => {
+    const t = makeT();
+    vi.stubEnv("ADMIN_EMAILS", "boss@taskeni.test");
+    const boss = await signUp(t, "Boss");
+    await t.run(async (ctx) => {
+      await ctx.db.patch(boss.userId, { emailVerificationTime: Date.now() });
+      // Signing up already made the row, for the confirm-your-email code.
+      const secrets = (await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", boss.userId)).first())!;
+      await ctx.db.patch(secrets._id, { totpSecret: "JBSWY3DPEHPK3PXP", totpEnabledAt: Date.now() });
+      await ctx.db.insert("sessionMfa", { sessionId: boss.sessionId, verifiedAt: Date.now() });
+    });
+    const bossPhone = await link(boss, "phone-0002");
+    const dana = await signUp(t, "Dana");
+    const phone = await link(dana, "phone-0001");
+    const app = (await openApp(t, phone))!;
+    await registerPush(t, phone, "a".repeat(64));
+
+    await boss.as.mutation(api.admin.users.signOutEverywhere, { userId: dana.userId });
+
+    expect(await canSignIn(t, phone)).toBe(false);
+    expect(await sessionExists(t, app.sessionId)).toBe(false);
+    expect(await sessionExists(t, dana.sessionId)).toBe(false);
+    expect(await pushTokens(t)).toEqual([]);
+    expect(await restStatus(t, dana.apiToken)).toBe(200);
+    expect(await restStatus(t, bossPhone)).toBe(200);
+  });
+});
+
+describe("Google confirms an email somebody else signed up with", () => {
+  /** What Convex Auth does with Google's callback. */
+  async function google(t: T, email: string) {
+    await t.run((ctx) => ctx.db.insert("authVerifiers", { signature: "sig" }));
+    await t.mutation(internal.auth.store, { args: { type: "userOAuth", provider: "google", providerAccountId: "g-1", signature: "sig", profile: { id: "g-1", email, emailVerified: true, name: "Dana" } } });
+  }
+
+  test("everything the earlier person had stops working", async () => {
+    const t = makeT();
+    const squatter = await signUp(t, "Dana");
+    const phone = await link(squatter, "phone-0001");
+    const app = (await openApp(t, phone))!;
+    await registerPush(t, phone, "a".repeat(64));
+    await t.run((ctx) => ctx.db.insert("pushSubscriptions", { userId: squatter.userId, endpoint: "https://push.test/1", p256dh: "k", auth: "a", createdAt: 1 }));
+
+    await google(t, squatter.email);
+
+    expect(await canSignIn(t, phone)).toBe(false);
+    expect(await restStatus(t, phone)).toBe(401);
+    expect(await restStatus(t, squatter.apiToken)).toBe(401);
+    expect(await sessionExists(t, app.sessionId)).toBe(false);
+    expect(await sessionExists(t, squatter.sessionId)).toBe(false);
+    expect(await pushTokens(t)).toEqual([]);
+    expect(await t.run((ctx) => ctx.db.query("pushSubscriptions").collect())).toEqual([]);
+    await expect(passwordSignIn(t, { flow: "signIn", email: squatter.email, password: PASSWORD })).rejects.toThrow();
+  });
+
+  test("a confirmed account keeps its devices and tokens when Google is added", async () => {
+    const t = makeT();
+    const dana = await signUp(t, "Dana");
+    await t.run((ctx) => ctx.db.patch(dana.userId, { emailVerificationTime: Date.now() }));
+    const phone = await link(dana, "phone-0001");
+
+    await google(t, dana.email);
+
+    expect(await canSignIn(t, phone)).toBe(true);
+    expect(await restStatus(t, dana.apiToken)).toBe(200);
+    expect(await sessionExists(t, dana.sessionId)).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/
 import type { Doc, Id } from "../_generated/dataModel";
 import { audit, requireAdmin } from "../lib/admin";
 import { endAllSessions, eraseAccount, ownedSharedWorkspaces } from "../lib/accountDeletion";
+import { revokeAllTokens, revokeLinkedDevices } from "../devices";
 import { planOf } from "../../src/shared/plans";
 
 /*
@@ -109,7 +110,7 @@ export const get = query({
       }),
     );
     const names = new Map(workspaces.map((w) => [w.cid, w.name]));
-    const tokens = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", u._id)).take(200);
+    const tokens = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", u._id)).order("desc").take(200);
     const apns = await ctx.db.query("apnsDevices").withIndex("by_user", (q) => q.eq("userId", u._id)).take(51);
     const webPush = await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", u._id)).take(51);
     return {
@@ -165,19 +166,6 @@ async function target(ctx: MutationCtx, adminId: Id<"users">, userId: Id<"users"
 
 const who = (u: Doc<"users">) => u.email || u.name || u._id;
 
-/** Revokes every live API and device token, and the Apple push registrations that use them. */
-async function revokeAllTokens(ctx: MutationCtx, userId: Id<"users">) {
-  const now = Date.now();
-  let n = 0;
-  for (const t of await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", userId)).take(200)) {
-    if (t.revokedAt) continue;
-    await ctx.db.patch(t._id, { revokedAt: now });
-    for (const d of await ctx.db.query("apnsDevices").withIndex("by_api_token", (q) => q.eq("apiTokenId", t._id)).take(20)) await ctx.db.delete(d._id);
-    n++;
-  }
-  return n;
-}
-
 /** Signs them out everywhere, revokes their tokens and refuses sign-in until lifted. */
 export const suspend = mutation({
   args: { userId: v.id("users"), reason: v.string() },
@@ -207,14 +195,16 @@ export const unsuspend = mutation({
   },
 });
 
-/** Ends every session; they sign in again on each device. */
+/** Ends every session and disconnects linked devices; they sign in again on each one. Personal API tokens keep working (revokeTokens ends those). */
 export const signOutEverywhere = mutation({
   args: { userId: v.id("users") },
   handler: async (ctx, { userId }) => {
     const admin = await requireAdmin(ctx);
     const u = await target(ctx, admin.viewer.userId, userId, "sign out");
+    // Counted before the devices go: disconnecting one also ends the session its app opened.
     const n = await endAllSessions(ctx, u._id);
-    await audit(ctx, admin, "user.signout", u._id, `${who(u)}: ${n} sessions ended`);
+    const devices = await revokeLinkedDevices(ctx, u._id);
+    await audit(ctx, admin, "user.signout", u._id, `${who(u)}: ${n} sessions ended, ${devices} devices disconnected`);
     return n;
   },
 });

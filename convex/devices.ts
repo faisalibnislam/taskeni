@@ -29,8 +29,7 @@ export const link = mutation({
     const id = deviceId.trim().slice(0, 80);
     if (!/^[A-Za-z0-9-]{8,80}$/.test(id)) throw new ConvexError("That device id isn't valid.");
     const now = Date.now();
-    const mine = await ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId)).take(200);
-    for (const old of mine) {
+    for await (const old of ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", me.userId))) {
       if (old.deviceId === id && !old.revokedAt) await revokeWithDevices(ctx, old._id, now);
     }
     const token = "tk_" + randomToken() + randomToken().slice(0, 8);
@@ -44,7 +43,8 @@ export const link = mutation({
   },
 });
 
-async function revokeWithDevices(ctx: MutationCtx, tokenId: Id<"apiTokens">, at: number) {
+/** Revokes one token with everything that hangs on it: its push registrations and the app sessions it opened. */
+export async function revokeWithDevices(ctx: MutationCtx, tokenId: Id<"apiTokens">, at: number) {
   await ctx.db.patch(tokenId, { revokedAt: at });
   for (const d of await ctx.db.query("apnsDevices").withIndex("by_api_token", (q) => q.eq("apiTokenId", tokenId)).take(20)) await ctx.db.delete(d._id);
   // The app's own sign-in sessions end with its token.
@@ -59,7 +59,8 @@ async function revokeWithDevices(ctx: MutationCtx, tokenId: Id<"apiTokens">, at:
 }
 
 /**
- * Disconnects a person's linked devices, for a password change or reset and "Sign out everywhere".
+ * Disconnects a person's linked devices, for a password change or reset and "Sign out everywhere"
+ * (theirs or an admin's). Returns how many.
  * Ending sessions isn't enough: an app trades its device token for a new one. The device whose app
  * session is `keepSession`, and the one named `keepDeviceId`, stay linked. Personal API tokens (no
  * deviceId) are never touched.
@@ -67,11 +68,26 @@ async function revokeWithDevices(ctx: MutationCtx, tokenId: Id<"apiTokens">, at:
 export async function revokeLinkedDevices(ctx: MutationCtx, userId: Id<"users">, { keepSession, keepDeviceId }: { keepSession?: Id<"authSessions">; keepDeviceId?: string } = {}) {
   const own = keepSession ? await ctx.db.query("deviceSessions").withIndex("by_session", (q) => q.eq("sessionId", keepSession)).unique() : null;
   const now = Date.now();
+  let n = 0;
   // Every row, not the first few hundred: each link adds one, and the live ones are the newest.
   for await (const token of ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", userId))) {
     if (!token.deviceId || token.revokedAt || token._id === own?.apiTokenId || token.deviceId === keepDeviceId) continue;
     await revokeWithDevices(ctx, token._id, now);
+    n++;
   }
+  return n;
+}
+
+/** Every live token of a person, linked devices and personal API tokens alike. Returns how many. */
+export async function revokeAllTokens(ctx: MutationCtx, userId: Id<"users">) {
+  const now = Date.now();
+  let n = 0;
+  for await (const token of ctx.db.query("apiTokens").withIndex("by_user", (q) => q.eq("userId", userId))) {
+    if (token.revokedAt) continue;
+    await revokeWithDevices(ctx, token._id, now);
+    n++;
+  }
+  return n;
 }
 
 /** revokeLinkedDevices for the actions in convex/account.ts. */

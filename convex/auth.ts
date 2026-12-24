@@ -15,7 +15,7 @@ import { issueVerification } from "./emails";
 import { getFlags } from "./lib/settings";
 import { sha256Hex } from "./lib/random";
 import { internal } from "./_generated/api";
-import { revokeLinkedDevices } from "./devices";
+import { revokeAllTokens, revokeLinkedDevices } from "./devices";
 import { APPLE_ISSUER, appleClientSecret, appleEmailVerified, verifyAppleIdentityToken } from "./lib/apple";
 
 const RESET_MINUTES = 15;
@@ -74,7 +74,7 @@ async function endAllSessions(ctx: Ctx, userId: UserId) {
  * account with that email. If that account's email was never confirmed (someone could have signed
  * up with an address they don't own), the provider's confirmation wins: the email is marked
  * confirmed, the password on it is removed (the owner can set one with "Forgot password") and its
- * sessions end. Apple's "Hide My Email" addresses are their own accounts.
+ * sessions, linked devices, API tokens and browser notifications end. Apple's "Hide My Email" addresses are their own accounts.
  */
 async function upsertOAuthUser(ctx: Ctx, existingUserId: UserId | null, profile: Record<string, unknown>, providerName: string): Promise<UserId> {
   const email = String(profile.email ?? "").trim().toLowerCase();
@@ -94,6 +94,9 @@ async function upsertOAuthUser(ctx: Ctx, existingUserId: UserId | null, profile:
       if (!match.emailVerificationTime) {
         const passwords = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", match._id).eq("provider", "password")).take(5);
         for (const a of passwords) await ctx.db.delete(a._id);
+        // Tokens too: a linked device trades its token for a new session, and API tokens need none.
+        await revokeAllTokens(ctx, match._id);
+        for (const p of await ctx.db.query("pushSubscriptions").withIndex("by_user", (q) => q.eq("userId", match._id)).take(50)) await ctx.db.delete(p._id);
         await endAllSessions(ctx, match._id);
       }
       await ctx.db.patch(match._id, {
