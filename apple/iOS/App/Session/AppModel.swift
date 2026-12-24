@@ -25,6 +25,7 @@ final class AppModel {
     private(set) var route: Route = .auth
     /// A link, notification or quick action waiting for the app to be on screen.
     var pending: Pending?
+    @ObservationIgnored private var relinking = false
     @ObservationIgnored var lastWidgetTasks: [TaskSummary]?
     @ObservationIgnored var lastWidgetRefresh: Date?
     private(set) var engine: Engine?
@@ -105,15 +106,39 @@ final class AppModel {
 
     // MARK: the app
 
-    private func startEngine() {
+    /// `seed`: the data already on screen, when the engine is replaced by one with a new device token.
+    private func startEngine(seed: ServerParts? = nil) {
         guard let http = session.convex() else { route = .auth; return }
         let storage = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Taskeni", isDirectory: true)
             .appendingPathComponent(session.cacheKey ?? "default", isDirectory: true)
-        let engine = Engine(http: http, deploymentURL: KitClient.cloudURL(for: session.server.apiURL).absoluteString, storage: storage)
+        let engine = Engine(http: http, deploymentURL: KitClient.cloudURL(for: session.server.apiURL).absoluteString, storage: storage, seed: seed)
         self.engine = engine
         route = .app
         Task { await engine.start() }
+    }
+
+    /// The device's token belongs to one workspace: widgets, sharing, Shortcuts and push follow it.
+    /// When another workspace is opened, the device is linked again to that one (as the web app does
+    /// for its native shells). Linking ends the old token's session, so a new engine takes over with
+    /// the data already on screen. Offline or with edits waiting, this runs again later.
+    func followWorkspace() async {
+        guard !relinking, let engine, !engine.isDemo, engine.online, engine.pendingCount == 0, let ws = engine.state.workspace,
+              !ws.bool("invitedOnly"), session.linkInfo?.workspaceId != ws.id, let seed = engine.settledParts else { return }
+        relinking = true
+        defer { relinking = false }
+        guard let r = try? await engine.http.mutation("devices:link", [
+            "wsId": .string(ws.id), "deviceId": .string(Self.deviceId), "deviceName": .string(UIDevice.current.name), "platform": "ios",
+        ]), let token = r["token"].string else { return }
+        do {
+            try session.relink(token: token, workspaceId: ws.id, workspaceName: r["workspaceName"].string ?? ws.string("name"), userName: nil)
+        } catch { return }
+        CrashReporter.setWorkspace(ws.id)
+        await engine.stop()
+        await engine.http.signOut()
+        startEngine(seed: seed)
+        await refreshWidgets(force: true)
+        await PushRegistrar.shared.registerIfPossible()
     }
 
     /// Signs out on this device: the device session is revoked, the saved copy and unsent edits go.
@@ -137,13 +162,17 @@ final class AppModel {
 
     // MARK: helpers
 
+    /// This install's id for `devices:link`, which takes letters, digits and hyphens only
+    /// (convex/devices.ts). Builds before 1.5.10 saved one with an underscore, which it refused.
     static var deviceId: String {
         let key = "taskeni.deviceId"
-        if let id = UserDefaults.standard.string(forKey: key) { return id }
-        let id = "ios_" + UUID().uuidString.lowercased()
+        if let id = UserDefaults.standard.string(forKey: key), isValidDeviceId(id) { return id }
+        let id = "ios-" + UUID().uuidString.lowercased()
         UserDefaults.standard.set(id, forKey: key)
         return id
     }
+
+    static func isValidDeviceId(_ id: String) -> Bool { id.wholeMatch(of: /[A-Za-z0-9-]{8,80}/) != nil }
 
     /// Runs a sign-in step with a time limit; past it, the step fails with a message saying so.
     static func withTimeout<T: Sendable>(_ work: @escaping @Sendable () async throws -> T) async throws -> T {

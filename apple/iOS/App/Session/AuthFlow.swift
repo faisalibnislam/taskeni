@@ -142,9 +142,10 @@ struct AuthFlow: View {
                     Text("Continue with Apple")
                 }
                 .tkFont(.control(15))
-                .foregroundStyle(.white)
+                // Apple's rule: the black button on light backgrounds, the white one on dark.
+                .foregroundStyle(Color(light: 0xFFFFFF, dark: 0x000000))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Color.black, in: .rect(cornerRadius: 8))
+                .background(Color(light: 0x000000, dark: 0xFFFFFF), in: .rect(cornerRadius: 8))
             }
             .buttonStyle(.plain)
             .disabled(busy)
@@ -238,7 +239,7 @@ struct AuthFlow: View {
 
     private var subtitle: String {
         switch step {
-        case .signin: "Welcome back. Sign in to see your team's boards."
+        case .signin: "Welcome back."
         case .signup: "Set up your workspace in about a minute."
         case .forgot: "Enter the email you sign in with and we'll send you a code."
         case .reset: "If \(email.isEmpty ? "that address" : email) has a Taskeni account, we sent it an 8-digit code. It expires in 15 minutes. Then choose a new password."
