@@ -27,12 +27,21 @@ extension Engine {
         }
     }
 
-    /// Dropped on another list: it goes before it (`dropListBefore`).
+    /// A list dropped on another takes its place: before it when dragged left, after it when dragged
+    /// right. (The web always puts it before, so there a list can't move one place right.)
+    static func listOrder(_ order: [String], moving id: String, onto target: String) -> [String] {
+        guard let from = order.firstIndex(of: id), let to = order.firstIndex(of: target), from != to else { return order }
+        var out = order
+        out.remove(at: from)
+        out.insert(id, at: to)
+        return out
+    }
+
+    /// `dropListBefore`.
     func dropList(_ id: String, before target: String, toasts: Toasts? = nil) {
         guard id != target, let board = state.lists[id]?.str("boardId") else { return }
         edit { s in
-            var order = (s.boards[board]?.strings("listOrder") ?? []).filter { $0 != id }
-            order.insert(id, at: order.firstIndex(of: target) ?? order.count)
+            let order = Engine.listOrder(s.boards[board]?.strings("listOrder") ?? [], moving: id, onto: target)
             s.boards[board]?["listOrder"] = .strings(order)
         }
         toasts?.push(Toast(tone: .success, title: (state.lists[id]?.string("name") ?? "List") + " moved"))
@@ -40,6 +49,7 @@ extension Engine {
 
     /// `archiveList`: the list and its tasks, with Undo.
     func archiveList(_ id: String, toasts: Toasts? = nil) {
+        let place = state.lists[id]?.str("boardId").flatMap { state.boards[$0]?.strings("listOrder").firstIndex(of: id) }
         edit { s in
             guard let board = s.lists[id]?.str("boardId") else { return }
             s.lists[id]?["archived"] = true
@@ -51,18 +61,19 @@ extension Engine {
             }
         }
         toasts?.push(Toast(title: "List archived", actionLabel: "Undo") { [weak self] in
-            self?.restoreList(id)
+            self?.restoreList(id, at: place)
             toasts?.push(Toast(tone: .success, title: "List restored"))
         })
     }
 
-    /// The list comes back at the end, with the tasks archived with it.
-    func restoreList(_ id: String) {
+    /// The list comes back at the end (or where Undo knows it was), with the tasks archived with it.
+    func restoreList(_ id: String, at place: Int? = nil) {
         edit { s in
             guard let board = s.lists[id]?.str("boardId") else { return }
             s.lists[id]?["archived"] = false
-            let order = (s.boards[board]?.strings("listOrder") ?? []).filter { $0 != id }
-            s.boards[board]?["listOrder"] = .strings(order + [id])
+            var order = (s.boards[board]?.strings("listOrder") ?? []).filter { $0 != id }
+            order.insert(id, at: min(place ?? order.count, order.count))
+            s.boards[board]?["listOrder"] = .strings(order)
             for (tid, t) in s.tasks where t.str("archivedWithList") == id {
                 s.tasks[tid]?["archived"] = false
                 s.tasks[tid]?["archivedWithList"] = .null

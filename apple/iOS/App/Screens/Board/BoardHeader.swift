@@ -30,7 +30,7 @@ struct BoardHeader: View {
         let b = data.board, starred = engine.state.stars[b.id] != nil
         if editingName {
             HStack(spacing: 8) {
-                TKInput(nil, placeholder: "Board name", text: $name, onSubmit: saveName).frame(maxWidth: 420)
+                TKInput(nil, placeholder: "Board name", text: $name, onSubmit: saveName).modifier(BoardAutoFocus()).frame(maxWidth: 420)
                 TKButton("Save", variant: .primary, size: .sm, action: saveName).fixedSize()
                 TKButton("Cancel", variant: .subtle, size: .sm) { editingName = false }.fixedSize()
             }

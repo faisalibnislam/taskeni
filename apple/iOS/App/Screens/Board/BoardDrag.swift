@@ -282,6 +282,8 @@ struct BoardLift: View {
         if let iso = d.date { return "Reschedule to " + T.fmtWeekdayLong(iso) }
         guard let list = d.list.flatMap({ data.state.lists[$0] }) else { return nil }
         if d.isTask { return "Drop in " + list.string("name") + (data.board.str("completionListId") == list.id ? " to complete this task" : "") }
-        return list.id == d.id ? nil : "Move before " + list.string("name")
+        guard list.id != d.id else { return nil }
+        let order = data.board.strings("listOrder"), right = (order.firstIndex(of: d.id) ?? 0) < (order.firstIndex(of: list.id) ?? 0)
+        return (right ? "Move after " : "Move before ") + list.string("name")
     }
 }

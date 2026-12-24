@@ -197,7 +197,7 @@ struct BoardColumnsView: View {
     @ViewBuilder private func addList(_ m: BoardModel) -> some View {
         if m.addingList {
             VStack(alignment: .leading, spacing: 8) {
-                TKInput(nil, placeholder: "List name", text: $newList, size: .md) { save(m) }
+                TKInput(nil, placeholder: "List name", text: $newList, size: .md) { save(m) }.modifier(BoardAutoFocus())
                 HStack(spacing: 8) {
                     TKButton("Add list", variant: .primary, size: .sm) { save(m) }
                     TKButton("Cancel", variant: .subtle, size: .sm) { m.addingList = false }
@@ -373,7 +373,7 @@ struct BoardColumnView: View {
                 .accessibilityHidden(true)
             if m.editingList == column.id {
                 Circle().fill(TK.accent).frame(width: 7, height: 7)
-                TKInput(nil, placeholder: "List name", text: $name, size: .md, onSubmit: saveName).onAppear { name = column.name }
+                TKInput(nil, placeholder: "List name", text: $name, size: .md, onSubmit: saveName).modifier(BoardAutoFocus()).onAppear { name = column.name }
                 TKIconButton("check", label: "Save list name", variant: .primary, size: .sm, action: saveName)
                 TKIconButton("x", label: "Cancel", size: .sm) { m.editingList = nil }
             } else {
@@ -406,5 +406,17 @@ struct BoardDropGlow: View {
     let radius: CGFloat
     var body: some View {
         RoundedRectangle(cornerRadius: radius).fill(TK.hero).strokeBorder(TK.accent, lineWidth: 1).opacity(0.55).allowsHitTesting(false)
+    }
+}
+
+/// Puts the cursor in a field that just appeared, once a menu that opened it has gone (`autoFocus`).
+struct BoardAutoFocus: ViewModifier {
+    @FocusState private var on: Bool
+
+    func body(content: Content) -> some View {
+        content.focused($on).task {
+            try? await Task.sleep(for: .milliseconds(350))
+            on = true
+        }
     }
 }
