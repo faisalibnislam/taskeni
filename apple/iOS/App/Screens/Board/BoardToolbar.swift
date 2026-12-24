@@ -13,6 +13,8 @@ struct BoardToolbar: View {
     @State private var filtering = false
     @State private var pickingPeople = false
 
+    @ScaledMetric(relativeTo: .body) private var searchWidth: CGFloat = 110
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if width > 1120 {
@@ -25,7 +27,8 @@ struct BoardToolbar: View {
                     ScrollView(.horizontal) { views.id("views") }.scrollIndicators(.hidden)
                         .onAppear { if ["timeline", "guide"].contains(model.view) { proxy.scrollTo("views", anchor: .trailing) } }
                 }
-                HStack(spacing: 12) { search; tools }
+                // One line, until larger text needs the tools below the search.
+                FlexWrap(spacing: 12) { search.flex(1, basis: searchWidth); tools }
                 ScrollView(.horizontal) { chips }.scrollIndicators(.hidden).scrollClipDisabled()
             }
             if !model.filters.isEmpty { active }
