@@ -168,7 +168,8 @@ struct BoardDashedNote: View {
 
 /// The message to show for a failed server call (features/ui.jsx `errorText`).
 func boardErrorText(_ error: Error) -> String {
-    let m = error.localizedDescription
+    // The server's plan messages end with how to upgrade, which an App Store app may not say.
+    let m = error.localizedDescription.replacing(/; an owner or admin can upgrade in [^.]*/, with: "")
     return m.isEmpty ? "Something went wrong. Check your connection and try again." : m
 }
 
