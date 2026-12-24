@@ -6,6 +6,7 @@ struct ActivityRow: View {
     let row: ActivityModel.Row
     let open: (Doc, String) -> Void
     @Environment(Engine.self) private var engine
+    @Environment(Router.self) private var router
     @State private var expanded = false
 
     var body: some View {
@@ -16,16 +17,16 @@ struct ActivityRow: View {
             TKAvatar(name: u?.string("name") ?? "Someone", src: u?.str("avatar"), color: u?.str("color"), size: .sm).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 FlexWrap(spacing: 8, lineSpacing: 2, align: .bottom) {
-                    Text(t.string("title")).tkFont(.control(13)).lineHeight(.multiple(factor: 1.35)).foregroundStyle(TK.textPrimary).lineLimit(1)
+                    Text(t.string("title")).workFont(.control(13), line: 1.35).foregroundStyle(TK.textPrimary).lineLimit(1)
                         .frame(minWidth: 200, alignment: .leading)
-                    Text(WorkText.join([WorkText.keyOrParent(s, t), s.boards[t.string("boardId")]?.string("name")])).tkFont(.meta).foregroundStyle(TK.textTertiary).lineLimit(1)
+                    Text(WorkText.join([WorkText.keyOrParent(s, t), s.boards[t.string("boardId")]?.string("name")])).workFont(.meta).foregroundStyle(TK.textTertiary).lineLimit(1)
                 }
                 FlexWrap(spacing: 8) {
-                    Text(u?.string("name") ?? "Someone").tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)
+                    Text(u?.string("name") ?? "Someone").workFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)
                     if row.items.count > 1 {
                         Button { withAnimation(TKMotion.fast) { expanded.toggle() } } label: {
                             HStack(spacing: 4) { Text("made \(row.items.count) changes"); TKIcon(expanded ? "chevron-up" : "chevron-down", size: 13) }
-                                .tkFont(.bodySm).foregroundStyle(TK.textSecondary).contentShape(.rect)
+                                .workControl(.bodySm).foregroundStyle(TK.textSecondary).contentShape(.rect)
                         }
                         .buttonStyle(.plain).tkHitSlop().accessibilityValue(Text(expanded ? "Expanded" : "Collapsed"))
                     } else { ActivityChange(change: e.change) }
@@ -34,11 +35,11 @@ struct ActivityRow: View {
                 if e.kind == "comment" { comment(e) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(ActivityModel.time(e.at)).tkFont(.meta).foregroundStyle(TK.textTertiary).fixedSize()
+            Text(ActivityModel.time(e.at)).workFont(.meta).foregroundStyle(TK.textTertiary).fixedSize()
         }
         .padding(.vertical, 13).padding(.horizontal, 17)
         .background(TK.surfaceDefault, in: .rect(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(TK.borderSubtle, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(router.current == .task(t.id) ? TK.textPrimary : TK.borderSubtle, lineWidth: 1))
         .contentShape(.rect(cornerRadius: 8))
         .onTapGesture { open(t, e.focus) }
         .modifier(MenuIfHeld(id: t.id))
@@ -50,7 +51,7 @@ struct ActivityRow: View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(row.items) { x in
                 HStack(spacing: 8) {
-                    Text(ActivityModel.time(x.at)).tkFont(.meta).foregroundStyle(TK.textTertiary).frame(minWidth: 62, alignment: .leading)
+                    Text(ActivityModel.time(x.at)).workFont(.meta).foregroundStyle(TK.textTertiary).frame(minWidth: 62, alignment: .leading)
                     ActivityChange(change: x.change)
                 }
                 .contentShape(.rect).onTapGesture { open(t, x.focus) }
@@ -62,7 +63,7 @@ struct ActivityRow: View {
 
     private func comment(_ e: ActivityModel.Entry) -> some View {
         HStack(alignment: .bottom, spacing: 12) {
-            Text(e.body).tkFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Text(e.body).workFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 8).padding(.horizontal, 12).frame(maxWidth: .infinity, alignment: .leading)
                 .background(TK.surfacePage, in: .rect(cornerRadius: 5))
             TKButton("Reply", icon: "message-square", variant: .subtle, size: .sm) { open(e.task, "comment") }.fixedSize()
@@ -92,17 +93,17 @@ struct ActivityChange: View {
                     if let to = change.to { chip(to) }
                 }
                 .fixedSize(horizontal: change.from == nil, vertical: false)
-            case "done": Text("Finished").tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textSuccess)
+            case "done": Text("Finished").workControl(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textSuccess)
             case "due":
                 if let due = change.due { HStack(spacing: 4) { Text("Due"); chip(due) } } else { Text(change.label ?? "") }
             default: Text(change.label ?? "")
             }
         }
-        .tkFont(.bodySm).foregroundStyle(TK.textSecondary)
+        .workControl(.bodySm).foregroundStyle(TK.textSecondary)
     }
 
     private func chip(_ text: String) -> some View {
-        Text(text).tkFont(.labelSm).foregroundStyle(TK.textPrimary).lineLimit(1)
+        Text(text).workFont(.labelSm).foregroundStyle(TK.textPrimary).lineLimit(1)
             .padding(.vertical, 1).padding(.horizontal, 8).background(TK.surfaceMuted, in: .rect(cornerRadius: 3))
             .frame(maxWidth: 180, alignment: .leading).fixedSize(horizontal: false, vertical: true)
     }

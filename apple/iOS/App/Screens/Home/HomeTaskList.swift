@@ -46,7 +46,7 @@ struct HomeTaskListDialog: View {
             if list.isEmpty {
                 VStack(spacing: 8) {
                     TKIcon("circle-check", size: 22).foregroundStyle(TK.textTertiary)
-                    Text(tasks.isEmpty ? "No tasks here." : "No task matches “\(q.trimmingCharacters(in: .whitespaces))”.").tkFont(.bodySm).foregroundStyle(TK.textSecondary)
+                    Text(tasks.isEmpty ? "No tasks here." : "No task matches “\(q.trimmingCharacters(in: .whitespaces))”.").workFont(.bodySm).foregroundStyle(TK.textSecondary)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 28)
             } else if group == "board", boards > 1 {
@@ -55,8 +55,8 @@ struct HomeTaskListDialog: View {
                         let items = list.filter { $0.string("boardId") == id }
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 8) {
-                                if let b = s.boards[id] { TKBoardIcon(board: b, size: .xs); Text(b.string("name")).tkFont(.label).foregroundStyle(TK.textPrimary) }
-                                Text("\(items.count)").tkFont(.meta).foregroundStyle(TK.textTertiary)
+                                if let b = s.boards[id] { TKBoardIcon(board: b, size: .xs); Text(b.string("name")).workFont(.label).foregroundStyle(TK.textPrimary) }
+                                Text("\(items.count)").workFont(.meta).foregroundStyle(TK.textTertiary)
                             }
                             .padding(.vertical, 4).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
                             ForEach(items, id: \.id) { row($0) }
@@ -81,7 +81,7 @@ struct HomeTaskListDialog: View {
             Text("\(n)").monospacedDigit().foregroundStyle(danger ? TK.textDanger : TK.textPrimary)
             Text(label).foregroundStyle(danger ? TK.textDanger : TK.textSecondary)
         }
-        .tkFont(.labelSm)
+        .workControl(.labelSm)
         .padding(.vertical, 4).padding(.horizontal, 12)
         .background(danger ? TK.surfaceDangerSubtle : TK.surfaceMuted, in: .rect(cornerRadius: 8))
         .accessibilityElement(children: .combine)
@@ -111,18 +111,18 @@ struct HomeTaskLine: View {
             .buttonStyle(.plain).tkHitSlop()
             .accessibilityLabel(Text(done ? "Mark \(title) not done" : "Mark \(title) done"))
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).tkFont(.control(13)).lineHeight(.multiple(factor: 1.3)).foregroundStyle(done ? TK.textTertiary : TK.textPrimary)
+                Text(title).workFont(.control(13), line: 1.3).foregroundStyle(done ? TK.textTertiary : TK.textPrimary)
                 HStack(spacing: 8) {
                     if let board { TKBoardIcon(board: board, size: .xs) }
                     Text(WorkText.join([board?.string("name"), s.lists[task.string("listId")]?.string("name"), WorkText.keyOrParent(s, task)]))
-                        .tkFont(.meta).foregroundStyle(TK.textTertiary)
+                        .workFont(.meta).foregroundStyle(TK.textTertiary)
                 }
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             if priority != .none { Circle().fill(priority.color).frame(width: 7, height: 7).accessibilityLabel(Text(priority.label + " priority")) }
             if let due = dueInfo(task) { TKDueBadge(date: due.label, status: due.status, size: .sm).fixedSize() }
-            else { Text("No date").tkFont(.meta).foregroundStyle(TK.textTertiary).fixedSize() }
+            else { Text("No date").workFont(.meta).foregroundStyle(TK.textTertiary).fixedSize() }
             if people.isEmpty {
                 TKIcon("user", size: 11).foregroundStyle(TK.textTertiary).frame(width: 22, height: 22)
                     .overlay(Circle().strokeBorder(TK.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [2, 2])))

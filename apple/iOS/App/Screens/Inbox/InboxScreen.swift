@@ -5,7 +5,6 @@ import SwiftUI
 struct InboxScreen: View {
     @Environment(Engine.self) private var engine
     @Environment(Toasts.self) private var toasts
-    @Environment(\.pageWidth) private var width
     @State private var ui = WorkUI.shared
     @State private var menus = WorkMenuState()
     @State private var reminders: [String: InboxReminder] = [:]
@@ -66,7 +65,7 @@ struct InboxScreen: View {
         let back = ui.inbox.tab == "archive"
         let n = m.groups.count, tasks = "\(n) \(n == 1 ? "task" : "tasks")"
         return FlexWrap(spacing: 12, align: .bottom) {
-            Text("Inbox").tkFont(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
+            WorkHeading("Inbox")
                 .frame(maxWidth: .infinity, alignment: .leading).flex(1, basis: 200)
             TKButton("Mark all read", icon: "check", variant: .subtle, size: .sm) {
                 menus.confirm = TKConfirm(title: "Mark \(m.unread) unread \(m.unread == 1 ? "update" : "updates") as read?",

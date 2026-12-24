@@ -5,7 +5,6 @@ import SwiftUI
 /// the task's menu; "Add to selection" there starts the selection bar.
 struct MyTasksScreen: View {
     @Environment(Engine.self) private var engine
-    @Environment(\.pageWidth) private var width
     @State private var menus = WorkMenuState()
     @State private var ui = WorkUI.shared
 
@@ -15,8 +14,8 @@ struct MyTasksScreen: View {
         Page {
             FlexWrap(spacing: 16, align: .bottom) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(m.eyebrow.uppercased()).tkFont(.eyebrow).foregroundStyle(TK.textTertiary)
-                    Text("My tasks").tkFont(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
+                    Text(m.eyebrow.uppercased()).workFont(.eyebrow, line: 1.3).foregroundStyle(TK.textTertiary)
+                    WorkHeading("My tasks")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .flex(1, basis: 220)
@@ -33,7 +32,7 @@ struct MyTasksScreen: View {
                     TKButton("Clear filters", icon: "x", variant: .subtle, size: .sm) { ui.my.boards = []; ui.my.priority = [] }
                 }
                 FlexSpace()
-                Text(m.countLabel).tkFont(.meta).foregroundStyle(TK.textTertiary)
+                Text(m.countLabel).workFont(.meta).foregroundStyle(TK.textTertiary)
             }
             .padding(.bottom, 16)
 
@@ -67,8 +66,8 @@ private struct MyTasksSection: View {
         let s = engine.state
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: day ? 8 : 12) {
-                Text(section.title).tkFont(day ? .control(13) : .label).foregroundStyle(day ? TK.textPrimary : TK.textSecondary)
-                Text(section.count).tkFont(day ? .meta : .labelSm).foregroundStyle(TK.textTertiary)
+                Text(section.title).workFont(day ? .control(13) : .label).foregroundStyle(day ? TK.textPrimary : TK.textSecondary)
+                Text(section.count).workFont(day ? .meta : .labelSm).foregroundStyle(TK.textTertiary)
             }
             .padding(.bottom, day ? 8 : 12)
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
@@ -89,6 +88,7 @@ private struct MyTasksSection: View {
                     .workTaskMenu(t.id, selects: true)
                 }
             }
+            .padding(1)
             .background(TK.surfaceDefault, in: .rect(cornerRadius: 7))
             .clipShape(.rect(cornerRadius: 7))
             .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(TK.borderSubtle, lineWidth: 1))
@@ -100,6 +100,18 @@ private struct MyTasksSection: View {
         TKIcon("check", size: 10, strokeWidth: 3).foregroundStyle(TK.textInverse)
             .frame(width: 18, height: 18).background(TK.accent, in: .circle).offset(x: -4, y: -4)
             .accessibilityHidden(true)
+    }
+}
+
+/// A page's title on the web's line height (1.1), which Geist's own is taller than.
+struct WorkHeading: View {
+    let text: String
+    @Environment(\.pageWidth) private var width
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).workFont(PageTitle.type(width), line: 1.1).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
     }
 }
 

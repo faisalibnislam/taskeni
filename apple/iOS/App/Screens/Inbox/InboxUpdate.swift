@@ -22,11 +22,11 @@ struct InboxUpdate: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(InboxModel.line(n, task: task, in: s))
-                        .tkFont(.control(13, n.bool("read") ? .regular : .medium)).lineHeight(.multiple(factor: 1.35))
+                        .workFont(.control(13, n.bool("read") ? .regular : .medium), line: 1.35)
                         .foregroundStyle(TK.textPrimary).multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(T.relTime(n.num("at") ?? Clock.nowMs)).tkFont(.meta).foregroundStyle(TK.textTertiary).lineLimit(1).fixedSize()
+                    Text(T.relTime(n.num("at") ?? Clock.nowMs)).workFont(.meta).foregroundStyle(TK.textTertiary).lineLimit(1).fixedSize()
                     if !n.bool("read") {
                         Circle().fill(TK.textDanger).frame(width: 8, height: 8).alignmentGuide(.firstTextBaseline) { $0.height + 0.5 }
                             .accessibilityElement().accessibilityLabel(Text("Unread"))
@@ -34,12 +34,12 @@ struct InboxUpdate: View {
                 }
                 if let c {
                     if compact {
-                        Text(c.string("body")).tkFont(.meta).foregroundStyle(TK.textSecondary).lineLimit(2).multilineTextAlignment(.leading)
+                        Text(c.string("body")).workFont(.meta).foregroundStyle(TK.textSecondary).lineLimit(2).multilineTextAlignment(.leading)
                             .padding(.vertical, 4).padding(.horizontal, 8).frame(maxWidth: .infinity, alignment: .leading)
                             .background(TK.surfacePage, in: .rect(cornerRadius: 4))
                     } else {
                         HStack(alignment: .bottom, spacing: 8) {
-                            Text(c.string("body")).tkFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(4).multilineTextAlignment(.leading)
+                            Text(c.string("body")).workFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(4).multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.vertical, 8).padding(.horizontal, 12).frame(maxWidth: .infinity, alignment: .leading)
                                 .background(TK.surfacePage, in: .rect(cornerRadius: 5))
@@ -82,7 +82,7 @@ struct InboxActionLabel: View {
 
     var body: some View {
         HStack(spacing: 8) { TKIcon(icon, size: 13); Text(label).lineLimit(1) }
-            .tkFont(.labelSm).foregroundStyle(TK.textPrimary)
+            .workControl(.labelSm).foregroundStyle(TK.textPrimary)
             .padding(.horizontal, 9).frame(minHeight: 28)
             .background(on ? TK.hero : TK.surfaceDefault, in: .rect(cornerRadius: 4))
             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(TK.borderSubtle, lineWidth: 1))

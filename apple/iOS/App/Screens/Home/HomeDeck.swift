@@ -77,9 +77,9 @@ struct HomeDeck: View {
         Button(action: jump) {
             HStack(spacing: 12) {
                 Circle().fill(DueLook.of(t).ink).frame(width: 8, height: 8)
-                Text(t.string("title")).font(.custom("Geist-Regular", size: 13, relativeTo: .subheadline)).lineHeight(.multiple(factor: 1.2)).lineLimit(1)
+                Text(t.string("title")).workFont(TKType(size: 13, weight: .regular, lineHeight: 1.2, relativeTo: .subheadline)).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text((t.str("dueDate").map { T.fmtShort($0) } ?? "No date").uppercased()).tkFont(.chip).foregroundStyle(TK.textSecondary)
+                Text((t.str("dueDate").map { T.fmtShort($0) } ?? "No date").uppercased()).workFont(.chip).foregroundStyle(TK.textSecondary)
             }
             .foregroundStyle(TK.textPrimary)
             .padding(.vertical, 8).padding(.horizontal, 12)
@@ -96,26 +96,23 @@ struct HomeDeck: View {
         let look = DueLook.of(t)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text(look.chip.uppercased()).tkFont(.chip)
+                Text(look.chip.uppercased()).workFont(.chip)
                     .padding(.vertical, 4).padding(.horizontal, 8)
                     .background(.white.opacity(0.55), in: .rect(cornerRadius: 4))
                 Spacer(minLength: 0)
-                Text(pos).tkFont(.chip).padding(.trailing, 4)
+                Text(pos).workFont(.chip).padding(.trailing, 4)
                 step("chevron-left", "Previous task") { flip(-1) }.disabled(n < 2).opacity(n < 2 ? 0.4 : 1)
                 step("chevron-right", "Next task") { flip(1) }.disabled(n < 2).opacity(n < 2 ? 0.4 : 1)
             }
             Spacer(minLength: 4)
             Button { router.openTask(t.id, engine) } label: {
-                BalancedLines {
-                    Text(t.string("title")).font(.custom("Geist-Light", size: 28, relativeTo: .title)).tracking(-1.12)
-                        .lineHeight(.multiple(factor: 1.05)).lineLimit(2).multilineTextAlignment(.leading)
-                }
+                BalancedLines { title(t).lineLimit(2); title(t).hidden() }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
             Text(WorkText.join([WorkText.parentLabel(s, t) ?? s.boards[t.string("boardId")]?.string("name"), t.str("dueDate").map { "due " + T.fmtShort($0) }]))
-                .font(.custom("Geist-Regular", size: 13, relativeTo: .footnote)).lineHeight(.multiple(factor: 1.2)).foregroundStyle(Color(hex: 0x3A392D))
+                .workFont(TKType(size: 13, weight: .regular, lineHeight: 1.2, relativeTo: .footnote)).foregroundStyle(Color(hex: 0x3A392D))
                 .lineLimit(1).padding(.top, 8)
             HStack(spacing: 8) {
                 Button { engine.toggleDone(t.id, toasts: toasts) } label: {
@@ -129,7 +126,7 @@ struct HomeDeck: View {
                 }
                 .accessibilityLabel(Text("Open"))
             }
-            .font(.custom("Geist-Medium", size: 12, relativeTo: .footnote))
+            .workControl(TKType(size: 12, weight: .medium, lineHeight: 1.2, relativeTo: .footnote))
             .buttonStyle(.plain)
             .padding(.top, 12)
         }
@@ -141,6 +138,12 @@ struct HomeDeck: View {
         .shadow(color: Color(hex: 0x1B1A14, opacity: 0.1), radius: 12, y: 10)
     }
 
+    /// The title breaks after a hyphen too, as in a browser.
+    private func title(_ t: Doc) -> some View {
+        Text(t.string("title").replacingOccurrences(of: "-", with: "-\u{200B}")).workFont(TKType(size: 28, weight: .light, lineHeight: 1.05, tracking: -0.04, relativeTo: .title))
+            .multilineTextAlignment(.leading).accessibilityLabel(Text(t.string("title")))
+    }
+
     private func step(_ icon: String, _ label: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             TKIcon(icon, size: 15).frame(width: 28, height: 28).background(.white.opacity(0.55), in: .rect(cornerRadius: 6))
@@ -149,32 +152,27 @@ struct HomeDeck: View {
     }
 }
 
-/// CSS `text-wrap: balance`: the narrowest width that keeps the text on as many lines.
+/// CSS `text-wrap: balance`: the narrowest width that keeps the text on as many lines. Takes the text
+/// with its line limit, then the same text without one (hidden, to measure).
 struct BalancedLines: Layout {
-    private func fit(_ v: LayoutSubview, _ width: CGFloat) -> CGSize {
-        let full = v.sizeThatFits(ProposedViewSize(width: width, height: nil))
-        if v.sizeThatFits(.unspecified).width <= width { return full }
+    private func fit(_ views: Subviews, _ width: CGFloat) -> CGSize {
+        guard let shown = views.first, let whole = views.last else { return .zero }
+        let height = { (w: CGFloat) in whole.sizeThatFits(ProposedViewSize(width: w, height: nil)).height }
+        let full = shown.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        // One line, or more than the limit: nothing to balance.
+        if whole.sizeThatFits(.unspecified).width <= width || height(width) > full.height + 0.5 { return full }
         var lo = width / 2, hi = width
-        for _ in 0..<8 {
-            let mid = (lo + hi) / 2
-            if v.sizeThatFits(ProposedViewSize(width: mid, height: nil)).height <= full.height + 0.5, !clipped(v, mid, full.height) { hi = mid } else { lo = mid }
-        }
-        return CGSize(width: hi, height: full.height)
-    }
-
-    /// Two lines that no longer hold the whole title (it would end in "…").
-    private func clipped(_ v: LayoutSubview, _ width: CGFloat, _ height: CGFloat) -> Bool {
-        v.sizeThatFits(.unspecified).width > width * 2 * 0.94
+        for _ in 0..<8 { let mid = (lo + hi) / 2; if height(mid) <= full.height + 0.5 { hi = mid } else { lo = mid } }
+        return CGSize(width: min(width, hi.rounded(.up)), height: full.height)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let v = subviews.first else { return .zero }
-        guard let w = proposal.width, w.isFinite else { return v.sizeThatFits(proposal) }
-        return fit(v, w)
+        guard let w = proposal.width, w.isFinite else { return subviews.first?.sizeThatFits(proposal) ?? .zero }
+        return fit(subviews, w)
     }
 
     func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: b.origin, proposal: ProposedViewSize(width: b.width, height: b.height))
+        for v in subviews { v.place(at: b.origin, proposal: ProposedViewSize(width: b.width, height: b.height)) }
     }
 }
 
@@ -209,17 +207,17 @@ private struct HomeTicket: View {
         let who = task.strings("assigneeIds").first.flatMap { s.users[$0] }
         HStack(spacing: 0) {
             VStack(spacing: 3) {
-                if let day = date?.last { Text(day).font(.custom("Geist-Light", size: 24, relativeTo: .title2)).tracking(-0.96).lineHeight(.multiple(factor: 1)) }
-                Text((date?.first ?? "No date").uppercased()).font(.custom("Geist-Medium", size: 9.5, relativeTo: .caption2)).lineHeight(.multiple(factor: 1))
+                if let day = date?.last { Text(day).workFont(TKType(size: 24, weight: .light, lineHeight: 1, tracking: -0.04, relativeTo: .title2)) }
+                Text((date?.first ?? "No date").uppercased()).workFont(TKType(size: 9.5, weight: .medium, lineHeight: 1, relativeTo: .caption2))
             }
             .foregroundStyle(DueLook.deckInk)
             .padding(.vertical, 8)
             .frame(width: 58).frame(maxHeight: .infinity)
             .background(look.fill)
             VStack(alignment: .leading, spacing: 4) {
-                Text(task.string("title")).font(.custom("Geist-Medium", size: 13.5, relativeTo: .subheadline)).lineHeight(.multiple(factor: 1.2)).foregroundStyle(TK.textPrimary)
+                Text(task.string("title")).workFont(TKType(size: 13.5, weight: .medium, lineHeight: 1.2, relativeTo: .subheadline)).foregroundStyle(TK.textPrimary)
                 Text(WorkText.join([WorkText.parentLabel(s, task) ?? s.boards[task.string("boardId")]?.string("name"), look.chip]).uppercased())
-                    .tkFont(.chip).foregroundStyle(TK.textSecondary)
+                    .workFont(.chip).foregroundStyle(TK.textSecondary)
             }
             .lineLimit(1)
             .padding(.vertical, 8).padding(.horizontal, 12)
@@ -238,7 +236,7 @@ private struct HomeTicket: View {
                 if let who {
                     TKAvatar(name: who.string("name"), src: who.str("avatar"), color: who.str("color"), size: .sm).scaleEffect(26 / 24).frame(width: 26, height: 26)
                 } else {
-                    Text("—").font(.custom("Geist-Medium", size: 10, relativeTo: .caption2)).foregroundStyle(TK.textPrimary)
+                    Text("—").workFont(TKType(size: 10, weight: .medium, lineHeight: 1.2, relativeTo: .caption2)).foregroundStyle(TK.textPrimary)
                         .frame(width: 26, height: 26).background(TK.surfaceMuted, in: .circle).accessibilityLabel(Text("No one assigned"))
                 }
             }

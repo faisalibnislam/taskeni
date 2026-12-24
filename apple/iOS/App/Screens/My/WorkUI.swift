@@ -43,6 +43,38 @@ final class WorkUI {
     }
 }
 
+/// Text on the web's metrics. The size stays exact at every text size (`Font.custom(relativeTo:)`
+/// rounds 10.5 to 11), and each line is as tall as the CSS line-height with the glyphs centred in it,
+/// where Geist's own line (1.3) is taller than most of the web's.
+private struct WorkType: ViewModifier {
+    let type: TKType
+    let plain: Bool
+    @ScaledMetric private var hundred: CGFloat
+
+    init(_ type: TKType, plain: Bool = false) {
+        self.type = type
+        self.plain = plain
+        _hundred = ScaledMetric(wrappedValue: 100, relativeTo: type.relativeTo)
+    }
+
+    func body(content: Content) -> some View {
+        let size = type.size * hundred / 100
+        let text = content.font(.custom(type.weight.postScript, fixedSize: size)).tracking(type.tracking * size)
+        if plain { text } else { text.lineHeight(.multiple(factor: type.lineHeight)).offset(y: size * (type.lineHeight - 1.3) / 2) }
+    }
+}
+
+extension View {
+    func workFont(_ type: TKType, line: CGFloat? = nil) -> some View {
+        var t = type
+        if let line { t.lineHeight = line }
+        return modifier(WorkType(t))
+    }
+
+    /// The same exact size on Geist's own line, for a control's icon and text centred together.
+    func workControl(_ type: TKType) -> some View { modifier(WorkType(type, plain: true)) }
+}
+
 /// CSS `display: flex; flex-wrap: wrap`: items keep their ideal width, or start at `flex(basis:)`
 /// and share the line's spare width by `grow`.
 struct FlexWrap: Layout {
@@ -133,6 +165,23 @@ struct CutScroll<Content: View>: View {
     }
 
     private var line: some View { Rectangle().fill(TK.borderDefault.opacity(0.5)).frame(height: 1) }
+}
+
+/// `DS.Spinner`: an open ring, turning (a system spinner with Reduce Motion).
+struct WorkSpinner: View {
+    var size: CGFloat = 16
+    @State private var turning = false
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        if still { ProgressView().controlSize(.small) } else {
+            Circle().trim(from: 0, to: 0.75).stroke(TK.textTertiary, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                .padding(1).frame(width: size, height: size)
+                .rotationEffect(.degrees(turning ? 360 : 0))
+                .onAppear { withAnimation(.linear(duration: 0.8).repeatForever(autoreverses: false)) { turning = true } }
+                .accessibilityLabel(Text("Loading"))
+        }
+    }
 }
 
 /// The dashed box around a page's empty state.

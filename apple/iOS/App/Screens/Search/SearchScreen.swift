@@ -8,7 +8,6 @@ import TaskeniKit
 struct SearchScreen: View {
     @Environment(Engine.self) private var engine
     @Environment(Router.self) private var router
-    @Environment(\.pageWidth) private var width
     @State private var q = ""
     @State private var recents: [String] = []
     @State private var deep = Remote()
@@ -27,10 +26,10 @@ struct SearchScreen: View {
         let text = q.trimmingCharacters(in: .whitespacesAndNewlines)
         let groups = results(s, text)
         Page {
-            Text("Search").tkFont(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader).padding(.bottom, 20)
+            WorkHeading("Search").padding(.bottom, 20)
             field(groups)
             Text("Results only include boards you can open. Private boards you are not a member of never appear.")
-                .tkFont(.meta).foregroundStyle(TK.textTertiary).fixedSize(horizontal: false, vertical: true)
+                .workFont(.meta).foregroundStyle(TK.textTertiary).fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12).padding(.bottom, 24)
             if text.isEmpty, groups.count < 2 {
                 TKEmptyState(icon: "search", title: "Search your workspace", description: "Type a board name, a task title, or a task key such as TSK-214.", big: true)
@@ -79,7 +78,7 @@ struct SearchScreen: View {
         HStack(spacing: 8) {
             TKIcon("search", size: 18).foregroundStyle(TK.textTertiary)
             TextField("Search", text: $q, prompt: Text("Search boards and tasks you can access").foregroundStyle(TK.textPlaceholder))
-                .tkFont(.control(16, .regular)).foregroundStyle(TK.textPrimary)
+                .workFont(.control(16, .regular)).foregroundStyle(TK.textPrimary)
                 .focused($focused)
                 .submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
                 .onSubmit { submit(groups) }
@@ -147,8 +146,8 @@ struct SearchScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: g.icon == nil ? 12 : 8) {
                 if let icon = g.icon { TKIcon(icon, size: 15).foregroundStyle(TK.textSecondary) }
-                Text(g.title).tkFont(.label).foregroundStyle(TK.textSecondary)
-                if g.counted { Text("\(g.items.count)").tkFont(.labelSm).foregroundStyle(TK.textTertiary) }
+                Text(g.title).workFont(.label).foregroundStyle(TK.textSecondary)
+                if g.counted { Text("\(g.items.count)").workFont(.labelSm).foregroundStyle(TK.textTertiary) }
             }
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
             LazyVStack(spacing: 8) { ForEach(g.items) { row($0) } }
@@ -162,9 +161,9 @@ struct SearchScreen: View {
                 else if let p = it.person { TKAvatar(name: p.string("name"), src: p.str("avatar"), color: p.str("color"), size: .sm) }
                 else { TKIcon(it.icon, size: 16).foregroundStyle(TK.textTertiary) }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(it.title).tkFont(.control(13)).lineHeight(.multiple(factor: 1.35)).foregroundStyle(TK.textPrimary)
-                    if !it.context.isEmpty { Text(it.context).tkFont(.meta).foregroundStyle(TK.textTertiary) }
-                    if let text = it.snippet { Text(text).tkFont(.bodySm).foregroundStyle(TK.textSecondary).padding(.top, 5) }
+                    Text(it.title).workFont(.control(13), line: 1.35).foregroundStyle(TK.textPrimary)
+                    if !it.context.isEmpty { Text(it.context).workFont(.meta).foregroundStyle(TK.textTertiary) }
+                    if let text = it.snippet { Text(text).workFont(.bodySm).foregroundStyle(TK.textSecondary).padding(.top, 5) }
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -183,8 +182,8 @@ struct SearchScreen: View {
     }
 
     private func waiting(_ text: String) -> some View {
-        HStack(spacing: 8) { ProgressView().controlSize(.small); Text(text) }
-            .tkFont(.meta).foregroundStyle(TK.textTertiary).accessibilityElement(children: .combine)
+        HStack(spacing: 8) { WorkSpinner(); Text(text) }
+            .workControl(.meta).foregroundStyle(TK.textTertiary).accessibilityElement(children: .combine)
     }
 
     // MARK: the server

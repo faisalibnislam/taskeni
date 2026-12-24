@@ -27,7 +27,7 @@ struct ActivityRange: Equatable {
 
     init(_ f: ActivityFilter, today: String = T.todayISO()) {
         kind = ["year", "custom"].contains(f.range) ? f.range : "month"
-        var lo = kind == "year" ? today.prefix(4) + "-01-01" : today.prefix(8) + "01", hi = today
+        var lo = String(kind == "year" ? today.prefix(4) + "-01-01" : today.prefix(8) + "01"), hi = today
         if kind == "custom" {
             let a = f.from ?? T.addDays(today, -29), b = f.to ?? today
             (lo, hi) = a <= b ? (a, b) : (b, a)
@@ -122,7 +122,7 @@ enum ActivityModel {
         if s.hasPrefix("cleared the due date") { return Change(kind: "due", label: "Cleared the due date") }
         if s.contains("assignee") || s.contains("assigned") { return Change(kind: "assigned", label: "Changed who has it") }
         if s.hasPrefix("created this task") { return Change(kind: "created", label: "Created") }
-        let rest = String(s.dropFirst()).replacing(/ this task\b/, with: " the task", maxReplacements: 1).replacing(/ this\b/, with: "", maxReplacements: 1)
+        let rest = String(s.dropFirst()).replacing(/\ this task\b/, with: " the task", maxReplacements: 1).replacing(/\ this\b/, with: "", maxReplacements: 1)
         return Change(kind: "other", label: s.prefix(1).uppercased() + rest)
     }
 
@@ -211,5 +211,5 @@ enum ActivityModel {
         iso == today ? "Today" : iso == T.addDays(today, -1) ? "Yesterday" : T.fmtWeekdayLong(iso)
     }
 
-    static func time(_ ms: Double) -> String { Date(timeIntervalSince1970: ms / 1000).formatted(date: .omitted, time: .shortened) }
+    static func time(_ ms: Double) -> String { InboxModel.fmtTime(ms) }
 }

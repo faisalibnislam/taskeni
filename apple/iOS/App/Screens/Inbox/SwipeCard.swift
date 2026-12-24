@@ -17,7 +17,7 @@ struct SwipeCard: ViewModifier {
             .background {
                 if x != 0 {
                     let act = x > 0 ? leading : trailing, armed = abs(x) >= mark
-                    HStack(spacing: 8) { TKIcon(act.icon, size: 16); Text(act.label).tkFont(.control(13)) }
+                    HStack(spacing: 8) { TKIcon(act.icon, size: 16); Text(act.label).workFont(.control(13)) }
                         .foregroundStyle(armed ? TK.textInverse : TK.textSecondary)
                         .padding(.horizontal, 16)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: x > 0 ? .leading : .trailing)

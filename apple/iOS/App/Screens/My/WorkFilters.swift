@@ -27,7 +27,7 @@ struct FilterSelect: View {
         Button { q = ""; open = true } label: {
             HStack(spacing: 8) {
                 if let b = cur?.board { TKBoardIcon(board: b, size: .xs) }
-                Text(cur?.label ?? "").tkFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1)
+                Text(cur?.label ?? "").workFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1)
                 Spacer(minLength: 0)
                 TKIcon("chevron-down", size: 15).foregroundStyle(TK.textTertiary).rotationEffect(.degrees(open ? 180 : 0))
             }
@@ -53,7 +53,7 @@ struct FilterSelect: View {
                     Button { open = false; pick(o.value) } label: {
                         HStack(spacing: 12) {
                             if let b = o.board { TKBoardIcon(board: b, size: .xs) }
-                            Text(o.label).tkFont(.bodySm).foregroundStyle(TK.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(o.label).workFont(.bodySm).foregroundStyle(TK.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
                             if o.value == value { TKIcon("check", size: 15, strokeWidth: 2).foregroundStyle(TK.accent) }
                         }
                         .padding(.horizontal, 10).frame(minHeight: 44)
@@ -64,7 +64,7 @@ struct FilterSelect: View {
                     .accessibilityAddTraits(o.value == value ? .isSelected : [])
                 }
                 if shown.isEmpty {
-                    Text("No matches for “\(needle)”").tkFont(.bodySm).foregroundStyle(TK.textTertiary)
+                    Text("No matches for “\(needle)”").workFont(.bodySm).foregroundStyle(TK.textTertiary)
                         .padding(.vertical, 12).padding(.horizontal, 8).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -86,7 +86,7 @@ struct FilterMultiSelect: View {
         let picked = selection.compactMap { v in options.first { $0.value == v } }
         HStack(spacing: 4) {
             if picked.isEmpty {
-                Text(placeholder).tkFont(.bodySm).foregroundStyle(TK.textPlaceholder).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                Text(placeholder).workFont(.bodySm).foregroundStyle(TK.textPlaceholder).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 FlowRow(spacing: 4) { ForEach(picked) { chip($0) } }.frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -107,7 +107,7 @@ struct FilterMultiSelect: View {
                         HStack(spacing: 8) {
                             TKCheckbox(checked: on) {}.allowsHitTesting(false)
                             if let b = o.board { TKBoardIcon(board: b, size: .xs) }
-                            Text(o.label).tkFont(.bodySm).foregroundStyle(TK.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(o.label).workFont(.bodySm).foregroundStyle(TK.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .padding(.horizontal, 8).frame(minHeight: 44).contentShape(.rect)
                     }
@@ -128,7 +128,7 @@ struct FilterMultiSelect: View {
             Button { toggle(o.value) } label: { TKIcon("x", size: 12).foregroundStyle(TK.textTertiary).padding(1) }
                 .buttonStyle(.plain).tkHitSlop(32).accessibilityLabel(Text("Remove " + o.label))
         }
-        .tkFont(.labelSm).foregroundStyle(TK.textPrimary)
+        .workControl(.labelSm).foregroundStyle(TK.textPrimary)
         .padding(.leading, 8).padding(.trailing, 4).padding(.vertical, 3)
         .background(TK.surfaceMuted, in: .rect(cornerRadius: 2))
     }
@@ -143,7 +143,7 @@ private struct FilterShell: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .padding(.leading, leading).padding(.trailing, trailing).padding(.vertical, vertical)
+            .padding(.leading, leading + 1).padding(.trailing, trailing + 1).padding(.vertical, vertical)
             .frame(maxWidth: .infinity, minHeight: height)
             .background(TK.surfaceDefault, in: .rect(cornerRadius: 5))
             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(open ? TK.accent : TK.borderDefault, lineWidth: 1))
@@ -169,7 +169,7 @@ struct KindChip: View {
                 Text(label).lineLimit(1)
                 if let count { Text("\(count)").monospacedDigit().opacity(0.75) }
             }
-            .tkFont(.labelSm)
+            .workControl(.labelSm)
             .foregroundStyle(on ? TK.surfaceDefault : TK.textPrimary)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 28)

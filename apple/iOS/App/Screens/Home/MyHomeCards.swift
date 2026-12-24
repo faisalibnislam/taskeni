@@ -55,10 +55,10 @@ private struct MyCard<Control: View, Content: View>: View {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
-                            Text(title.uppercased()).tkFont(.section).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
+                            Text(title.uppercased()).workFont(.section).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
                             if let info { TKInfoTip(info) }
                         }
-                        if let note { Text(note).tkFont(.meta).foregroundStyle(TK.textTertiary) }
+                        if let note { Text(note).workFont(.meta).foregroundStyle(TK.textTertiary) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if !wide { control }
@@ -76,7 +76,7 @@ private struct MyCard<Control: View, Content: View>: View {
 
 private struct MyEmpty: View {
     let text: String
-    var body: some View { Text(text).tkFont(.bodySm).foregroundStyle(TK.textTertiary).padding(.vertical, 16) }
+    var body: some View { Text(text).workFont(.bodySm).foregroundStyle(TK.textTertiary).padding(.vertical, 16) }
 }
 
 private struct MyRowBox: ViewModifier {
@@ -100,8 +100,8 @@ private struct MyTaskRow: View {
         Button { router.openTask(task.id, engine) } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(task.string("title")).tkFont(.control(13)).lineHeight(.multiple(factor: 1.3)).foregroundStyle(TK.textPrimary)
-                    Text(WorkText.join([WorkText.parentLabel(engine.state, task), detail])).tkFont(.meta).foregroundStyle(danger ? TK.textDanger : TK.textTertiary)
+                    Text(task.string("title")).workFont(.control(13), line: 1.3).foregroundStyle(TK.textPrimary)
+                    Text(WorkText.join([WorkText.parentLabel(engine.state, task), detail])).workFont(.meta).foregroundStyle(danger ? TK.textDanger : TK.textTertiary)
                 }
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -127,7 +127,7 @@ private struct WeekAheadCard: View {
             if !d.overdue.isEmpty {
                 Button { open = HomeTaskSet(title: "Your overdue tasks", ids: d.overdue.map(\.id)) } label: {
                     HStack(spacing: 4) { TKIcon("triangle-alert", size: 14); Text("\(d.overdue.count) overdue") }
-                        .tkFont(.control(13)).foregroundStyle(TK.textDanger).padding(.horizontal, 13).frame(minHeight: 28).contentShape(.rect)
+                        .workControl(.control(13)).foregroundStyle(TK.textDanger).padding(.horizontal, 13).frame(minHeight: 28).contentShape(.rect)
                 }
                 .buttonStyle(.plain).tkHitSlop()
             }
@@ -145,14 +145,14 @@ private struct WeekAheadCard: View {
             open = HomeTaskSet(title: "Due " + (i == 0 ? "today" : i == 1 ? "tomorrow" : x.dow + " " + T.fmtShort(x.iso)), ids: x.tasks.map(\.id))
         } label: {
             VStack(spacing: 8) {
-                Text(n > 0 ? "\(n)" : " ").tkFont(.labelSm).monospacedDigit().foregroundStyle(TK.textPrimary)
+                Text(n > 0 ? "\(n)" : " ").workFont(.labelSm).monospacedDigit().foregroundStyle(TK.textPrimary)
                 Color.clear.frame(maxWidth: 40 / 0.7).frame(height: Swift.max(n > 0 ? 6 : 2, CGFloat(n) / CGFloat(d.weekMax) * 110))
                     .overlay { GeometryReader { g in
                         RoundedRectangle(cornerRadius: 4).fill(i == 0 ? TK.textPrimary : x.weekend ? MyInk.sage300 : MyInk.data2)
                             .frame(width: min(40, g.size.width * 0.7)).frame(maxWidth: .infinity)
                     } }
-                Text(i == 0 ? "Today" : x.dow).tkFont(.meta).foregroundStyle(i == 0 ? TK.textPrimary : TK.textTertiary)
-                Text("\(x.day)").tkFont(.meta).foregroundStyle(TK.textTertiary)
+                Text(i == 0 ? "Today" : x.dow).workFont(.meta).foregroundStyle(i == 0 ? TK.textPrimary : TK.textTertiary)
+                Text("\(x.day)").workFont(.meta).foregroundStyle(TK.textTertiary)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
             .padding(.vertical, 8)
@@ -160,7 +160,7 @@ private struct WeekAheadCard: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .disabled(n == 0)
+        .allowsHitTesting(n > 0) // not `disabled`, which would dim an empty day
         .accessibilityLabel(Text((i == 0 ? "Today" : x.dow + " " + T.fmtShort(x.iso)) + ": \(n) due"))
     }
 }
@@ -218,9 +218,9 @@ private struct DoneLatelyCard: View {
         MyCard("Done lately", note: "Last 7 days · " + d.versus, info: "“Usual” is your middle week of the 7 before.") {
             HStack(alignment: .bottom, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(n)").font(.custom("Geist-Light", size: 44, relativeTo: .largeTitle)).tracking(-1.76).monospacedDigit()
-                        .lineHeight(.multiple(factor: 1)).foregroundStyle(TK.textPrimary)
-                    Text(n == 1 ? "task this week" : "tasks this week").tkFont(.meta).foregroundStyle(TK.textTertiary)
+                    Text("\(n)").workFont(TKType(size: 44, weight: .light, lineHeight: 1, tracking: -0.04, relativeTo: .largeTitle)).monospacedDigit()
+                        .foregroundStyle(TK.textPrimary)
+                    Text(n == 1 ? "task this week" : "tasks this week").workFont(.meta).foregroundStyle(TK.textTertiary)
                 }
                 .fixedSize()
                 HStack(alignment: .bottom, spacing: 4) {
@@ -263,11 +263,11 @@ struct TrackRecordCard: View {
                 let band = TrackBand(r.string("band"))
                 HStack(spacing: 16) {
                     Text(r.num("rate").map { "\(Int(($0 * 100).rounded()))%" } ?? "—")
-                        .font(.custom("Geist-Light", size: 44, relativeTo: .largeTitle)).tracking(-1.76).monospacedDigit().lineHeight(.multiple(factor: 1))
+                        .workFont(TKType(size: 44, weight: .light, lineHeight: 1, tracking: -0.04, relativeTo: .largeTitle)).monospacedDigit()
                         .foregroundStyle(band.ink).fixedSize()
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(band.label).tkFont(.label).foregroundStyle(TK.textPrimary)
-                        Text(TrackBand.reason(r) + " · " + band.rule).tkFont(.meta).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true)
+                        Text(band.label).workFont(.label).foregroundStyle(TK.textPrimary)
+                        Text(TrackBand.reason(r) + " · " + band.rule).workFont(.meta).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -281,8 +281,8 @@ struct TrackRecordCard: View {
             } else if let failed {
                 TKErrorState(title: "Couldn’t load your record", description: failed, action: ("Try again", { tries += 1 }))
             } else {
-                HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Working out your record…") }
-                    .tkFont(.bodySm).foregroundStyle(TK.textTertiary).padding(.vertical, 20).accessibilityElement(children: .combine)
+                HStack(spacing: 8) { WorkSpinner(); Text("Working out your record…") }
+                    .workControl(.bodySm).foregroundStyle(TK.textTertiary).padding(.vertical, 20).accessibilityElement(children: .combine)
             }
         }
         .task(id: "\(days)|\(tries)|\(engine.state.currentWorkspaceId ?? "")") { await load() }
@@ -303,9 +303,9 @@ struct TrackRecordCard: View {
     private func stat(_ r: Doc, _ key: String, _ label: String, danger: Bool = false) -> some View {
         let n = r.int(key) ?? 0
         return VStack(alignment: .leading, spacing: 3) {
-            Text("\(n)").font(.custom("Geist-Light", size: 24, relativeTo: .title2)).tracking(-0.72).monospacedDigit().lineHeight(.multiple(factor: 1))
+            Text("\(n)").workFont(TKType(size: 24, weight: .light, lineHeight: 1, tracking: -0.03, relativeTo: .title2)).monospacedDigit()
                 .foregroundStyle(danger && n > 0 ? TK.textDanger : TK.textPrimary)
-            Text(label).tkFont(.meta).foregroundStyle(TK.textTertiary)
+            Text(label).workFont(.meta).foregroundStyle(TK.textTertiary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -346,12 +346,12 @@ private struct MyTimeCard: View {
             HStack(alignment: .bottom, spacing: 8) {
                 ForEach(d.timeDays, id: \.iso) { x in
                     VStack(spacing: 4) {
-                        Text(x.min > 0 ? MineData.fmtMin(x.min) : " ").tkFont(.meta).monospacedDigit().foregroundStyle(TK.textSecondary)
+                        Text(x.min > 0 ? MineData.fmtMin(x.min) : " ").workFont(.meta).monospacedDigit().foregroundStyle(TK.textSecondary)
                         Color.clear.frame(height: max(2, x.min / top * 70)).overlay { GeometryReader { g in
                             RoundedRectangle(cornerRadius: 4).fill(x.iso == today ? TK.textPrimary : MyInk.data3)
                                 .frame(width: min(40, g.size.width * 0.7)).frame(maxWidth: .infinity)
                         } }
-                        Text(T.dow[T.weekday(x.iso)]).tkFont(.meta).foregroundStyle(x.iso == today ? TK.textPrimary : TK.textTertiary)
+                        Text(T.dow[T.weekday(x.iso)]).workFont(.meta).foregroundStyle(x.iso == today ? TK.textPrimary : TK.textTertiary)
                     }
                     .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
                 }
@@ -363,7 +363,7 @@ private struct MyTimeCard: View {
                 VStack(spacing: 8) { ForEach(d.timeBoards.prefix(4), id: \.board.id) { board($0.board, $0.min, total) } }.padding(.bottom, 12)
             }
             estimate
-                .tkFont(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true)
+                .workFont(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 13)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .top) { Rectangle().fill(TK.borderSubtle).frame(height: 1) }
@@ -374,7 +374,7 @@ private struct MyTimeCard: View {
     private var estimate: Text {
         guard d.estN > 0 else { return Text("Estimate a task and log time on it to compare the two here.") }
         let ratio = d.est > 0 ? d.logged / d.est : 0
-        let strong = { (m: Double, warn: Bool) in Text(MineData.fmtMin(m)).font(.custom("Geist-Medium", size: 13, relativeTo: .subheadline)).foregroundStyle(warn ? TK.textWarning : TK.textPrimary) }
+        let strong = { (m: Double, warn: Bool) in Text(MineData.fmtMin(m)).font(TKType.control(13).font).foregroundStyle(warn ? TK.textWarning : TK.textPrimary) }
         return Text("On the \(d.estN) \(d.estN == 1 ? "task" : "tasks") you finished in 30 days with an estimate, you logged \(strong(d.logged, ratio > 1.25)) against \(strong(d.est, false)) estimated (\(Int((ratio * 100).rounded()))%).")
     }
 
@@ -384,7 +384,7 @@ private struct MyTimeCard: View {
             HStack(spacing: 12) {
                 TKBoardIcon(board: b, size: .xs).frame(width: 20, alignment: .leading)
                 FlexWrap(spacing: 12) {
-                    Text(b.string("name")).tkFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).flex(1, basis: 0)
+                    Text(b.string("name")).workFont(.bodySm).foregroundStyle(TK.textPrimary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).flex(1, basis: 0)
                     GeometryReader { g in
                         RoundedRectangle(cornerRadius: 3).fill(TK.surfacePage).overlay(alignment: .leading) {
                             RoundedRectangle(cornerRadius: 3).fill(MyInk.data3).frame(width: g.size.width * (total > 0 ? m / total : 0))
@@ -392,7 +392,7 @@ private struct MyTimeCard: View {
                     }
                     .frame(height: 6).flex(1.2, basis: 0)
                 }
-                Text(MineData.fmtMin(m)).tkFont(.meta).monospacedDigit().foregroundStyle(TK.textTertiary).frame(minWidth: 48, alignment: .trailing)
+                Text(MineData.fmtMin(m)).workFont(.meta).monospacedDigit().foregroundStyle(TK.textTertiary).frame(minWidth: 48, alignment: .trailing)
             }
             .padding(4).contentShape(.rect)
         }
@@ -422,13 +422,13 @@ private struct MyBoardsCard: View {
             HStack(spacing: 12) {
                 TKBoardIcon(board: h.board, size: .sm)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(h.board.string("name")).tkFont(.control(13)).lineHeight(.multiple(factor: 1.2)).foregroundStyle(TK.textPrimary)
+                    Text(h.board.string("name")).workFont(.control(13), line: 1.2).foregroundStyle(TK.textPrimary)
                     Text((h.mineOpen > 0 ? "\(h.mineOpen) of yours open" + (h.mineOverdue > 0 ? ", \(h.mineOverdue) overdue" : "") : "Nothing of yours open") + " · \(h.open) open in all")
-                        .tkFont(.meta).foregroundStyle(h.mineOverdue > 0 ? TK.textDanger : TK.textTertiary)
+                        .workFont(.meta).foregroundStyle(h.mineOverdue > 0 ? TK.textDanger : TK.textTertiary)
                 }
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(look.label).tkFont(.labelSm).foregroundStyle(look.ink).fixedSize()
+                Text(look.label).workFont(.labelSm).foregroundStyle(look.ink).fixedSize()
                     .padding(.horizontal, 8).padding(.vertical, 2).background(look.bg, in: .rect(cornerRadius: 4))
             }
             .modifier(MyRowBox())
@@ -464,9 +464,9 @@ private struct FollowingCard: View {
             HStack(spacing: 12) {
                 if let who { TKAvatar(name: who.string("name"), src: who.str("avatar"), color: who.str("color"), size: .sm) }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("\(Text(who.map { WorkText.first($0.string("name")) } ?? "Someone").font(.custom("Geist-Medium", size: 13, relativeTo: .subheadline))) \(x.text)")
-                        .tkFont(.bodySm).foregroundStyle(TK.textPrimary)
-                    Text(x.task.string("title") + " · " + T.relTime(x.at)).tkFont(.meta).foregroundStyle(TK.textTertiary)
+                    Text("\(Text(who.map { WorkText.first($0.string("name")) } ?? "Someone").font(TKType.control(13).font)) \(x.text)")
+                        .workFont(.bodySm).foregroundStyle(TK.textPrimary)
+                    Text(x.task.string("title") + " · " + T.relTime(x.at)).workFont(.meta).foregroundStyle(TK.textTertiary)
                 }
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)

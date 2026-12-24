@@ -163,7 +163,7 @@ struct WorkBulkBar: View {
         let ids = menus.selected.filter { engine.state.tasks[$0] != nil }
         if !ids.isEmpty {
             CenteredWrap(spacing: 6) {
-                Text("\(ids.count) selected").tkFont(.control(13)).padding(.leading, 4).padding(.trailing, 8).frame(minHeight: 32)
+                Text("\(ids.count) selected").workFont(.control(13)).padding(.leading, 4).padding(.trailing, 8).frame(minHeight: 32)
                 button("Move", "arrow-right") { pick(.move, ids) }
                 if engine.workCanPlace { button("Also show on…", "copy-plus") { pick(.place, ids) } }
                 button("Assign", "users") { pick(.assign, ids) }
@@ -193,7 +193,7 @@ struct WorkBulkBar: View {
     private func button(_ label: String, _ icon: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             HStack(spacing: 8) { TKIcon(icon, size: 15); Text(label) }
-                .tkFont(.label).padding(.horizontal, 12).frame(minHeight: 32).contentShape(.rect)
+                .workControl(.label).padding(.horizontal, 12).frame(minHeight: 32).contentShape(.rect)
         }
         .buttonStyle(.plain).tkHitSlop()
     }

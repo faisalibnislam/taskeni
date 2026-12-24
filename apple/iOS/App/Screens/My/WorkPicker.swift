@@ -92,7 +92,7 @@ struct WorkPicker: View {
                     hint: blank ? nil : typed.map { "Until " + T.fmtLong($0) } ?? "Type a date after today",
                     onSubmit: { if let typed { done { engine.workSnooze(ids, typed, toasts: toasts) } } })
             VStack(alignment: .leading, spacing: 8) {
-                Text("Or choose on the calendar").tkFont(.label).foregroundStyle(TK.textSecondary)
+                Text("Or choose on the calendar").workFont(.label).foregroundStyle(TK.textSecondary)
                 TKDatePicker(value: typed, shortcuts: false) { snooze = $0 }
             }
             HStack(spacing: 8) {
@@ -167,7 +167,7 @@ struct WorkPicker: View {
         return VStack(alignment: .leading, spacing: 12) {
             boardSelect(boards, target)
             Button { copy.toggle() } label: {
-                HStack(spacing: 8) { TKCheckbox(checked: copy) {}.allowsHitTesting(false); Text("Copy instead of move").tkFont(.bodySm).foregroundStyle(TK.textPrimary) }
+                HStack(spacing: 8) { TKCheckbox(checked: copy) {}.allowsHitTesting(false); Text("Copy instead of move").workFont(.bodySm).foregroundStyle(TK.textPrimary) }
                     .frame(minHeight: 44).contentShape(.rect)
             }
             .buttonStyle(.plain).accessibilityAddTraits(copy ? .isSelected : [])
@@ -204,7 +204,7 @@ struct WorkPicker: View {
 
     private func boardSelect(_ boards: [Doc], _ target: Doc?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Board").tkFont(.label).foregroundStyle(TK.textSecondary)
+            Text("Board").workFont(.label).foregroundStyle(TK.textSecondary)
             FilterSelect(label: "Board", options: FilterOption.boards(boards), value: target?.id ?? "", width: 260) { boardId = $0 }
         }
     }
@@ -223,14 +223,14 @@ struct WorkPicker: View {
         row(on: on, run) {
             TKIcon(on ? "check" : icon, size: 15).foregroundStyle(on ? TK.textPrimary : TK.textTertiary)
             Text(label).frame(maxWidth: .infinity, alignment: .leading)
-            if let meta { Text(meta).tkFont(.meta).foregroundStyle(TK.textTertiary) }
+            if let meta { Text(meta).workFont(.meta).foregroundStyle(TK.textTertiary) }
         }
     }
 
     private func row<L: View>(on: Bool, highlight: Bool = true, _ run: @escaping () -> Void, @ViewBuilder label: () -> L) -> some View {
         Button(action: run) {
             HStack(spacing: 12) { label() }
-                .tkFont(.bodySm).foregroundStyle(TK.textPrimary)
+                .workControl(.bodySm).foregroundStyle(TK.textPrimary)
                 .padding(.vertical, 8).padding(.horizontal, 12).frame(minHeight: 44)
                 .background(on && highlight ? TK.surfaceAccentSubtle : .clear, in: .rect(cornerRadius: 4))
                 .contentShape(.rect)
@@ -240,10 +240,10 @@ struct WorkPicker: View {
     }
 
     private func note(_ text: String) -> some View {
-        Text(text).tkFont(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).workFont(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true)
     }
 
     private func small(_ text: String) -> some View {
-        Text(text).tkFont(.meta).foregroundStyle(TK.textTertiary).fixedSize(horizontal: false, vertical: true)
+        Text(text).workFont(.meta).foregroundStyle(TK.textTertiary).fixedSize(horizontal: false, vertical: true)
     }
 }

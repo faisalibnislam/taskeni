@@ -31,7 +31,7 @@ struct InboxCard: View {
         // Read cards let the page show through a little; the text stays solid.
         .background(TK.surfaceDefault.opacity(g.unread ? 1 : 0.75), in: .rect(cornerRadius: 8))
         .background(TK.surfacePage, in: .rect(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(TK.borderSubtle, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(t.map { router.current == .task($0.id) } == true ? TK.textPrimary : TK.borderSubtle, lineWidth: 1))
         .tkShadow(.xs)
         .contentShape(.rect(cornerRadius: 8))
         .onTapGesture { open(g.items[0]) }
@@ -60,16 +60,16 @@ struct InboxCard: View {
         return HStack(alignment: .top, spacing: 12) {
             if let board { TKBoardIcon(board: board, size: .sm) }
             VStack(alignment: .leading, spacing: 3) {
-                Text(t.string("title")).tkFont(.control(14, g.unread ? .semibold : .medium)).lineHeight(.multiple(factor: 1.3))
+                Text(t.string("title")).workFont(.control(14, g.unread ? .semibold : .medium), line: 1.3)
                     .foregroundStyle(done ? TK.textTertiary : TK.textPrimary).strikethrough(done)
                 Text(WorkText.join([WorkText.keyOrParent(s, t), board?.string("name"), s.lists[t.string("listId")]?.string("name")]))
-                    .tkFont(.meta).foregroundStyle(TK.textTertiary)
+                    .workFont(.meta).foregroundStyle(TK.textTertiary)
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
                 if done {
-                    Text("Done").tkFont(.labelSm).foregroundStyle(TK.textSuccess).padding(.horizontal, 8).padding(.vertical, 2)
+                    Text("Done").workFont(.labelSm).foregroundStyle(TK.textSuccess).padding(.horizontal, 8).padding(.vertical, 2)
                         .background(TK.surfaceSuccessSubtle, in: .rect(cornerRadius: 4))
                 } else if let due = dueInfo(t) { TKDueBadge(date: due.label, status: due.status, size: .sm) }
                 if !people.isEmpty { TKAvatarGroup(people: people.map { ($0.string("name"), $0.str("avatar"), $0.str("color")) }, max: 3, size: .xs) }
@@ -86,7 +86,7 @@ struct InboxCard: View {
             }
             if rest > 0 {
                 Button(more ? "Show fewer" : "Show \(rest) earlier \(rest == 1 ? "update" : "updates")") { more.toggle() }
-                    .buttonStyle(.plain).tkFont(.meta).foregroundStyle(TK.textSecondary).padding(.leading, 40).tkHitSlop()
+                    .buttonStyle(.plain).workFont(.meta).foregroundStyle(TK.textSecondary).padding(.leading, 40).tkHitSlop()
             }
         }
     }
@@ -98,7 +98,7 @@ struct InboxCard: View {
             Button { Task { await engine.inboxClearReminder(r, toasts: toasts) } } label: { TKIcon("x", size: 14).foregroundStyle(TK.textTertiary).frame(width: 20, height: 20) }
                 .buttonStyle(.plain).tkHitSlop().accessibilityLabel(Text("Cancel the reminder"))
         }
-        .tkFont(.labelSm).foregroundStyle(TK.textWarning)
+        .workControl(.labelSm).foregroundStyle(TK.textWarning)
         .padding(.vertical, 3).padding(.leading, 8).padding(.trailing, 4)
         .background(TK.surfaceWarningSubtle, in: .rect(cornerRadius: 4))
     }
@@ -167,9 +167,9 @@ struct RemindDialog: View {
     var body: some View {
         let ok = date > Date()
         TKDialog("Remind me") {
-            Text("Date and time").tkFont(.label).foregroundStyle(TK.textPrimary).padding(.bottom, 8)
+            Text("Date and time").workFont(.label).foregroundStyle(TK.textPrimary).padding(.bottom, 8)
             HStack(spacing: 8) {
-                Text(date.formatted(date: .numeric, time: .shortened)).tkFont(.control(16, .regular)).foregroundStyle(TK.textPrimary)
+                Text(date.formatted(date: .numeric, time: .shortened)).workFont(.control(16, .regular)).foregroundStyle(TK.textPrimary)
                 Spacer(minLength: 0)
                 TKIcon("calendar", size: 16).foregroundStyle(TK.textTertiary)
             }

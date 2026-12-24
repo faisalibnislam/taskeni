@@ -15,6 +15,9 @@ enum WorkText {
     /// The key, or the parent for a subtask (`keyOrParent`).
     static func keyOrParent(_ s: AppState, _ t: Doc) -> String { parentLabel(s, t) ?? t.string("key") }
 
+    /// Times come with a narrow space before AM and PM that Geist draws too tight.
+    static func plain(_ time: String) -> String { time.replacingOccurrences(of: "\u{202F}", with: " ") }
+
     static func first(_ name: String) -> String { String(name.split(separator: " ").first ?? "") }
 
     /// "Overdue · 2 days" and friends never break "·" joins on empty parts.
@@ -102,7 +105,8 @@ extension Engine {
                 if done {
                     Engine.settlePlacements(&s, id)
                     if let to = s.boards[s.tasks[id]?.string("boardId") ?? ""]?.str("completionListId"), s.lists[to] != nil, s.tasks[id]?.str("listId") != to {
-                        s.tasks[id]?["order"] = .num(s.tasks.values.count { $0.str("listId") == to })
+                        let end = s.tasks.values.count { $0.str("listId") == to }
+                        s.tasks[id]?["order"] = .num(end)
                         s.tasks[id]?["listId"] = .string(to)
                     }
                 }
@@ -115,7 +119,8 @@ extension Engine {
     private static func settlePlacements(_ s: inout AppState, _ taskId: String) {
         for (pid, p) in s.placements where p.str("taskId") == taskId {
             guard let to = s.boards[p.string("boardId")]?.str("completionListId"), s.lists[to] != nil, p.str("listId") != to else { continue }
-            s.placements[pid]?["order"] = .num(workColumnCount(s, to))
+            let end = workColumnCount(s, to)
+            s.placements[pid]?["order"] = .num(end)
             s.placements[pid]?["listId"] = .string(to)
             s.placements[pid]?["listEnteredAt"] = .nowMs
         }
@@ -355,7 +360,8 @@ extension Engine {
                     var made = s.series[sid]?.doc("generated") ?? [:]
                     made[day] = nil
                     s.series[sid]?["generated"] = .object(made)
-                    s.series[sid]?["skipped"] = .strings((s.series[sid]?.strings("skipped") ?? []) + [day])
+                    let skipped = s.series[sid]?.strings("skipped") ?? []
+                    s.series[sid]?["skipped"] = .strings(skipped + [day])
                 }
                 s.tasks[id] = nil
             }

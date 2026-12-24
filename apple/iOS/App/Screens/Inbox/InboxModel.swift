@@ -145,11 +145,11 @@ enum InboxModel {
         return out + [("Tomorrow", nine(1)), ("Next Monday", nine(ahead == 0 ? 7 : ahead))]
     }
 
-    static func fmtTime(_ ms: Double) -> String { Date(timeIntervalSince1970: ms / 1000).formatted(date: .omitted, time: .shortened) }
+    static func fmtTime(_ ms: Double) -> String { WorkText.plain(Date(timeIntervalSince1970: ms / 1000).formatted(date: .omitted, time: .shortened)) }
 
     /// "Fri, Dec 25, 9:00 AM".
     static func fmtWhen(_ ms: Double) -> String {
-        Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+        WorkText.plain(Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))
     }
 }
 

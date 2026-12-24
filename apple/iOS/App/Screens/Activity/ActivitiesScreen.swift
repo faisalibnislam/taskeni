@@ -8,7 +8,6 @@ struct ActivitiesScreen: View {
     @Environment(Engine.self) private var engine
     @Environment(Router.self) private var router
     @Environment(Toasts.self) private var toasts
-    @Environment(\.pageWidth) private var width
     @State private var ui = WorkUI.shared
     @State private var menus = WorkMenuState()
     @State private var remote: (range: ActivityRange, data: JSONValue)?
@@ -25,9 +24,10 @@ struct ActivitiesScreen: View {
         let f = ui.activity
         let range = ActivityRange(f)
         let far = range.from < engine.cutoff
-        let older = far ? (remote?.range == range ? remote?.data : nil) : nil
+        let older: JSONValue? = remote.flatMap { far && $0.range == range ? .some($0.data) : .none }
         let loading = far && older == nil && failed == nil
-        let base = ActivityModel.entries(s, f, range, remote: far ? older ?? .null : nil)
+        // `.none`, not `nil`: a JSONValue can be written as nil too.
+        let base = ActivityModel.entries(s, f, range, remote: far ? .some(older ?? .null) : .none)
         let searched = ActivityModel.search(base, f.q, s)
         let counts = ActivityModel.counts(searched)
         let list = f.kinds.isEmpty ? searched : searched.filter { f.kinds.contains($0.kind) }
@@ -35,13 +35,13 @@ struct ActivitiesScreen: View {
         let filtered = f.person != "all" || f.board != "all" || f.scope != "all" || !f.kinds.isEmpty || !f.q.trimmingCharacters(in: .whitespaces).isEmpty
         Page {
             FlexWrap(spacing: 16) {
-                Text("Activities").tkFont(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
+                WorkHeading("Activities")
                 if keni {
                     TKButton("Summarise", icon: "keni-ai", variant: .keni, size: .sm, loading: busy) { summarise(list, scope(f, s)) }.disabled(list.isEmpty)
                 }
             }
             Text(loading ? "Loading older updates…" : "\(list.count) \(list.count == 1 ? "update" : "updates") \(range.label)")
-                .tkFont(.bodySm).foregroundStyle(TK.textSecondary).padding(.top, 8).padding(.bottom, 16)
+                .workFont(.bodySm).foregroundStyle(TK.textSecondary).padding(.top, 8).padding(.bottom, 16)
 
             ranges(range, loading: loading, older: older)
             filters(f, s)
@@ -75,13 +75,13 @@ struct ActivitiesScreen: View {
             if range.kind == "custom" {
                 HStack(spacing: 8) {
                     ActivityDateField(label: "From", iso: range.fromISO) { set(\.from, $0) }
-                    Text("to").tkFont(.bodySm).foregroundStyle(TK.textSecondary)
+                    Text("to").workFont(.bodySm).foregroundStyle(TK.textSecondary)
                     ActivityDateField(label: "To", iso: range.toISO) { set(\.to, $0) }
                 }
             }
-            if loading { ProgressView().controlSize(.small).accessibilityLabel(Text("Loading")) }
+            if loading { WorkSpinner(size: 14).accessibilityLabel(Text("Loading")) }
             if older?["truncated"].bool == true {
-                Text("Showing the newest \(older?["activity"].array.count ?? 0) updates in this range.").tkFont(.meta).foregroundStyle(TK.textTertiary)
+                Text("Showing the newest \(older?["activity"].array.count ?? 0) updates in this range.").workFont(.meta).foregroundStyle(TK.textTertiary)
             }
         }
         .padding(.bottom, 12)
@@ -142,8 +142,8 @@ struct ActivitiesScreen: View {
     private func day(_ d: ActivityModel.Day) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             FlexWrap(spacing: 12) {
-                Text(ActivityModel.dayLabel(d.id)).tkFont(.label).foregroundStyle(TK.textPrimary)
-                Text(d.summary).tkFont(.meta).foregroundStyle(TK.textSecondary)
+                Text(ActivityModel.dayLabel(d.id)).workFont(.label).foregroundStyle(TK.textPrimary)
+                Text(d.summary).workFont(.meta).foregroundStyle(TK.textSecondary)
             }
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
             LazyVStack(spacing: 8) { ForEach(d.rows) { ActivityRow(row: $0, open: open) } }
@@ -203,17 +203,17 @@ struct ActivitiesScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 TKIcon("keni-ai", size: 15)
-                Text("KENI’S RECAP").tkFont(.section).foregroundStyle(TK.textPrimary).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                Text("KENI’S RECAP").workFont(.section).foregroundStyle(TK.textPrimary).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
                 TKIconButton("x", label: "Close the recap", size: .sm) { withAnimation(TKMotion.normal) { recap = nil } }
             }
             .padding(.bottom, 8)
             if r.points.points.isEmpty {
-                Text("Nothing stands out in these updates.").tkFont(.bodySm).foregroundStyle(TK.textPrimary)
+                Text("Nothing stands out in these updates.").workFont(.bodySm).foregroundStyle(TK.textPrimary)
             } else {
                 KeniPointsList(result: r.points, ink: TK.textSecondary) { router.openTask($0, engine) }
             }
             Text("Written by Keni AI from the \(r.count) most recent updates in view (\(r.scope)). Check before acting on it.")
-                .tkFont(.meta).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+                .workFont(.meta).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
         }
         .padding(.vertical, 16).padding(.horizontal, 20)
         .background(TK.hero, in: .rect(cornerRadius: 8))
@@ -231,7 +231,7 @@ private struct ActivityDateField: View {
     var body: some View {
         Button { open = true } label: {
             HStack(spacing: 12) {
-                Text(T.fromISO(iso).formatted(.dateTime.month(.twoDigits).day(.twoDigits).year())).tkFont(.control(16, .regular)).monospacedDigit().lineLimit(1)
+                Text(T.fromISO(iso).formatted(.dateTime.month(.twoDigits).day(.twoDigits).year())).workFont(.control(16, .regular)).monospacedDigit().lineLimit(1)
                 TKIcon("calendar", size: 14)
             }
             .foregroundStyle(TK.textPrimary).padding(.horizontal, 8).frame(minHeight: 28)

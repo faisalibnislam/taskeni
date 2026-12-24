@@ -25,7 +25,7 @@ struct KeniPointsList: View {
                     Text("•").frame(width: 12, alignment: .trailing).accessibilityHidden(true)
                     Text(line(result.points[i])).fixedSize(horizontal: false, vertical: true)
                 }
-                .tkFont(.bodySm).foregroundStyle(TK.textPrimary)
+                .workControl(.bodySm).foregroundStyle(TK.textPrimary)
             }
         }
         .environment(\.openURL, OpenURLAction { url in
@@ -63,7 +63,8 @@ struct CatchUpButton: View {
     @State private var since: Double?
 
     var body: some View {
-        Group {
+        // A stack, so it's there to ask while the button isn't.
+        ZStack {
             if on {
                 TKButton(busy ? "Keni AI is reading…" : "Catch me up", icon: "keni-ai", variant: .keni, size: .sm) {
                     shown = true
@@ -84,7 +85,7 @@ struct CatchUpButton: View {
 
     /// "Mon 9:41 AM".
     private var sinceText: String {
-        Date(timeIntervalSince1970: (since ?? Clock.nowMs) / 1000).formatted(.dateTime.weekday(.abbreviated).hour().minute())
+        WorkText.plain(Date(timeIntervalSince1970: (since ?? Clock.nowMs) / 1000).formatted(.dateTime.weekday(.abbreviated).hour().minute()))
     }
 
     private var dialog: some View {
@@ -92,11 +93,11 @@ struct CatchUpButton: View {
             if let result {
                 HStack(spacing: 8) {
                     TKIcon("keni-ai", size: 14)
-                    Text("What changed since " + sinceText).tkFont(.labelSm).foregroundStyle(TK.textSecondary)
+                    Text("What changed since " + sinceText).workFont(.labelSm).foregroundStyle(TK.textSecondary)
                 }
                 .padding(.bottom, 8)
                 if result.points.isEmpty {
-                    Text("Nothing new since then.").tkFont(.bodySm).foregroundStyle(TK.textSecondary)
+                    Text("Nothing new since then.").workFont(.bodySm).foregroundStyle(TK.textSecondary)
                 } else {
                     KeniPointsList(result: result, ink: TK.textTertiary) { id in shown = false; router.openTask(id, engine) }
                 }
@@ -107,8 +108,8 @@ struct CatchUpButton: View {
                 .padding(.top, 16)
             } else {
                 HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Keni AI is reading what changed since \(sinceText)…").tkFont(.bodySm).foregroundStyle(TK.textSecondary)
+                    WorkSpinner()
+                    Text("Keni AI is reading what changed since \(sinceText)…").workFont(.bodySm).foregroundStyle(TK.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .combine)
