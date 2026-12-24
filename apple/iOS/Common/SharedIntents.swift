@@ -21,9 +21,15 @@ struct OpenQuickAddIntent: AppIntent {
     }
 }
 
-/// The Live Activity's Stop button. Runs in the app's process (a `LiveActivityIntent`): posts
-/// `.taskeniStopTimer`, which `TimerStopObserver` turns into a stop on the server (logging the
-/// time), and ends the activity right away.
+/// What stops the timer in the app (`TaskTimerStop` sets it at launch). The widget extension compiles
+/// this file too, but never runs the intent.
+@MainActor
+enum TimerStopHandler {
+    static var run: ((String) async -> Void)?
+}
+
+/// The Live Activity's Stop button. Runs in the app's process (a `LiveActivityIntent`): ends the
+/// activity right away, then stops the timer in the app's store, which logs the time.
 struct StopTimerIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Stop Timer"
     static let description = IntentDescription("Stops the Taskeni time-tracking timer.")
@@ -37,12 +43,12 @@ struct StopTimerIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         let key = taskKey
-        await MainActor.run { NotificationCenter.default.post(name: .taskeniStopTimer, object: key) }
         #if canImport(ActivityKit)
         for activity in Activity<TimerActivityAttributes>.activities where activity.attributes.taskKey == key {
             await activity.end(nil, dismissalPolicy: .immediate)
         }
         #endif
+        await TimerStopHandler.run?(key)
         return .result()
     }
 }
