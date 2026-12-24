@@ -11,7 +11,7 @@ export default function ScrHome({ v }) {
                       show (longer content scrolls inside them), so switching views never moves the page. */}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "stretch" }}>
                     <AtAGlance v={v} />
-                    <div style={{ display: "flex", flexDirection: "column", flex: "2 1 340px", minWidth: "0", height: "460px", overflow: "hidden", padding: "16px 20px 0", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)" }}>
+                    <div className="tk-duecard" style={{ display: "flex", flexDirection: "column", flex: "2 1 340px", minWidth: "0", height: "460px", overflow: "hidden", padding: "16px 20px 0", borderRadius: "8px", background: "var(--surface-default)", border: "1px solid var(--border-subtle)" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px", minHeight: "30px" }}>
                         <span style={{ display: "block", font: "var(--type-section)", textTransform: "uppercase", letterSpacing: "var(--tracking-section)", whiteSpace: "nowrap" }}>
                           Your tasks
@@ -20,9 +20,9 @@ export default function ScrHome({ v }) {
                         <div role="tablist" aria-label="Task view" style={{ display: "flex", gap: "2px", padding: "2px", borderRadius: "6px", background: "var(--surface-muted)" }}>
                           {(v.due?.views || []).map((v, i0) => (
                             <Fragment key={v != null && typeof v === 'object' && (v.id ?? v.key) != null ? String(v.id ?? v.key) + ':' + i0 : i0}>
-                              <button type="button" role="tab" aria-selected={v.on} onClick={v.onClick} title={v.label} style={{ height: "26px", display: "inline-flex", alignItems: "center", gap: "8px", padding: "0 8px", border: "none", borderRadius: "4px", background: v.bg, color: v.fg, cursor: "pointer", font: "var(--type-chip)", textTransform: "uppercase" }}>
+                              <button className={v.on ? undefined : "tk-seg"} type="button" role="tab" aria-selected={v.on} onClick={v.onClick} title={v.label} aria-label={v.label} style={{ height: "26px", display: "inline-flex", alignItems: "center", gap: "8px", padding: "0 8px", border: "none", borderRadius: "4px", background: v.bg, color: v.fg, cursor: "pointer", font: "var(--type-chip)", textTransform: "uppercase" }}>
                                 <DS.Icon name={v.icon} size={13} color="currentColor" />
-                                {v.label}
+                                <span className="tk-due-viewname">{v.label}</span>
                               </button>
                             </Fragment>
                           ))}
@@ -63,7 +63,7 @@ export default function ScrHome({ v }) {
                                   <DS.Icon name="chevron-right" size={15} color="#1B1A14" />
                                 </button>
                               </div>
-                              <button type="button" onClick={v.due?.focus?.onOpen} style={{ marginTop: "auto", padding: "0", border: "none", background: "none", textAlign: "left", cursor: "pointer", color: "#1B1A14", font: "300 28px/1.05 var(--font-core)", letterSpacing: "-.04em", textWrap: "balance", display: "-webkit-box", WebkitLineClamp: "2", WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                              <button type="button" className="tk-textlink" onClick={v.due?.focus?.onOpen} style={{ marginTop: "auto", padding: "0", border: "none", background: "none", textAlign: "left", cursor: "pointer", color: "#1B1A14", font: "300 28px/1.05 var(--font-core)", letterSpacing: "-.04em", textWrap: "balance", display: "-webkit-box", WebkitLineClamp: "2", WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                                 {v.due?.focus?.title}
                               </button>
                               <span style={{ marginTop: "8px", font: "400 13px/1.2 var(--font-core)", color: "#3A392D", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>

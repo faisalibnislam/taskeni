@@ -1,5 +1,6 @@
 import React from 'react';
 import { FieldMessage } from './FieldMessage.jsx';
+import { fieldShellSizes } from './Input.jsx';
 
 export function Textarea({
   label,
@@ -9,6 +10,7 @@ export function Textarea({
   defaultValue,
   placeholder,
   rows = 4,
+  size,
   maxLength,
   disabled = false,
   onChange,
@@ -21,6 +23,8 @@ export function Textarea({
   const [count, setCount] = React.useState((value || defaultValue || '').length);
   const autoId = React.useId();
   const fieldId = id || autoId;
+  // With a size, the text matches an Input of that size: same font, same inset.
+  const s = fieldShellSizes[size];
 
   return (
     <div style={{ width: '100%', ...style }}>
@@ -42,12 +46,12 @@ export function Textarea({
         onMouseLeave={() => setHover(false)}
         aria-invalid={error ? true : undefined}
         style={{
-          display: 'block', width: '100%', padding: '12px 12px', resize: 'vertical',
+          display: 'block', width: '100%', padding: '12px ' + (s ? s.padX : 12) + 'px', resize: 'vertical',
           borderRadius: 'var(--radius-xl)',
           background: disabled ? 'var(--surface-muted)' : 'var(--surface-default)',
           border: '1px solid ' + (error ? 'var(--border-danger)' : focused ? 'var(--border-accent)' : hover && !disabled ? 'var(--border-strong)' : 'var(--border-default)'),
           boxShadow: focused ? (error ? 'var(--focus-ring-danger)' : 'var(--focus-ring)') : 'var(--shadow-xs)',
-          font: 'var(--type-body-sm)', color: disabled ? 'var(--text-disabled)' : 'var(--text-primary)',
+          font: s ? s.font.replace('/1 ', '/1.45 ') : 'var(--type-body-sm)', color: disabled ? 'var(--text-disabled)' : 'var(--text-primary)',
           outline: 'none', transition: 'var(--transition-control)',
         }}
         {...rest}

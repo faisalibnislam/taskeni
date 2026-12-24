@@ -113,7 +113,7 @@ export function TeamAnalytics({ v }) {
                             {a.first}
                           </strong>
                           {" "}{a.text}{" "}
-                          <button type="button" onClick={a.onOpen} style={{ border: "none", background: "none", padding: "0", color: "var(--text-primary)", font: "500 13px/1.4 var(--font-core)", cursor: "pointer", textAlign: "left" }}>
+                          <button className="tk-textlink" type="button" onClick={a.onOpen} style={{ border: "none", background: "none", padding: "0", color: "var(--text-primary)", font: "500 13px/1.4 var(--font-core)", cursor: "pointer", textAlign: "left" }}>
                             {a.target}
                           </button>
                         </span>

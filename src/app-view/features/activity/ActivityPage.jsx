@@ -194,13 +194,13 @@ function Row({ app, row }) {
       <DS.Avatar name={u.name} src={u.avatar || null} color={u.color} size="sm" />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ display: 'flex', alignItems: 'baseline', columnGap: 8, rowGap: 2, flexWrap: 'wrap', minWidth: 0 }}>
-          <button type="button" onClick={() => go(t, focusOf(e))} style={{ flex: '0 1 auto', minWidth: 0, border: 'none', background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', ...ellipsis }}>{t.title}</button>
+          <button className="tk-textlink" type="button" onClick={() => go(t, focusOf(e))} style={{ flex: '0 1 auto', minWidth: 0, border: 'none', background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', ...ellipsis }}>{t.title}</button>
           <span style={{ ...meta, flex: '0 1 auto', minWidth: 0, ...ellipsis }}>{keyOrParent(app.S, t)}{board ? ' · ' + board.name : ''}</span>
         </span>
         <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <strong style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{u.name}</strong>
           {burst ? (
-            <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary)', font: 'var(--type-body-sm)' }}>
+            <button className="tk-textlink" type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary)', font: 'var(--type-body-sm)' }}>
               made {row.items.length} changes <DS.Icon name={open ? 'chevron-up' : 'chevron-down'} size={13} />
             </button>
           ) : <Change e={e} />}
@@ -345,7 +345,7 @@ export function ActivityPage({ v }) {
             <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8, font: 'var(--type-body-sm)' }}>
               {recap.res.points.map((p, i) => (
                 <li key={i}>{p.text} {p.refs.slice(0, 4).map((id) => S.tasks[id] ? (
-                  <button key={id} type="button" onClick={() => app.openTask(S.tasks[id])} style={{ border: 'none', background: 'none', padding: 0, margin: '0 8px 0 0', color: 'var(--text-secondary)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: 'var(--type-meta)' }}>{S.tasks[id].key}</button>
+                  <button className="tk-textlink" key={id} type="button" onClick={() => app.openTask(S.tasks[id])} style={{ border: 'none', background: 'none', padding: 0, margin: '0 8px 0 0', color: 'var(--text-secondary)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: 'var(--type-meta)' }}>{S.tasks[id].key}</button>
                 ) : null)}</li>
               ))}
             </ul>

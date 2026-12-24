@@ -66,7 +66,7 @@ export default function ShowApp({ v }) {
                 </DS.Button>
               </KeniLive>
             )}
-            <DS.Button iconLeft="plus" size="md" variant="secondary" className="tk-topbar-btn" aria-label="Add a task" onClick={v.app?.onQuickAdd} {...v.app?.darkBtn}>
+            <DS.Button iconLeft="plus" size="md" variant="primary" className="tk-topbar-btn" aria-label="Add a task" onClick={v.app?.onQuickAdd}>
               Add a task
             </DS.Button>
             {v.app?.showSidebar ? (

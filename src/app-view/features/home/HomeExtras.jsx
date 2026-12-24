@@ -63,7 +63,7 @@ export function TaskLine({ app, t, onOpen }) {
     <div data-ctx={'task:' + t.id} className="tkhb" role="button" tabIndex={0} onClick={(e) => { if (!e.target.closest('button')) onOpen(t); }}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(t); }}
       style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)', cursor: 'pointer' }}>
-      <button type="button" onClick={() => app.toggleDone(t.id)} aria-pressed={!!t.done} aria-label={t.done ? 'Mark ' + t.title + ' not done' : 'Mark ' + t.title + ' done'} title={t.done ? 'Mark not done' : 'Mark done'}
+      <button className="tk-tile" type="button" onClick={() => app.toggleDone(t.id)} aria-pressed={!!t.done} aria-label={t.done ? 'Mark ' + t.title + ' not done' : 'Mark ' + t.title + ' done'} title={t.done ? 'Mark not done' : 'Mark done'}
         style={{ flex: '0 0 auto', width: 20, height: 20, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', border: '1.5px solid ' + (t.done ? 'var(--text-success)' : 'var(--border-strong)'), background: t.done ? 'var(--text-success)' : 'var(--surface-default)', cursor: 'pointer', padding: 0 }}>
         {t.done ? <DS.Icon name="check" size={12} color="#FFFFFF" /> : null}
       </button>
@@ -173,7 +173,7 @@ const PARTS = [
 function WeekChip({ n, tone, label, title, onOpen, order }) {
   const t = TONES[tone];
   return (
-    <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(); }} title={title}
+    <button className="tk-tile" type="button" onClick={(e) => { e.stopPropagation(); onOpen(); }} title={title}
       style={{ order, display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', borderRadius: 'var(--radius-md)', border: 'none', background: t[1], color: t[0], font: 'var(--type-label-sm)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', cursor: 'pointer' }}>
       <span style={{ fontWeight: 'var(--weight-medium)' }}>{n}</span>&nbsp;{label}
     </button>
@@ -189,7 +189,7 @@ function BoardRow({ b, week, health, show }) {
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', width: '100%' }}>
         {hs ? <span title={health.why.join(' · ')} style={{ order: 2, flex: '0 0 auto', padding: '2px 8px', borderRadius: 'var(--radius-md)', background: hs.bg, color: hs.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{health.open ? hs.label : 'All done'}</span> : null}
         <DS.BoardIcon board={b.look || { id: b.id }} size="sm" style={{ order: 1 }} />
-        <button type="button" onClick={(e) => { e.stopPropagation(); b.onOpen(); }} style={{ order: 1, flex: '0 1 auto', minWidth: 0, padding: 0, border: 'none', background: 'none', textAlign: 'left', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer' }}>{b.name}</button>
+        <button className="tk-textlink" type="button" onClick={(e) => { e.stopPropagation(); b.onOpen(); }} style={{ order: 1, flex: '0 1 auto', minWidth: 0, padding: 0, border: 'none', background: 'none', textAlign: 'left', font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer' }}>{b.name}</button>
         <span style={{ order: 3, flex: '1 1 0' }} />
         {parts.length ? <span style={{ order: 4, font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>This week</span> : null}
         {parts.map(([k, label, tone]) => (
@@ -321,7 +321,7 @@ function CatchUpResult({ app, cu }) {
             <li key={i}>
               {p.text}{' '}
               {p.taskIds.slice(0, 4).map((id) => S.tasks[id] ? (
-                <button key={id} type="button" data-ctx={'task:' + id} onClick={() => app.openTask(S.tasks[id])} style={{ border: 'none', background: 'none', padding: 0, margin: '0 4px 0 0', color: 'var(--text-tertiary)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: 'var(--type-meta)' }}>{S.tasks[id].key}</button>
+                <button className="tk-textlink" key={id} type="button" data-ctx={'task:' + id} onClick={() => app.openTask(S.tasks[id])} style={{ border: 'none', background: 'none', padding: 0, margin: '0 4px 0 0', color: 'var(--text-tertiary)', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: 'var(--type-meta)' }}>{S.tasks[id].key}</button>
               ) : null)}
             </li>
           ))}
@@ -851,7 +851,7 @@ function TeamInsightsCard({ v }) {
           <Headline value={thisWeek} caption={'this week · ' + (diff > 0 ? diff + ' above' : diff < 0 ? -diff + ' below' : 'level with') + ' the 8-week average'} />
           <div role="img" aria-label={'Completed per week: ' + weeks.map((w) => w.done.length).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 92, marginTop: 12 }}>
             {weeks.map((w, i) => (
-              <button key={i} type="button" disabled={!w.done.length} onClick={() => show('Completed in the week of ' + w.label, w.done)} title={w.done.length + ' completed, week of ' + w.label}
+              <button className="tk-tile" key={i} type="button" disabled={!w.done.length} onClick={() => show('Completed in the week of ' + w.label, w.done)} title={w.done.length + ' completed, week of ' + w.label}
                 style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', cursor: w.done.length ? 'pointer' : 'default' }}>
                 <span style={{ font: 'var(--type-meta)', color: i === 7 ? 'var(--text-primary)' : 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>{w.done.length}</span>
                 <span style={{ width: '100%', height: Math.max(3, (w.done.length / peak) * 60), borderRadius: 3, background: i === 7 ? 'var(--state-success)' : 'color-mix(in srgb, var(--state-success) 45%, transparent)' }} />
@@ -1100,7 +1100,7 @@ function DeepDiveCard({ v }) {
                 <span style={{ textAlign: 'center', font: 'var(--type-meta)', color: i === 7 ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{c.n}</span>
                 <span style={{ display: 'flex', flexDirection: 'column-reverse', gap: 1, height: Math.max(3, (c.n / colPeak) * 88), borderRadius: 3, overflow: 'hidden', background: c.n ? 'transparent' : 'color-mix(in srgb, var(--text-primary) 9%, transparent)' }}>
                   {c.seg.map((x) => (x.tasks.length ? (
-                    <button key={x.s.key} type="button" onClick={() => show(x.s.name + ' · week of ' + c.w.label, x.tasks)} aria-label={x.s.name + ', ' + x.tasks.length}
+                    <button className="tk-tile" key={x.s.key} type="button" onClick={() => show(x.s.name + ' · week of ' + c.w.label, x.tasks)} aria-label={x.s.name + ', ' + x.tasks.length}
                       style={{ flex: x.tasks.length + ' 1 0', minHeight: 2, padding: 0, border: 'none', background: x.s.color, cursor: 'pointer' }} />
                   ) : null))}
                 </span>
@@ -1285,7 +1285,7 @@ function SignalsCard({ v }) {
           <Headline value={busiest || '—'} caption={sg.totalDone ? 'busiest day · ' + weekend + '% done on weekends · ' + sg.totalDone.toLocaleString() + ' completed' : 'nothing completed in 8 weeks'} />
           <div role="img" aria-label={'Completed by weekday: ' + WEEKDAYS.map((d, i) => d + ' ' + sg.days[i]).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flex: 1, minHeight: 110, marginTop: 12 }}>
             {sg.days.map((n, i) => (
-              <button key={i} type="button" disabled={!n} onClick={() => show('Completed on ' + WEEKDAYS[i] + 's, last 8 weeks', sg.dayTasks[i])} title={n + ' completed on ' + WEEKDAYS[i] + 's'}
+              <button className="tk-tile" key={i} type="button" disabled={!n} onClick={() => show('Completed on ' + WEEKDAYS[i] + 's, last 8 weeks', sg.dayTasks[i])} title={n + ' completed on ' + WEEKDAYS[i] + 's'}
                 style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', cursor: n ? 'pointer' : 'default' }}>
                 <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{n}</span>
                 <span style={{ width: '100%', height: Math.max(3, (n / peak) * 80), borderRadius: 3, background: i >= 5 ? 'color-mix(in srgb, var(--state-warning) 70%, transparent)' : 'color-mix(in srgb, var(--state-success) 60%, transparent)' }} />

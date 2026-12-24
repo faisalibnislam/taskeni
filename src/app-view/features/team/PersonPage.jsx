@@ -31,7 +31,7 @@ function TaskRow({ app, t, person, people }) {
   const reassign = (id) => app.setAssignees(t, (t.assigneeIds || []).filter((x) => x !== person.id && x !== id).concat([id]));
   return (
     <div data-ctx={'task:' + t.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 8px 8px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
-      <button type="button" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
+      <button className="tk-rowlink" type="button" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
         <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.title}</span>
         <span style={{ ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.key} · {(S.boards[t.boardId] || {}).name} · {(S.lists[t.listId] || {}).name}</span>
       </button>
@@ -170,7 +170,7 @@ export function PersonPage({ v, userId }) {
                 <div key={label} style={{ minWidth: 0 }}>
                   <div style={{ ...meta, marginBottom: 8 }}>{label}</div>
                   {tasks.length ? tasks.slice(0, 5).map((t) => (
-                    <button key={t.id} type="button" onClick={() => app.openTask(t)} style={{ display: 'block', maxWidth: '100%', border: 'none', background: 'none', padding: '2px 0', textAlign: 'left', cursor: 'pointer', font: 'var(--type-body-sm)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</button>
+                    <button className="tk-textlink" key={t.id} type="button" onClick={() => app.openTask(t)} style={{ display: 'block', maxWidth: '100%', border: 'none', background: 'none', padding: '2px 0', textAlign: 'left', cursor: 'pointer', font: 'var(--type-body-sm)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</button>
                   )) : <span style={meta}>{none}</span>}
                   {tasks.length > 5 ? <span style={meta}>+{tasks.length - 5} more</span> : null}
                 </div>

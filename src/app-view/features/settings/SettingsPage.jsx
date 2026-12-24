@@ -195,7 +195,7 @@ function PageHeader({ page, onBack }) {
   return (
     <header style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '20px' }}>
       {onBack ? (
-        <button type="button" onClick={onBack} style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '4px', border: 'none', background: 'none', padding: '4px 0', cursor: 'pointer', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-secondary)' }}>
+        <button className="tk-textlink" type="button" onClick={onBack} style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '4px', border: 'none', background: 'none', padding: '4px 0', cursor: 'pointer', font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-secondary)' }}>
           <DS.Icon name="chevron-left" size={15} /> Settings
         </button>
       ) : null}

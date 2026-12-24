@@ -41,7 +41,7 @@ export function SegmentedControl({
       {options.map((o) => {
         const active = o.value === current;
         return (
-          <button
+          <button className="tk-seg"
             key={o.value}
             type="button"
             role="tab"

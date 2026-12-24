@@ -19,6 +19,16 @@ export function useThumb(selected) {
   // the page and only sets state when the answer changed, so it settles after one extra pass.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   React.useLayoutEffect(() => { measure(); });
+  // A row wider than its scroller (a phone) brings the selected option into view, sideways only.
+  React.useEffect(() => {
+    const el = box.current && box.current.querySelector('[aria-selected="true"]');
+    let scroller = el && el.parentElement;
+    while (scroller && scroller !== document.body && scroller.scrollWidth <= scroller.clientWidth + 1) scroller = scroller.parentElement;
+    if (!el || !scroller || scroller === document.body || !/auto|scroll/.test(getComputedStyle(scroller).overflowX)) return;
+    const e = el.getBoundingClientRect(), r = scroller.getBoundingClientRect();
+    if (e.left < r.left) scroller.scrollBy({ left: e.left - r.left - 24 });
+    else if (e.right > r.right) scroller.scrollBy({ left: e.right - r.right + 24 });
+  }, [selected]);
   React.useEffect(() => {
     if (typeof ResizeObserver === 'undefined' || !box.current) return undefined;
     const ro = new ResizeObserver(measure);

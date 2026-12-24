@@ -39,7 +39,7 @@ export function AiSection({ v }) {
             </Meta>
             <Meta style={{ marginTop: '4px' }}>
               Credits follow what each request costs; a quick helper uses a fraction of one, a long recap several. The allowance renews on the 1st.{' '}
-              <button type="button" onClick={() => v.ctrl.go('/settings/billing')} style={{ padding: 0, border: 0, background: 'none', font: 'inherit', color: 'var(--text-link, inherit)', textDecoration: 'underline', cursor: 'pointer' }}>Plans and top-ups</button>
+              <button className="tk-textlink" type="button" onClick={() => v.ctrl.go('/settings/billing')} style={{ padding: 0, border: 0, background: 'none', font: 'inherit', color: 'var(--text-link, inherit)', textDecoration: 'underline', cursor: 'pointer' }}>Plans and top-ups</button>
             </Meta>
           </div>
         ) : null}

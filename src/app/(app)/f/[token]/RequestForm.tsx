@@ -208,7 +208,7 @@ export default function RequestForm({ token }: { token: string }) {
           placeholder="What do you need?" value={title} error={invalid.title} aria-required="true"
           onChange={(e: { target: { value: string } }) => { setTitle(e.target.value); setInvalid((p) => ({ ...p, title: undefined })); }}
         />
-        <DS.Textarea
+        <DS.Textarea size="lg"
           label="Details" name="details" rows={5} maxLength={5000}
           placeholder="Anything that helps: links, context, examples."
           value={details} onChange={(e: { target: { value: string } }) => setDetails(e.target.value)}

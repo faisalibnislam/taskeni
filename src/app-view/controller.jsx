@@ -175,7 +175,7 @@ export default class TaskeniApp extends React.Component {
     }
     if (s.session.onboarding) {
       const u = s.users[s.session.userId] || {};
-      this.setUI({ obName: u.name || '', obTitle: u.title || '', obWs: (u.name || 'My').split(' ')[0] + "'s team", obInvites: '', obTpl: 'blank', obBoard: 'Blank board', obBoardEdited: false, obError: '' });
+      this.setUI({ obName: u.name || '', obTitle: u.title || '', obWs: (u.name || 'My').split(' ')[0] + "'s team", obInvites: '', obTpl: 'blank', obBoard: 'My first board', obBoardEdited: false, obError: '' });
     }
     // Someone with no current workspace (they left it, or it was deleted) lands in their first one.
     if (!s.session.onboarding && (!s.currentWorkspaceId || !s.workspaces[s.currentWorkspaceId] || s.workspaces[s.currentWorkspaceId].invitedOnly)) {
@@ -329,7 +329,7 @@ export default class TaskeniApp extends React.Component {
       return lid;
     });
     this.S.boards[id] = {
-      id, wsId, name, description: description || tpl.description || '',
+      id, wsId, name, description: description || (tpl.id === 'blank' ? '' : tpl.description) || '',
       visibility: (this.S.workspaces[wsId] || {}).defaultVisibility || 'workspace',
       creatorId: this.S.session.userId, memberIds: [this.S.session.userId],
       archived: false,
@@ -3200,7 +3200,7 @@ export default class TaskeniApp extends React.Component {
       if (rows.length) agendaDays.push({ iso, label: iso === S.demoDate ? 'Today · ' + T.fmtLong(iso) : T.fmtWeekdayLong(iso), count: rows.length + (rows.length === 1 ? ' task' : ' tasks'), rows: rows.map((t) => this.cardVM(t)) });
     }
     return {
-      eyebrow: 'Assigned to you across ' + boards.length + (boards.length === 1 ? ' board' : ' boards'),
+      eyebrow: 'Across ' + boards.length + (boards.length === 1 ? ' board' : ' boards'),
       sort: this.sortControl(ms, [['due', 'Due date'], ['priority', 'Priority'], ['title', 'Title'], ['updated', 'Recently updated'], ['created', 'Newest first']], (k) => this.setUI({ mySort: k })),
       view: ui.myView || 'list', isList: (ui.myView || 'list') === 'list', isCalendar: ui.myView === 'calendar',
       views: [{ value: 'list', label: 'List' }, { value: 'calendar', label: 'Calendar' }],
@@ -3877,7 +3877,6 @@ export default class TaskeniApp extends React.Component {
           type: 'button', title: me.name + ' · ' + myRoleLabel, 'aria-label': 'Account menu for ' + me.name,
           className: 'tk-ws-btn', style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, padding: 0, borderRadius: 'var(--radius-lg)', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-default)', background: 'var(--surface-default)', boxShadow: 'var(--shadow-xs)', cursor: 'pointer' },
         }, this.el('Avatar', { name: me.name, src: me.avatar || null, color: me.color, size: 'md', style: { borderRadius: 'var(--radius-md)' } })),
-        darkBtn: { style: { background: 'var(--surface-inverse)', borderColor: 'var(--surface-inverse)', color: 'var(--text-inverse)' } },
         showSearchField: !isMobile,
         // The Search page's own field; the top bar's field opens the search palette (features/Palette).
         onSearch: (e) => { const v = e && e.target ? e.target.value : String(e || ''); this.setState({ searchQ: v }); },
@@ -4533,7 +4532,7 @@ export default class TaskeniApp extends React.Component {
         id: t.id, name: t.name, description: t.description, selected: t.id === tplId,
         bg: t.id === tplId ? 'var(--surface-accent-subtle)' : 'var(--surface-default)',
         border: t.id === tplId ? 'var(--border-accent)' : 'var(--border-subtle)',
-        onSelect: () => this.setUI(Object.assign({ obTpl: t.id }, ui.obBoardEdited ? {} : { obBoard: t.name })),
+        onSelect: () => this.setUI(Object.assign({ obTpl: t.id }, ui.obBoardEdited ? {} : { obBoard: t.id === 'blank' ? 'My first board' : t.name })),
       })),
       onBack: () => { ob.step = step - 1; this.setUI({ obError: '' }); this.touch(); },
       onSkip: () => { ob.step = step + 1; this.setUI({ obError: '' }); this.touch(); },
@@ -4564,7 +4563,7 @@ export default class TaskeniApp extends React.Component {
     }
     if (step === 4) {
       const tpl = T.BOARD_TEMPLATES.find((t) => t.id === (ui.obTpl || 'blank')) || T.BOARD_TEMPLATES[0];
-      const name = (ui.obBoard || '').trim() || tpl.name;
+      const name = (ui.obBoard || '').trim() || (tpl.id === 'blank' ? 'My first board' : tpl.name);
       const bid = this.buildBoard(name, tpl, '', { icon: tpl.icon });
       delete S.session.onboarding;
       this.touch(); this.go('/b/' + bid);
@@ -4941,7 +4940,7 @@ export default class TaskeniApp extends React.Component {
   sortControl(current, options, onPick) {
     const cur = options.find((o) => o[0] === current) || options[0];
     return {
-      trigger: this.el('Button', { variant: 'secondary', size: 'bar', iconLeft: 'arrow-down-up' }, 'Sort: ' + cur[1]),
+      trigger: this.el('Button', { variant: 'secondary', size: 'bar', iconLeft: 'arrow-down-up', 'aria-label': 'Sort: ' + cur[1] }, ['Sort', this.el('span', { key: 'v', className: 'tk-sort-value', style: { whiteSpace: 'pre' } }, ': ' + cur[1])]),
       menu: [{ section: 'Sort by' }].concat(options.map(([k, l]) => ({ label: l, icon: k === cur[0] ? 'check' : undefined, onSelect: () => onPick(k) }))),
     };
   }

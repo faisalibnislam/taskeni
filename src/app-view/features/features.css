@@ -174,8 +174,12 @@ html[data-native-embed] { -webkit-tap-highlight-color: transparent; }
 .tk-calrow > button { transition: filter var(--duration-fast) var(--ease-standard); }
 .tk-calrow > button:hover { filter: brightness(.96); }
 :root[data-theme="dark"] .tk-calrow > button:hover { filter: brightness(1.15); }
-/* "Add task" as the last row of a list. */
-.tk-addrow { display: flex; align-items: center; gap: 32px; width: 100%; height: 40px; padding: 0 16px 0 30px; border: none; background: transparent; color: var(--text-tertiary); font: var(--type-body-sm); text-align: left; cursor: pointer; transition: var(--transition-control); }
+/* "Add task" as the last row of a list: its plus sits under the checkboxes, its text under the titles
+   (rows drop their drag handle at the same width, see .tk-lrow-grip above). */
+.tk-rows { --tk-add-x: 30px; }
+@media (max-width: 552px) { .tk-rows { --tk-add-x: 12px; } }
+.tk-rows-empty { padding: 14px 16px 12px calc(var(--tk-add-x) + 47px); font: var(--type-body-sm); color: var(--text-tertiary); }
+.tk-addrow { display: flex; align-items: center; gap: 32px; width: 100%; height: 44px; padding: 0 16px 0 var(--tk-add-x, 30px); border: none; background: transparent; color: var(--text-tertiary); font: var(--type-body-sm); text-align: left; cursor: pointer; transition: var(--transition-control); }
 .tk-addrow:hover, .tk-addrow:focus-visible { background: var(--surface-hover); color: var(--text-primary); }
 /* Timeline bars: an edge to pull at each end, shown while the bar is hovered or focused. */
 .tk-tlbar[data-dragging] { box-shadow: var(--shadow-card); z-index: 2; }
@@ -184,3 +188,20 @@ html[data-native-embed] { -webkit-tap-highlight-color: transparent; }
 .tk-tlgrip[data-side="end"] { right: 0; }
 .tk-tlgrip::after { content: ""; position: absolute; top: 6px; bottom: 6px; left: 3px; width: 2px; border-radius: 1px; background: currentColor; opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
 .tk-tlbar:hover .tk-tlgrip::after, .tk-tlbar:focus-visible .tk-tlgrip::after, .tk-tlbar[data-dragging] .tk-tlgrip::after { opacity: .45; }
+
+@media (max-width: 640px) {
+  /* The board's toolbar: the sort keeps its icon and name, so the search box keeps its room. */
+  .tk-bt-tools .tk-sort-value { display: none; }
+  .tk-cal-title { flex: 1 0 100%; margin: 8px 0 !important; }
+}
+
+/* Home → Your tasks: when the card is narrow, Cards and List keep their icons and drop their names. */
+.tk-duecard { container-type: inline-size; }
+@container (max-width: 350px) { .tk-due-viewname { display: none; } }
+
+/* A switch stays beside its label, however narrow the row. */
+.tk-setrow:has(> div [role="switch"]):not(:has(> div button)) { flex-wrap: nowrap !important; }
+.tk-setrow:has(> div [role="switch"]):not(:has(> div button)) > div:first-child { flex: 1 1 0 !important; }
+.tk-setrow:has(> div [role="switch"]):not(:has(> div button)) > div:last-child { flex: 0 0 auto !important; }
+/* A field that has wrapped under its label is as wide as the row. */
+@media (max-width: 552px) { .tk-setrow:not(:has(> div [role="switch"])) > div:last-child:not(:first-child):has([data-tk-field], [role="combobox"], [aria-haspopup="listbox"], input, textarea) { flex: 1 1 100% !important; } }

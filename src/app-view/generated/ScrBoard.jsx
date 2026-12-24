@@ -28,7 +28,7 @@ export default function ScrBoard({ v }) {
                           <button type="button" onClick={v.board?.onIcon} title={"Change icon and colour (" + (v.board?.lookName || "") + ")"} aria-label="Change board icon and colour" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", width: "36px", height: "36px", padding: "0", border: "none", borderRadius: "8px", background: "none", cursor: "pointer", transition: "var(--transition-control)" }} className={"tk-tile-btn"}>
                             <DS.BoardIcon board={v.board?.look} size="xl" />
                           </button>
-                          <button type="button" onClick={v.board?.onEditName} title="Rename board" style={{ flex: "0 1 auto", minWidth: "0", border: "none", background: "none", padding: "0", cursor: "text", textAlign: "left", font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", color: "var(--text-primary)", textWrap: "balance" }}>
+                          <button className="tk-edit" type="button" onClick={v.board?.onEditName} title="Rename board" style={{ flex: "0 1 auto", minWidth: "0", border: "none", background: "none", padding: "0", cursor: "text", textAlign: "left", font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", color: "var(--text-primary)", textWrap: "balance" }}>
                             {v.board?.name}
                           </button>
                           {/* My star (personal): the board shows in the sidebar's Starred section. */}
@@ -53,7 +53,7 @@ export default function ScrBoard({ v }) {
                       </div>
                     ) : null}
                     {v.board?.showDesc ? (
-                      <button type="button" onClick={v.board?.onEditDesc} title="Edit description" style={{ display: "block", marginTop: "8px", maxWidth: "var(--content-measure)", border: "none", background: "none", padding: "0", textAlign: "left", cursor: "text", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
+                      <button className="tk-edit" type="button" onClick={v.board?.onEditDesc} title="Edit description" style={{ display: "block", marginTop: "8px", maxWidth: "var(--content-measure)", border: "none", background: "none", padding: "0", textAlign: "left", cursor: "text", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
                         {v.board?.description}
                       </button>
                     ) : null}
@@ -175,7 +175,7 @@ export default function ScrBoard({ v }) {
                         </div>
                         <div className="tk-rows" data-over={g.isOver ? "" : undefined} style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
                           {g.empty ? (
-                            <div style={{ padding: "16px 16px", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
+                            <div className="tk-rows-empty">
                               {g.emptyText}
                             </div>
                           ) : null}
@@ -185,7 +185,7 @@ export default function ScrBoard({ v }) {
                             </Fragment>
                           ))}
                           {g.composing ? (
-                            <div style={{ display: "flex", alignItems: "center", gap: "8px", minHeight: "44px", padding: "4px 8px 4px 30px", boxShadow: "none" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", minHeight: "44px", padding: "4px 8px 4px var(--tk-add-x, 30px)", boxShadow: "none" }}>
                               <DS.Icon name="plus" size={15} color="var(--text-tertiary)" />
                               <input value={v.ui?.composerText || ""} onChange={g.onComposerChange} onKeyDown={g.onComposerKey} autoFocus placeholder="Task title, then press Enter" aria-label={"New task in " + g.title} style={{ flex: "1", minWidth: "0", height: "32px", marginLeft: "24px", border: "none", outline: "none", background: "transparent", font: "var(--type-body-sm)", color: "var(--text-primary)" }} />
                               <DS.Button variant="primary" size="sm" onClick={g.onComposerSave}>Add task</DS.Button>
@@ -316,7 +316,7 @@ export default function ScrBoard({ v }) {
                           ) : null}
                           {col.showName ? (
                             <>
-                            <button type="button" onClick={col.onEditName} title="Rename list" style={{ maxWidth: "130px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", border: "none", background: "none", padding: "0", cursor: "text", font: "var(--weight-medium) var(--text-sm)/1 var(--font-core)", color: "var(--text-primary)" }}>
+                            <button className="tk-edit" type="button" onClick={col.onEditName} title="Rename list" style={{ maxWidth: "130px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", border: "none", background: "none", padding: "0", cursor: "text", font: "var(--weight-medium) var(--text-sm)/1 var(--font-core)", color: "var(--text-primary)" }}>
                               {col.name}
                             </button>
                             <span title={col.countTip} style={{ font: "var(--type-label-sm)", color: col.countColor }}>

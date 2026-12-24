@@ -208,7 +208,7 @@ export function Reports({ v }) {
       <div style={{ paddingTop: '92px', paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">
         {header}
         <div style={{ padding: '40px 20px', borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', border: '1px dashed var(--border-default)' }}>
-          <DS.EmptyState icon="chart-column" title="Reports are part of Pro and Business" description={`Cycle time, throughput, and the overdue trend for any board or the whole workspace. This workspace is on ${plan.name}. For a quick weekly snapshot on any plan, use This week on Home.`} size="lg" />
+          <DS.EmptyState icon="chart-column" title="Reports are part of Pro and Business" description={`Cycle time, throughput, and the overdue trend for any board or the whole workspace. This workspace is on ${plan.name}. For a quick weekly snapshot on any plan, use This week on Home.`} action={<DS.Button variant="primary" size="sm" onClick={() => app.go('/settings/billing')}>See plans</DS.Button>} size="lg" />
         </div>
       </div>
     );
@@ -239,7 +239,7 @@ export function Reports({ v }) {
     const lastCycle = [...data.cycle].reverse().find((c) => c.count) || null;
     const C = { median: 'var(--data-2)', p85: 'var(--data-4)', done: 'var(--data-3)', overdue: 'var(--data-5)' };
     content = (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(calc(50% - 8px), min(100%, 440px)), 1fr))', gap: 16 }}>
         <ChartCard
           title="Cycle time"
           description="Start to done, median days"

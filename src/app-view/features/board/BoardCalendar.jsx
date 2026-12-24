@@ -37,7 +37,7 @@ export function BoardCalendar({ v }) {
             <DS.IconButton icon="chevron-right" label="Next" size="bar" variant="secondary" onClick={c.onNext} />
           </div>
           <DS.Button variant="secondary" size="bar" onClick={c.onToday}>Today</DS.Button>
-          <h2 aria-live="polite" style={{ margin: '0 0 0 8px', font: 'var(--weight-medium) var(--text-md)/1.3 var(--font-core)' }}>{c.label}</h2>
+          <h2 aria-live="polite" className="tk-cal-title" style={{ margin: '0 0 0 8px', font: 'var(--weight-medium) var(--text-md)/1.3 var(--font-core)' }}>{c.label}</h2>
         </div>
         {c.isGrid ? (
           <div role="grid" aria-label={c.label} style={{ overflowX: 'auto' }} className="tkscroll">
@@ -57,9 +57,9 @@ export function BoardCalendar({ v }) {
                     </div>
                     {cell.events.map((e, i) => <Event key={i} e={e} />)}
                     {cell.hasOverflow ? (
-                      <button type="button" onClick={(e) => { e.stopPropagation(); cell.onExpand(); }} style={{ border: 'none', background: 'none', padding: '2px 4px', textAlign: 'left', font: 'var(--type-label-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>+{cell.overflow} more</button>
+                      <button className="tk-textlink" type="button" onClick={(e) => { e.stopPropagation(); cell.onExpand(); }} style={{ border: 'none', background: 'none', padding: '2px 4px', textAlign: 'left', font: 'var(--type-label-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>+{cell.overflow} more</button>
                     ) : cell.canCollapse ? (
-                      <button type="button" onClick={(e) => { e.stopPropagation(); cell.onExpand(); }} style={{ border: 'none', background: 'none', padding: '2px 4px', textAlign: 'left', font: 'var(--type-label-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>Show less</button>
+                      <button className="tk-textlink" type="button" onClick={(e) => { e.stopPropagation(); cell.onExpand(); }} style={{ border: 'none', background: 'none', padding: '2px 4px', textAlign: 'left', font: 'var(--type-label-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>Show less</button>
                     ) : null}
                   </div>
                 ))}

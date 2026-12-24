@@ -19,8 +19,17 @@ function Faces({ app, room }) {
   );
 }
 
+/** A board or task made a moment ago isn't on the server until its first save lands; joining its room before that fails. */
+function saved(app, room) {
+  const [kind, id] = room.split(':');
+  const known = app._shadow && app._shadow[kind + 's'];
+  if (known && !known[id]) return false;
+  // A new record is sent whole, its name or title with it and where it belongs; an edit sends only what changed.
+  return !(app._pendingOps || []).some((batch) => batch.ops.some((op) => op.id === id && op.f && (op.c === 'boards' ? 'wsId' in op.f : 'title' in op.f && 'listId' in op.f)));
+}
+
 export function PresenceFaces({ v, app: appProp, room }) {
   const app = appProp || (v && v.ctrl);
-  if (!app || !app.S || !room || /undefined$/.test(room)) return null;
+  if (!app || !app.S || !room || /undefined$/.test(room) || !saved(app, room)) return null;
   return <Faces key={room} app={app} room={room} />;
 }

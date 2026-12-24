@@ -123,7 +123,7 @@ function SectionHead({ sec, onPress, dragging }) {
   return (
     <div data-ctx={sec.ctx} data-nav-head={sec.id} style={{ display: 'flex', alignItems: 'center', gap: 2, minHeight: 28 }}>
       {sec.collapsible ? (
-        <button
+        <button className="tk-quiet"
           type="button"
           aria-expanded={!sec.collapsed}
           aria-label={(sec.collapsed ? 'Expand ' : 'Collapse ') + sec.title}

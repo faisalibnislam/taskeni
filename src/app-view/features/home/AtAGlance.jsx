@@ -29,7 +29,7 @@ function Dial({ pct, done, total }) {
         <path d={ARC} fill="none" strokeWidth={C.w} strokeLinecap="round" style={{ stroke: 'color-mix(in srgb, var(--text-primary) 14%, transparent)' }} />
         {p > 0 ? <path className="tk-dial-value" d={ARC} fill="none" strokeWidth={C.w} strokeLinecap="round" pathLength="100" strokeDasharray={`${p * 100} 200`} style={{ stroke: 'var(--text-primary)' }} /> : null}
         {/* The knob rides at the end of the value, turned about the circle's centre. */}
-        <g className="tk-dial-knob" style={{ transformOrigin: `${C.x}px ${C.y}px`, transform: `rotate(${p * SWEEP - SWEEP / 2}deg)` }}>
+        <g className="tk-dial-knob" opacity={total ? 1 : 0} style={{ transformOrigin: `${C.x}px ${C.y}px`, transform: `rotate(${p * SWEEP - SWEEP / 2}deg)` }}>
           <circle cx={C.x} cy={C.y - C.r} r="5" style={{ fill: p > 0 ? 'var(--surface-default)' : 'var(--text-primary)' }} />
         </g>
       </svg>
@@ -39,7 +39,7 @@ function Dial({ pct, done, total }) {
           {Math.round(p * 100)}
           <span style={{ position: 'absolute', left: '100%', top: 1, marginLeft: 4, font: '400 20px/1 var(--font-core)', letterSpacing: 0, color: 'var(--tk-hero-soft-ink)' }}>%</span>
         </span>
-        <span style={{ marginTop: 4, font: '400 13px/1.2 var(--font-core)', color: 'var(--tk-hero-soft-ink)', fontVariantNumeric: 'tabular-nums' }}>{done} of {total} done</span>
+        <span style={{ marginTop: 4, font: '400 13px/1.2 var(--font-core)', color: 'var(--tk-hero-soft-ink)', fontVariantNumeric: 'tabular-nums' }}>{total ? `${done} of ${total} done` : 'No tasks yet'}</span>
       </span>
     </span>
   );

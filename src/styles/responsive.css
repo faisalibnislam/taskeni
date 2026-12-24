@@ -72,6 +72,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
     font-size: max(16px, 1em) !important;
   }
   [data-tk-field] { height: auto !important; min-height: var(--tap-target-min); }
+  /* A search box shares its row with buttons, so it keeps their height. */
+  [data-tk-field]:has(> input[type="search"]) { min-height: var(--control-height-lg); }
   /* :where() keeps these at zero specificity, so a component's own position or ::after wins. */
   :where([data-tk-hit], button, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"]):not([data-task-id], .tk-keni-resize, [role="menuitem"], [role="option"], [data-nav-section]) { position: relative; }
   :where([data-tk-hit], button, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"]):not([data-task-id], .tk-keni-resize, [role="menuitem"], [role="option"], [data-nav-section])::after {

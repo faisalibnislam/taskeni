@@ -82,7 +82,7 @@ export default function View({ v }) {
             </div>
             <div className="tk-daypick" role="group" aria-label="On these days">
               {(v.rec?.weekdays || []).map((d) => (
-                <button key={d.label} type="button" aria-pressed={d.on} title={d.title} aria-label={d.title} onClick={d.onToggle}>{d.label}</button>
+                <button className="tkh1" key={d.label} type="button" aria-pressed={d.on} title={d.title} aria-label={d.title} onClick={d.onToggle}>{d.label}</button>
               ))}
             </div>
           </div>

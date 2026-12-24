@@ -192,7 +192,7 @@ export function QuickAdd({ app, opts, onClose }) {
                 const key = t.start + ':' + t.kind;
                 const off = ignored.has(key);
                 return (
-                  <button key={key} type="button" aria-pressed={!off} title={off ? 'Use this as ' + t.kind : 'Keep “' + text.slice(t.start, t.end) + '” as text'} onClick={() => { const n = new Set(ignored); if (off) n.delete(key); else n.add(key); setIgnored(n); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 26, padding: '0 8px', borderRadius: 999, border: '1px solid ' + (off ? 'var(--border-default)' : 'var(--border-accent)'), background: off ? 'transparent' : 'var(--surface-accent-subtle)', color: off ? 'var(--text-tertiary)' : 'var(--text-primary)', font: 'var(--type-label-sm)', textDecoration: off ? 'line-through' : 'none', cursor: 'pointer' }}>
+                  <button className="tk-tile" key={key} type="button" aria-pressed={!off} title={off ? 'Use this as ' + t.kind : 'Keep “' + text.slice(t.start, t.end) + '” as text'} onClick={() => { const n = new Set(ignored); if (off) n.delete(key); else n.add(key); setIgnored(n); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 26, padding: '0 8px', borderRadius: 999, border: '1px solid ' + (off ? 'var(--border-default)' : 'var(--border-accent)'), background: off ? 'transparent' : 'var(--surface-accent-subtle)', color: off ? 'var(--text-tertiary)' : 'var(--text-primary)', font: 'var(--type-label-sm)', textDecoration: off ? 'line-through' : 'none', cursor: 'pointer' }}>
                     <DS.Icon name={KIND_ICON[t.kind] || 'tag'} size={12} />{t.display}{off ? null : <span aria-hidden="true" style={{ opacity: 0.6 }}>×</span>}
                   </button>
                 );

@@ -178,3 +178,14 @@ button:hover > span > .tk-bar { filter: brightness(.92); }
 
 .tk-menu-more { position: sticky; bottom: -4px; height: 36px; margin: -36px -4px 0; pointer-events: none; opacity: 0; background: linear-gradient(to bottom, transparent, var(--surface-default)); transition: opacity var(--duration-fast) var(--ease-standard); }
 [data-more] > .tk-menu-more { opacity: 1; }
+
+/* Everything you can click answers the pointer. Text that opens something underlines; a name you can
+   rename shows the field it becomes, without moving; quiet labels darken; switches and segments tint. */
+.tk-textlink:hover:not(:disabled), .tk-rowlink:hover:not(:disabled) > span:first-child { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); }
+.tk-edit { transition: background-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard); }
+.tk-edit:hover { background: color-mix(in srgb, var(--text-primary) 6%, transparent) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--text-primary) 6%, transparent); border-radius: 2px; }
+.tk-quiet:hover { color: var(--text-primary) !important; }
+.tk-seg:hover:not(:disabled, [aria-selected="true"]) { color: var(--text-primary) !important; background: color-mix(in srgb, var(--text-primary) 6%, transparent) !important; }
+.tk-switch > span:first-of-type { transition: filter var(--duration-fast) var(--ease-standard), background-color var(--duration-normal) var(--ease-standard); }
+.tk-switch:hover > span:first-of-type { filter: brightness(.92); }
+:root[data-theme="dark"] .tk-switch:hover > span:first-of-type { filter: brightness(1.12); }

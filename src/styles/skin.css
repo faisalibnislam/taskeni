@@ -34,6 +34,9 @@
     a { color: var(--text-link); text-decoration: none; }
     a:hover { color: var(--text-link-hover); text-decoration: underline; }
     *:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+    /* One ring, not two: controls get the outline, text fields the glow (tokens/base.css draws the glow on both). */
+    :where(a, button, select, [tabindex], input[type="checkbox"], input[type="radio"]):focus-visible { box-shadow: none; }
+    :where(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])):focus-visible { outline: none; }
     /* Borderless inputs that sit inside a field box (Input, SearchField, pickers, the palette) never
        draw their own ring over the text; the box carries the focus ring instead. */
     :where(input, textarea)[style*="outline: none"]:focus-visible { box-shadow: none; }
@@ -42,9 +45,10 @@
     /* Bottom clearance for the floating mobile nav. Needs a media query, so it cannot be inline. */
     /* Pages end 20px above the window, like the sidebar; the bottom comes from here so phones can add room for the floating nav. */
     .tkpage { padding-bottom: 20px; }
-    /* Page content is at most 1440px wide (--container-max, set for the app here), centred beside
+    /* Page content is at most 1600px wide (--container-max, set for the app here; at 1920 that is exactly
+   the top bar's width, so every page lines up with it), centred beside
        the sidebar on wide windows; the side padding sits outside it. The top bar stays full width. */
-    :root { --container-max: 1440px; }
+    :root { --container-max: 1600px; }
     .tkpage { width: 100%; max-width: calc(var(--container-max) + 2 * var(--pad-page-x)); margin-inline: auto; box-sizing: border-box; }
     .tkboard { padding-bottom: 16px; }
     /* Home: By person is as tall as Team activity beside it (which keeps its own height) and scrolls

@@ -60,7 +60,7 @@ export default function Onboarding({ v }) {
               ) : null}
               {(v.ob?.fields || []).map((fl, i0) => (
                 <Fragment key={fl != null && typeof fl === 'object' && (fl.id ?? fl.key) != null ? String(fl.id ?? fl.key) + ':' + i0 : i0}>
-                  <DS.Input label={fl.label} type={fl.type} value={fl.value} placeholder={fl.placeholder} hint={fl.hint} onChange={fl.onChange} size="lg" />
+                  <DS.Input label={fl.label} type={fl.type} value={fl.value} placeholder={fl.placeholder} hint={fl.hint} onChange={fl.onChange} size="lg" autoFocus={i0 === 0 && !v.ob?.isBoard && window.matchMedia("(hover: hover)").matches} />
                 </Fragment>
               ))}
               {v.ob?.isInvite ? (
@@ -68,13 +68,13 @@ export default function Onboarding({ v }) {
                   <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>
                     Email addresses
                   </div>
-                  <DS.Textarea value={v.ob?.invites} rows={4} placeholder="sam@company.com, lee@company.com" onChange={v.ob?.onInvites} />
+                  <DS.Textarea size="lg" aria-label="Email addresses" value={v.ob?.invites} rows={4} placeholder="sam@company.com, lee@company.com" onChange={v.ob?.onInvites} />
                 </div>
               ) : null}
               <button type="submit" tabIndex="-1" aria-hidden="true" style={{ position: "absolute", width: "1px", height: "1px", opacity: "0", pointerEvents: "none" }} />
               <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "8px" }}>
                 {v.ob?.canBack ? (
-                  <DS.Button variant="subtle" size="md" iconLeft="arrow-left" onClick={v.ob?.onBack}>
+                  <DS.Button variant="subtle" size="md" flush="start" iconLeft="arrow-left" onClick={v.ob?.onBack}>
                     Back
                   </DS.Button>
                 ) : null}

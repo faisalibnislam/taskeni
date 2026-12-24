@@ -257,8 +257,8 @@ function Briefing({ app, br }) {
   const S = app.S;
   if (!br.res) return null;
   const ref = (id) => {
-    if (S.users[id]) return <button key={id} type="button" onClick={() => app.go('/team/' + id)} style={linkBtn}>{S.users[id].name.split(' ')[0]}</button>;
-    if (S.boards[id]) return <button key={id} type="button" onClick={() => app.go('/b/' + id)} style={linkBtn}>{S.boards[id].name}</button>;
+    if (S.users[id]) return <button className="tk-textlink" key={id} type="button" onClick={() => app.go('/team/' + id)} style={linkBtn}>{S.users[id].name.split(' ')[0]}</button>;
+    if (S.boards[id]) return <button className="tk-textlink" key={id} type="button" onClick={() => app.go('/b/' + id)} style={linkBtn}>{S.boards[id].name}</button>;
     return null;
   };
   return (
@@ -286,7 +286,7 @@ function TaskChips({ app, tasks, tone, empty }) {
   return (
     <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
       {tasks.slice(0, 2).map((t) => (
-        <button key={t.id} type="button" data-ctx={'task:' + t.id} onClick={() => app.openTask(t)} title={t.title}
+        <button className="tk-textlink" key={t.id} type="button" data-ctx={'task:' + t.id} onClick={() => app.openTask(t)} title={t.title}
           style={{ border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', font: 'var(--type-body-sm)', color: tone || 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.title}</button>
       ))}
       {tasks.length > 2 ? <span style={meta}>+{tasks.length - 2} more</span> : null}
@@ -315,7 +315,7 @@ function Standup({ app }) {
       <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>
         {list.map((r) => (
           <div key={r.u.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
-            <button type="button" onClick={() => app.go('/team/' + r.u.id)} title={r.u.name} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', borderRadius: '50%' }}>
+            <button className="tk-textlink" type="button" onClick={() => app.go('/team/' + r.u.id)} title={r.u.name} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', borderRadius: '50%' }}>
               <DS.Avatar name={r.u.name} src={r.u.avatar || null} color={r.u.color} size="sm" />
             </button>
             <span style={col}><TaskChips app={app} tasks={r.done} empty="Nothing finished" /></span>
@@ -423,7 +423,7 @@ function Missing({ app }) {
       <div className="tkscroll" data-cut-lines="" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 420, overflowY: 'auto', margin: '0 -8px', padding: '0 8px' }}>
         {list.slice(0, n).map((t) => (
           <div key={t.id} data-ctx={'task:' + t.id} style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px 8px 12px', borderRadius: 'var(--radius-xl)', background: 'var(--tk-row)' }}>
-            <button type="button" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
+            <button className="tk-rowlink" type="button" onClick={() => app.openTask(t)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--text-primary)' }}>
               <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.title}</span>
               <span style={{ ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{keyOrParent(app.S, t)} · {(S.boards[t.boardId] || {}).name}{t.priority && t.priority !== 'none' ? ' · ' + t.priority + ' priority' : ''}</span>
             </button>
@@ -466,7 +466,7 @@ function Grid({ app }) {
                 <th style={{ position: 'sticky', left: 0, top: 0, zIndex: 2, background: 'var(--surface-default)', minWidth: 190 }} />
                 {boards.map((b) => (
                   <th key={b.id} scope="col" title={b.name} style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface-default)', width: cellW, minWidth: cellW, height: 112, verticalAlign: 'bottom', padding: '0 0 8px' }}>
-                    <button type="button" onClick={() => app.go('/b/' + b.id)} style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', border: 'none', background: 'none', padding: 0, cursor: 'pointer', font: 'var(--type-meta)', color: 'var(--text-secondary)', maxHeight: 104, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</button>
+                    <button className="tk-textlink" type="button" onClick={() => app.go('/b/' + b.id)} style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', border: 'none', background: 'none', padding: 0, cursor: 'pointer', font: 'var(--type-meta)', color: 'var(--text-secondary)', maxHeight: 104, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</button>
                   </th>
                 ))}
                 <th scope="col" style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface-default)', verticalAlign: 'bottom', padding: '0 8px 8px', ...meta, fontWeight: 'normal' }}>Open</th>
@@ -476,7 +476,7 @@ function Grid({ app }) {
               {list.map((r) => (
                 <tr key={r.u.id}>
                   <th scope="row" style={{ position: 'sticky', left: 0, zIndex: 1, background: 'var(--surface-default)', textAlign: 'left', fontWeight: 'normal', padding: '0 8px 0 0' }}>
-                    <button type="button" onClick={() => app.go('/team/' + r.u.id)} style={{ display: 'flex', alignItems: 'center', gap: 8, border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', font: 'var(--type-body-sm)', maxWidth: 190 }}>
+                    <button className="tk-textlink" type="button" onClick={() => app.go('/team/' + r.u.id)} style={{ display: 'flex', alignItems: 'center', gap: 8, border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-primary)', font: 'var(--type-body-sm)', maxWidth: 190 }}>
                       <DS.Avatar name={r.u.name} src={r.u.avatar || null} color={r.u.color} size="xs" />
                       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.u.name}</span>
                     </button>

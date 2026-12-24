@@ -459,7 +459,7 @@ export function HomeInbox({ v }) {
             <p style={{ margin: 0, font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-core)', color: 'var(--text-primary)' }}>You’re all caught up</p>
           </div>
         ) : null}
-        {groups.length > 5 ? <button type="button" onClick={() => app.go('/inbox')} style={{ alignSelf: 'center', border: 'none', background: 'none', padding: '4px 0', cursor: 'pointer', font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>{groups.length - 5} more in your inbox</button> : null}
+        {groups.length > 5 ? <button className="tk-textlink" type="button" onClick={() => app.go('/inbox')} style={{ alignSelf: 'center', border: 'none', background: 'none', padding: '4px 0', cursor: 'pointer', font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>{groups.length - 5} more in your inbox</button> : null}
       </div>
     </div>
   );

@@ -39,7 +39,7 @@ export function Workload({ v }) {
 
   const Cell = ({ c, label, userId }) => (
     <td style={{ padding: 4, verticalAlign: 'top' }}>
-      <button type="button" disabled={!c.tasks.length} onClick={() => setOpen({ userId, label, tasks: c.tasks })} aria-label={c.tasks.length + ' tasks, ' + label}
+      <button type="button" className={c.tasks.length ? 'tk-tile' : undefined} disabled={!c.tasks.length} onClick={() => setOpen({ userId, label, tasks: c.tasks })} aria-label={c.tasks.length + ' tasks, ' + label}
         style={{ width: '100%', minHeight: 46, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 2, padding: '8px 8px', borderRadius: 'var(--radius-md)', border: '1px solid ' + (heavy(c) ? 'var(--border-warning, var(--border-accent))' : 'var(--border-subtle)'), background: c.tasks.length ? (heavy(c) ? 'var(--surface-warning-subtle)' : 'var(--surface-subtle)') : 'transparent', cursor: c.tasks.length ? 'pointer' : 'default', textAlign: 'left' }}>
         {c.tasks.length ? <span style={{ font: 'var(--weight-medium) var(--text-sm)/1 var(--font-core)', color: 'var(--text-primary)' }}>{c.tasks.length}</span> : <span style={{ color: 'var(--text-disabled)', font: 'var(--type-meta)' }}>—</span>}
         {c.minutes ? <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{hours(c.minutes)}</span> : null}

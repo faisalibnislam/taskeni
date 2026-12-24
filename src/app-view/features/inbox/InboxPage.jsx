@@ -164,7 +164,7 @@ export function Update({ app, n, t, compact, onOpen }) {
         <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, minHeight: 18, paddingTop: 3 }}>
           <span style={{ flex: 1, minWidth: 0, font: (n.read ? 'var(--weight-regular)' : 'var(--weight-medium)') + ' var(--text-sm)/1.35 var(--font-core)', color: 'var(--text-primary)' }}>{line}</span>
           <span style={{ ...meta, whiteSpace: 'nowrap' }}>{app.T.relTime(n.at, app.nowMs())}</span>
-          {!n.read ? <span aria-label="Unread" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--text-danger)', flex: '0 0 auto', alignSelf: 'center' }} /> : null}
+          {!n.read ? <span aria-label="Unread" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--text-danger)', flex: '0 0 auto', alignSelf: 'flex-start', marginTop: 5 }} /> : null}
         </span>
         {c && compact ? (
           <span style={{ padding: '4px 8px', borderRadius: 'var(--radius-md)', background: 'var(--surface-page)', font: 'var(--type-meta)', color: 'var(--text-secondary)' }}><span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span></span>
