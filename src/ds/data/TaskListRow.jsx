@@ -9,7 +9,7 @@ import { DueDateBadge } from '../metadata/DueDateBadge.jsx';
 /** A single row in the list view. Denser than a board card; one line, right-aligned metadata. Task keys aren't shown. */
 export function TaskListRow({
   title, done = false, priority, labels = [], due, dueStatus = 'later',
-  assignee, subtasks, parent, selected = false, indent = 0, vote = null, onToggle, onClick, style = {},
+  assignee, subtasks, parent, selected = false, indent = 0, vote = null, grip = false, onToggle, onClick, style = {},
 }) {
   const [hover, setHover] = React.useState(false);
   return (
@@ -20,15 +20,18 @@ export function TaskListRow({
       onMouseLeave={() => setHover(false)}
       style={{
         display: 'flex', alignItems: 'center', gap: 12,
-        padding: '0 12px 0 ' + (12 + indent * 22) + 'px', height: 44,
+        padding: '0 12px 0 ' + ((grip ? 12 : 16) + indent * 22) + 'px', height: 'var(--tk-row-h, 44px)',
         background: selected ? 'var(--surface-accent-subtle)' : hover ? 'var(--surface-hover)' : 'transparent',
         borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer',
         transition: 'background-color var(--duration-fast) var(--ease-standard)', ...style,
       }}
     >
-      <span style={{ opacity: hover ? 1 : 0.28, transition: 'opacity var(--duration-fast) var(--ease-standard)', display: 'flex' }}>
-        <Icon name="grip-vertical" size={14} color="var(--sage-400)" />
-      </span>
+      {/* Only where a row can really be dragged (a board's List view in list order). */}
+      {grip ? (
+        <span className="tk-lrow-grip" style={{ opacity: hover ? 1 : 0.4, transition: 'opacity var(--duration-fast) var(--ease-standard)', display: 'flex', margin: '0 -4px', cursor: 'grab' }}>
+          <Icon name="grip-vertical" size={14} color="var(--sage-500)" />
+        </span>
+      ) : null}
       <Checkbox checked={done} onChange={onToggle} size="sm" />
       {/* The dot keeps its place when there's no priority, so every title starts on the same line. */}
       <span style={{ display: 'inline-flex', justifyContent: 'center', width: 8, flex: '0 0 auto' }}>
@@ -46,12 +49,11 @@ export function TaskListRow({
           <span style={{ flex: '0 3 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{parent}</span>
         ) : null}
       </span>
-      {subtasks ? (
+      <span className="tk-lrow-tags">{subtasks ? (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>
           <Icon name="circle-check" size={13} />{subtasks}
         </span>
-      ) : null}
-      {labels.slice(0, 2).map((l) => <Tag key={l.label} tone={l.tone} size="sm">{l.label}</Tag>)}
+      ) : null}{labels.slice(0, 2).map((l) => <Tag key={l.label} tone={l.tone} size="sm">{l.label}</Tag>)}</span>
       {/* Boards with Votes on: { count, mine, label, onToggle }. */}
       {vote ? (
         <button

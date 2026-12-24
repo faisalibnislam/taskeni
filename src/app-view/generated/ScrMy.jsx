@@ -6,7 +6,7 @@ export default function ScrMy({ v }) {
   return (
     <div style={{ paddingTop: "92px", paddingLeft: "var(--pad-page-x)", paddingRight: "var(--pad-page-x)" }} className={"tkpage"}>
                 <div style={{ display: "flex", alignItems: "flex-end", gap: "16px", flexWrap: "wrap", marginBottom: "20px" }}>
-                  <div style={{ flex: "1", minWidth: "220px" }}>
+                  <div style={{ flex: "1", minWidth: "180px" }}>
                     <div style={{ font: "var(--type-eyebrow)", letterSpacing: "var(--tracking-caps)", textTransform: "uppercase", color: "var(--text-tertiary)", marginBottom: "8px" }}>
                       {v.my?.eyebrow}
                     </div>
@@ -16,11 +16,11 @@ export default function ScrMy({ v }) {
                   </div>
                   <DS.SegmentedControl value={v.my?.view} options={v.my?.views} onChange={v.my?.onView} />
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap", marginBottom: "20px" }}>
-                  <div style={{ width: "220px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "20px" }}>
+                  <div style={{ flex: "1 1 150px", maxWidth: "220px" }}>
                     <DS.MultiSelect options={v.my?.boardOptions} value={v.my?.boardFilter} placeholder="All boards" onChange={v.my?.onBoardFilter} />
                   </div>
-                  <div style={{ width: "200px" }}>
+                  <div style={{ flex: "1 1 150px", maxWidth: "220px" }}>
                     <DS.MultiSelect options={v.priorityOptions} value={v.my?.priorityFilter} placeholder="Any priority" onChange={v.my?.onPriorityFilter} />
                   </div>
                   <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="200px" items={v.my?.sort?.menu} trigger={v.my?.sort?.trigger} />
@@ -29,8 +29,7 @@ export default function ScrMy({ v }) {
                       Clear filters
                     </DS.Button>
                   ) : null}
-                  <div style={{ flex: "1" }} />
-                  <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
+                  <span style={{ marginLeft: "auto", font: "var(--type-meta)", color: "var(--text-tertiary)", fontVariantNumeric: "tabular-nums" }}>
                     {v.my?.countLabel}
                   </span>
                 </div>

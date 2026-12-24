@@ -167,11 +167,11 @@ export function Update({ app, n, t, compact, onOpen }) {
           {!n.read ? <span aria-label="Unread" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--text-danger)', flex: '0 0 auto', alignSelf: 'center' }} /> : null}
         </span>
         {c && compact ? (
-          <span style={{ padding: '4px 8px', borderRadius: 'var(--radius-md)', background: 'var(--surface-page)', font: 'var(--type-meta)', color: 'var(--text-secondary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span>
+          <span style={{ padding: '4px 8px', borderRadius: 'var(--radius-md)', background: 'var(--surface-page)', font: 'var(--type-meta)', color: 'var(--text-secondary)' }}><span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span></span>
         ) : null}
         {c && !compact ? (
           <span style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-            <span style={{ flex: '0 1 auto', minWidth: 0, padding: '7px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)', whiteSpace: 'pre-wrap', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span>
+            <span style={{ flex: '0 1 auto', minWidth: 0, padding: '7px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}><span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.body}</span></span>
             <ActionButton icon="thumbs-up" label={liked.length ? String(liked.length) : 'Like'} on={liked.includes(me)}
               title={liked.length ? 'Liked by ' + liked.map((id) => S.users[id].name.split(' ')[0]).join(', ') : 'Like this comment'}
               onClick={() => app.toggleReaction(c, 'like')} />
@@ -365,24 +365,26 @@ export function InboxPage({ v }) {
 
   return (
     <div className="tkpage" style={{ paddingTop: 92, paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minHeight: 36, marginBottom: 12 }}>
-        <h1 style={{ flex: '1 1 200px', minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Inbox</h1>
+      <div className="tk-pagehead" style={{ marginBottom: 12 }}>
+        <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Inbox</h1>
         {/* Both can be undone from the message they leave, so neither asks first. */}
+        <div style={{ display: 'flex', gap: 8 }}>
         <DS.Button variant="subtle" size="bar" iconLeft="check" disabled={!unreadCount} title={filtered || tab !== 'activity' ? 'Only the ones in this tab and filter' : undefined} onClick={markAll}>Mark all read</DS.Button>
         <DS.Button variant="secondary" size="bar" iconLeft={tab === 'archive' ? 'archive-restore' : 'archive'} disabled={!groups.length} onClick={() => archive(groups)}>
           {tab === 'archive' ? 'Move all to inbox' : 'Archive all'}{groups.length ? ' (' + groups.length + ')' : ''}
         </DS.Button>
+        </div>
       </div>
       <DS.Tabs items={TABS.map((x) => { const n = tabCount(x.value); return { ...x, count: n || null }; })} value={tab} onChange={(x) => set({ inboxTab: x })} style={{ marginBottom: 16 }} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+      <div className="tk-filters"><div className="tk-filters-row">
+        <div className="tk-filters-search">
           <DS.SearchField value={q} placeholder="Search tasks, people, comments" onChange={(e) => set({ inboxQ: e.target.value })} onClear={() => set({ inboxQ: '' })} style={{ maxWidth: 'none' }} />
         </div>
         <DS.Switch size="sm" style={{ margin: '0 8px 0 4px' }} label="Unread only" checked={unreadOnly} onChange={(x) => set({ inboxUnread: typeof x === 'boolean' ? x : !unreadOnly })} />
-        <div style={{ width: 170 }}><DS.Select value={person} options={people} searchable searchPlaceholder="Search people" onChange={(x) => set({ inboxPerson: x })} /></div>
-        <div style={{ width: 180 }}><DS.Select value={board} options={boards} onChange={(x) => set({ inboxBoard: x })} /></div>
-      </div>
-      <div role="group" aria-label="Kinds of update" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
+        <div className="tk-filters-item"><DS.Select style={{ maxWidth: 'none' }} value={person} options={people} searchable searchPlaceholder="Search people" onChange={(x) => set({ inboxPerson: x })} /></div>
+        <div className="tk-filters-item"><DS.Select value={board} options={boards} onChange={(x) => set({ inboxBoard: x })} style={{ maxWidth: 'none' }} /></div>
+      </div></div>
+      <div role="group" aria-label="Kinds of update" className="tk-chiprow">
         {KINDS.map((k) => {
           const on = kinds.includes(k.value);
           return <FilterChip key={k.value} on={on} icon={k.icon} onClick={() => set({ inboxKinds: on ? kinds.filter((x) => x !== k.value) : kinds.concat([k.value]) })}>{k.label}</FilterChip>;

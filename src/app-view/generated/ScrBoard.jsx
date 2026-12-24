@@ -60,7 +60,7 @@ export default function ScrBoard({ v }) {
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", flex: "0 0 auto", flexWrap: "nowrap", height: "36px" }}>
                     <PresenceFaces v={v} room={'board:' + v.board?.id} />
-                    <DS.AvatarGroup members={v.board?.members} size="md" max={4} />
+                    {(v.board?.members || []).length ? <DS.AvatarGroup members={v.board?.members} size="md" max={4} /> : null}
                     <DS.Button variant="secondary" size="bar" iconLeft="user-plus" onClick={v.board?.onInvite}>
                       Invite
                     </DS.Button>
@@ -158,7 +158,7 @@ export default function ScrBoard({ v }) {
                 <div style={{ display: "flex", flexDirection: "column", gap: "24px", padding: "8px var(--pad-page-x) 60px" }}>
                   {(v.board?.groups || []).map((g, i0) => (
                     <Fragment key={g != null && typeof g === 'object' && (g.id ?? g.key) != null ? String(g.id ?? g.key) + ':' + i0 : i0}>
-                      <section>
+                      <section data-drop-list={g.canDrag ? g.id : undefined}>
                         <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
                           <h2 style={{ font: "var(--type-label)", color: "var(--text-secondary)", margin: "0" }}>
                             {g.title}
@@ -173,7 +173,7 @@ export default function ScrBoard({ v }) {
                             </span>
                           ) : null}
                         </div>
-                        <div className="tk-rows" style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
+                        <div className="tk-rows" data-over={g.isOver ? "" : undefined} style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
                           {g.empty ? (
                             <div style={{ padding: "16px 16px", font: "var(--type-body-sm)", color: "var(--text-tertiary)" }}>
                               {g.emptyText}
@@ -181,7 +181,7 @@ export default function ScrBoard({ v }) {
                           ) : null}
                           {(g.rows || []).map((row, i1) => (
                             <Fragment key={row != null && typeof row === 'object' && (row.id ?? row.key) != null ? String(row.id ?? row.key) + ':' + i1 : i1}>
-                              <div data-task-id={row.id}><DS.TaskListRow title={row.title} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} vote={row.vote} onToggle={row.onToggle} onClick={row.onOpen} /></div>
+                              <div data-task-id={row.isPlaceholder ? undefined : row.id} data-card={g.canDrag ? row.id : undefined} data-placeholder={g.canDrag && row.isPlaceholder ? row.id : undefined} onPointerDown={g.canDrag ? row.onPointerDown : undefined} className={row.isPlaceholder ? "tk-lrow-slot" : undefined} style={{ touchAction: "manipulation" }}><DS.TaskListRow grip={g.canDrag} title={row.title} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} vote={row.vote} onToggle={row.onToggle} onClick={row.onOpen} /></div>
                             </Fragment>
                           ))}
                         </div>
@@ -193,7 +193,7 @@ export default function ScrBoard({ v }) {
     {v.board?.viewTable ? (
                 <div style={{ padding: "4px var(--pad-page-x) 60px" }}>
                   <div style={{ overflowX: "auto", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }} className={"tkscroll"}>
-                    <div style={{ minWidth: "900px" }}>
+                    <div style={{ minWidth: "1060px" }}>
                       <DS.DataTable columns={v.board?.table?.columns} rows={v.board?.table?.rows} sort={v.board?.table?.sort} onSort={v.board?.table?.onSort} onRowClick={v.board?.table?.onRow} empty={v.board?.table?.empty} footer={v.board?.table?.footer} style={{ border: "none", borderRadius: 0, boxShadow: "none" }} />
                     </div>
                   </div>

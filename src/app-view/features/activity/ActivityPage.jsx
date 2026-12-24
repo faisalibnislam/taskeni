@@ -217,7 +217,7 @@ function Row({ app, row }) {
         ) : null}
         {e.kind === 'comment' ? (
           <span style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-            <span style={{ flex: '0 1 auto', minWidth: 0, padding: '7px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', whiteSpace: 'pre-wrap' }}>{e.body}</span>
+            <span style={{ flex: '0 1 auto', minWidth: 0, padding: '7px 12px', borderRadius: 'var(--radius-lg)', background: 'var(--surface-page)', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}><span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{e.body}</span></span>
             <DS.Button size="sm" variant="secondary" iconLeft="message-square" onClick={reply} style={{ flex: '0 0 auto', marginTop: 3 }}>Reply</DS.Button>
           </span>
         ) : null}
@@ -291,22 +291,23 @@ export function ActivityPage({ v }) {
   const scopeText = [people.find((p) => p.value === person).label, (boards.find((b) => b.value === board) || boards[0]).label, { all: 'all tasks', mine: 'only my tasks', following: 'only tasks I follow' }[scope], kinds.length ? 'kinds: ' + kinds.map((k) => KIND[k].label).join(', ') : '', words.length ? 'search: ' + q.trim() : ''].filter(Boolean).join(' · ');
   const filtered = person !== 'all' || board !== 'all' || scope !== 'all' || kinds.length || words.length;
   const rangeLabel = range.kind === 'year' ? 'this year' : range.kind === 'custom' ? 'from ' + T.fmtShort(range.fromISO) + ' to ' + T.fmtShort(range.toISO) : 'this month';
-  const dateInput = { height: 'var(--control-height-lg)', padding: '0 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-default)', color: 'var(--text-primary)', font: 'var(--type-body-sm)' };
 
   return (
     <div style={{ paddingTop: 92, paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">
       {/* Summarise sits right after the title; the date range is on the right of the same line, the count underneath. */}
       <div style={{ marginBottom: 20 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px 16px', flexWrap: 'wrap', minHeight: 36 }}>
+        <div className="tk-pagehead">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <h1 style={{ minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Activities</h1>
           {recap.on ? <DS.Button size="sm" variant="keni" iconLeft="keni-ai" loading={recap.busy} disabled={!list.length} onClick={() => recap.run(list, scopeText)}>Summarise</DS.Button> : null}
-          <div role="group" aria-label="Date range" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginLeft: 'auto' }}>
+          </div>
+          <div role="group" aria-label="Date range" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <DS.SegmentedControl value={range.kind} onChange={(x) => set({ actRange: x })} options={[{ value: 'month', label: 'This month' }, { value: 'year', label: 'This year' }, { value: 'custom', label: 'Custom' }]} />
         {range.kind === 'custom' ? (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
-            <input type="date" aria-label="From" value={range.fromISO} max={T.todayISO()} onChange={(e) => e.target.value && set({ actFrom: e.target.value })} style={dateInput} />
+            <DS.DateField ariaLabel="From" style={{ width: 176 }} value={range.fromISO} today={T.todayISO()} onChange={(iso) => set({ actFrom: iso })} />
             to
-            <input type="date" aria-label="To" value={range.toISO} max={T.todayISO()} onChange={(e) => e.target.value && set({ actTo: e.target.value })} style={dateInput} />
+            <DS.DateField ariaLabel="To" style={{ width: 176 }} value={range.toISO} today={T.todayISO()} onChange={(iso) => set({ actTo: iso })} />
           </span>
         ) : null}
             {loading ? <DS.Spinner size={14} /> : null}
@@ -317,15 +318,15 @@ export function ActivityPage({ v }) {
           {remote && remote.truncated ? '. Showing the newest ' + remote.activity.length.toLocaleString() + ' in this range.' : ''}
         </p>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+      <div className="tk-filters"><div className="tk-filters-row">
+        <div className="tk-filters-search">
           <DS.SearchField value={q} placeholder="Search tasks, people, boards, comments" onChange={(e) => set({ actQ: e.target.value })} onClear={() => set({ actQ: '' })} style={{ maxWidth: 'none' }} />
         </div>
         <DS.SegmentedControl value={scope} onChange={(x) => set({ actScope: x })} options={[{ value: 'all', label: 'All' }, { value: 'mine', label: 'My tasks' }, { value: 'following', label: 'Following' }]} />
-        <div style={{ width: 170 }}><DS.Select value={person} options={people} searchable searchPlaceholder="Search people" onChange={(x) => set({ actPerson: x })} /></div>
-        <div style={{ width: 190 }}><DS.Select value={board} options={boards} onChange={(x) => set({ actBoard: x })} /></div>
-      </div>
-      <div role="group" aria-label="Kinds of update" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
+        <div className="tk-filters-item"><DS.Select style={{ maxWidth: 'none' }} value={person} options={people} searchable searchPlaceholder="Search people" onChange={(x) => set({ actPerson: x })} /></div>
+        <div className="tk-filters-item"><DS.Select style={{ maxWidth: 'none' }} value={board} options={boards} onChange={(x) => set({ actBoard: x })} /></div>
+      </div></div>
+      <div role="group" aria-label="Kinds of update" className="tk-chiprow">
         {KINDS.filter((k) => counts[k.id] || kinds.includes(k.id)).map((k) => {
           const on = kinds.includes(k.id);
           return <FilterChip key={k.id} on={on} icon={k.icon} count={counts[k.id] || 0} onClick={() => toggleKind(k.id)}>{k.label}</FilterChip>;

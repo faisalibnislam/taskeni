@@ -21,8 +21,8 @@ export default function TaskOpen({ v }) {
         <TaskFocus v={v} />
         {v.task?.docked ? null : <div className="tk-anim-scrim" onClick={v.task?.onClose} style={{ position: "absolute", inset: "0", background: "var(--surface-scrim)" }} />}
         <div ref={panel} id={id} data-tk-focus="panel" data-tk-modal={v.task?.docked ? undefined : true} tabIndex={-1} className="tk-anim-sheet tk-taskopen-sheet" style={v.task?.docked
-          ? { position: "relative", width: "100%", height: "100%", boxShadow: "0 18px 50px rgba(10, 10, 6, .18)", borderRadius: "8px" }
-          : { position: "relative", width: "min(860px, 100%)", height: "min(88dvh, 920px)", boxShadow: "var(--shadow-dialog)", borderRadius: "8px" }}>
+          ? { position: "relative", outline: "none", width: "100%", height: "100%", boxShadow: "0 18px 50px rgba(10, 10, 6, .18)", borderRadius: "8px" }
+          : { position: "relative", outline: "none", width: "min(860px, 100%)", height: "min(88dvh, 920px)", boxShadow: "var(--shadow-dialog)", borderRadius: "8px" }}>
           <DS.Drawer open={v.task?.open} subtitle={v.task?.crumb} width={v.task?.width} actions={v.task?.headerActions} onClose={v.task?.onClose} inline={true}>
             {v.task?.missing ? (
               <div style={{ padding: "32px 0" }}>
@@ -50,7 +50,7 @@ export default function TaskOpen({ v }) {
                       {v.task?.title}
                     </button>
                   ) : null}
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", marginTop: "12px", font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "10px", font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
                     <DS.Avatar name={v.task?.creatorName} src={v.task?.creatorSrc} color={v.task?.creatorColor} size="xs" />
                     <span>
                       {v.task?.byline}

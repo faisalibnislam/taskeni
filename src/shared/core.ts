@@ -93,13 +93,14 @@ export function relTime(at: number, nowMs?: number): string {
   if (d < 7) return d === 1 ? "yesterday" : `${d} days ago`;
   return fmtLong(toISO(new Date(at)));
 }
-export const monthGrid = (year: number, month: number): string[] => {
+/** `weekStart`: 0 for weeks that start on Sunday, 1 for Monday (Settings → Preferences). */
+export const monthGrid = (year: number, month: number, weekStart: 0 | 1 = 0): string[] => {
   const first = new Date(year, month, 1);
-  const startISO = addDays(toISO(first), -first.getDay());
+  const startISO = addDays(toISO(first), -((first.getDay() - weekStart + 7) % 7));
   return Array.from({ length: 42 }, (_, i) => addDays(startISO, i));
 };
-export const weekGrid = (anchorISO: string): string[] => {
-  const start = addDays(anchorISO, -fromISO(anchorISO).getDay());
+export const weekGrid = (anchorISO: string, weekStart: 0 | 1 = 0): string[] => {
+  const start = addDays(anchorISO, -((fromISO(anchorISO).getDay() - weekStart + 7) % 7));
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 };
 

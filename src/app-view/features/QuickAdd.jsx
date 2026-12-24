@@ -29,7 +29,7 @@ function applyTokens(input, parsed, ignored) {
   let at = 0;
   for (const t of keep.slice().sort((a, b) => a.start - b.start)) { title += input.slice(at, t.start); at = t.end; }
   title += input.slice(at);
-  title = title.replace(/\s+/g, ' ').replace(/\s+([,.;:!?])/g, '$1').trim() || input.trim();
+  title = title.replace(/\s+/g, ' ').replace(/\s+([,.;:!?]+)(?=\s|$)/g, '$1').trim() || input.trim();
   const has = (k) => keep.some((t) => t.kind === k);
   return {
     title,

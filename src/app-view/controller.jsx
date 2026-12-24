@@ -389,11 +389,12 @@ export default class TaskeniApp extends React.Component {
     const from = this.S.lists[t.listId] || to;
     const siblings = this.columnCards(listId).filter((x) => x.id !== id);
     const at = index == null ? siblings.length : Math.max(0, Math.min(index, siblings.length));
+    let why = null;
+    const undo = this.undoable('Move ' + raw.title, () => {
     siblings.splice(at, 0, t);
     if (p && p.listId !== listId) p.listEnteredAt = Date.now();
     t.listId = listId;
     siblings.forEach((x, i) => { x.order = i; });
-    let why = null;
     if (board.completionListId === listId && !t.done) {
       t.done = true; t.completedAt = Date.now();
       this.logAct(raw, p ? 'completed this task on another board' : 'completed this task by moving it to ' + to.name);
@@ -405,7 +406,7 @@ export default class TaskeniApp extends React.Component {
     } else if (from.id !== listId && !p) {
       this.logAct(t, 'moved this from ' + from.name + ' to ' + to.name);
     }
-    this.touch();
+    });
     if (why) {
       this.pushToast({
         tone: 'success',
@@ -413,36 +414,35 @@ export default class TaskeniApp extends React.Component {
         description: why === 'completed'
           ? to.name + ' is this board\u2019s completion list, so moving a task in completes it.'
           : from.name + ' is this board\u2019s completion list, so moving a task out reopens it.',
+        undo: true, undoAction: undo,
         actionLabel: 'Change list',
         onAction: () => this.openCompletionPicker(board),
       });
     } else if (from.id !== listId) {
-      this.pushToast({ tone: 'success', title: 'Task moved to ' + to.name });
+      this.pushToast({ tone: 'success', title: 'Task moved to ' + to.name, undo: true, undoAction: undo });
     }
   }
   toggleDone(id) {
     const t = this.S.tasks[id]; if (!t) return;
     const board = this.S.boards[t.boardId];
-    if (!t.done) {
+    const to = !t.done && board.completionListId && t.listId !== board.completionListId ? this.S.lists[board.completionListId] : null;
+    const finishing = !t.done;
+    const undo = this.undoable(finishing ? 'Complete ' + t.title : 'Reopen ' + t.title, () => {
+      if (!finishing) {
+        t.done = false; t.completedAt = null;
+        this.logAct(t, 'reopened this task');
+        return;
+      }
       t.done = true; t.completedAt = Date.now();
       this.logAct(t, 'marked this complete');
       this.settlePlacements(t);
-      if (board.completionListId && this.S.lists[board.completionListId] && t.listId !== board.completionListId) {
-        const to = this.S.lists[board.completionListId];
-        t.listId = board.completionListId;
-        t.order = this.columnCards(to.id).length;
-        this.logAct(t, 'moved this to ' + to.name);
-        this.pushToast({
-          tone: 'success', title: 'Completed and moved to ' + to.name,
-          description: to.name + ' is this board’s completion list.',
-          actionLabel: 'Change list', onAction: () => this.openCompletionPicker(board),
-        });
-      }
-    } else {
-      t.done = false; t.completedAt = null;
-      this.logAct(t, 'reopened this task');
-    }
-    this.touch();
+      if (!to) return;
+      t.listId = to.id;
+      t.order = this.columnCards(to.id).length;
+      this.logAct(t, 'moved this to ' + to.name);
+    });
+    if (to) this.pushToast({ tone: 'success', title: 'Completed and moved to ' + to.name, undo: true, undoAction: undo, actionLabel: 'Change list', onAction: () => this.openCompletionPicker(board) });
+    else this.pushToast({ tone: finishing ? 'success' : 'default', title: finishing ? 'Marked complete' : 'Task reopened', undo: true, undoAction: undo });
   }
   duplicateTask(id) {
     const T = this.T; const t = this.S.tasks[id]; if (!t) return;
@@ -1208,17 +1208,19 @@ export default class TaskeniApp extends React.Component {
   reduceMotion() {
     try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   }
-  pressStart(e, kind, id, listId) {
+  pressStart(e, kind, id, listId, fromISO) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.target.closest && e.target.closest('button, a, input, textarea, [role="menuitem"]')
       && !e.currentTarget.contains(e.target.closest('[data-card], [data-list-handle]'))) { /* let controls win */ }
     const el = e.currentTarget;
     const r = el.getBoundingClientRect();
+    // A row as wide as the page lifts as an ordinary card, held near its top left corner.
+    const wide = kind === 'task' && r.width > 420;
     this._press = {
-      kind, id, listId, started: false, moved: 0,
+      kind, id, listId, fromISO: fromISO || null, started: false, moved: 0,
       startX: e.clientX, startY: e.clientY,
-      grabDX: e.clientX - r.left, grabDY: e.clientY - r.top,
-      w: r.width, h: r.height, origin: { left: r.left, top: r.top },
+      grabDX: wide ? 24 : e.clientX - r.left, grabDY: wide ? 18 : e.clientY - r.top,
+      w: wide ? 296 : r.width, h: r.height, origin: { left: r.left, top: r.top },
       touch: e.pointerType !== 'mouse', at: Date.now(), maxDist: 0,
     };
     this._ptr = { x: e.clientX, y: e.clientY };
@@ -1281,7 +1283,17 @@ export default class TaskeniApp extends React.Component {
       const r = cards[i].getBoundingClientRect();
       if (y < r.top + r.height / 2) { index = i; break; }
     }
-    return lane === undefined ? { listId, index, dateISO: null } : { listId, index, dateISO: null, lane };
+    const idAt = (i) => (cards[i] ? cards[i].getAttribute('data-card') : null);
+    const at = { listId, index, dateISO: null, beforeId: idAt(index), afterId: idAt(index - 1) };
+    return lane === undefined ? at : { ...at, lane };
+  }
+  /* Where a drop lands in the whole list. The cards on screen may be a filtered few, so it goes by
+     the card it was dropped above (or below), not by counting the visible ones. */
+  dropIndex(d) {
+    const ids = this.columnCards(d.listId).map((x) => x.id).filter((id) => id !== d.id);
+    if (d.beforeId && ids.includes(d.beforeId)) return ids.indexOf(d.beforeId);
+    if (d.afterId && ids.includes(d.afterId)) return ids.indexOf(d.afterId) + 1;
+    return d.index;
   }
   /* Edge auto-scroll: the board sideways, the page vertically. */
   dragFrame() {
@@ -1344,10 +1356,10 @@ export default class TaskeniApp extends React.Component {
       }
       const t = this.S.tasks[d.id];
       if (!t) return;
-      if (d.dateISO) { this.rescheduleTask(t, d.dateISO); return; }
+      if (d.dateISO) { this.rescheduleTask(t, d.dateISO, p.fromISO); return; }
       const dropList = d.listId ? this.S.lists[d.listId] : null;
       if (d.listId && d.lane != null && this.laneBy(this.S.boards[dropList ? dropList.boardId : t.boardId]) !== 'none') { this.moveTaskToLane(d.id, d.listId, d.lane, d.index); return; }
-      if (d.listId) this.moveTask(d.id, d.listId, d.index);
+      if (d.listId) this.moveTask(d.id, d.listId, this.dropIndex(d));
     };
     /* Settle: fly the lifted card into the gap it reserved, then commit. */
     const slot = d.kind === 'task' ? document.querySelector('[data-placeholder="' + d.id + '"]') : null;
@@ -1379,7 +1391,19 @@ export default class TaskeniApp extends React.Component {
     });
     this._rects = rects;
   }
+  /* Preferences the styles and the date picker read from <html>. */
+  applyPrefs() {
+    if (!this.S || typeof document === 'undefined') return;
+    const d = document.documentElement.dataset;
+    const density = this.S.prefs.density === 'compact' ? 'compact' : 'roomy';
+    const week = String(this.weekStart());
+    if (d.density !== density) d.density = density;
+    if (d.weekStart !== week) d.weekStart = week;
+  }
+  /* 1: weeks start on Monday (the default, as in timesheets and reports). 0: on Sunday. */
+  weekStart() { return this.S && this.S.prefs.weekStart === 'sunday' ? 0 : 1; }
   componentDidUpdate(prevProps) {
+    this.applyPrefs();
     if (this._engine) this._engine.changed();
     if (prevProps.data !== this.props.data) {
       this.ingest();
@@ -1749,7 +1773,7 @@ export default class TaskeniApp extends React.Component {
         { id: 'calendar', label: 'Calendar', icon: 'calendar' },
       ],
       viewBoard: ['list', 'table', 'timeline', 'calendar', 'guide'].indexOf(r.view) < 0, viewList: r.view === 'list', viewTable: r.view === 'table', viewTimeline: r.view === 'timeline', viewCalendar: r.view === 'calendar', viewGuide: r.view === 'guide',
-      cal: r.view === 'calendar' ? this.calVM() : null,
+      cal: r.view === 'calendar' ? this.calVM(shown) : null,
       // Board columns sort only by votes (when the board has them); List and Table sort by anything.
       showSort: r.view === 'list' || r.view === 'table' || (!!b.votes && ['timeline', 'calendar', 'guide'].indexOf(r.view) < 0),
       viewValue: ['list', 'table', 'timeline', 'calendar', 'guide'].indexOf(r.view) >= 0 ? r.view : 'board',
@@ -1766,6 +1790,7 @@ export default class TaskeniApp extends React.Component {
       laneControl: ['list', 'table', 'timeline', 'calendar', 'guide'].indexOf(r.view) < 0 ? this.laneControl(b) : null,
       listEmpty: shown.length === 0,
       groups: lists.map((l) => ({
+        id: l.id, isOver: l.isOver, canDrag: (ui.boardSort || 'manual') === 'manual',
         title: l.name, count: l.cards.length, total: l.total, totalTip: l.totalTip,
         rows: (ui.boardSort || 'manual') === 'manual' ? l.cards : this.sortTasks(shown.filter((t) => t.listId === l.id), ui.boardSort).map((t) => this.cardVM(t)),
         empty: l.cards.length === 0, emptyText: l.emptyText, onAdd: l.onAdd,
@@ -2204,19 +2229,22 @@ export default class TaskeniApp extends React.Component {
       ],
     });
   }
-  rescheduleTask(t, iso) {
+  /* `from`: the day the task was picked up on in the calendar; the whole task then moves by as many
+     days as it was dragged. Without it `iso` is the new due date, and the start date stays where it
+     is unless it would come after it (then the task keeps its length). */
+  rescheduleTask(t, iso, from) {
     const T = this.T;
-    const span = t.startDate && t.dueDate ? T.fromISO(t.dueDate).getTime() - T.fromISO(t.startDate).getTime() : null;
+    const daysTo = (a, b) => Math.round((T.fromISO(b) - T.fromISO(a)) / 864e5);
     const apply = () => {
-      if (span != null) {
-        t.startDate = iso;
-        t.dueDate = T.toISO(new Date(T.fromISO(iso).getTime() + span));
-      } else {
-        t.dueDate = iso;
-      }
-      this.logAct(t, 'moved the due date to ' + T.fmtLong(t.dueDate));
-      this.touch();
-      this.pushToast({ tone: 'success', title: 'Rescheduled to ' + T.fmtLong(t.dueDate) });
+      const due = from && t.dueDate ? T.addDays(t.dueDate, daysTo(from, iso)) : iso;
+      if (due === t.dueDate) return;
+      const undo = this.undoable('Reschedule ' + t.title, () => {
+        const by = t.dueDate ? daysTo(t.dueDate, due) : 0;
+        if (t.startDate && (from || t.startDate > due)) t.startDate = by ? T.addDays(t.startDate, by) : due;
+        t.dueDate = due;
+        this.logAct(t, 'moved the due date to ' + T.fmtLong(due));
+      });
+      this.pushToast({ tone: 'success', title: 'Due ' + T.fmtLong(due), undo: true, undoAction: undo });
     };
     if (t.seriesId && this.S.series[t.seriesId]) {
       this.openDialog({
@@ -2697,8 +2725,8 @@ export default class TaskeniApp extends React.Component {
       ],
       onFreq: (v) => this.setRule({ freq: v }),
       showWeekdays: rule.freq === 'weekly' || (rule.freq === 'custom' && rule.unit === 'week'),
-      weekdays: T.DOW.map((d, i) => ({
-        label: T.DOW_LONG[i].slice(0, 3), on: (rule.weekdays || []).indexOf(i) >= 0,
+      weekdays: T.DOW.map((_, k) => (k + this.weekStart()) % 7).map((i) => ({
+        label: T.DOW_LONG[i].slice(0, 3), title: T.DOW_LONG[i], on: (rule.weekdays || []).indexOf(i) >= 0,
         onToggle: () => {
           const cur = (rule.weekdays || []).slice();
           const at = cur.indexOf(i);
@@ -2717,7 +2745,8 @@ export default class TaskeniApp extends React.Component {
       monthDayHint: 'If a month is shorter than this, the occurrence lands on that month\u2019s last day.',
       onMonthDay: (e) => this.setRule({ monthDay: Math.min(31, Math.max(1, parseInt(e.target.value, 10) || 1)) }),
       startDate: rule.startDate || this.S.demoDate,
-      onStartDate: (e) => this.setRule({ startDate: e.target.value }),
+      todayISO: this.S.demoDate,
+      onStartDate: (iso) => this.setRule({ startDate: iso }),
       time: rule.time || '09:00',
       onTime: (e) => this.setRule({ time: e.target.value }),
       endType: (rule.end || {}).type || 'never',
@@ -2725,7 +2754,7 @@ export default class TaskeniApp extends React.Component {
       onEndType: (v) => this.setRule({ end: Object.assign({}, rule.end || {}, { type: v, date: (rule.end || {}).date || T.addDays(this.S.demoDate, 90), count: (rule.end || {}).count || 10 }) }),
       showEndDate: ((rule.end || {}).type === 'on'),
       endDate: (rule.end || {}).date || '',
-      onEndDate: (e) => this.setRule({ end: Object.assign({}, rule.end || {}, { date: e.target.value }) }),
+      onEndDate: (iso) => this.setRule({ end: Object.assign({}, rule.end || {}, { date: iso }) }),
       showEndCount: ((rule.end || {}).type === 'after'),
       endCount: String((rule.end || {}).count || 10),
       onEndCount: (e) => this.setRule({ end: Object.assign({}, rule.end || {}, { count: Math.max(1, parseInt(e.target.value, 10) || 1) }) }),
@@ -2800,16 +2829,18 @@ export default class TaskeniApp extends React.Component {
     });
     return out;
   }
-  calVM() {
+  /* `shown`: the board's tasks that pass its search and filters. */
+  calVM(shown) {
     const T = this.T; const S = this.S; const r = this.state.route; const ui = this.state.ui;
     const b = S.boards[r.boardId];
     const mode = this.calMode();
     const anchor = this.calAnchor();
     const aD = T.fromISO(anchor);
-    const tasks = (b ? this.boardTasks(b) : []).filter((t) => !t.archived && !isSubtask(S, t) && (ui.showSnoozed || !isSnoozed(t, S.demoDate)));
+    const tasks = shown || (b ? this.boardTasks(b) : []).filter((t) => !t.archived && !isSubtask(S, t) && (ui.showSnoozed || !isSnoozed(t, S.demoDate)));
     const dated = tasks.filter((t) => t.dueDate);
     const unscheduled = tasks.filter((t) => !t.dueDate && !t.done);
-    const cells = mode === 'week' ? T.weekGrid(anchor) : T.monthGrid(aD.getFullYear(), aD.getMonth());
+    const ws = this.weekStart();
+    const cells = mode === 'week' ? T.weekGrid(anchor, ws) : T.monthGrid(aD.getFullYear(), aD.getMonth(), ws);
     const expanded = ui.calExpanded || null;
     const limit = mode === 'week' ? 8 : 3;
     const cellVM = (iso) => {
@@ -2823,7 +2854,7 @@ export default class TaskeniApp extends React.Component {
           ctx: 'task:' + t.id, title: t.title, tone: this.eventTone(t, false), time: t.dueTime ? T.fmtTime(t.dueTime).replace(':00', '') : '',
           done: t.done, tooltip: t.title + (t.seriesId ? ' · recurring occurrence' : '') + (t.dueDate < S.demoDate && !t.done ? ' · overdue' : '') + ' · drag to another date to reschedule',
           onOpen: this.guardClick(() => this.openTask(t)),
-          onPointerDown: (e) => { e.stopPropagation(); this.pressStart(e, 'task', t.id, t.listId); },
+          onPointerDown: (e) => { e.stopPropagation(); this.pressStart(e, 'task', t.id, t.listId, iso); },
         };
       });
       const proj = this.projectedOn(b ? b.id : null, iso).map((p) => ({
@@ -2840,7 +2871,7 @@ export default class TaskeniApp extends React.Component {
         bg: selected ? 'var(--surface-accent-subtle)' : outside ? 'var(--surface-subtle)' : 'var(--surface-default)',
         bd: selected ? 'var(--border-accent)' : today ? 'var(--border-accent)' : 'var(--border-subtle)',
         numBg: today ? 'var(--surface-inverse)' : 'transparent',
-        numColor: today ? 'var(--text-inverse)' : outside ? 'var(--text-disabled)' : 'var(--text-secondary)',
+        numColor: today ? 'var(--text-inverse)' : outside ? 'var(--text-placeholder)' : 'var(--text-secondary)',
         addLabel: 'Add a task on ' + T.fmtLong(iso),
         onSelect: () => this.setUI({ calSelected: iso }),
         onAdd: () => this.quickTaskOn(b, iso),
@@ -2849,7 +2880,7 @@ export default class TaskeniApp extends React.Component {
       };
     };
     const agendaDays = [];
-    const from = mode === 'week' ? T.weekGrid(anchor)[0] : S.demoDate;
+    const from = mode === 'week' ? T.weekGrid(anchor, ws)[0] : S.demoDate;
     for (let i = 0; i < 21; i++) {
       const iso = T.addDays(from, i);
       const rows = this.tasksOnDate(dated, iso).map((t) => this.cardVM(t));
@@ -2859,11 +2890,11 @@ export default class TaskeniApp extends React.Component {
       mode, isGrid: mode !== 'agenda', isAgenda: mode === 'agenda',
       modes: [{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }, { value: 'agenda', label: 'Agenda' }],
       onMode: (v) => this.setUI({ calMode: v }),
-      label: mode === 'week' ? T.fmtShort(T.weekGrid(anchor)[0]) + ' – ' + T.fmtLong(T.weekGrid(anchor)[6]) : T.MON_LONG[aD.getMonth()] + ' ' + aD.getFullYear(),
+      label: mode === 'week' ? T.fmtShort(T.weekGrid(anchor, ws)[0]) + ' – ' + T.fmtLong(T.weekGrid(anchor, ws)[6]) : T.MON_LONG[aD.getMonth()] + ' ' + aD.getFullYear(),
       onPrev: () => this.setUI({ calAnchor: mode === 'week' ? T.addDays(anchor, -7) : T.addMonthsClamped(anchor, -1, 1) }),
       onNext: () => this.setUI({ calAnchor: mode === 'week' ? T.addDays(anchor, 7) : T.addMonthsClamped(anchor, 1, 1) }),
       onToday: () => this.setUI({ calAnchor: S.demoDate }),
-      weekdayNames: T.DOW.map((d) => ({ label: d })),
+      weekdayNames: T.DOW.map((_, i) => ({ label: T.DOW[(i + ws) % 7] })),
       cells: cells.map(cellVM),
       agenda: agendaDays, agendaEmpty: agendaDays.length === 0,
       unscheduled: unscheduled.map((t) => {
@@ -2873,7 +2904,7 @@ export default class TaskeniApp extends React.Component {
       }),
       unscheduledCount: unscheduled.length ? unscheduled.length + ' task' + (unscheduled.length === 1 ? '' : 's') : '',
       noUnscheduled: unscheduled.length === 0,
-      dragHint: 'Drag a card onto a date, or use "Set a date".',
+      dragHint: 'Drag a card onto a date, or pick one.',
     };
   }
   quickTaskOn(b, iso) {
@@ -2899,19 +2930,11 @@ export default class TaskeniApp extends React.Component {
     this.openDialog(build);
   }
   quickDateFor(t) {
-    this.setUI({ dtDraft: this.S.demoDate });
-    const build = () => ({
-      kind: 'setdate', title: 'Set a date', width: 420,
-      fields: [{ type: 'text', label: 'Due date', value: this.state.ui.dtDraft || '', placeholder: 'YYYY-MM-DD', onChange: (e) => { this.setUI({ dtDraft: e.target.value }); this.openDialog(build); } }],
-      confirmLabel: 'Save date',
-      onConfirm: () => {
-        const v = this.state.ui.dtDraft || '';
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { this.pushToast({ tone: 'error', title: 'Check the date', description: 'Use YYYY-MM-DD.' }); return; }
-        this.closeDialog();
-        this.rescheduleTask(t, v);
-      },
-    });
-    this.openDialog(build);
+    this.openDialog(() => ({
+      kind: 'setdate', title: 'Set a due date', width: 348,
+      footerButtons: [{ label: 'Cancel', variant: 'subtle', onClick: () => this.closeDialog() }],
+      fields: [{ type: 'date', value: t.dueDate || null, onPick: (iso) => { this.closeDialog(); this.rescheduleTask(t, iso); } }],
+    }));
   }
   /* ───────── home infographics ─────────
      Three chart forms, all drawn from current task data:
@@ -3318,6 +3341,9 @@ export default class TaskeniApp extends React.Component {
       startValue: S.prefs.startPage || 'home',
       startOptions: [{ value: 'home', label: 'Home' }, { value: 'my', label: 'My tasks' }, { value: 'boards', label: 'All boards' }, { value: 'inbox', label: 'Inbox' }],
       onStart: (v) => { S.prefs.startPage = v; this.touch(); this.pushToast({ title: 'Start page set' }); },
+      weekStartValue: this.weekStart() ? 'monday' : 'sunday',
+      weekStartOptions: [{ value: 'monday', label: 'Monday' }, { value: 'sunday', label: 'Sunday' }],
+      onWeekStart: (v) => this.setPref('weekStart', v),
       densityValue: S.prefs.density || 'roomy',
       densityOptions: [{ value: 'roomy', label: 'Roomy' }, { value: 'compact', label: 'Compact' }],
       onDensity: (v) => { S.prefs.density = v; this.touch(); },
@@ -3616,7 +3642,7 @@ export default class TaskeniApp extends React.Component {
     const isTablet = this.state.w >= COMPACT_MAX && this.state.w < EXPANDED_MIN;
     const showApp = signedIn;
 
-    const rowH = (S.prefs && S.prefs.density === 'compact') ? 44 : 54;
+    const rowH = (S.prefs && S.prefs.density === 'compact') ? 36 : 44;
     const vals = {
       booting: false, showApp, skeletonColumns: [1, 2, 3, 4],
       menuSelect: (it) => { if (it && it.onSelect) it.onSelect(); },
@@ -3629,11 +3655,11 @@ export default class TaskeniApp extends React.Component {
       toasts: this.state.toasts.map((t) => ({
         id: t.id, tone: t.tone, title: t.title, description: t.description,
         onDismiss: () => this.dismissToast(t.id),
-        actionNode: t.undo && t.undoAction
-          ? this.el('Button', { variant: 'subtle', size: 'sm', onClick: () => { t.undoAction(); this.dismissToast(t.id); } }, 'Undo')
-          : t.actionLabel && t.onAction
-            ? this.el('Button', { variant: 'subtle', size: 'sm', onClick: () => { t.onAction(); this.dismissToast(t.id); } }, t.actionLabel)
-            : null,
+        // Undo first, then the message's own action; a message can have either or both.
+        actionNode: (t.undo && t.undoAction) || (t.actionLabel && t.onAction) ? this.el('span', { style: { display: 'flex', gap: 4, marginLeft: -12 } }, [
+          t.undo && t.undoAction ? this.el('Button', { key: 'u', variant: 'subtle', size: 'sm', onClick: () => { this.dismissToast(t.id); t.undoAction(); } }, 'Undo') : null,
+          t.actionLabel && t.onAction ? this.el('Button', { key: 'a', variant: 'subtle', size: 'sm', onClick: () => { this.dismissToast(t.id); t.onAction(); } }, t.actionLabel) : null,
+        ].filter(Boolean)) : null,
       })),
     };
 
@@ -4231,7 +4257,7 @@ export default class TaskeniApp extends React.Component {
       tone: d ? (d.tone || 'default') : 'default', width: d ? (d.width || 440) : 440,
       hasBody: !!(d && d.fields && d.fields.length),
       fields: d && d.fields ? d.fields.map((f) => ({
-        isText: f.type === 'text', isArea: f.type === 'area', isSelect: f.type === 'select',
+        isText: f.type === 'text', isDate: f.type === 'date', onPick: f.onPick, todayISO: S.demoDate, isArea: f.type === 'area', isSelect: f.type === 'select',
         isMembers: f.type === 'members', isPeople: f.type === 'people', groups: f.groups || [], canInvite: !!f.canInvite, inviteValue: f.inviteValue || '', onInviteInput: f.onInviteInput, onInvite: f.onInvite, isSwitch: f.type === 'switch', isNote: f.type === 'note',
         isAvatar: f.type === 'avatar', isQr: f.type === 'qr', src: f.src || '', isIcons: f.type === 'icons', isBoardLook: f.type === 'boardlook', look: f.look || null, isArchive: f.type === 'archive', sections: f.sections || [], inputType: f.inputType || 'text',
         label: f.label, value: f.value, placeholder: f.placeholder || '', hint: f.hint || '', error: f.error || '', autoComplete: f.autoComplete,
@@ -4804,8 +4830,8 @@ export default class TaskeniApp extends React.Component {
         return {
           ctx: 'task:' + t.id, title: t.title, meta: (S.lists[t.listId] || {}).name || '',
           left: (s0 / N * 100) + '%', width: ((e0 - s0 + 1) / N * 100) + '%',
-          bg: t.done ? 'var(--tk-soft-green, #BEDC8C)' : overdue ? 'light-dark(' + PALETTE.coral + ', var(--red-100))' : 'var(--tk-hero)',
-          border: t.done ? PALETTE.greenInk : overdue ? PALETTE.coralInk : 'rgba(28,28,25,.14)',
+          bg: t.done ? 'var(--tk-soft-green, #BEDC8C)' : overdue ? 'light-dark(' + PALETTE.coral + ', var(--red-100))' : 'light-dark(var(--tk-hero), #45504B)',
+          border: t.done ? PALETTE.greenInk : overdue ? PALETTE.coralInk : 'light-dark(rgba(28,28,25,.14), rgba(238,242,239,.16))',
           barLabel: (t.assigneeIds || []).map((id) => ((S.users[id] || {}).name || '').split(' ')[0]).filter(Boolean).join(', '),
           // Under three days a name doesn't fit inside the bar: it sits beside it (before it at the right edge).
           outside: e0 - s0 < 2 ? (e0 > N - 5 ? 'before' : 'after') : null,
@@ -5308,10 +5334,25 @@ export default class TaskeniApp extends React.Component {
     this.props.api.signOutOtherSessions().catch(() => {}).finally(() => this.signOut());
   }
 
+  /* Makes one change that its own message can undo: runs it as a step of its own and returns what
+     undoes that step, even when other edits have followed. */
+  undoable(label, change) {
+    if (this._flushT) this.flush();
+    const id = this.T.uid('un');
+    this.markUndo(label, { id });
+    change();
+    this.touch();
+    return () => {
+      if (this._flushT) this.flush();
+      const entry = (this._undo || []).find((u) => u.hook && u.hook.id === id);
+      if (entry) this.undoEntry(entry); else this.pushToast({ title: 'That’s already undone' });
+    };
+  }
   /* ⌘Z and the Undo buttons: apply the inverse of the most recent local change as a new change. */
-  undoLast() {
-    const entry = (this._undo || []).pop();
+  undoLast() { this.undoEntry((this._undo || [])[(this._undo || []).length - 1]); }
+  undoEntry(entry) {
     if (!entry || !this.S) { this.pushToast({ title: 'Nothing to undo' }); return; }
+    this._undo = this._undo.filter((u) => u !== entry);
     applyOps(this.S, entry.inverse);
     this._undoing = true;
     this.touch();

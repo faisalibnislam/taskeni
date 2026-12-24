@@ -631,11 +631,13 @@ function TeamOverview({ v, app }) {
   const wrap = (children) => <div style={{ paddingTop: '92px', paddingLeft: 'var(--pad-page-x)', paddingRight: 'var(--pad-page-x)' }} className="tkpage">{children}</div>;
   const header = (
     // As on Activities: Keni AI's button right after the title; which boards and what period on the right.
-    <div style={{ display: 'flex', alignItems: 'center', gap: '12px 16px', flexWrap: 'wrap', minHeight: 36, marginBottom: 16 }}>
+    <div className="tk-pagehead" style={{ marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
       <h1 style={{ minWidth: 0, font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Team monitoring</h1>
       {manager && br.on ? <DS.Button size="sm" variant="keni" iconLeft="keni-ai" loading={br.busy} disabled={!rank.data} onClick={br.run}>Brief me</DS.Button> : null}
+      </div>
       {manager ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginLeft: 'auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <ScopeBar app={app} />
           <DS.SegmentedControl value={String(rank.days)} onChange={(x) => rank.setDays(Number(x))} options={PERIODS.map((p) => ({ value: String(p.days), label: p.label }))} />
         </div>

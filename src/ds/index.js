@@ -11,7 +11,7 @@ import { PermissionMessage } from './feedback/PermissionMessage.jsx';
 import { SkeletonKeyframes, Skeleton, SkeletonCard } from './feedback/Skeleton.jsx';
 import { SpinKeyframes, Spinner } from './feedback/Spinner.jsx';
 import { Checkbox } from './forms/Checkbox.jsx';
-import { DatePicker } from './forms/DatePicker.jsx';
+import { DateField, DatePicker } from './forms/DatePicker.jsx';
 import { FieldMessage } from './forms/FieldMessage.jsx';
 import { fieldShellSizes, fieldShellStyle, Input } from './forms/Input.jsx';
 import { MultiSelect } from './forms/MultiSelect.jsx';
@@ -74,6 +74,7 @@ export {
   SpinKeyframes,
   Spinner,
   Checkbox,
+  DateField,
   DatePicker,
   FieldMessage,
   fieldShellSizes,
@@ -150,6 +151,7 @@ export const DS = {
   SpinKeyframes,
   Spinner,
   Checkbox,
+  DateField,
   DatePicker,
   FieldMessage,
   fieldShellSizes,

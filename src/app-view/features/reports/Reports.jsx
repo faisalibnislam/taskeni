@@ -186,8 +186,8 @@ export function Reports({ v }) {
   const csvName = (chart) => `${chart} ${scope} ${weeks} weeks`;
 
   const header = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minHeight: 36, marginBottom: 20 }}>
-      <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', minHeight: 36, marginBottom: 20 }}>
+      <div>
         <h1 style={{ font: 'var(--type-title-lg)', letterSpacing: 'var(--tracking-display)', margin: 0 }}>Reports</h1>
       </div>
       {allowed ? <DS.SegmentedControl options={TABS} value={tab} onChange={setTab} /> : null}
@@ -216,13 +216,13 @@ export function Reports({ v }) {
 
   const filters = (
     // The row is filled: the period switch and the three filters share it; Refresh sits at the end.
-    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 20 }}>
-      <div style={{ flex: '1 1 240px' }}><DS.SegmentedControl options={PERIODS} value={weeks} onChange={setWeeks} fullWidth /></div>
-      <div style={{ flex: '1 1 170px' }}><DS.Select style={{ maxWidth: 'none' }} value={boardId} options={[{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))} onChange={(x) => { setBoardId(x); setLabel('any'); }} /></div>
-      <div style={{ flex: '1 1 150px' }}><DS.Select style={{ maxWidth: 'none' }} value={assigneeId} options={[{ value: 'any', label: 'Anyone' }].concat(people.map((u) => ({ value: u.id, label: u.name })))} onChange={setAssigneeId} /></div>
-      <div style={{ flex: '1 1 150px' }}><DS.Select style={{ maxWidth: 'none' }} value={label} options={[{ value: 'any', label: 'Any label' }].concat(labelNames.map((n) => ({ value: n, label: n })))} onChange={setLabel} /></div>
+    <div className="tk-filters" style={{ marginBottom: 20 }}><div className="tk-filters-row">
+      <div className="tk-filters-search"><DS.SegmentedControl options={PERIODS} value={weeks} onChange={setWeeks} fullWidth /></div>
+      <div style={{ flex: '1 1 150px', minWidth: 0 }}><DS.Select style={{ maxWidth: 'none' }} value={boardId} options={[{ value: 'all', label: 'All boards' }].concat(boards.map((b) => ({ value: b.id, label: b.name, board: b })))} onChange={(x) => { setBoardId(x); setLabel('any'); }} /></div>
+      <div style={{ flex: '1 1 150px', minWidth: 0 }}><DS.Select style={{ maxWidth: 'none' }} value={assigneeId} options={[{ value: 'any', label: 'Anyone' }].concat(people.map((u) => ({ value: u.id, label: u.name })))} onChange={setAssigneeId} /></div>
+      <div style={{ flex: '1 1 150px', minWidth: 0 }}><DS.Select style={{ maxWidth: 'none' }} value={label} options={[{ value: 'any', label: 'Any label' }].concat(labelNames.map((n) => ({ value: n, label: n })))} onChange={setLabel} /></div>
       <DS.Button size="bar" variant="secondary" iconLeft="repeat" onClick={() => setNow(Date.now())}>Refresh</DS.Button>
-    </div>
+    </div></div>
   );
 
   let content;

@@ -62,6 +62,7 @@ const SEARCH = [
   ['notifications', 'set-email', 'Email digest', 'daily email inbox'],
   ['notifications', 'set-desktop', 'Desktop notifications', 'push browser alerts'],
   ['security', 'set-password', 'Password', 'change password'],
+  ['preferences', 'set-start', 'Week starts on', 'monday sunday calendar first day'],
   ['security', 'set-tfa', 'Two-step verification', '2fa authenticator otp backup codes mfa'],
   ['security', 'set-sessions', 'Signed-in devices', 'sessions sign out everywhere logout'],
   ['my-account', 'set-workspaces', 'Your workspaces', 'switch new workspace invitations'],
@@ -313,7 +314,10 @@ function PreferencesPage({ v }) {
         <Row first label="Open Taskeni on">
           <div style={{ width: '100%' }}><DS.Select style={FULL} value={s.startValue} options={s.startOptions} onChange={s.onStart} /></div>
         </Row>
-        <Row label="Task list density">
+        <Row label="Week starts on" help="In calendars and date pickers.">
+          <div style={{ width: '100%' }}><DS.Select style={FULL} value={s.weekStartValue} options={s.weekStartOptions} onChange={s.onWeekStart} /></div>
+        </Row>
+        <Row label="Task list density" help="Row height in lists and tables.">
           <div style={{ width: '100%' }}><DS.Select style={FULL} value={s.densityValue} options={s.densityOptions} onChange={s.onDensity} /></div>
         </Row>
         <Row label="Start with the sidebar collapsed">

@@ -74,17 +74,15 @@ export default function View({ v }) {
     </DS.FilePreviewOverlay>
     <DS.Dialog open={v.rec?.open} title={v.rec?.title} description={v.rec?.description} width="560px" footer={v.rec?.footer} onClose={v.rec?.onClose}>
       <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-        <DS.Select label="Repeats" value={v.rec?.freq} options={v.rec?.freqOptions} onChange={v.rec?.onFreq} />
+        <DS.Select label="Repeats" style={{ maxWidth: "none" }} value={v.rec?.freq} options={v.rec?.freqOptions} onChange={v.rec?.onFreq} />
         {v.rec?.showWeekdays ? (
           <div>
             <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", marginBottom: "8px" }}>
               On these days
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
-              {(v.rec?.weekdays || []).map((d, i0) => (
-                <Fragment key={d != null && typeof d === 'object' && (d.id ?? d.key) != null ? String(d.id ?? d.key) + ':' + i0 : i0}>
-                  <DS.Checkbox checked={d.on} label={d.label} size="sm" onChange={d.onToggle} />
-                </Fragment>
+            <div className="tk-daypick" role="group" aria-label="On these days">
+              {(v.rec?.weekdays || []).map((d) => (
+                <button key={d.label} type="button" aria-pressed={d.on} title={d.title} aria-label={d.title} onClick={d.onToggle}>{d.label}</button>
               ))}
             </div>
           </div>
@@ -95,7 +93,7 @@ export default function View({ v }) {
               <DS.Input label="Every" value={v.rec?.interval} type="number" onChange={v.rec?.onInterval} />
             </div>
             <div style={{ flex: "1" }}>
-              <DS.Select label="Unit" value={v.rec?.unit} options={v.rec?.unitOptions} onChange={v.rec?.onUnit} />
+              <DS.Select label="Unit" style={{ maxWidth: "none" }} value={v.rec?.unit} options={v.rec?.unitOptions} onChange={v.rec?.onUnit} />
             </div>
           </div>
         ) : null}
@@ -106,7 +104,7 @@ export default function View({ v }) {
         ) : null}
         <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
           <div style={{ flex: "1", minWidth: "180px" }}>
-            <DS.Input label="Starting" value={v.rec?.startDate} placeholder="YYYY-MM-DD" onChange={v.rec?.onStartDate} />
+            <DS.DateField label="Starting" value={v.rec?.startDate} today={v.rec?.todayISO} onChange={v.rec?.onStartDate} />
           </div>
           <div style={{ flex: "1", minWidth: "180px" }}>
             <DS.Input label="Time" value={v.rec?.time} type="time" onChange={v.rec?.onTime} />
@@ -114,11 +112,11 @@ export default function View({ v }) {
         </div>
         <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
           <div style={{ flex: "1", minWidth: "180px" }}>
-            <DS.Select label="Ends" value={v.rec?.endType} options={v.rec?.endOptions} onChange={v.rec?.onEndType} />
+            <DS.Select label="Ends" style={{ maxWidth: "none" }} value={v.rec?.endType} options={v.rec?.endOptions} onChange={v.rec?.onEndType} />
           </div>
           {v.rec?.showEndDate ? (
             <div style={{ flex: "1", minWidth: "180px" }}>
-              <DS.Input label="End date" value={v.rec?.endDate} placeholder="YYYY-MM-DD" onChange={v.rec?.onEndDate} />
+              <DS.DateField label="End date" value={v.rec?.endDate} today={v.rec?.todayISO} onChange={v.rec?.onEndDate} />
             </div>
           ) : null}
           {v.rec?.showEndCount ? (
@@ -187,11 +185,14 @@ export default function View({ v }) {
               {f.isText ? (
                 <DS.Input label={f.label} type={f.inputType} value={f.value} placeholder={f.placeholder} hint={f.hint} error={f.error} onChange={f.onChange} autoComplete={f.autoComplete} />
               ) : null}
+              {f.isDate ? (
+                <DS.DatePicker value={f.value} today={f.todayISO} onSelect={f.onPick} />
+              ) : null}
               {f.isArea ? (
                 <DS.Textarea label={f.label} value={f.value} rows={3} placeholder={f.placeholder} hint={f.hint} onChange={f.onChange} />
               ) : null}
               {f.isSelect ? (
-                <DS.Select label={f.label} value={f.value} options={f.options} onChange={f.onChange} />
+                <DS.Select label={f.label} style={{ maxWidth: "none" }} value={f.value} options={f.options} onChange={f.onChange} />
               ) : null}
               {f.isMembers ? (
                 <div>

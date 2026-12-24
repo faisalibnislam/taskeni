@@ -2,8 +2,9 @@ import React from 'react';
 import { Icon } from '../icon/Icon.jsx';
 import { IconButton } from '../buttons/IconButton.jsx';
 import { Button } from '../buttons/Button.jsx';
+import { Popover } from '../overlays/Popover.jsx';
+import { fieldShellStyle } from './Input.jsx';
 
-const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -13,9 +14,12 @@ const parse = (iso) => { const [y, m, d] = iso.split('-').map(Number); return ne
 const addDays = (iso, n) => { const d = parse(iso); d.setDate(d.getDate() + n); return isoOf(d.getFullYear(), d.getMonth(), d.getDate()); };
 const short = (iso) => { const d = parse(iso); return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate(); };
 
-/** Six rows of days (Monday first), with the neighbouring months' days at the edges. */
-function gridFor(y, m) {
-  const startCol = (new Date(y, m, 1).getDay() + 6) % 7;
+/** The first day of the week the person chose (<html data-week-start>, set by the app): 1 Monday, 0 Sunday. */
+const weekStart = () => (typeof document !== 'undefined' && document.documentElement.dataset.weekStart === '0' ? 0 : 1);
+
+/** Six rows of days, with the neighbouring months' days at the edges. */
+function gridFor(y, m, start) {
+  const startCol = (new Date(y, m, 1).getDay() - start + 7) % 7;
   return Array.from({ length: 42 }, (_, i) => {
     const d = new Date(y, m, 1 - startCol + i);
     return { iso: isoOf(d.getFullYear(), d.getMonth(), d.getDate()), d: d.getDate(), outside: d.getMonth() !== m, weekend: d.getDay() === 0 || d.getDay() === 6 };
@@ -43,7 +47,8 @@ export function DatePicker({ value = null, today, shortcuts = true, onSelect, on
   const [view, setView] = React.useState({ y: base.getFullYear(), m: base.getMonth() });
   const step = (n) => setView((v) => { const d = new Date(v.y, v.m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
   const pick = (iso) => { const d = parse(iso); setView({ y: d.getFullYear(), m: d.getMonth() }); if (onSelect) onSelect(iso); };
-  const cells = gridFor(view.y, view.m);
+  const start = weekStart();
+  const cells = gridFor(view.y, view.m, start);
   const dow = parse(now).getDay();
   const quick = [
     { label: 'Today', iso: now },
@@ -85,7 +90,7 @@ export function DatePicker({ value = null, today, shortcuts = true, onSelect, on
             <IconButton icon="chevron-right" label="Next month" size="sm" variant="subtle" onClick={() => step(1)} />
           </div>
           <div role="grid" aria-label={MONTHS[view.m] + ' ' + view.y} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 2 }}>
-            {WEEK.map((w, i) => (
+            {Array.from({ length: 7 }, (_, i) => DOW[(i + start) % 7][0]).map((w, i) => (
               <span key={i} aria-hidden="true" style={{ textAlign: 'center', padding: '0 0 8px', font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{w}</span>
             ))}
             {cells.map((c) => {
@@ -99,9 +104,9 @@ export function DatePicker({ value = null, today, shortcuts = true, onSelect, on
                     background: on ? 'var(--text-primary)' : 'transparent',
                     color: on ? 'var(--surface-default)' : c.outside ? 'var(--text-tertiary)' : 'var(--text-primary)',
                     font: (on || isToday ? 'var(--weight-semibold, 600)' : 'var(--weight-regular)') + ' var(--text-sm)/1 var(--font-core)',
-                    fontVariantNumeric: 'tabular-nums', opacity: c.outside && !on ? 0.7 : 1,
+                    opacity: c.outside && !on ? 0.7 : 1,
                     boxShadow: isToday && !on ? 'inset 0 0 0 1.5px var(--text-primary)' : 'none',
-                  }}>{c.d}</button>
+                  }}><span style={{ fontVariantNumeric: 'tabular-nums' }}>{c.d}</span></button>
               );
             })}
           </div>
@@ -130,8 +135,30 @@ export function DatePicker({ value = null, today, shortcuts = true, onSelect, on
         <span style={{ flex: 1, minWidth: 0, font: 'var(--type-body-sm)', color: value ? 'var(--text-primary)' : 'var(--text-tertiary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {value ? DOW[parse(value).getDay()] + ', ' + short(value) + ', ' + parse(value).getFullYear() + (withTime && time ? ' · ' + time : '') : emptyLabel}
         </span>
-        <Button variant="subtle" size="sm" disabled={!value} onClick={onClear}>Clear</Button>
+        {onClear ? <Button variant="subtle" size="sm" flush="end" disabled={!value} onClick={onClear}>Clear</Button> : null}
       </div>
+    </div>
+  );
+}
+
+/** A form field that opens the date picker: "Fri, Dec 25, 2026" instead of typing YYYY-MM-DD. */
+export function DateField({ label, value, today, placeholder = 'Pick a date', onChange, onClear, ariaLabel, style = {} }) {
+  const [open, setOpen] = React.useState(false);
+  const [hover, setHover] = React.useState(false);
+  const ok = /^\d{4}-\d{2}-\d{2}$/.test(value || '');
+  return (
+    <div style={{ width: '100%', ...style }}>
+      {label ? <span style={{ display: 'block', marginBottom: 8, font: 'var(--type-label)', color: 'var(--text-secondary)' }}>{label}</span> : null}
+      <Popover width={300} open={open} onOpenChange={setOpen} style={{ width: '100%' }} block trigger={(
+        <button type="button" aria-label={(ariaLabel || label || 'Date') + ': ' + (ok ? short(value) + ', ' + parse(value).getFullYear() : placeholder)}
+          onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+          style={{ ...fieldShellStyle({ focused: open, hover }), font: 'var(--type-body-sm)', color: ok ? 'var(--text-primary)' : 'var(--text-placeholder)', cursor: 'pointer', textAlign: 'left', whiteSpace: 'nowrap' }}>
+          <Icon name="calendar" size={15} color="var(--text-tertiary)" />
+          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{ok ? DOW[parse(value).getDay()] + ', ' + short(value) + ', ' + parse(value).getFullYear() : placeholder}</span>
+        </button>
+      )}>
+        <DatePicker value={ok ? value : null} today={today} shortcuts={false} onSelect={(iso) => { setOpen(false); if (onChange) onChange(iso); }} onClear={onClear ? () => { setOpen(false); onClear(); } : undefined} />
+      </Popover>
     </div>
   );
 }

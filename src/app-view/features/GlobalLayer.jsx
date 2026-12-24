@@ -205,6 +205,9 @@ export function GlobalLayer({ app }) {
         return; // the controller handles the rest of the Escape layers
       }
       if (overlay) return;
+      // Enter and the arrows belong to the control the keyboard is on (a button, a tab, a dropdown);
+      // they act on the focused task everywhere else.
+      if ((e.key === 'Enter' || e.key.startsWith('Arrow')) && !e.metaKey && !e.ctrlKey && e.target && e.target.matches && e.target.matches(':is(button, a, input, [role="button"], [role="tab"], [role="combobox"], [role="option"], [role="gridcell"], [role="article"], article):focus-visible')) return;
       const typing = isTypingTarget(e.target);
       const id = matcher.feed(e);
       if (!id || id === 'pending') return;

@@ -53,7 +53,7 @@ export function DataTable({ columns = [], rows = [], sort, onSort, onRowClick, s
               >
                 {columns.map((c) => (
                   <td key={c.key} style={{
-                    padding: '0 16px', height: 44, textAlign: c.align || 'left', whiteSpace: c.nowrap ? 'nowrap' : undefined,
+                    padding: '0 16px', height: 'var(--tk-row-h, 44px)', textAlign: c.align || 'left', whiteSpace: c.nowrap ? 'nowrap' : undefined,
                     borderBottom: ri === rows.length - 1 ? 'none' : '1px solid var(--border-subtle)',
                     font: 'var(--type-body-sm)', color: 'var(--text-primary)', verticalAlign: 'middle',
                   }}>

@@ -35,7 +35,7 @@ export function MultiSelect({
 
   const onKey = (e) => {
     if (disabled || e.target !== e.currentTarget) return;
-    if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) setOpen(true); setActive((i) => Math.min(options.length - 1, i + 1)); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) { setOpen(true); setActive(0); } else setActive((i) => Math.min(options.length - 1, i + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(0, i - 1)); }
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!open) setOpen(true); else if (options[active]) toggle(options[active].value); }
     else if (e.key === 'Tab') setOpen(false);
@@ -43,7 +43,7 @@ export function MultiSelect({
   };
 
   React.useEffect(() => {
-    if (!open) { setActive(-1); return undefined; }
+    if (!open) return undefined;
     const away = (e) => { if (!isInside(e, ref, panel)) setOpen(false); };
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
@@ -62,7 +62,7 @@ export function MultiSelect({
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         onKeyDown={onKey}
-        onClick={() => !disabled && setOpen(!open)}
+        onClick={() => { if (disabled) return; setActive(-1); setOpen(!open); }}
         style={{
           display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4,
           minHeight: 'var(--control-height-lg)', padding: selected.length ? '3px 11px 3px 4px' : '0 11px 0 12px',

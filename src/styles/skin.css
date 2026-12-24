@@ -68,6 +68,10 @@
     @container (max-width: 1120px) {
       .tk-btools-grid { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "view search tools" "chips chips chips"; }
     }
+    /* Not enough room for search between the views and the buttons: it moves down beside the chips. */
+    @container (max-width: 860px) {
+      .tk-btools-grid { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "view tools" "search chips"; }
+    }
     @container (max-width: 640px) {
       .tk-btools-grid { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "view view" "search tools" "chips chips"; }
       .tk-bt-view { overflow-x: auto; }

@@ -3,7 +3,7 @@ import { Floating, isInside } from './Floating.jsx';
 import { focusAnchor, useTrigger } from './useTrigger.js';
 
 /** White floating panel anchored to a trigger. Use for filters, pickers, and property editors. */
-export function Popover({ trigger, children, open: controlled, onOpenChange, align = 'start', side = 'bottom', width = 260, title, style = {} }) {
+export function Popover({ trigger, children, open: controlled, onOpenChange, align = 'start', side = 'bottom', width = 260, title, block = false, style = {} }) {
   const [internal, setInternal] = React.useState(false);
   const open = controlled !== undefined ? controlled : internal;
   const ref = React.useRef(null);
@@ -11,7 +11,7 @@ export function Popover({ trigger, children, open: controlled, onOpenChange, ali
   const panel = React.useRef(null);
   const set = (v) => { if (controlled === undefined) setInternal(v); if (onOpenChange) onOpenChange(v); };
 
-  const triggerProps = useTrigger({ anchor, open, setOpen: set, popup: 'dialog' });
+  const triggerProps = useTrigger({ anchor, open, setOpen: set, popup: 'dialog', label: title });
   const close = () => { const had = panel.current && panel.current.contains(document.activeElement); set(false); if (had) focusAnchor(anchor); };
 
   // Opened from the keyboard, the panel's first control takes the focus (the panel is drawn at the end of the page, out of Tab's way).
@@ -34,7 +34,7 @@ export function Popover({ trigger, children, open: controlled, onOpenChange, ali
 
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-flex', ...style }}>
-      <span ref={anchor} {...triggerProps} style={{ display: 'inline-flex' }}>{trigger}</span>
+      <span ref={anchor} {...triggerProps} style={{ display: 'inline-flex', width: block ? '100%' : undefined }}>{trigger}</span>
       <Floating
         ref={panel}
         anchorRef={anchor}

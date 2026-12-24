@@ -94,13 +94,15 @@ export const Floating = React.forwardRef(function Floating({
     if (!open || !onClose) return undefined;
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
+      // A dropdown opened from this panel closes first.
+      if (document.querySelector(`[data-tk-parent="${CSS.escape(floatingId)}"]`)) return;
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       onClose();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [open, onClose]);
+  }, [open, onClose, floatingId]);
 
   if (!open || typeof document === 'undefined') return null;
   return createPortal(
@@ -108,6 +110,7 @@ export const Floating = React.forwardRef(function Floating({
       ref={setRefs}
       id={floatingId}
       data-tk-floating
+      data-tk-parent={anchorRef?.current?.closest('[data-tk-floating]')?.id}
       data-tk-modal-owner={anchorRef?.current?.closest('[data-tk-modal]')?.id || anchorRef?.current?.closest('[data-tk-modal-owner]')?.dataset.tkModalOwner}
       className={className}
       {...rest}
@@ -131,7 +134,18 @@ export const Floating = React.forwardRef(function Floating({
   );
 });
 
-/** True when the event happened inside any of the given elements (trigger and panel). */
+/**
+ * True when the event happened inside any of the given elements (trigger and panel), or inside a
+ * panel opened from one of them: a dropdown in a popover is drawn at the end of the page, but a
+ * click in it is still a click in the popover.
+ */
 export function isInside(e, ...refs) {
-  return refs.some((r) => r && r.current && r.current.contains(e.target));
+  const has = (el) => refs.some((r) => r && r.current && r.current.contains(el));
+  if (has(e.target)) return true;
+  let panel = e.target.closest && e.target.closest('[data-tk-floating]');
+  while (panel && panel.dataset.tkParent) {
+    panel = document.getElementById(panel.dataset.tkParent);
+    if (panel && has(panel)) return true;
+  }
+  return false;
 }

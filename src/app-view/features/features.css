@@ -105,6 +105,12 @@ html[data-native-embed] { -webkit-tap-highlight-color: transparent; }
 .tk-lrow { container-type: inline-size; }
 .tk-lrow-due { display: inline-flex; flex: 0 0 auto; }
 .tk-lrow-due[data-empty] { display: none; }
+.tk-lrow-tags { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 12px; }
+.tk-lrow-tags:empty { display: none; }
+/* A phone-wide row keeps what tells tasks apart: the title, its date and who has it. */
+@container (max-width: 520px) {
+  .tk-lrow-tags, .tk-lrow-grip { display: none !important; }
+}
 @container (min-width: 720px) {
   .tk-lrow-due, .tk-lrow-due[data-empty] { display: inline-flex; width: 92px; }
 }
@@ -125,3 +131,40 @@ html[data-native-embed] { -webkit-tap-highlight-color: transparent; }
 /* Settings rows: the card's own padding opens and closes the list. */
 .tk-setrow:first-child { padding-top: 0 !important; border-top: 0 !important; }
 .tk-setrow:last-child { padding-bottom: 0 !important; }
+
+/* A row of filters above a list: search first, then what narrows it. When they don't fit on one line
+   the search takes a line of its own and the rest share the next, so none is left over alone. */
+.tk-filters { container-type: inline-size; margin-bottom: 12px; }
+.tk-filters-row { display: flex; align-items: center; gap: 8px; }
+.tk-filters-search { flex: 1 1 240px; min-width: 0; }
+.tk-filters-item { flex: 0 0 180px; min-width: 0; }
+@container (max-width: 860px) {
+  .tk-filters-row { flex-wrap: wrap; }
+  .tk-filters-search { flex: 1 1 100%; }
+  .tk-filters-item { flex: 1 1 150px; }
+}
+/* Filter chips wrap on a wide page and scroll sideways on a phone. */
+.tk-chiprow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 20px; }
+@media (max-width: 599px) {
+  .tk-chiprow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--pad-page-x)); padding-inline: var(--pad-page-x); }
+  .tk-chiprow::-webkit-scrollbar { display: none; }
+}
+/* Page headers: the title (and Keni AI's button) on the left, the page's controls on the right; when
+   they wrap, the controls start at the left edge under the title. */
+.tk-pagehead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: 36px; }
+.tk-pagehead > * { min-width: 0; }
+
+/* Dragging in a board's List view: the row's place is kept as a quiet slot, and the list it would
+   land in is outlined. */
+.tk-lrow-slot { background: var(--surface-muted); }
+.tk-lrow-slot > * { opacity: .35; }
+.tk-rows[data-over] { border-color: var(--border-accent) !important; }
+
+/* Settings → Preferences → Task list density (<html data-density>, set by the controller). */
+:root[data-density="compact"] { --tk-row-h: 36px; }
+@media (pointer: coarse) { :root[data-density="compact"] { --tk-row-h: 44px; } }
+/* Weekday picks in a repeat schedule. */
+.tk-daypick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.tk-daypick > button { height: 36px; padding: 0; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-default); color: var(--text-primary); font: var(--weight-medium) var(--text-xs)/1 var(--font-core); cursor: pointer; transition: var(--transition-control); }
+.tk-daypick > button:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+.tk-daypick > button[aria-pressed="true"] { border-color: var(--surface-inverse); background: var(--surface-inverse); color: var(--text-inverse); }
