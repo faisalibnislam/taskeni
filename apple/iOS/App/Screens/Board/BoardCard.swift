@@ -105,6 +105,7 @@ struct BoardCardView<MenuButton: View>: View {
             }
             .padding(12)
         }
+        .padding(1) // inside the card's border
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(card.faded ? TK.surfaceSubtle : TK.surfaceDefault, in: .rect(cornerRadius: 6))
         .clipShape(.rect(cornerRadius: 6))
@@ -184,19 +185,33 @@ struct BoardRowView: View {
     var onVote: (() -> Void)?
     let onOpen: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
         let t = card.base
-        HStack(spacing: 12) {
-            TKIcon("grip-vertical", size: 14).foregroundStyle(Color(light: 0x98A19B, dark: 0x5E6662)).opacity(0.28)
-            TKCheckbox(checked: t.done, size: 15, label: t.done ? "Reopen \(t.title)" : "Complete \(t.title)", toggle: onToggle).accessibilityHidden(true)
-            if let p = t.priority { Circle().fill(p.color).frame(width: 7, height: 7).accessibilityLabel(Text("\(p.label) priority")) }
-            Text(t.title).tkFont(.bodySm).foregroundStyle(t.done ? TK.textTertiary : TK.textPrimary).strikethrough(t.done).lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let c = t.checklist { HStack(spacing: 3) { TKIcon("circle-check", size: 13); Text(c) }.tkFont(.labelSm).foregroundStyle(TK.textTertiary).fixedSize() }
-            ForEach(t.labels.prefix(2), id: \.id) { TKTag(text: $0.name, tone: $0.tone, size: .sm).fixedSize() }
-            if showVote, let v = card.vote { BoardVoteButton(vote: v) { onVote?() }.fixedSize() }
-            if let due = t.due { TKDueBadge(date: due, status: t.dueStatus, size: .sm).fixedSize() }
-            if let a = t.assignees.first { TKAvatar(name: a.name, src: a.avatar, color: a.color, size: .sm) } else { Color.clear.frame(width: 24, height: 24) }
+        Group {
+            if textSize.isAccessibilitySize {
+                // Large text: the title gets its own lines, its details go under it.
+                HStack(alignment: .top, spacing: 12) {
+                    check
+                    VStack(alignment: .leading, spacing: 8) {
+                        title.lineLimit(4).fixedSize(horizontal: false, vertical: true)
+                        FlowRow(spacing: 8) { dot; details }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    person
+                }
+                .padding(.vertical, 12)
+            } else {
+                HStack(spacing: 12) {
+                    TKIcon("grip-vertical", size: 14).foregroundStyle(Color(light: 0x98A19B, dark: 0x5E6662)).opacity(0.28)
+                    check
+                    dot
+                    title.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    details
+                    person
+                }
+            }
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 44)
@@ -207,6 +222,31 @@ struct BoardRowView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(named: Text(t.done ? "Reopen" : "Complete"), onToggle)
+    }
+
+    private var check: some View {
+        let t = card.base
+        return TKCheckbox(checked: t.done, size: 15, label: t.done ? "Reopen \(t.title)" : "Complete \(t.title)", toggle: onToggle).accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var dot: some View {
+        if let p = card.base.priority { Circle().fill(p.color).frame(width: 7, height: 7).accessibilityLabel(Text("\(p.label) priority")) }
+    }
+
+    private var title: some View {
+        Text(card.base.title).tkFont(.bodySm).foregroundStyle(card.base.done ? TK.textTertiary : TK.textPrimary).strikethrough(card.base.done)
+    }
+
+    @ViewBuilder private var details: some View {
+        let t = card.base
+        if let c = t.checklist { HStack(spacing: 3) { TKIcon("circle-check", size: 13); Text(c) }.tkFont(.labelSm).foregroundStyle(TK.textTertiary).fixedSize() }
+        ForEach(t.labels.prefix(2), id: \.id) { TKTag(text: $0.name, tone: $0.tone, size: .sm).fixedSize() }
+        if showVote, let v = card.vote { BoardVoteButton(vote: v) { onVote?() }.fixedSize() }
+        if let due = t.due { TKDueBadge(date: due, status: t.dueStatus, size: .sm).fixedSize() }
+    }
+
+    @ViewBuilder private var person: some View {
+        if let a = card.base.assignees.first { TKAvatar(name: a.name, src: a.avatar, color: a.color, size: .sm) } else { Color.clear.frame(width: 24, height: 24) }
     }
 }
 

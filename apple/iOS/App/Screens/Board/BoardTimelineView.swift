@@ -57,6 +57,7 @@ struct BoardTimelineView: View {
                     Text("\(Int(d.suffix(2)) ?? 0)").tkFont(TKType(size: 12, weight: .medium, lineHeight: 1.3, relativeTo: .caption)).foregroundStyle(d == tl.today ? TK.textDanger : TK.textPrimary)
                 }
                 .lineLimit(1).minimumScaleFactor(0.7)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge) // the days are only so wide
                 .padding(.vertical, 8).frame(width: dayW)
                 .background(BoardTimelineModel.isWeekend(d) ? TK.surfaceMuted : .clear)
                 .overlay(alignment: .leading) { line.frame(width: 1) }

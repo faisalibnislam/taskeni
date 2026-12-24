@@ -26,6 +26,7 @@ struct BoardListView: View {
                         ForEach(rows, id: \.id) { row($0, c, m) }
                     }
                     .clipShape(.rect(cornerRadius: 7))
+                    .padding(1) // inside the card's border
                     .tkCard(radius: 7, shadow: .xs, border: m.drag?.list == c.id && m.drag?.isTask == true ? TK.accent : TK.borderSubtle)
                 }
                 .boardZone(zone, m.drops)
