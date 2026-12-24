@@ -25,6 +25,8 @@ final class AppModel {
     private(set) var route: Route = .auth
     /// A link, notification or quick action waiting for the app to be on screen.
     var pending: Pending?
+    /// Something from signing in to say once the app is open ("Backup code used. 7 left.").
+    var notice: String?
     @ObservationIgnored private var relinking = false
     @ObservationIgnored var lastWidgetTasks: [TaskSummary]?
     @ObservationIgnored var lastWidgetRefresh: Date?

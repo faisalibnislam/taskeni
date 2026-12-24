@@ -19,6 +19,8 @@ struct AuthFlow: View {
     @State private var error = ""
     @State private var notice = ""
     @State private var cooldown = 0
+    /// The invite link that was opened, while it can still be used: the web's /invite page.
+    @State private var invite: InvitePreview?
     @Environment(\.openURL) private var openURL
     @FocusState private var focus: Field?
 
@@ -65,6 +67,14 @@ struct AuthFlow: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(TK.surfacePage.ignoresSafeArea())
+        .task(id: InviteLink.shared.token) {
+            guard let token = InviteLink.shared.token else { invite = nil; return }
+            let preview = (try? await model.auth.run("query", "account:invitationPreview", ["token": .string(token)])).flatMap(InvitePreview.init)
+            guard !Task.isCancelled, let preview, preview.status == "pending" else { return }
+            invite = preview
+            if email.isEmpty { email = preview.email }
+            if step == .signin { go(.signup) }
+        }
         .task(id: cooldown) {
             guard cooldown > 0 else { return }
             try? await Task.sleep(for: .seconds(1))
@@ -245,8 +255,8 @@ struct AuthFlow: View {
 
     private var title: String {
         switch step {
-        case .signin: "Sign in to Taskeni"
-        case .signup: "Create your account"
+        case .signin: invite.map { "Sign in to join " + $0.workspace } ?? "Sign in to Taskeni"
+        case .signup: invite.map { "Join " + $0.workspace } ?? "Create your account"
         case .forgot: "Reset your password"
         case .reset: "Check your email"
         case .twofa: "Two-step verification"
@@ -255,8 +265,8 @@ struct AuthFlow: View {
 
     private var subtitle: String {
         switch step {
-        case .signin: "Welcome back."
-        case .signup: "Set up your workspace in about a minute."
+        case .signin: invite == nil ? "Welcome back." : "You already have a Taskeni account. Sign in to accept the invitation."
+        case .signup: invite == nil ? "Set up your workspace in about a minute." : "You were invited to this workspace on Taskeni. Create your account to join."
         case .forgot: "Enter the email you sign in with and we'll send you a code."
         case .reset: "If \(email.isEmpty ? "that address" : email) has a Taskeni account, we sent it an 8-digit code. It expires in 15 minutes. Then choose a new password."
         case .twofa: "Enter the 6-digit code from your authenticator app. Lost your phone? Use one of your backup codes instead."
@@ -320,7 +330,10 @@ struct AuthFlow: View {
                 try await auth.requestReset(email: mail)
                 return nil
             case .reset: return try await auth.reset(email: mail, code: resetCode.filter { !$0.isWhitespace }, newPassword: password)
-            case .twofa: return try await auth.verifySecondStep(code.trimmingCharacters(in: .whitespaces))
+            case .twofa:
+                let stage = try await auth.verifySecondStep(code.trimmingCharacters(in: .whitespaces))
+                if let left = await auth.backupCodesLeft { await MainActor.run { AppModel.shared.notice = "Backup code used. \(left) left." } }
+                return stage
             }
         } after: {
             if step == .forgot {

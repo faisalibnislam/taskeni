@@ -62,6 +62,11 @@ struct AppShell: View {
         }
         .task { openStart() }
         .onChange(of: model.pending, initial: true) { _, pending in if let pending { open(pending) } }
+        .onChange(of: model.notice, initial: true) { _, notice in
+            guard let notice else { return }
+            model.notice = nil
+            toasts.push(Toast(tone: .success, title: notice))
+        }
         .onChange(of: engine.rejected) { _, message in
             guard let message else { return }
             engine.rejected = nil

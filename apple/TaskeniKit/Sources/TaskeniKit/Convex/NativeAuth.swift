@@ -123,9 +123,13 @@ public actor NativeAuth {
     // MARK: after signing in
 
     /// The second sign-in step: an authenticator code or a backup code.
+    /// How many backup codes are left, when the last second step used one.
+    public private(set) var backupCodesLeft: Int?
+
     public func verifySecondStep(_ code: String) async throws -> Stage {
         guard let token = session?.token else { throw Failure.message("Sign in again.") }
-        _ = try await call("mutation", "account:verifySecondStep", ["code": .string(code)], auth: token)
+        let r = try await call("mutation", "account:verifySecondStep", ["code": .string(code)], auth: token)
+        backupCodesLeft = r["usedBackup"].bool == true ? r["backupLeft"].double.map { Int($0) } : nil
         return try await stage()
     }
 
