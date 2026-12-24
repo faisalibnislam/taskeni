@@ -11,6 +11,7 @@ export { preloadScreens } from './lazyScreen';
 export const SettingsPage = lazyScreen(() => import('./settings/SettingsPage'), 'SettingsPage');
 export { BoardCalendar } from './board/BoardCalendar';
 export { QuickFilters } from './board/QuickFilters';
+export { TimelineBar } from './board/TimelineBar';
 export { BoardScrollbar } from './board/BoardScrollbar';
 export { BoardGuide, GuideFirstVisit } from './board/BoardGuide';
 export { Swimlanes } from './board/Swimlanes';

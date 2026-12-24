@@ -44,13 +44,16 @@ export default function ScrMy({ v }) {
                     {(v.my?.groups || []).map((g, i0) => (
                       <Fragment key={g != null && typeof g === 'object' && (g.id ?? g.key) != null ? String(g.id ?? g.key) + ':' + i0 : i0}>
                         <section>
-                          <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "28px", marginBottom: "6px" }}>
                             <h2 style={{ font: "var(--type-label)", color: "var(--text-secondary)", margin: "0" }}>
                               {g.title}
                             </h2>
                             <span style={{ font: "var(--type-label-sm)", color: "var(--text-tertiary)" }}>
                               {g.count}
                             </span>
+                            {g.reschedule ? (
+                              <DS.DropdownMenu align="right" width="232px" style={{ marginLeft: "auto" }} onSelect={v.menuSelect} items={g.reschedule} trigger={<DS.Button variant="subtle" size="sm" flush="end" iconLeft="calendar">Reschedule</DS.Button>} />
+                            ) : null}
                           </div>
                           <div className="tk-rows" style={{ background: "var(--surface-default)", border: "1px solid var(--border-subtle)", borderRadius: "var(--radius-2xl)", overflow: "hidden", boxShadow: "var(--shadow-xs)" }}>
                             {(g.rows || []).map((row, i1) => (

@@ -1,7 +1,7 @@
 /* Generated from Taskeni Main App.dc.html by scripts/convert-dc.mjs, and maintained by hand since. */
 import { Fragment } from 'react';
 import { DS } from '@/ds';
-import { BoardCalendar, QuickFilters, PresenceFaces, BoardScrollbar, BoardGuide, GuideFirstVisit, Swimlanes } from '../features';
+import { BoardCalendar, QuickFilters, PresenceFaces, BoardScrollbar, TimelineBar, BoardGuide, GuideFirstVisit, Swimlanes } from '../features';
 
 export default function ScrBoard({ v }) {
   return (
@@ -184,6 +184,18 @@ export default function ScrBoard({ v }) {
                               <div data-task-id={row.isPlaceholder ? undefined : row.id} data-card={g.canDrag ? row.id : undefined} data-placeholder={g.canDrag && row.isPlaceholder ? row.id : undefined} onPointerDown={g.canDrag ? row.onPointerDown : undefined} className={row.isPlaceholder ? "tk-lrow-slot" : undefined} style={{ touchAction: "manipulation" }}><DS.TaskListRow grip={g.canDrag} title={row.title} done={row.done} priority={row.priority} labels={row.labels} due={row.due} dueStatus={row.dueStatus} assignee={row.assignee} subtasks={row.checklist} vote={row.vote} onToggle={row.onToggle} onClick={row.onOpen} /></div>
                             </Fragment>
                           ))}
+                          {g.composing ? (
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", minHeight: "44px", padding: "4px 8px 4px 30px", boxShadow: "none" }}>
+                              <DS.Icon name="plus" size={15} color="var(--text-tertiary)" />
+                              <input value={v.ui?.composerText || ""} onChange={g.onComposerChange} onKeyDown={g.onComposerKey} autoFocus placeholder="Task title, then press Enter" aria-label={"New task in " + g.title} style={{ flex: "1", minWidth: "0", height: "32px", marginLeft: "24px", border: "none", outline: "none", background: "transparent", font: "var(--type-body-sm)", color: "var(--text-primary)" }} />
+                              <DS.Button variant="primary" size="sm" onClick={g.onComposerSave}>Add task</DS.Button>
+                              <DS.Button variant="subtle" size="sm" onClick={g.onComposerCancel}>Cancel</DS.Button>
+                            </div>
+                          ) : (
+                            <button type="button" onClick={g.onAdd} aria-label={"Add a task to " + g.title} className="tk-addrow">
+                              <DS.Icon name="plus" size={15} />Add task
+                            </button>
+                          )}
                         </div>
                       </section>
                     </Fragment>
@@ -264,12 +276,7 @@ export default function ScrBoard({ v }) {
                               </span>
                             </button>
                             <div style={{ position: "relative" }}>
-                              <button type="button" onClick={t.onOpen} title={t.tip} aria-label={t.tip + (t.barLabel ? ". " + t.barLabel : "")} className="tk-tlbar" style={{ position: "absolute", top: "50%", height: "24px", marginTop: "-12px", left: `calc(${t.left} + 2px)`, width: `calc(${t.width} - 3px)`, minWidth: "10px", borderRadius: "var(--radius-md)", border: `1px solid ${t.border ?? ''}`, background: t.bg, padding: "0 8px", cursor: "pointer", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left", font: "var(--type-label-sm)", color: "var(--text-primary)" }}>
-                                {t.outside ? null : t.barLabel}
-                              </button>
-                              {t.outside && t.barLabel ? (
-                                <span aria-hidden="true" style={{ position: "absolute", top: "50%", transform: "translateY(-50%)", ...(t.outside === "after" ? { left: `calc(${t.left} + ${t.width} + 6px)` } : { right: `calc(100% - ${t.left} + 6px)` }), font: "var(--type-label-sm)", color: "var(--text-secondary)", whiteSpace: "nowrap", pointerEvents: "none" }}>{t.barLabel}</span>
-                              ) : null}
+                              <TimelineBar t={t} />
                             </div>
                           </div>
                         </Fragment>

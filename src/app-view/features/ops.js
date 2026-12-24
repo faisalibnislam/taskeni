@@ -143,7 +143,7 @@ export function setDone(app, ids, done) {
     if (target && app.settlePlacements) app.settlePlacements(t);
     if (target && board && board.completionListId && app.S.lists[board.completionListId] && t.listId !== board.completionListId) {
       t.listId = board.completionListId;
-      t.order = Object.values(app.S.tasks).filter((x) => x.listId === board.completionListId).length;
+      t.order = app.endOf(board.completionListId);
     }
     stamp(app, t, target ? 'marked this complete' : 'reopened this task');
   }

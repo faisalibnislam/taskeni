@@ -6,11 +6,20 @@
  */
 import { DS } from '@/ds';
 
+// One day's column plus the space to the next (cell padding, borders and the gap between cells).
+const STEP = 'calc(100% + 26px)';
+
 function Event({ e }) {
+  // A row kept free, so a bar that crosses this day has its place.
+  if (e.gap) return <div aria-hidden="true" className="tk-calrow" />;
   const projected = /· projected$/.test(e.title);
+  const days = e.days || 1;
+  // A task over several days is one bar across them; an end that runs on past the week is cut square.
   return (
-    <div data-ctx={e.ctx} onPointerDown={e.onPointerDown} title={e.tooltip} style={{ touchAction: 'manipulation', borderRadius: 'var(--radius-sm)', outline: projected ? '1px dashed var(--border-strong)' : 'none', outlineOffset: -1 }}>
-      <DS.TaskEvent title={e.title} tone={e.tone} time={e.time} done={e.done} onClick={e.onOpen} />
+    <div className="tk-calrow" data-ctx={e.ctx} onPointerDown={e.onPointerDown} title={e.tooltip}
+      style={{ position: 'relative', zIndex: days > 1 ? 2 : undefined, width: days > 1 ? `calc(${days} * ${STEP} - 26px)` : '100%', touchAction: 'manipulation', borderRadius: 'var(--radius-sm)', outline: projected ? '1px dashed var(--border-strong)' : 'none', outlineOffset: -1 }}>
+      <DS.TaskEvent title={e.title} tone={e.tone} time={e.time} done={e.done} onClick={e.onOpen}
+        style={{ height: '100%', borderRadius: `${e.before ? 0 : 'var(--radius-md)'} ${e.after ? 0 : 'var(--radius-md)'} ${e.after ? 0 : 'var(--radius-md)'} ${e.before ? 0 : 'var(--radius-md)'}` }} />
     </div>
   );
 }
@@ -49,6 +58,8 @@ export function BoardCalendar({ v }) {
                     {cell.events.map((e, i) => <Event key={i} e={e} />)}
                     {cell.hasOverflow ? (
                       <button type="button" onClick={(e) => { e.stopPropagation(); cell.onExpand(); }} style={{ border: 'none', background: 'none', padding: '2px 4px', textAlign: 'left', font: 'var(--type-label-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>+{cell.overflow} more</button>
+                    ) : cell.canCollapse ? (
+                      <button type="button" onClick={(e) => { e.stopPropagation(); cell.onExpand(); }} style={{ border: 'none', background: 'none', padding: '2px 4px', textAlign: 'left', font: 'var(--type-label-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>Show less</button>
                     ) : null}
                   </div>
                 ))}

@@ -168,3 +168,19 @@ html[data-native-embed] { -webkit-tap-highlight-color: transparent; }
 .tk-daypick > button { height: 36px; padding: 0; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-default); color: var(--text-primary); font: var(--weight-medium) var(--text-xs)/1 var(--font-core); cursor: pointer; transition: var(--transition-control); }
 .tk-daypick > button:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
 .tk-daypick > button[aria-pressed="true"] { border-color: var(--surface-inverse); background: var(--surface-inverse); color: var(--text-inverse); }
+
+/* Calendar: every event row has the same height, so a bar keeps its line from day to day. */
+.tk-calrow { flex: 0 0 auto; height: 21px; }
+.tk-calrow > button { transition: filter var(--duration-fast) var(--ease-standard); }
+.tk-calrow > button:hover { filter: brightness(.96); }
+:root[data-theme="dark"] .tk-calrow > button:hover { filter: brightness(1.15); }
+/* "Add task" as the last row of a list. */
+.tk-addrow { display: flex; align-items: center; gap: 32px; width: 100%; height: 40px; padding: 0 16px 0 30px; border: none; background: transparent; color: var(--text-tertiary); font: var(--type-body-sm); text-align: left; cursor: pointer; transition: var(--transition-control); }
+.tk-addrow:hover, .tk-addrow:focus-visible { background: var(--surface-hover); color: var(--text-primary); }
+/* Timeline bars: an edge to pull at each end, shown while the bar is hovered or focused. */
+.tk-tlbar[data-dragging] { box-shadow: var(--shadow-card); z-index: 2; }
+.tk-tlgrip { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; touch-action: none; }
+.tk-tlgrip[data-side="start"] { left: 0; }
+.tk-tlgrip[data-side="end"] { right: 0; }
+.tk-tlgrip::after { content: ""; position: absolute; top: 6px; bottom: 6px; left: 3px; width: 2px; border-radius: 1px; background: currentColor; opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
+.tk-tlbar:hover .tk-tlgrip::after, .tk-tlbar:focus-visible .tk-tlgrip::after, .tk-tlbar[data-dragging] .tk-tlgrip::after { opacity: .45; }

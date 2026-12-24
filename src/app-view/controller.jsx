@@ -349,7 +349,7 @@ export default class TaskeniApp extends React.Component {
   }
   addTask(boardId, listId, title, quiet, extra) {
     const T = this.T; const id = T.uid('t');
-    const order = Object.values(this.S.tasks).filter((t) => t.listId === listId).length;
+    const order = this.endOf(listId);
     const meId = this.S.session.userId;
     this.S.tasks[id] = Object.assign({
       id, key: this.nextKey(), boardId, listId, order, title: title,
@@ -438,7 +438,7 @@ export default class TaskeniApp extends React.Component {
       this.settlePlacements(t);
       if (!to) return;
       t.listId = to.id;
-      t.order = this.columnCards(to.id).length;
+      t.order = this.endOf(to.id);
       this.logAct(t, 'moved this to ' + to.name);
     });
     if (to) this.pushToast({ tone: 'success', title: 'Completed and moved to ' + to.name, undo: true, undoAction: undo, actionLabel: 'Change list', onAction: () => this.openCompletionPicker(board) });
@@ -455,10 +455,17 @@ export default class TaskeniApp extends React.Component {
     copy.coverAttachmentId = null;
     copy.done = false; copy.completedAt = null;
     copy.seriesId = null; copy.occurrenceDate = null;
-    copy.order = Object.values(this.S.tasks).filter((x) => x.listId === t.listId).length;
+    copy.order = this.endOf(t.listId);
     this.S.tasks[copy.id] = copy;
     this.touch();
     this.pushToast({ tone: 'success', title: 'Task duplicated' });
+  }
+  toggleFollow(t) {
+    const me = this.S.session.userId;
+    const on = (t.followers || []).indexOf(me) >= 0;
+    t.followers = on ? t.followers.filter((id) => id !== me) : (t.followers || []).concat([me]);
+    this.touch();
+    this.pushToast({ title: on ? 'You won’t get updates on this task' : 'You’ll get updates on this task' });
   }
   archiveTask(id) {
     const t = this.S.tasks[id]; if (!t) return;
@@ -834,6 +841,9 @@ export default class TaskeniApp extends React.Component {
     const own = Object.values(S.tasks).filter((t) => t.boardId === b.id);
     return own.concat(this.livePlacements((p) => p.boardId === b.id).map((p) => this.placedView(S.tasks[p.taskId], p)));
   }
+  /* The place after the last card in a column. Not the number of cards: taking one out of the middle
+     leaves a gap, and counting would then put a new task above the last ones. */
+  endOf(listId) { const cards = this.columnCards(listId); return cards.length ? Math.floor(cards[cards.length - 1].order) + 1 : 0; }
   /* The cards in one column, in order: the board's own tasks and tasks placed there share one order. */
   columnCards(listId) {
     const S = this.S;
@@ -847,7 +857,7 @@ export default class TaskeniApp extends React.Component {
     for (const p of this.placementsOf(t.id)) {
       const b = S.boards[p.boardId];
       if (!b || !b.completionListId || !S.lists[b.completionListId] || p.listId === b.completionListId) continue;
-      p.order = this.columnCards(b.completionListId).length;
+      p.order = this.endOf(b.completionListId);
       p.listId = b.completionListId;
       p.listEnteredAt = Date.now();
     }
@@ -871,7 +881,7 @@ export default class TaskeniApp extends React.Component {
     if (!t || !b || !l || t.boardId === boardId || this.placementOf(id, boardId)) return false;
     if (!S.placements) S.placements = {};
     const pid = this.T.uid('pl');
-    S.placements[pid] = { id: pid, taskId: id, boardId, listId, order: this.columnCards(listId).length, createdBy: S.session.userId, createdAt: Date.now(), listEnteredAt: Date.now() };
+    S.placements[pid] = { id: pid, taskId: id, boardId, listId, order: this.endOf(listId), createdBy: S.session.userId, createdAt: Date.now(), listEnteredAt: Date.now() };
     return true;
   }
   unplaceTask(pid) {
@@ -1217,7 +1227,7 @@ export default class TaskeniApp extends React.Component {
     // A row as wide as the page lifts as an ordinary card, held near its top left corner.
     const wide = kind === 'task' && r.width > 420;
     this._press = {
-      kind, id, listId, fromISO: fromISO || null, started: false, moved: 0,
+      kind, id, listId, fromISO: fromISO ? (this.dayAt(e.clientX, e.clientY) || { getAttribute: () => fromISO }).getAttribute('data-drop-date') : null, started: false, moved: 0,
       startX: e.clientX, startY: e.clientY,
       grabDX: wide ? 24 : e.clientX - r.left, grabDY: wide ? 18 : e.clientY - r.top,
       w: wide ? 296 : r.width, h: r.height, origin: { left: r.left, top: r.top },
@@ -1264,10 +1274,12 @@ export default class TaskeniApp extends React.Component {
     if (changed) this.snapshotCards();
     this.setState({ drag: Object.assign({}, d, next, hit) });
   }
+  dayAt(x, y) { return document.elementsFromPoint(x, y).find((n) => n.hasAttribute('data-drop-date')) || null; }
   hitTest(x, y, p) {
     const el = document.elementFromPoint(x, y);
     if (!el || !el.closest) return { listId: p.kind === 'task' ? this.state.drag.listId : null, index: this.state.drag.index, dateISO: null };
-    const dateEl = el.closest('[data-drop-date]');
+    // A bar can lie over several days: the day is the cell under the pointer, not the one the bar starts in.
+    const dateEl = this.dayAt(x, y) || el.closest('[data-drop-date]');
     if (dateEl && p.kind === 'task') return { listId: this.state.drag.listId, index: this.state.drag.index, dateISO: dateEl.getAttribute('data-drop-date') };
     const listEl = el.closest('[data-drop-list]');
     if (!listEl) return { listId: this.state.drag.listId, index: this.state.drag.index, dateISO: null };
@@ -1793,7 +1805,8 @@ export default class TaskeniApp extends React.Component {
         id: l.id, isOver: l.isOver, canDrag: (ui.boardSort || 'manual') === 'manual',
         title: l.name, count: l.cards.length, total: l.total, totalTip: l.totalTip,
         rows: (ui.boardSort || 'manual') === 'manual' ? l.cards : this.sortTasks(shown.filter((t) => t.listId === l.id), ui.boardSort).map((t) => this.cardVM(t)),
-        empty: l.cards.length === 0, emptyText: l.emptyText, onAdd: l.onAdd,
+        empty: l.cards.length === 0, emptyText: l.emptyText.replace('Drag a card here or add one.', 'Drag a task here or add one.'), onAdd: l.onAdd,
+        composing: l.composing, onComposerChange: l.onComposerChange, onComposerKey: l.onComposerKey, onComposerSave: l.onComposerSave, onComposerCancel: l.onComposerCancel,
       })),
       members: b.memberIds.map((id) => this.member(id)).filter(Boolean),
       memberOptions: (S.workspaces[b.wsId] || {}).memberIds.map((id) => this.member(id)).filter(Boolean),
@@ -2288,6 +2301,7 @@ export default class TaskeniApp extends React.Component {
     if (!t) return base;
     const b = S.boards[t.boardId];
     const list = S.lists[t.listId];
+    const following = (t.followers || []).indexOf(S.session.userId) >= 0;
     const ws = S.workspaces[b.wsId];
     const creator = S.users[t.createdBy] || { name: 'Someone', color: 'gray' };
     const series = t.seriesId ? S.series[t.seriesId] : null;
@@ -2587,6 +2601,7 @@ export default class TaskeniApp extends React.Component {
         return { id: a.id, name: u.name, color: u.color, src: u.avatar || null, text: a.text, when: T.relTime(a.at, this.nowMs()) };
       }),
       headerActions: this.el('span', { style: { display: 'inline-flex', gap: 8 } }, [
+        this.el('Button', { key: 'f', iconLeft: following ? 'check' : 'eye', variant: 'subtle', size: 'sm', 'aria-pressed': following, title: following ? 'You get its updates in your Inbox. Click to stop.' : 'Get its comments and changes in your Inbox', onClick: () => this.toggleFollow(t) }, following ? 'Following' : 'Follow'),
         this.el('IconButton', { key: 'l', icon: 'link', label: 'Copy link', variant: 'subtle', size: 'sm', onClick: () => this.copyLink(t) }),
         this.el('DropdownMenu', { key: 'm', align: 'right', width: 232, onSelect: (it) => { if (it.onSelect) it.onSelect(); }, items: this.taskMenu(t), trigger: this.el('IconButton', { icon: 'ellipsis', label: 'Task actions', variant: 'subtle', size: 'sm' }) }),
       ]),
@@ -2843,14 +2858,35 @@ export default class TaskeniApp extends React.Component {
     const cells = mode === 'week' ? T.weekGrid(anchor, ws) : T.monthGrid(aD.getFullYear(), aD.getMonth(), ws);
     const expanded = ui.calExpanded || null;
     const limit = mode === 'week' ? 8 : 3;
+    const lanes = {}; // iso → the rows of that day, top to bottom; a row can be empty
+    for (let w = 0; mode !== 'agenda' && w < cells.length; w += 7) {
+      const week = cells.slice(w, w + 7);
+      const first = week[0]; const last = week[6];
+      const startOf = (t) => (t.startDate && t.startDate <= t.dueDate ? t.startDate : t.dueDate);
+      const len = (t) => Math.round((T.fromISO(t.dueDate) - T.fromISO(startOf(t))) / 864e5);
+      const rows = [];
+      dated.filter((t) => startOf(t) <= last && t.dueDate >= first)
+        .sort((x, y) => startOf(x).localeCompare(startOf(y)) || len(y) - len(x) || (x.dueTime || '').localeCompare(y.dueTime || '') || x.title.localeCompare(y.title))
+        .forEach((t) => {
+          const a = Math.max(0, week.indexOf(startOf(t))); const z = t.dueDate > last ? 6 : week.indexOf(t.dueDate);
+          let row = rows.findIndex((used) => used.slice(a, z + 1).every((x) => !x));
+          if (row < 0) row = rows.push(new Array(7).fill(null)) - 1;
+          for (let i = a; i <= z; i++) rows[row][i] = { t, days: i === a ? z - a + 1 : 0, before: startOf(t) < first, after: t.dueDate > last };
+        });
+      week.forEach((iso, i) => { lanes[iso] = rows.map((row) => row[i]); while (lanes[iso].length && !lanes[iso][lanes[iso].length - 1]) lanes[iso].pop(); });
+    }
     const cellVM = (iso) => {
       const d = T.fromISO(iso);
       const outside = mode === 'month' && d.getMonth() !== aD.getMonth();
       const today = iso === S.demoDate;
       const selected = ui.calSelected === iso;
-      const real = this.tasksOnDate(dated, iso).map((t) => {
+      const real = (lanes[iso] || []).map((x) => {
+        if (!x) return { gap: true };
+        if (!x.days) return { gap: true, busy: true };
+        const t = x.t;
         const cv = this.cardVM(t);
         return {
+          days: x.days, before: x.before, after: x.after,
           ctx: 'task:' + t.id, title: t.title, tone: this.eventTone(t, false), time: t.dueTime ? T.fmtTime(t.dueTime).replace(':00', '') : '',
           done: t.done, tooltip: t.title + (t.seriesId ? ' · recurring occurrence' : '') + (t.dueDate < S.demoDate && !t.done ? ' · overdue' : '') + ' · drag to another date to reschedule',
           onOpen: this.guardClick(() => this.openTask(t)),
@@ -2863,11 +2899,16 @@ export default class TaskeniApp extends React.Component {
         onOpen: () => this.pushToast({ title: 'Created ' + T.LOOKAHEAD_DAYS + ' days before it’s due' }),
         onPointerDown: () => {},
       }));
-      const evs = real.concat(proj);
-      const show = expanded === iso ? evs : evs.slice(0, limit);
+      // Future repeats fill the day's free rows, then go below.
+      const evs = real.slice();
+      proj.forEach((p) => { const free = evs.findIndex((x) => x.gap && !x.busy); if (free >= 0) evs[free] = p; else evs.push(p); });
+      // Opening "+2 more" opens the whole week, so a bar never runs over a day that shows less.
+      const open = expanded && cells.indexOf(expanded) >= 0 && Math.floor(cells.indexOf(expanded) / 7) === Math.floor(cells.indexOf(iso) / 7);
+      const show = open ? evs : evs.slice(0, limit);
+      const hidden = open ? 0 : evs.slice(limit).filter((x) => !x.gap || x.busy).length;
       return {
         iso, day: d.getDate(), events: show,
-        overflow: Math.max(0, evs.length - show.length), hasOverflow: evs.length > show.length,
+        overflow: hidden, hasOverflow: hidden > 0, canCollapse: open && expanded === iso && evs.length > limit,
         bg: selected ? 'var(--surface-accent-subtle)' : outside ? 'var(--surface-subtle)' : 'var(--surface-default)',
         bd: selected ? 'var(--border-accent)' : today ? 'var(--border-accent)' : 'var(--border-subtle)',
         numBg: today ? 'var(--surface-inverse)' : 'transparent',
@@ -3107,6 +3148,31 @@ export default class TaskeniApp extends React.Component {
   }
 
   /* ───────── my tasks ───────── */
+  /* "Reschedule" beside Overdue: one new due date for all of them, undone in one step. */
+  overdueMenu(tasks) {
+    const T = this.T; const today = this.S.demoDate;
+    const dow = T.fromISO(today).getDay();
+    const monday = T.addDays(today, ((8 - dow) % 7) || 7);
+    const all = (iso) => {
+      const undo = this.undoable('Reschedule ' + tasks.length + (tasks.length === 1 ? ' task' : ' tasks'), () => tasks.forEach((t) => {
+        t.dueDate = iso;
+        this.logAct(t, 'moved the due date to ' + T.fmtLong(iso));
+      }));
+      this.pushToast({ tone: 'success', title: tasks.length + (tasks.length === 1 ? ' task' : ' tasks') + ' now due ' + (iso === today ? 'today' : T.fmtLong(iso)), undo: true, undoAction: undo });
+    };
+    return [
+      { section: tasks.length === 1 ? 'Move it to' : 'Move all ' + tasks.length + ' to' },
+      { label: 'Today', icon: 'calendar', shortcut: T.fmtShort(today), onSelect: () => all(today) },
+      { label: 'Tomorrow', icon: 'calendar', shortcut: T.fmtShort(T.addDays(today, 1)), onSelect: () => all(T.addDays(today, 1)) },
+      { label: 'Next Monday', icon: 'calendar', shortcut: T.fmtShort(monday), onSelect: () => all(monday) },
+      { separator: true },
+      { label: 'Pick a date…', icon: 'calendar-days', onSelect: () => this.openDialog(() => ({
+        kind: 'setdate', title: 'New due date', width: 348,
+        footerButtons: [{ label: 'Cancel', variant: 'subtle', onClick: () => this.closeDialog() }],
+        fields: [{ type: 'date', value: null, onPick: (iso) => { this.closeDialog(); all(iso); } }],
+      })) },
+    ];
+  }
   myVM() {
     const T = this.T; const S = this.S; const ui = this.state.ui; const me = this.me;
     const boards = T.visibleBoards(S, me.id).filter((b) => !b.archived);
@@ -3123,7 +3189,7 @@ export default class TaskeniApp extends React.Component {
       { title: 'Upcoming', rows: srt(open.filter((t) => t.dueDate && t.dueDate > S.demoDate)) },
       { title: 'No due date', rows: srt(open.filter((t) => !t.dueDate)) },
       { title: 'Completed', rows: mine.filter((t) => t.done).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0)) },
-    ].filter((g) => g.rows.length).map((g) => ({ title: g.title, count: g.rows.length, rows: g.rows.map((t) => this.cardVM(t)) }));
+    ].filter((g) => g.rows.length).map((g) => ({ title: g.title, count: g.rows.length, rows: g.rows.map((t) => this.cardVM(t)), reschedule: g.title === 'Overdue' ? this.overdueMenu(g.rows) : null }));
     const agendaDays = [];
     for (let i = -7; i < 28; i++) {
       const iso = T.addDays(S.demoDate, i);
@@ -4814,7 +4880,7 @@ export default class TaskeniApp extends React.Component {
     const inRange = dated.filter((t) => { const s0 = t.startDate || t.dueDate; const e0 = t.dueDate || t.startDate; return e0 >= start && s0 <= end; })
       .sort((x, y) => (x.startDate || x.dueDate).localeCompare(y.startDate || y.dueDate));
     const idx = (iso) => Math.round((T.fromISO(iso) - T.fromISO(start)) / 864e5);
-    const ti = idx(S.demoDate);
+    const guest = T.roleOf(S, S.session.userId) === 'guest';
     const wd = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
     return {
       range: T.fmtLong(start) + ' – ' + T.fmtLong(end),
@@ -4825,22 +4891,35 @@ export default class TaskeniApp extends React.Component {
       onToday: () => this.setUI({ tlStart: T.addDays(S.demoDate, -7) }),
       days: days.map((d) => { const dt = T.fromISO(d); const today = d === S.demoDate; const we = dt.getDay() === 0 || dt.getDay() === 6; return { wd: wd[dt.getDay()], n: String(dt.getDate()), color: today ? 'var(--text-inverse)' : 'var(--text-primary)', today, weekend: we, bg: we ? 'var(--surface-muted)' : 'transparent' }; }),
       rows: inRange.map((t) => {
-        const s0 = Math.max(0, idx(t.startDate || t.dueDate)); const e0 = Math.min(N - 1, idx(t.dueDate || t.startDate));
+        const from = idx(t.startDate || t.dueDate); const until = idx(t.dueDate || t.startDate);
+        const s0 = Math.max(0, from); const e0 = Math.min(N - 1, until);
+        const shifted = (a, b2) => [T.addDays(t.startDate || t.dueDate, a), T.addDays(t.dueDate || t.startDate, b2)];
         const overdue = t.dueDate && t.dueDate < S.demoDate && !t.done;
         return {
           ctx: 'task:' + t.id, title: t.title, meta: (S.lists[t.listId] || {}).name || '',
-          left: (s0 / N * 100) + '%', width: ((e0 - s0 + 1) / N * 100) + '%',
+          start: from, end: until,
+          onDates: guest ? null : (a, b2) => { const [sd, dd] = shifted(a, b2); this.setDates(t, sd, dd); },
+          datesLabel: (a, b2) => { const [sd, dd] = shifted(a, b2); return sd === dd ? T.fmtShort(dd) : T.fmtShort(sd) + ' – ' + T.fmtShort(dd); },
           bg: t.done ? 'var(--tk-soft-green, #BEDC8C)' : overdue ? 'light-dark(' + PALETTE.coral + ', var(--red-100))' : 'light-dark(var(--tk-hero), #45504B)',
           border: t.done ? PALETTE.greenInk : overdue ? PALETTE.coralInk : 'light-dark(rgba(28,28,25,.14), rgba(238,242,239,.16))',
           barLabel: (t.assigneeIds || []).map((id) => ((S.users[id] || {}).name || '').split(' ')[0]).filter(Boolean).join(', '),
           // Under three days a name doesn't fit inside the bar: it sits beside it (before it at the right edge).
           outside: e0 - s0 < 2 ? (e0 > N - 5 ? 'before' : 'after') : null,
           tip: t.title + ' · ' + (t.startDate ? T.fmtShort(t.startDate) + ' – ' : '') + (t.dueDate ? T.fmtShort(t.dueDate) : ''),
-          todayLeft: 'calc(' + (ti / N * 100) + '% + ' + (100 / N / 2) + '% )', todayOpacity: ti >= 0 && ti < N ? 0.5 : 0,
           onOpen: () => this.openTask(t),
         };
       }),
     };
+  }
+  /* Both dates at once (dragging a bar in the Timeline). A one-day task keeps no start date. */
+  setDates(t, start, due) {
+    const T = this.T;
+    const undo = this.undoable('Reschedule ' + t.title, () => {
+      t.startDate = start < due || t.startDate ? start : null;
+      t.dueDate = due;
+      this.logAct(t, 'moved the due date to ' + T.fmtLong(due));
+    });
+    this.pushToast({ tone: 'success', title: (start < due ? T.fmtShort(start) + ' – ' : 'Due ') + T.fmtLong(due), undo: true, undoAction: undo });
   }
   sortTasks(arr, key) {
     const P = { urgent: 0, high: 1, medium: 2, low: 3 };
