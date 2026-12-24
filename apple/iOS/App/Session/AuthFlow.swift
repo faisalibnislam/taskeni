@@ -69,8 +69,17 @@ struct AuthFlow: View {
         .background(TK.surfacePage.ignoresSafeArea())
         .task(id: InviteLink.shared.token) {
             guard let token = InviteLink.shared.token else { invite = nil; return }
-            let preview = (try? await model.auth.run("query", "account:invitationPreview", ["token": .string(token)])).flatMap(InvitePreview.init)
-            guard !Task.isCancelled, let preview, preview.status == "pending" else { return }
+            let answer: JSONValue
+            do { answer = try await model.auth.run("query", "account:invitationPreview", ["token": .string(token)]) } catch {
+                if !Task.isCancelled { self.error = "Couldn't open the invitation. Check your connection, then open the link again." }
+                return
+            }
+            guard !Task.isCancelled else { return }
+            guard let preview = InvitePreview(answer), preview.status == "pending" else {
+                InviteLink.shared.clear()
+                error = "That invitation is no longer valid. Ask the workspace owner to send a new one."
+                return
+            }
             invite = preview
             if email.isEmpty { email = preview.email }
             if step == .signin { go(.signup) }

@@ -43,14 +43,15 @@ struct InvitePreview: Equatable {
     }
 }
 
-/// Shows an opened invite link over the app or the sign-in screen, and again once signed in.
+/// Shows an opened invite link over the app, and again once signed in.
 struct InviteLinkPresenter: ViewModifier {
     let model: AppModel
     @State private var link = InviteLink.shared
 
     func body(content: Content) -> some View {
         // Read here, not only inside the binding, so a link opened later is noticed.
-        let shown = link.showing && link.token != nil
+        // Signed out, the sign-up form itself is about the invitation (AuthFlow).
+        let shown = link.showing && link.token != nil && model.route == .app
         content
             .sheet(isPresented: Binding(get: { shown }, set: { link.showing = $0 })) {
                 if let token = link.token { InviteLinkDialog(model: model, token: token) }
