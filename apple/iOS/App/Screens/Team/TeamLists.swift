@@ -54,7 +54,7 @@ struct TeamTasksSheet: View {
                 if overdue > 0 { stat(overdue, "overdue", danger: true) }
                 if done > 0 { stat(done, "done") }
                 if boards > 1 {
-                    TKSegmented(options: [(false, "All", nil), (true, "By board", nil)], selection: $grouped, size: .sm).flex(trailing: true)
+                    TKSegmented(options: [(false, "All", nil), (true, "By board", nil)], selection: $grouped, size: .sm).teamFlex(trailing: true)
                 }
             }
             .padding(.bottom, 16)

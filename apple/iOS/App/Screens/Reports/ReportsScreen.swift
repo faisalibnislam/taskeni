@@ -28,9 +28,9 @@ struct ReportsScreen: View {
         Page {
             TeamFlex(alignment: .bottom) {
                 Text("Reports").tkLine(PageTitle.type(width)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: .infinity, alignment: .leading).flex(basis: 260, grow: 1)
+                    .frame(maxWidth: .infinity, alignment: .leading).teamFlex(basis: 260, grow: 1)
                 if allowed {
-                    TKSegmented(options: [(.overview, "Overview", nil), (.timesheet, "Timesheet", nil)], selection: $tab, size: .sm, fullWidth: true).flex(basis: 280)
+                    TKSegmented(options: [(.overview, "Overview", nil), (.timesheet, "Timesheet", nil)], selection: $tab, size: .sm, fullWidth: true).teamFlex(basis: 280)
                 }
             }
             .padding(.bottom, 20)
@@ -58,13 +58,13 @@ struct ReportsScreen: View {
             .map { $0.string("name").trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && seen.insert($0).inserted }.teamSorted { $0.teamCompare($1) }
         // The row is filled: the period switch and the three filters share it; Refresh sits at the end.
         return TeamFlex {
-            TKSegmented(options: [(4, "4 weeks", nil), (12, "12 weeks", nil), (26, "26 weeks", nil)], selection: $weeks, size: .sm, fullWidth: true).flex(basis: 240, grow: 1)
+            TKSegmented(options: [(4, "4 weeks", nil), (12, "12 weeks", nil), (26, "26 weeks", nil)], selection: $weeks, size: .sm, fullWidth: true).teamFlex(basis: 240, grow: 1)
             TeamSelect(options: [.init(id: "all", label: "All boards")] + boards.map { .init(id: $0.id, label: $0.string("name"), board: $0) }, value: board, label: "Board") { board = $0; label = "any" }
-                .flex(basis: 170, grow: 1)
+                .teamFlex(basis: 170, grow: 1)
             TeamSelect(options: [.init(id: "any", label: "Anyone")] + people.map { .init(id: $0.0, label: $0.1) }, value: person, label: "Person") { person = $0 }
-                .flex(basis: 150, grow: 1)
+                .teamFlex(basis: 150, grow: 1)
             TeamSelect(options: [.init(id: "any", label: "Any label")] + labels.map { .init(id: $0, label: $0) }, value: label, label: "Label") { label = $0 }
-                .flex(basis: 150, grow: 1)
+                .teamFlex(basis: 150, grow: 1)
             TKButton("Refresh", icon: "repeat", variant: .subtle, size: .sm) { now = Clock.nowMs.rounded(); retry += 1 }
         }
         .padding(.bottom, 20)
@@ -202,7 +202,7 @@ struct ReportCardHead<Actions: View>: View {
                 TeamTitle(title)
                 if let text { Text(text).tkLine(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading).flex(basis: 240, grow: 1)
+            .frame(maxWidth: .infinity, alignment: .leading).teamFlex(basis: 240, grow: 1)
             if Actions.self != EmptyView.self { actions }
         }
         .padding(.bottom, 16)

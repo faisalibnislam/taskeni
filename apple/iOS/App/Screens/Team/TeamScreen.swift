@@ -37,7 +37,7 @@ struct TeamScreen: View {
                 let x = ui.index(s)
                 TeamScopeBar(ui: ui).padding(.top, 16)
                 if let briefing { TeamBriefingCard(points: briefing) { self.briefing = nil }.padding(.top, 16) }
-                TKTabs(items: tabs(x), selection: $tab).padding(.top, 12).padding(.bottom, 16)
+                TKTabs(items: tabs(x), selection: $tab).padding(.top, 16).padding(.bottom, 16)
                 switch tab {
                 case .people:
                     TeamWatchlist(index: x, ranking: ui.ranking)

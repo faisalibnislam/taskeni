@@ -244,7 +244,7 @@ struct TKFieldBox: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .padding(.horizontal, padX)
+            .padding(.horizontal, padX + 1) // the 1 px border
             .frame(minHeight: height)
             .background(disabled ? TK.surfaceMuted : TK.surfaceDefault, in: .rect(cornerRadius: radius))
             .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(invalid ? TK.borderDanger : focused ? TK.accent : TK.borderDefault, lineWidth: 1))

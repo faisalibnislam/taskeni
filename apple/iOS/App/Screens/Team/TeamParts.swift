@@ -51,7 +51,7 @@ struct TeamGrid: Layout {
     }
 }
 
-/// CSS `display: flex; flex-wrap: wrap` with a flex basis per item (`.flex(basis:grow:)`): items
+/// CSS `display: flex; flex-wrap: wrap` with a flex basis per item (`.teamFlex(basis:grow:)`): items
 /// wrap by their basis, then share each line's spare width by `grow`.
 struct TeamFlex: Layout {
     var spacing: CGFloat = 12
@@ -115,7 +115,7 @@ struct TeamFlex: Layout {
 
 extension View {
     /// `flex: <grow> 1 <basis>` inside a `TeamFlex`.
-    func flex(basis: CGFloat? = nil, grow: CGFloat = 0, maxWidth: CGFloat? = nil, trailing: Bool = false) -> some View {
+    func teamFlex(basis: CGFloat? = nil, grow: CGFloat = 0, maxWidth: CGFloat? = nil, trailing: Bool = false) -> some View {
         layoutValue(key: TeamFlex.Item.self, value: TeamFlex.Item(basis: basis, grow: grow, maxWidth: maxWidth, trailing: trailing))
     }
 
@@ -184,23 +184,8 @@ struct TeamScroll<Content: View>: View {
 
 // MARK: text
 
-/// `tkFont` with the web's exact line box: CSS puts half the leading above the first line and below
-/// the last, SwiftUI only between lines, so stacked rows drift without it.
-private struct TeamLine: ViewModifier {
-    let type: TKType
-    @ScaledMetric private var scale: CGFloat
-    /// Geist's own line height, per point of size.
-    private static let natural = (UIFont(name: TKType.Weight.regular.postScript, size: 100)?.lineHeight ?? 130) / 100
-
-    init(type: TKType) { self.type = type; _scale = ScaledMetric(wrappedValue: 1, relativeTo: type.relativeTo) }
-
-    func body(content: Content) -> some View {
-        content.tkFont(type).padding(.vertical, (type.lineHeight - Self.natural) * type.size / 2 * scale)
-    }
-}
-
 extension View {
-    func tkLine(_ type: TKType) -> some View { modifier(TeamLine(type: type)) }
+    func tkLine(_ type: TKType) -> some View { tkFont(type) }
 }
 
 /// A card's title (`h2`: type-section, uppercase).
@@ -265,9 +250,9 @@ struct TeamCardHead<Control: View>: View {
                 if let note { TeamMeta(note) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .flex(basis: 200, grow: 1)
+            .teamFlex(basis: 200, grow: 1)
             if Control.self != EmptyView.self {
-                if wide { control.flex(basis: 100_000, grow: 1) } else { control }
+                if wide { control.teamFlex(basis: 100_000, grow: 1) } else { control }
             }
         }
         .padding(.bottom, 16)

@@ -94,7 +94,7 @@ struct TeamBoardGrid: View {
         let rows = g.rows.filter { r in let n = r.person.name.lowercased(); return words.allSatisfy { n.contains($0) } }.teamSorted { Double($1.open - $0.open) }
         VStack(alignment: .leading, spacing: 0) {
             TeamCardHead("People × boards", note: "Open tasks", info: "Red corners have overdue work.") {
-                TKSearchField(placeholder: "Search \(g.rows.count) people", text: $query).flex(basis: 240)
+                TKSearchField(placeholder: "Search \(g.rows.count) people", text: $query).teamFlex(basis: 240)
             }
             if g.boards.isEmpty {
                 TeamEmpty("No open work on these boards.")

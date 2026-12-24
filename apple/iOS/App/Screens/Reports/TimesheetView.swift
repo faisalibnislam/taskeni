@@ -61,7 +61,7 @@ struct TimesheetView: View {
             }
             .fixedSize()
             TeamSelect(options: [.init(id: "all", label: "All boards")] + boards.map { .init(id: $0.id, label: $0.string("name"), board: $0) }, value: board, label: "Board") { board = $0; pick = nil }
-                .flex(basis: 170, grow: 1, maxWidth: 280, trailing: true)
+                .teamFlex(basis: 170, grow: 1, maxWidth: 280, trailing: true)
         }
         .padding(.bottom, 20)
     }

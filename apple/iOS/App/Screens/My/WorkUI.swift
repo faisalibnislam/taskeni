@@ -43,36 +43,16 @@ final class WorkUI {
     }
 }
 
-/// Text on the web's metrics. The size stays exact at every text size (`Font.custom(relativeTo:)`
-/// rounds 10.5 to 11), and each line is as tall as the CSS line-height with the glyphs centred in it,
-/// where Geist's own line (1.3) is taller than most of the web's.
-private struct WorkType: ViewModifier {
-    let type: TKType
-    let plain: Bool
-    @ScaledMetric private var hundred: CGFloat
-
-    init(_ type: TKType, plain: Bool = false) {
-        self.type = type
-        self.plain = plain
-        _hundred = ScaledMetric(wrappedValue: 100, relativeTo: type.relativeTo)
-    }
-
-    func body(content: Content) -> some View {
-        let size = type.size * hundred / 100
-        let text = content.font(.custom(type.weight.postScript, fixedSize: size)).tracking(type.tracking * size)
-        if plain { text } else { text.lineHeight(.multiple(factor: type.lineHeight)).offset(y: size * (type.lineHeight - 1.3) / 2) }
-    }
-}
-
 extension View {
-    func workFont(_ type: TKType, line: CGFloat? = nil) -> some View {
-        var t = type
-        if let line { t.lineHeight = line }
-        return modifier(WorkType(t))
-    }
+    /// `tkFont`, with an optional line-height.
+    func workFont(_ type: TKType, line: CGFloat? = nil) -> some View { tkFont(type, line: line ?? type.lineHeight) }
 
-    /// The same exact size on Geist's own line, for a control's icon and text centred together.
-    func workControl(_ type: TKType) -> some View { modifier(WorkType(type, plain: true)) }
+    /// A control's text: Geist's own line, for an icon and text centred together.
+    func workControl(_ type: TKType) -> some View {
+        var t = type
+        t.plain = true
+        return tkFont(t)
+    }
 }
 
 /// CSS `display: flex; flex-wrap: wrap`: items keep their ideal width, or start at `flex(basis:)`

@@ -199,7 +199,7 @@ struct TeamGlanceRow: View {
                 TKBoardIcon(board: row.board, size: .sm)
                 Text(name).tkLine(TKType.label.with(size: 13)).foregroundStyle(TK.textPrimary).lineLimit(1)
                 if let health { TeamPill(health.status, text: health.open > 0 ? health.status.label : "All done").accessibilityHint(Text(health.why.joined(separator: ", "))) }
-                Color.clear.frame(height: 1).flex(basis: 0, grow: 1)
+                Color.clear.frame(height: 1).teamFlex(basis: 0, grow: 1)
                 if !row.week.done.isEmpty || !row.week.slipped.isEmpty { TeamMeta("This week") }
                 chip(row.week.done, "done", TK.textSuccess, TK.surfaceSuccessSubtle)
                 chip(row.week.slipped, "missed", TK.textDanger, TK.surfaceDangerSubtle)

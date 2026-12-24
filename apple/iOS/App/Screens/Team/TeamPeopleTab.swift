@@ -24,7 +24,7 @@ struct TeamPeopleCard: View {
         VStack(alignment: .leading, spacing: 0) {
             TeamCardHead("People", note: "Tasks due in the last " + TeamPeriod.label(days),
                          info: "Each person’s own tasks: how many were finished on time, and what is overdue now. Tasks with no due date don’t count.") {
-                if records.count > 8 { TKSearchField(placeholder: "Search \(records.count) people", text: $query).flex(basis: 240) }
+                if records.count > 8 { TKSearchField(placeholder: "Search \(records.count) people", text: $query).teamFlex(basis: 240) }
             }
             if let why = ranking.failure {
                 TKErrorState(title: "Couldn’t load the track record", description: why, action: ("Try again", retry))

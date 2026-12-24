@@ -63,7 +63,7 @@ struct PersonScreen: View {
                     .tkLine(.bodySm).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .flex(basis: 260, grow: 1)
+            .teamFlex(basis: 260, grow: 1)
             TeamPeriodSwitch(ui: ui)
         }
         .padding(.bottom, 16)
@@ -168,7 +168,7 @@ struct TeamRecordCard: View {
         }
         .padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).teamRow()
         .accessibilityElement(children: .combine)
-        .flex(basis: 140, grow: 1)
+        .teamFlex(basis: 140, grow: 1)
     }
 }
 
@@ -188,7 +188,7 @@ struct TeamOpenWork: View {
             let tabs = TKSegmented(options: [("open", "All \(n("open"))", nil), ("overdue", "Overdue \(n("overdue"))", nil), ("blocked", "Blocked \(n("blocked"))", nil), ("nodate", "No date \(n("nodate"))", nil)],
                                    selection: $filter, size: .sm)
             TeamFlex {
-                TeamTitle("Open work").frame(maxWidth: .infinity, alignment: .leading).flex(basis: 0, grow: 1)
+                TeamTitle("Open work").frame(maxWidth: .infinity, alignment: .leading).teamFlex(basis: 0, grow: 1)
                 // Wider than the card (large text): it scrolls.
                 ViewThatFits(in: .horizontal) { tabs; ScrollView(.horizontal) { tabs }.scrollIndicators(.hidden) }
             }
