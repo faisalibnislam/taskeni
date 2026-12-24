@@ -68,7 +68,7 @@ struct BoardHeader: View {
             .frame(maxWidth: 640).padding(.top, 12)
         } else {
             Button(action: editDescription) {
-                Text(d.isEmpty ? "Add a description so people know what belongs here." : d).boardText(.bodySm).foregroundStyle(TK.textPrimary)
+                Text(d.isEmpty ? "Add a description so people know what belongs here." : d).tkFont(.bodySm).foregroundStyle(TK.textPrimary)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 680, alignment: .leading)
             }
             .buttonStyle(.plain).padding(.top, 8).accessibilityHint(Text("Edit description"))
@@ -158,7 +158,7 @@ struct BoardHeader: View {
             }
             Section {
                 BoardMenuButton("Archive board", "folder", role: .destructive) {
-                    model.confirm = TKConfirm(title: "Archive this board?", message: b.string("name") + " leaves the boards list. You can restore it from All boards → Archived.", action: "Archive board") {
+                    model.menus.confirm = TKConfirm(title: "Archive this board?", message: b.string("name") + " leaves the boards list. You can restore it from All boards → Archived.", action: "Archive board") {
                         router.go(.boards)
                         engine.archiveBoard(id, toasts: toasts)
                     }

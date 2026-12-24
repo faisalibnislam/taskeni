@@ -162,7 +162,7 @@ enum BoardTaskeniFile {
                 "createdAt": .num(now), "createdBy": .string(me), "updatedAt": .num(now), "estimate": t.num("estimate").map(JSONValue.num) ?? .null,
                 "timeLogs": .docs(t.docs("timeLogs").map { var l = $0; if let u = l.str("userId"), let p = person[u] { l["userId"] = .string(p) }; return l }), "timer": .null,
                 "parentId": ref("parentId"), "custom": .object(custom), "blockedBy": .strings(t.strings("blockedBy").compactMap { ids[$0] }), "reminder": t["reminder"] ?? .null,
-                "snoozedUntil": snooze > today && BoardSnooze.isISODate(snooze) && snooze <= T.addDays(today, 732) ? .string(snooze) : .null,
+                "snoozedUntil": snooze > today && BoardCal.isISODate(snooze) && snooze <= T.addDays(today, 732) ? .string(snooze) : .null,
             ])
         }
         for s in src.docs("series") {

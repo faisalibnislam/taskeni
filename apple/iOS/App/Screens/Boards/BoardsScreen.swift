@@ -96,14 +96,14 @@ struct BoardsScreen: View {
             }
             .padding(.bottom, 12)
             VStack(alignment: .leading, spacing: 8) {
-                Text(name).boardText(TKType(size: 14, weight: .medium, lineHeight: 1.35, relativeTo: .body)).foregroundStyle(TK.textPrimary)
-                Text(text.isEmpty ? "No description yet." : text).boardText(.bodySm).foregroundStyle(TK.textSecondary)
+                Text(name).tkFont(TKType(size: 14, weight: .medium, lineHeight: 1.35, relativeTo: .body)).foregroundStyle(TK.textPrimary)
+                Text(text.isEmpty ? "No description yet." : text).tkFont(.bodySm).foregroundStyle(TK.textSecondary)
                     .fixedSize(horizontal: false, vertical: true).frame(minHeight: 40, alignment: .topLeading)
             }
             .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 0)
             HStack(spacing: 12) {
-                Text("\(c.n) tasks · \(c.d) done" + (b.str("visibility") == "private" ? " · private" : "")).boardText(.meta).foregroundStyle(TK.textTertiary)
+                Text("\(c.n) tasks · \(c.d) done" + (b.str("visibility") == "private" ? " · private" : "")).tkFont(.meta).foregroundStyle(TK.textTertiary)
                 Spacer(minLength: 0)
                 TKAvatarGroup(people: members.map { ($0.string("name"), $0.str("avatar"), $0.str("color")) }, max: 4, size: .sm)
             }

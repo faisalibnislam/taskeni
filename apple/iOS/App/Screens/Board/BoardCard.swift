@@ -25,7 +25,7 @@ struct BoardCard: Identifiable {
         base = TaskVM(t, in: s, today: today)
         let list = s.lists[t.string("listId")]
         var chips: [(String, String, String)] = []
-        if BoardSnooze.isSnoozed(t, today: today) {
+        if WorkSnooze.isSnoozed(t, today) {
             let until = t.string("snoozedUntil")
             chips.append(("moon", "Until " + T.fmtShort(until), "Snoozed until \(T.fmtLong(until)). It comes back to the board then."))
         }
@@ -208,11 +208,6 @@ struct BoardRowView: View {
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(named: Text(t.done ? "Reopen" : "Complete"), onToggle)
     }
-}
-
-extension View {
-    /// Text in the web's line box: CSS gives a single line its full line-height, half above and half below.
-    func boardText(_ type: TKType) -> some View { tkFont(type).padding(.vertical, type.lineSpacing / 2) }
 }
 
 extension View {

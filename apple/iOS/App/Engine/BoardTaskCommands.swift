@@ -4,8 +4,6 @@ import TaskeniKit
 // MARK: one task on several boards (src/shared/placements.ts)
 
 extension Engine {
-    static let maxPlacements = 10
-
     /// A subtask lives inside its parent; one whose parent is gone counts as a task of its own again.
     static func isSubtask(_ s: AppState, _ t: Doc) -> Bool { t.str("parentId").map { s.tasks[$0] != nil } ?? false }
 
@@ -53,7 +51,7 @@ extension Engine {
     }
 
     /// Completing a task moves its cards on other boards into those boards' completion lists too.
-    static func settlePlacements(_ s: inout AppState, _ task: String) {
+    static func settleBoardPlacements(_ s: inout AppState, _ task: String) {
         for p in placements(s, of: task) {
             guard let done = s.boards[p.string("boardId")]?.str("completionListId"), s.lists[done] != nil, p.str("listId") != done else { continue }
             let count = boardColumn(s, done).count
@@ -62,15 +60,6 @@ extension Engine {
             s.placements[p.id]?["listEnteredAt"] = .nowMs
         }
     }
-
-    /// The board a link to the task opens on: its home, or (home private to me) one it's placed on.
-    static func linkBoard(_ s: AppState, _ t: Doc) -> String {
-        if let home = s.boards[t.string("boardId")], !home.bool("stub") { return home.id }
-        return placements(s, of: t.id).first?.str("boardId") ?? t.string("boardId")
-    }
-
-    /// "Also show on…" is part of Pro, and not for guests.
-    static func canPlace(_ s: AppState) -> Bool { BoardPlan(s.workspace).isPaid && !isGuest(s) }
 
     /// `unplaceTask`.
     func unplace(_ placementId: String, toasts: Toasts) {
@@ -90,12 +79,6 @@ extension Engine {
             undo()
             toasts?.push(Toast(title: label.map { "Undone: " + $0 } ?? "Undone"))
         }
-    }
-
-    /// `finish` (features/ops.js): one change, a toast that says what happened, and Undo.
-    private func bulk(_ toasts: Toasts, _ title: String, description: String? = nil, _ change: (inout AppState) -> Void) {
-        let undo = undoable(title, change)
-        toasts.push(Toast(tone: .success, title: title, description: description, actionLabel: "Undo") { undo(toasts) })
     }
 
     private static func stamp(_ s: inout AppState, _ id: String, _ text: String?) {
@@ -166,7 +149,7 @@ extension Engine {
             s.tasks[id]?["done"] = .bool(!done)
             s.tasks[id]?["completedAt"] = done ? .null : .nowMs
             Engine.stamp(&s, id, done ? "reopened this task" : "marked this complete")
-            if !done { Engine.settlePlacements(&s, id) }
+            if !done { Engine.settleBoardPlacements(&s, id) }
             if let to {
                 let count = Engine.boardColumn(s, to.id).count
                 s.tasks[id]?["order"] = .num(count)
@@ -197,80 +180,7 @@ extension Engine {
         }
     }
 
-    /// `duplicateTask`.
-    func duplicateTask(_ id: String, toasts: Toasts) {
-        edit { s in
-            guard let t = s.tasks[id] else { return }
-            var c = t
-            let nid = UID.make("t")
-            c["id"] = .string(nid); c["key"] = .string(Engine.nextKey(&s)); c["title"] = .string(t.string("title") + " (copy)")
-            c["checklists"] = Engine.freshChecklists(t, keepDone: false)
-            c["attachments"] = Engine.freshAttachments(t)
-            c["coverAttachmentId"] = .null; c["done"] = false; c["completedAt"] = .null; c["seriesId"] = .null; c["occurrenceDate"] = .null
-            c["createdAt"] = .nowMs; c["updatedAt"] = .nowMs
-            c["order"] = .num(s.tasks.values.count { $0.str("listId") == t.str("listId") })
-            s.tasks[nid] = c
-            s.taskOrder[nid] = (s.taskOrder.values.max() ?? 0) + 1
-            Engine.logAct(&s, nid, "duplicated this from " + t.string("key"))
-        }
-        toasts.push(Toast(tone: .success, title: "Task duplicated"))
-    }
-
-    /// `archiveTask`, with Undo.
-    func archiveTask(_ id: String, toasts: Toasts) {
-        patchTask(id, ["archived": true], log: "archived this task")
-        toasts.push(Toast(title: "Task archived", actionLabel: "Undo") { [weak self] in
-            self?.patchTask(id, ["archived": false], log: "restored this task")
-            toasts.push(Toast(tone: .success, title: "Task restored"))
-        })
-    }
-
-    /// Takes tasks off the store (to Trash). A repeating occurrence is skipped, so it isn't made again.
-    private static func remove(_ s: inout AppState, _ ids: [String]) {
-        for id in ids {
-            guard let t = s.tasks[id] else { continue }
-            if let sid = t.str("seriesId"), var series = s.series[sid], let day = t.str("occurrenceDate") {
-                var made = series.doc("generated")
-                made[day] = nil
-                series["generated"] = .object(made)
-                series["skipped"] = .strings(series.strings("skipped") + [day])
-                s.series[sid] = series
-            }
-            s.tasks[id] = nil
-        }
-    }
-
-    /// `deleteTask`: to Trash for 30 days, with Undo.
-    func deleteTask(_ id: String, toasts: Toasts) {
-        guard let t = state.tasks[id] else { return }
-        let occurrence = t.str("seriesId").map { state.series[$0] != nil } ?? false && t.str("occurrenceDate") != nil
-        let undo = undoable("Delete task") { s in
-            Engine.remove(&s, [id])
-            s.notifications.removeAll { $0.str("taskId") == id }
-        }
-        toasts.push(Toast(title: "Moved to Trash",
-                          description: (occurrence ? "This one occurrence only; the schedule is unchanged. Restore it from" : "You can restore it from") + " Settings → Data & Trash for 30 days.",
-                          actionLabel: "Undo") { undo(toasts) })
-    }
-
     // MARK: task templates
-
-    /// `saveTemplate`.
-    func saveTaskTemplate(_ id: String, toasts: Toasts) {
-        edit { s in
-            guard let t = s.tasks[id], let b = s.boards[t.string("boardId")] else { return }
-            let subs = s.tasks.values.filter { $0.str("parentId") == id && !$0.bool("archived") }.sorted { ($0.num("createdAt") ?? 0) < ($1.num("createdAt") ?? 0) }
-            let tpl: Doc = [
-                "id": .string(UID.make("tt")), "name": t["title"] ?? "", "title": t["title"] ?? "", "description": .string(t.string("description")),
-                "priority": .string(t.string("priority", "none")), "labelIds": .strings(t.strings("labelIds")), "estimate": t["estimate"] ?? .null,
-                "custom": .object(t.doc("custom")),
-                "checklists": .docs(t.docs("checklists").map { ["title": $0["title"] ?? "", "items": .strings($0.docs("items").map { $0.string("text") })] }),
-                "subtasks": .strings(subs.map { $0.string("title") }),
-            ]
-            s.boards[b.id]?["templates"] = .docs(b.docs("templates") + [tpl])
-        }
-        toasts.push(Toast(tone: .success, title: "Template saved"))
-    }
 
     /// `useTemplate`: a task in the board's first list; returns its id.
     func useTaskTemplate(_ tpl: Doc, board: String, toasts: Toasts) -> String? {
@@ -291,204 +201,7 @@ extension Engine {
     }
 }
 
-// MARK: many tasks at once (features/ops.js)
-
 extension Engine {
-    func bulkAssignToMe(_ ids: [String], toasts: Toasts) {
-        let me = state.userId, ids = ids.filter { state.tasks[$0] != nil }
-        if ids.isEmpty { return }
-        let allMine = ids.allSatisfy { state.tasks[$0]?.strings("assigneeIds").contains(me) ?? false }
-        bulk(toasts, allMine ? "Unassigned you" : "Assigned to you") { s in
-            for id in ids {
-                let cur = s.tasks[id]?.strings("assigneeIds") ?? [], f = s.tasks[id]?.strings("followers") ?? []
-                if allMine { s.tasks[id]?["assigneeIds"] = .strings(cur.filter { $0 != me }) }
-                else if !cur.contains(me) {
-                    s.tasks[id]?["assigneeIds"] = .strings(cur + [me])
-                    if !f.contains(me) { s.tasks[id]?["followers"] = .strings(f + [me]) }
-                }
-                Engine.stamp(&s, id, allMine ? "unassigned themselves" : "assigned this to themselves")
-            }
-        }
-    }
-
-    /// Adds or removes one person on every task.
-    func bulkAssign(_ ids: [String], person: String, on: Bool, toasts: Toasts) {
-        bulk(toasts, "Assignees updated") { s in
-            for id in ids {
-                guard let t = s.tasks[id] else { continue }
-                let cur = t.strings("assigneeIds"), f = t.strings("followers"), added = on && !cur.contains(person)
-                s.tasks[id]?["assigneeIds"] = .strings(on ? (added ? cur + [person] : cur) : cur.filter { $0 != person })
-                if added && !f.contains(person) { s.tasks[id]?["followers"] = .strings(f + [person]) }
-                if added && person != s.userId { Engine.notify(&s, person, "assigned", t, "assigned you to") }
-                Engine.stamp(&s, id, "changed the assignees")
-            }
-        }
-    }
-
-    func bulkSetDue(_ ids: [String], _ iso: String?, toasts: Toasts) {
-        bulk(toasts, iso.map { "Due " + T.fmtShort($0) } ?? "Due date removed") { s in
-            for id in ids where s.tasks[id] != nil {
-                s.tasks[id]?["dueDate"] = .from(iso)
-                if iso == nil { s.tasks[id]?["dueTime"] = .null }
-                Engine.stamp(&s, id, iso.map { "set the due date to " + T.fmtLong($0) } ?? "removed the due date")
-            }
-        }
-    }
-
-    func bulkSnooze(_ ids: [String], until iso: String?, toasts: Toasts) {
-        let ids = ids.filter { state.tasks[$0] != nil }
-        if ids.isEmpty { return }
-        let what = ids.count > 1 ? "\(ids.count) tasks" : "Task"
-        bulk(toasts, iso.map { what + " snoozed until " + T.fmtShort($0) } ?? what + " unsnoozed") { s in
-            for id in ids {
-                s.tasks[id]?["snoozedUntil"] = .from(iso)
-                s.tasks[id]?["snoozedBy"] = iso == nil ? .null : .string(s.userId)
-                Engine.stamp(&s, id, iso.map { "snoozed this until " + T.fmtLong($0) } ?? "unsnoozed this")
-            }
-        }
-    }
-
-    func bulkSetPriority(_ ids: [String], _ p: String, toasts: Toasts) {
-        bulk(toasts, "Priority set to " + p) { s in
-            for id in ids where s.tasks[id] != nil { s.tasks[id]?["priority"] = .string(p); Engine.stamp(&s, id, "set priority to " + p) }
-        }
-    }
-
-    func bulkLabel(_ ids: [String], _ label: String, on: Bool, toasts: Toasts) {
-        bulk(toasts, on ? "Label added" : "Label removed") { s in
-            for id in ids {
-                guard let cur = s.tasks[id]?.strings("labelIds") else { continue }
-                s.tasks[id]?["labelIds"] = .strings(on ? (cur.contains(label) ? cur : cur + [label]) : cur.filter { $0 != label })
-                Engine.stamp(&s, id, nil)
-            }
-        }
-    }
-
-    /// To another list of the board shown (`moveToList`); placed tasks move only there.
-    func bulkMove(_ ids: [String], to listId: String, toasts: Toasts) {
-        guard let to = state.lists[listId] else { return }
-        let boardId = to.string("boardId"), name = to.string("name")
-        bulk(toasts, "Moved to " + name) { s in
-            let completion = s.boards[boardId]?.str("completionListId")
-            var order = Engine.boardColumn(s, listId).count
-            for id in ids {
-                guard let raw = s.tasks[id] else { continue }
-                let p = raw.str("boardId") == boardId ? nil : Engine.placement(s, of: id, on: boardId)
-                let from = p?.string("listId") ?? raw.string("listId")
-                if (raw.str("boardId") != boardId && p == nil) || from == listId { continue }
-                if let p {
-                    s.placements[p.id]?["listId"] = .string(listId); s.placements[p.id]?["order"] = .num(order); s.placements[p.id]?["listEnteredAt"] = .nowMs
-                } else { s.tasks[id]?["listId"] = .string(listId); s.tasks[id]?["order"] = .num(order) }
-                order += 1
-                let elsewhere = " this task on another board"
-                if completion == listId && !raw.bool("done") {
-                    s.tasks[id]?["done"] = true; s.tasks[id]?["completedAt"] = .nowMs
-                    if p != nil { Engine.stamp(&s, id, "completed" + elsewhere) }
-                } else if completion == from && raw.bool("done") {
-                    s.tasks[id]?["done"] = false; s.tasks[id]?["completedAt"] = .null
-                    if p != nil { Engine.stamp(&s, id, "reopened" + elsewhere) }
-                }
-                if p == nil { Engine.stamp(&s, id, "moved this to " + name) }
-            }
-        }
-    }
-
-    func bulkSetDone(_ ids: [String], _ done: Bool? = nil, toasts: Toasts) {
-        let ids = ids.filter { state.tasks[$0] != nil }
-        let target = done ?? !ids.allSatisfy { state.tasks[$0]?.bool("done") ?? false }
-        bulk(toasts, target ? (ids.count > 1 ? "Marked done" : "Task completed") : "Reopened") { s in
-            for id in ids {
-                guard let t = s.tasks[id], t.bool("done") != target else { continue }
-                s.tasks[id]?["done"] = .bool(target)
-                s.tasks[id]?["completedAt"] = target ? .nowMs : .null
-                if target { Engine.settlePlacements(&s, id) }
-                if target, let to = s.boards[t.string("boardId")]?.str("completionListId"), s.lists[to] != nil, t.str("listId") != to {
-                    s.tasks[id]?["listId"] = .string(to)
-                    let count = s.tasks.values.count { $0.str("listId") == to }
-                    s.tasks[id]?["order"] = .num(count)
-                }
-                Engine.stamp(&s, id, target ? "marked this complete" : "reopened this task")
-            }
-        }
-    }
-
-    func bulkArchive(_ ids: [String], toasts: Toasts) {
-        bulk(toasts, ids.count > 1 ? "Archived" : "Task archived") { s in
-            for id in ids where s.tasks[id] != nil { s.tasks[id]?["archived"] = true; Engine.stamp(&s, id, "archived this task") }
-        }
-    }
-
-    func bulkTrash(_ ids: [String], toasts: Toasts) {
-        let n = ids.count { state.tasks[$0] != nil }
-        bulk(toasts, n > 1 ? "\(n) tasks moved to Trash" : "Moved to Trash") { Engine.remove(&$0, ids) }
-    }
-
-    /// To another board's list (`moveToBoard`). Comments, files, history and the key stay.
-    func bulkMove(_ ids: [String], toBoard boardId: String, list listId: String, toasts: Toasts) {
-        guard let to = state.boards[boardId], state.lists[listId] != nil else { return }
-        bulk(toasts, "Moved to " + to.string("name")) { s in
-            var order = s.tasks.values.count { $0.str("listId") == listId }
-            for id in ids {
-                guard let t = s.tasks[id] else { continue }
-                let from = s.boards[t.string("boardId")]
-                s.tasks[id]?["labelIds"] = .strings(BoardLabels.mapByName(from: from, to: to, t.strings("labelIds")))
-                s.tasks[id]?["boardId"] = .string(boardId); s.tasks[id]?["listId"] = .string(listId); s.tasks[id]?["order"] = .num(order)
-                s.tasks[id]?["parentId"] = .null // subtasks stay with their parent's board
-                order += 1
-                // Moving home onto a board it also showed on: it shows there once, as its own.
-                if let p = Engine.placement(s, of: id, on: boardId) { s.placements[p.id] = nil }
-                if to.str("visibility") == "private" {
-                    let on = Set(to.strings("memberIds"))
-                    s.tasks[id]?["assigneeIds"] = .strings(t.strings("assigneeIds").filter(on.contains))
-                }
-                Engine.stamp(&s, id, "moved this from \(from?.str("name") ?? "another board") to " + to.string("name"))
-            }
-        }
-    }
-
-    /// New tasks on another board's list (`copyToBoard`); comments and history don't come along.
-    func bulkCopy(_ ids: [String], toBoard boardId: String, list listId: String, toasts: Toasts) {
-        guard let to = state.boards[boardId], state.lists[listId] != nil else { return }
-        let n = ids.count { state.tasks[$0] != nil }, on = Set(to.strings("memberIds"))
-        bulk(toasts, n > 1 ? "\(n) tasks copied to " + to.string("name") : "Copied to " + to.string("name")) { s in
-            for id in ids {
-                guard let t = s.tasks[id] else { continue }
-                let people = t.strings("assigneeIds")
-                let nid = Engine.addTask(&s, board: boardId, list: listId, title: t.string("title"), extra: [
-                    "description": .string(t.string("description")), "priority": .string(t.string("priority", "none")),
-                    "labelIds": .strings(BoardLabels.mapByName(from: s.boards[t.string("boardId")], to: to, t.strings("labelIds"))),
-                    "assigneeIds": .strings(to.str("visibility") == "private" ? people.filter(on.contains) : people),
-                    "startDate": t["startDate"] ?? .null, "dueDate": t["dueDate"] ?? .null, "dueTime": t["dueTime"] ?? .null,
-                    "checklists": Engine.freshChecklists(t, keepDone: true), "attachments": .docs(t.docs("attachments").filter { $0.str("storageId") != nil }),
-                    "estimate": t["estimate"] ?? .null,
-                ])
-                Engine.logAct(&s, nid, "copied this from " + t.string("key"))
-            }
-        }
-    }
-
-    /// Whether a task can also show on a board: not its home, not there already, room left.
-    static func canPlace(_ s: AppState, _ t: Doc, on board: String) -> Bool {
-        t.str("boardId") != board && placement(s, of: t.id, on: board) == nil && placements(s, of: t.id).count < maxPlacements
-    }
-
-    /// "Also show on…": the same tasks in a column of another board (`place`).
-    func bulkPlace(_ ids: [String], onBoard boardId: String, list listId: String, toasts: Toasts) {
-        guard let b = state.boards[boardId], let l = state.lists[listId] else { return }
-        let ok = ids.filter { id in state.tasks[id].map { Engine.canPlace(state, $0, on: boardId) } ?? false }
-        if ok.isEmpty { return }
-        let many = ok.count > 1, name = b.string("name")
-        let undo = undoable(many ? "Show \(ok.count) tasks on \(name)" : "Show on " + name) { s in
-            for id in ok {
-                let pid = UID.make("pl"), count = Engine.boardColumn(s, listId).count
-                s.placements[pid] = ["id": .string(pid), "taskId": .string(id), "boardId": .string(boardId), "listId": .string(listId),
-                                     "order": .num(count), "createdBy": .string(s.userId), "createdAt": .nowMs, "listEnteredAt": .nowMs]
-            }
-        }
-        toasts.push(Toast(tone: .success, title: (many ? "\(ok.count) tasks also show" : "Also shows") + " on " + name,
-                          description: "In \(l.string("name")). It’s the same task, so changes show on both boards.", actionLabel: "Undo") { undo(toasts) })
-    }
-
     // MARK: dates
 
     /// `rescheduleTask`: a task with a start keeps its length. `series` moves the whole schedule too.

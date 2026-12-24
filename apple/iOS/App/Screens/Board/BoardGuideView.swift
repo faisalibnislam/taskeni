@@ -81,7 +81,7 @@ struct BoardLegend: View {
                         ForEach(Array(legend.columns.enumerated()), id: \.element.id) { i, c in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text("\(i + 1)").tkFont(.labelSm).foregroundStyle(TK.textTertiary).monospacedDigit().frame(minWidth: 20, alignment: .leading)
-                                Text(c.name).boardText(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)
+                                Text(c.name).tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)
                                 if !c.notes.isEmpty { Text(c.notes.joined(separator: " · ")).tkFont(.meta).foregroundStyle(TK.textTertiary) }
                             }
                             .accessibilityElement(children: .combine)

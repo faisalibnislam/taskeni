@@ -53,7 +53,7 @@ struct BoardTimelineView: View {
             Text("Task").tkFont(.labelSm).foregroundStyle(TK.textTertiary).padding(.horizontal, 16).frame(width: names, alignment: .leading)
             ForEach(tl.days, id: \.self) { d in
                 VStack(spacing: 0) {
-                    Text(T.dow[T.weekday(d)].prefix(1)).boardText(.meta).foregroundStyle(TK.textTertiary)
+                    Text(T.dow[T.weekday(d)].prefix(1)).tkFont(.meta).foregroundStyle(TK.textTertiary)
                     Text("\(Int(d.suffix(2)) ?? 0)").tkFont(TKType(size: 12, weight: .medium, lineHeight: 1.3, relativeTo: .caption)).foregroundStyle(d == tl.today ? TK.textDanger : TK.textPrimary)
                 }
                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -71,8 +71,8 @@ struct BoardTimelineView: View {
         return HStack(spacing: 0) {
             Button { actions.open(id) } label: {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(t.string("title")).boardText(.bodySm).foregroundStyle(TK.textPrimary)
-                    Text(data.state.lists[t.string("listId")]?.string("name") ?? "").boardText(.meta).foregroundStyle(TK.textTertiary)
+                    Text(t.string("title")).tkFont(.bodySm).foregroundStyle(TK.textPrimary)
+                    Text(data.state.lists[t.string("listId")]?.string("name") ?? "").tkFont(.meta).foregroundStyle(TK.textTertiary)
                 }
                 .lineLimit(1).padding(.horizontal, 16).padding(.vertical, 8).frame(width: names, alignment: .leading).contentShape(.rect)
             }
@@ -89,7 +89,7 @@ struct BoardTimelineView: View {
         .frame(minHeight: 40)
         .background(actions.model.selection.contains(id) ? TK.surfaceAccentSubtle : .clear)
         .overlay(alignment: .bottom) { line.frame(height: 1) }
-        .taskContextMenu(t)
+        .taskContextMenu(t, selects: true)
         .accessibilityElement(children: .contain)
     }
 

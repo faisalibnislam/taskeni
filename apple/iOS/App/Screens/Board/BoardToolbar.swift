@@ -46,15 +46,15 @@ struct BoardToolbar: View {
     // MARK: quick filters
 
     private var chips: some View {
-        let me = data.state.userId, f = model.filters, mine = f.assignees == [me], cold = engine.cold
+        let me = data.state.userId, f = model.filters, mine = f.assignees == [me]
         return HStack(spacing: 8) {
             chip("Mine", mine) { model.filters.assignees = mine ? [] : [me] }
             chip("Due this week", f.due == "week") { model.filters.due = f.due == "week" ? "any" : "week" }
             chip("Hide done", f.done == "open") { model.filters.done = f.done == "open" ? "any" : "open" }
             if data.snoozed > 0 || model.showSnoozed { chip("Snoozed (\(data.snoozed))", model.showSnoozed) { model.showSnoozed.toggle() } }
-            if let n = cold.counts[data.board.id], n > 0 {
-                let on = cold.boards.contains(data.board.id)
-                chip(on ? (cold.loading ? "Loading older…" : "Hide older (\(n))") : "Show older (\(n))", on) { engine.showOlder(data.board.id, !on) }
+            if let n = engine.olderCounts[data.board.id], n > 0 {
+                let on = engine.olderBoards.contains(data.board.id)
+                chip(on ? (engine.olderLoading ? "Loading older…" : "Hide older (\(n))") : "Show older (\(n))", on) { engine.showOlder(data.board.id, !on) }
             }
         }
         .accessibilityElement(children: .contain).accessibilityLabel(Text("Quick filters"))

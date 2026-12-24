@@ -101,22 +101,13 @@ private struct BoardContent: View {
             .modifier(BoardKeyboardSpace(on: !columns))
             .gesture(BoardDragGesture(controller: controller))
             .overlay { BoardLift(model: model, data: data) }
-            .overlay(alignment: .bottom) {
-                if !live.isEmpty { BoardBulkBar(ids: live, model: model).padding(.horizontal, 16)
-                    // Above the floating bar, and above a toast (its Undo) while one shows.
-                    .padding(.bottom, (compact ? 76 : 24) + (toasts.items.isEmpty ? 0 : 64))
-                    .animation(TKMotion.normal, value: toasts.items.isEmpty) }
-            }
             // The composer sits at the end of a list: bring the lists up when it opens.
             .onChange(of: model.composer) { _, c in if c != nil && compact { withAnimation(TKMotion.normal) { position.scrollTo(edge: .bottom) } } }
             .onChange(of: model.addingList) { _, on in if on && compact { withAnimation(TKMotion.normal) { position.scrollTo(edge: .bottom) } } }
             .onChange(of: keyboard) { if model.composer != nil && compact { withAnimation(TKMotion.normal) { position.scrollTo(edge: .bottom) } } }
         }
-        .environment(\.taskMenuHost, TaskMenuHost(pick: { model.picker = $0 }, confirm: { model.confirm = $0 }, changeList: model.openCompletion,
-                                                  isSelected: model.selection.contains, toggleSelect: model.toggleSelect))
-        .boardDialogs($model.dialog)
-        .sheet(item: $model.picker) { TaskPicker(request: $0) }
-        .tkConfirm($model.confirm)
+        .overlay(alignment: .bottom) { WorkBulkBar(menus: model.menus).animation(TKMotion.normal, value: model.selection) }
+        .workMenus(model.menus)
         .boardFiles(files)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
@@ -126,6 +117,7 @@ private struct BoardContent: View {
         .onAppear {
             controller.drop = actions.drop
             controller.open = actions.open
+            engine.workRemember("board", board.id)
             #if DEBUG
             if let name = UserDefaults.standard.string(forKey: "board-dialog"), model.dialog == nil { openForScreenshot(name) }
             #endif
@@ -144,14 +136,11 @@ private struct BoardContent: View {
             "savefilter": .saveFilter(id, model.filters), "addtask": .addTask(id, day: T.todayISO()), "setdate": .setDate(task: tasks.first ?? ""), "series": .series(task: tasks.first ?? "", day: T.todayISO()),
         ]
         if let d = dialogs[name] { model.dialog = d }
-        else if let k = TaskPickerRequest.Kind(rawValue: name) { model.picker = TaskPickerRequest(kind: k, ids: Array(tasks.prefix(1))) }
-        else if name == "select" { model.selection = Array(tasks.prefix(2)) }
+        else if let k = WorkMenuState.Kind(rawValue: name) { model.menus.open(k, Array(tasks.prefix(1))) }
+        else if name == "select" { model.menus.selected = Array(tasks.prefix(2)) }
         else if name == "compose" { model.compose(list) }
     }
     #endif
-
-    /// Picked tasks that still exist.
-    private var live: [String] { model.selection.filter { engine.state.tasks[$0] != nil } }
 
     private func showHeader() { withAnimation(TKMotion.normal) { position.scrollTo(edge: .top) } }
 
@@ -169,42 +158,4 @@ private struct BoardContent: View {
 private struct BoardKeyboardSpace: ViewModifier {
     let on: Bool
     func body(content: Content) -> some View { if on { content.modifier(KeyboardSpace()) } else { content } }
-}
-
-/// Actions on the picked tasks (GlobalLayer.jsx `BulkBar`). Every one is a single change with Undo.
-struct BoardBulkBar: View {
-    let ids: [String]
-    let model: BoardModel
-    @Environment(Engine.self) private var engine
-    @Environment(Toasts.self) private var toasts
-
-    var body: some View {
-        FlowRow(spacing: 6) {
-            Text("\(ids.count) selected").tkFont(.control(13)).padding(.leading, 4).padding(.trailing, 8).fixedSize()
-            button("Move", "arrow-right") { pick(.move) }
-            if Engine.canPlace(engine.state) { button("Also show on…", "copy-plus") { pick(.place) } }
-            button("Assign", "users") { pick(.assign) }
-            button("Labels", "tag") { pick(.labels) }
-            button("Priority", "flag") { pick(.priority) }
-            button("Due", "calendar") { pick(.due) }
-            button("Done", "circle-check") { engine.bulkSetDone(ids, toasts: toasts) }
-            button("Archive", "folder") { engine.bulkArchive(ids, toasts: toasts); model.selection = [] }
-            button("Delete", "trash") { engine.bulkTrash(ids, toasts: toasts); model.selection = [] }
-            button("Clear", "x") { model.selection = [] }
-        }
-        .foregroundStyle(TK.textInverse)
-        .padding(.horizontal, 10).padding(.vertical, 8)
-        .background { RoundedRectangle(cornerRadius: 8).fill(TK.surfaceInverse).tkShadow(.popover) }
-        .transition(.opacity.combined(with: .scale(scale: 0.96)))
-        .accessibilityElement(children: .contain).accessibilityLabel(Text("\(ids.count) tasks selected"))
-    }
-
-    private func pick(_ k: TaskPickerRequest.Kind) { model.picker = TaskPickerRequest(kind: k, ids: ids) }
-
-    private func button(_ label: String, _ icon: String, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) {
-            HStack(spacing: 8) { TKIcon(icon, size: 15); Text(label).lineLimit(1) }.tkFont(.label).padding(.horizontal, 12).frame(minHeight: 32).contentShape(.rect)
-        }
-        .buttonStyle(.plain).tkHitSlop(40)
-    }
 }

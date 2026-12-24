@@ -11,8 +11,9 @@ final class BoardModel {
     var filters = BoardFilters()
     var sort = BoardSort.manual
     var showSnoozed = false
-    /// Tasks picked for the bulk bar, in the order they were picked.
-    var selection: [String] = []
+    /// The task menus' dialogs, the board's own, and the tasks picked for the bulk bar.
+    let menus = WorkMenuState()
+    var selection: [String] { menus.selected }
 
     /// The open "Task title" composer: its list, and its lane with rows on.
     struct Composer: Equatable { var list: String; var lane: String? }
@@ -27,9 +28,7 @@ final class BoardModel {
     var calExpanded: String?
     var timelineStart = T.addDays(T.todayISO(), -7)
 
-    var dialog: BoardDialog?
-    var picker: TaskPickerRequest?
-    var confirm: TKConfirm?
+    var dialog: BoardDialog? { get { menus.dialog } set { menus.dialog = newValue } }
 
     var drag: BoardDrag?
     /// Where the lifted card is drawn (its top left, in the window). Only the lifted card reads it.
@@ -51,11 +50,6 @@ final class BoardModel {
 
     func stopComposing() { composer = nil; composerText = "" }
 
-    func toggleSelect(_ id: String) {
-        if let i = selection.firstIndex(of: id) { selection.remove(at: i) } else { selection.append(id) }
-    }
-
-    func openCompletion(_ board: String) { dialog = .completion(board) }
 }
 
 /// One board worked out for the screen (controller.jsx `boardVM`): its tasks with the filters
@@ -95,8 +89,8 @@ struct BoardData {
         self.today = today
         now = Clock.nowMs
         let live = Engine.boardTasks(s, board.id).filter { !$0.bool("archived") && !Engine.isSubtask(s, $0) }.sorted { (s.taskOrder[$0.id] ?? 0) < (s.taskOrder[$1.id] ?? 0) }
-        snoozed = live.count { BoardSnooze.isSnoozed($0, today: today) }
-        let all = m.showSnoozed ? live : live.filter { !BoardSnooze.isSnoozed($0, today: today) }
+        snoozed = live.count { WorkSnooze.isSnoozed($0, today) }
+        let all = m.showSnoozed ? live : live.filter { !WorkSnooze.isSnoozed($0, today) }
         self.all = all
         let shown = all.filter { m.filters.pass($0, today: today) }
         self.shown = shown

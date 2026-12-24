@@ -15,7 +15,7 @@ struct BoardListView: View {
                 let _ = m.drops.note(zone, rows.map(\.id))
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {
-                        Text(c.name).boardText(.label).foregroundStyle(TK.textSecondary).accessibilityAddTraits(.isHeader)
+                        Text(c.name).tkFont(.label).foregroundStyle(TK.textSecondary).accessibilityAddTraits(.isHeader)
                         Text("\(rows.count)").tkFont(.labelSm).foregroundStyle(TK.textTertiary)
                         if let s = c.sum { BoardSumLabel(total: s) }
                     }
@@ -42,7 +42,7 @@ struct BoardListView: View {
                 .onDisappear { m.drops.slot = nil }
         } else {
             BoardRowView(card: BoardCard(t, data), selected: m.selection.contains(id), onToggle: { actions.toggle(id) }, onVote: { actions.engine.toggleVote(id) }, onOpen: { actions.open(id) })
-                .taskContextMenu(t)
+                .taskContextMenu(t, selects: true)
                 .overlay(alignment: .leading) {
                     if m.sort == .manual { Color.clear.frame(width: 34).contentShape(.rect).boardDraggable(id, m.drops, id: id, list: c.id).accessibilityHidden(true) }
                 }
@@ -133,7 +133,7 @@ struct BoardTableView: View {
         return HStack(spacing: 0) {
             ForEach(cols) { c in
                 cell(c.id, t, fields, formulas)
-                    .boardText(.bodySm)
+                    .tkFont(.bodySm)
                     .padding(.horizontal, 16).padding(.vertical, 12).frame(width: c.width, alignment: c.alignment)
             }
         }
@@ -141,7 +141,7 @@ struct BoardTableView: View {
         .background(m.selection.contains(id) ? TK.surfaceAccentSubtle : .clear)
         .contentShape(.rect)
         .onTapGesture { actions.open(id) }
-        .taskContextMenu(t)
+        .taskContextMenu(t, selects: true)
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: Text("Open " + t.string("title"))) { actions.open(id) }
     }

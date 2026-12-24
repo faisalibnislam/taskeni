@@ -133,13 +133,13 @@ struct BoardCalendarView: View {
             ForEach(days) { d in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(d.label).boardText(TKType(size: 13, weight: .medium, lineHeight: 1.3, relativeTo: .subheadline)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
+                        Text(d.label).tkFont(TKType(size: 13, weight: .medium, lineHeight: 1.3, relativeTo: .subheadline)).foregroundStyle(TK.textPrimary).accessibilityAddTraits(.isHeader)
                         Text(boardPlural(d.tasks.count, "task")).tkFont(.meta).foregroundStyle(TK.textTertiary)
                     }
                     VStack(spacing: 0) {
                         ForEach(d.tasks, id: \.id) { t in
                             BoardRowView(card: BoardCard(t, data), showVote: false, selected: actions.model.selection.contains(t.id), onToggle: { actions.toggle(t.id) }, onOpen: { actions.open(t.id) })
-                                .taskContextMenu(t)
+                                .taskContextMenu(t, selects: true)
                         }
                     }
                     .clipShape(.rect(cornerRadius: 7))

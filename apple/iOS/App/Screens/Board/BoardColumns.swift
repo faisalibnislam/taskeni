@@ -10,8 +10,8 @@ struct BoardActions {
     let toasts: Toasts
 
     /// Opens the task; while tasks are picked for the bulk bar, a tap picks instead.
-    func open(_ id: String) { if model.selection.isEmpty { router.go(.task(id)) } else { model.toggleSelect(id) } }
-    func toggle(_ id: String) { engine.toggleDone(id, toasts: toasts, changeList: model.openCompletion) }
+    func open(_ id: String) { if model.selection.isEmpty { router.go(.task(id)) } else { model.menus.toggle(id) } }
+    func toggle(_ id: String) { engine.toggleDone(id, toasts: toasts, changeList: model.menus.openCompletion) }
 
     /// A lifted card or list was let go (`dragEnd`).
     func drop(_ d: BoardDrag) {
@@ -24,8 +24,8 @@ struct BoardActions {
         guard let list = d.list else { return }
         if let lane = d.lane {
             let cell = (model.drops.order[.list(list, lane: lane)] ?? []).filter { $0 != d.id }
-            engine.moveTask(d.id, to: list, lane: lane, cell: cell, at: d.index, toasts: toasts, changeList: model.openCompletion)
-        } else { engine.moveTask(d.id, to: list, index: columnIndex(d, list), toasts: toasts, changeList: model.openCompletion) }
+            engine.moveTask(d.id, to: list, lane: lane, cell: cell, at: d.index, toasts: toasts, changeList: model.menus.openCompletion)
+        } else { engine.moveTask(d.id, to: list, index: columnIndex(d, list), toasts: toasts, changeList: model.menus.openCompletion) }
     }
 
     /// With filters on, the spot among the cards shown becomes the spot in the whole list.
@@ -67,7 +67,7 @@ struct BoardCardSlot: View {
                 .accessibilityHidden(true)
         } else {
             BoardCardView(card: BoardCard(task, data), selected: m.selection.contains(id), onVote: { actions.engine.toggleVote(id) },
-                          onOpen: { actions.open(id) }, onToggle: { actions.toggle(id) }) { TaskMenu(task: task) }
+                          onOpen: { actions.open(id) }, onToggle: { actions.toggle(id) }) { TaskMenu(task: task, selects: true) }
                 .boardDraggable((lane ?? "") + id, m.drops, id: id, list: task.string("listId"), lane: lane)
         }
     }

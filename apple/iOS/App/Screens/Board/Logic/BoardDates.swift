@@ -28,9 +28,10 @@ enum BoardCal {
         Int((T.fromISO(b).timeIntervalSince(T.fromISO(a)) / 86_400).rounded())
     }
 
-    static func nextMonday(_ today: String) -> String {
-        let d = (8 - T.weekday(today)) % 7
-        return T.addDays(today, d == 0 ? 7 : d)
+    static func isISODate(_ s: String) -> Bool {
+        guard s.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else { return false }
+        let p = s.split(separator: "-").compactMap { Int($0) }
+        return (1...12).contains(p[1]) && (1...lastDayOfMonth(p[0], p[1] - 1)).contains(p[2])
     }
 }
 
@@ -117,28 +118,5 @@ enum BoardStale {
         guard let limit, limit > 0, !t.bool("done") else { return false }
         let last = t.num("updatedAt") ?? t.num("createdAt") ?? 0
         return last > 0 && now - last > max(limit, 7) * day
-    }
-}
-
-/// Snoozing (src/shared/snooze.ts).
-enum BoardSnooze {
-    static func isSnoozed(_ t: Doc, today: String) -> Bool { (t.str("snoozedUntil") ?? "") > today }
-
-    static func picks(_ today: String) -> [(label: String, date: String)] {
-        [("Tomorrow", T.addDays(today, 1)), ("Next Monday", BoardCal.nextMonday(today)), ("Next month", BoardCal.addMonthsClamped(today, 1))]
-    }
-
-    static func isISODate(_ s: String) -> Bool {
-        guard s.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else { return false }
-        let p = s.split(separator: "-").compactMap { Int($0) }
-        return (1...12).contains(p[1]) && (1...BoardCal.lastDayOfMonth(p[0], p[1] - 1)).contains(p[2])
-    }
-
-    /// "friday", "in 2 weeks", "Dec 3": nil when it isn't a date after today.
-    static func parse(_ text: String, today: String) -> String? {
-        let s = text.trimmingCharacters(in: .whitespaces)
-        if s.isEmpty { return nil }
-        if isISODate(s) { return s > today ? s : nil }
-        return QuickAdd.parse(s, context: QuickAddContext(today: today)).dueDate.flatMap { $0 > today ? $0 : nil }
     }
 }
