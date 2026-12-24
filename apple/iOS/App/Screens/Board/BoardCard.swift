@@ -188,7 +188,7 @@ struct BoardRowView: View {
         let t = card.base
         HStack(spacing: 12) {
             TKIcon("grip-vertical", size: 14).foregroundStyle(Color(light: 0x98A19B, dark: 0x5E6662)).opacity(0.28)
-            TKCheckbox(checked: t.done, size: 15, label: t.done ? "Reopen \(t.title)" : "Complete \(t.title)", toggle: onToggle)
+            TKCheckbox(checked: t.done, size: 15, label: t.done ? "Reopen \(t.title)" : "Complete \(t.title)", toggle: onToggle).accessibilityHidden(true)
             if let p = t.priority { Circle().fill(p.color).frame(width: 7, height: 7).accessibilityLabel(Text("\(p.label) priority")) }
             Text(t.title).tkFont(.bodySm).foregroundStyle(t.done ? TK.textTertiary : TK.textPrimary).strikethrough(t.done).lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)

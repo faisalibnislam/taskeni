@@ -102,7 +102,10 @@ private struct BoardContent: View {
             .gesture(BoardDragGesture(controller: controller))
             .overlay { BoardLift(model: model, data: data) }
             .overlay(alignment: .bottom) {
-                if !live.isEmpty { BoardBulkBar(ids: live, model: model).padding(.horizontal, 16).padding(.bottom, compact ? 92 - geo.safeAreaInsets.bottom + 18 : 24) }
+                if !live.isEmpty { BoardBulkBar(ids: live, model: model).padding(.horizontal, 16)
+                    // Above the floating bar, and above a toast (its Undo) while one shows.
+                    .padding(.bottom, (compact ? 76 : 24) + (toasts.items.isEmpty ? 0 : 64))
+                    .animation(TKMotion.normal, value: toasts.items.isEmpty) }
             }
             // The composer sits at the end of a list: bring the lists up when it opens.
             .onChange(of: model.composer) { _, c in if c != nil && compact { withAnimation(TKMotion.normal) { position.scrollTo(edge: .bottom) } } }

@@ -54,6 +54,8 @@ struct BoardCalendarView: View {
                 Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                     ForEach(0..<(days.count / 7), id: \.self) { w in GridRow { ForEach(days[(w * 7)..<(w * 7 + 7)]) { cell($0, cal, m) } } }
                 }
+                // Each week as tall as its fullest day.
+                .fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: width)
         }
@@ -87,14 +89,16 @@ struct BoardCalendarView: View {
         }
         .padding(8)
         .frame(maxWidth: .infinity, minHeight: cal.mode == .week ? 220 : 108, maxHeight: .infinity, alignment: .topLeading)
-        .background(picked ? TK.surfaceAccentSubtle : d.outside ? TK.surfaceSubtle : TK.surfaceDefault, in: .rect(cornerRadius: 5))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(picked || d.today ? TK.accent : TK.borderSubtle, lineWidth: 1))
-        .contentShape(.rect)
-        .onTapGesture { m.calSelected = d.iso }
-        .contextMenu {
-            BoardMenuButton("Add a task due " + T.fmtShort(d.iso), "plus") { m.dialog = .addTask(data.board.id, day: d.iso) }
-            BoardMenuButton("Add a task with details…", "plus") { actions.router.quickAdd(QuickAddDraft(boardId: data.board.id, dueDate: d.iso)) }
+        // The day's own tap and menu sit behind its events, so holding an event lifts it.
+        .background {
+            RoundedRectangle(cornerRadius: 5).fill(picked ? TK.surfaceAccentSubtle : d.outside ? TK.surfaceSubtle : TK.surfaceDefault)
+                .onTapGesture { m.calSelected = d.iso }
+                .contextMenu {
+                    BoardMenuButton("Add a task due " + T.fmtShort(d.iso), "plus") { m.dialog = .addTask(data.board.id, day: d.iso) }
+                    BoardMenuButton("Add a task with details…", "plus") { actions.router.quickAdd(QuickAddDraft(boardId: data.board.id, dueDate: d.iso)) }
+                }
         }
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(picked || d.today ? TK.accent : TK.borderSubtle, lineWidth: 1).allowsHitTesting(false))
         .boardZone(.day(d.iso), m.drops)
         .accessibilityElement(children: .contain).accessibilityLabel(Text(T.fmtWeekdayLong(d.iso) + (d.today ? ", today" : "") + ", " + boardPlural(d.events.count, "task")))
     }
@@ -106,7 +110,7 @@ struct BoardCalendarView: View {
             if !e.time.isEmpty { Text(e.time).opacity(0.75).fixedSize() }
             Text(e.title).strikethrough(e.done).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .tkFont(.control(11)).foregroundStyle(tint.fg)
+        .tkFont(TKType(size: 11, weight: .medium, lineHeight: 1.3, relativeTo: .caption2)).foregroundStyle(tint.fg)
         .padding(.horizontal, 8).padding(.vertical, 3)
         .background(tint.bg, in: .rect(cornerRadius: 3)).opacity(e.done ? 0.55 : 1).contentShape(.rect)
         switch e.kind {

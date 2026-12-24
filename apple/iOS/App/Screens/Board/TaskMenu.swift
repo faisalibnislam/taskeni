@@ -65,6 +65,7 @@ extension View {
 
 private struct TaskContextMenu: ViewModifier {
     let task: Doc
+    @Environment(Engine.self) private var engine
     @Environment(\.taskMenuHost) private var host
     @State private var picker: TaskPickerRequest?
     @State private var confirm: TKConfirm?
@@ -73,6 +74,9 @@ private struct TaskContextMenu: ViewModifier {
     func body(content: Content) -> some View {
         content.contextMenu {
             TaskMenuItems(task: task, host: host ?? TaskMenuHost(pick: { picker = $0 }, confirm: { confirm = $0 }, changeList: { dialog = .completion($0) }), withOpen: true)
+        } preview: {
+            // The task as a small card, whatever its row looks like. Previews don't get the environment.
+            BoardCardView(card: BoardCard(task, engine.state)).frame(width: 280).padding(1)
         }
         .modifier(TaskMenuSheets(on: host == nil, picker: $picker, confirm: $confirm, dialog: $dialog))
     }
@@ -93,7 +97,10 @@ struct TaskMenuItems: View {
         let placement = t.str("_placement").flatMap { s.placements[$0] }
         let board = s.boards[placement?.string("boardId") ?? t.string("boardId")] ?? [:]
         let homeHidden = t.bool("homeHidden")
-        if withOpen { BoardMenuButton("Open task", "maximize-2") { router.go(.task(id)) } }
+        if withOpen {
+            BoardMenuButton("Open task", "maximize-2") { router.go(.task(id)) }
+            select
+        }
         Section("Move to") {
             ForEach(board.strings("listOrder").compactMap { s.lists[$0] }.filter { !$0.bool("archived") }, id: \.id) { l in
                 let here = l.id == t.str("listId")
@@ -126,9 +133,7 @@ struct TaskMenuItems: View {
             } else { BoardMenuButton("Snooze until…", "moon") { host.pick(.init(kind: .snooze, ids: [id])) } }
         }
         Section {
-            if let toggle = host.toggleSelect {
-                BoardMenuButton(host.isSelected?(id) == true ? "Remove from selection" : "Add to selection", "check") { toggle(id) }
-            }
+            if !withOpen { select }
             BoardMenuButton("Duplicate", "copy") { engine.duplicateTask(id, toasts: toasts) }
             BoardMenuButton("Save as template", "layout-grid") { engine.saveTaskTemplate(id, toasts: toasts) }
             BoardMenuButton("Copy link", "link") { copy(link, "Link copied") }
@@ -143,6 +148,12 @@ struct TaskMenuItems: View {
                     host.confirm(TKConfirm(title: "Delete this task?", message: "You can restore it for 30 days.", action: "Move to Trash") { leave(); engine.deleteTask(id, toasts: toasts) })
                 }
             }
+        }
+    }
+
+    @ViewBuilder private var select: some View {
+        if let toggle = host.toggleSelect {
+            BoardMenuButton(host.isSelected?(task.id) == true ? "Remove from selection" : "Add to selection", "check") { toggle(task.id) }
         }
     }
 
