@@ -119,3 +119,26 @@ struct SyncTests {
         #expect(UID.make("t") != id)
     }
 }
+
+struct UndoTests {
+    @Test func undoPutsBackOnlyWhatTheEditChanged() {
+        var old = AppState()
+        old.tasks = ["t": ["id": "t", "title": "A", "priority": "low"], "gone": ["id": "gone", "title": "G"]]
+        old.notifications = [["id": "n1", "read": false], ["id": "n2", "read": false]]
+        var new = old
+        new.tasks["t"]?["priority"] = "high"
+        new.tasks["gone"] = nil
+        new.tasks["added"] = ["id": "added"]
+        new.notifications = [["id": "n1", "read": true]]
+        // Since then a teammate renamed the task and a new notification came in.
+        var now = new
+        now.tasks["t"]?["title"] = "B"
+        now.notifications.insert(["id": "n3", "read": false], at: 0)
+        Engine.revert(&now, from: new, to: old)
+        #expect(now.tasks["t"] == ["id": "t", "title": "B", "priority": "low"])
+        #expect(now.tasks["gone"] != nil)
+        #expect(now.tasks["added"] == nil)
+        #expect(Set(now.notifications.map(\.id)) == ["n1", "n2", "n3"])
+        #expect(now.notifications.first { $0.id == "n1" }?.bool("read") == false)
+    }
+}
