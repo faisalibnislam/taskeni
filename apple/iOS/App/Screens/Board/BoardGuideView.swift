@@ -14,7 +14,7 @@ struct BoardGuideView: View {
             HStack(spacing: 12) {
                 TKIcon("book-open", size: 18).foregroundStyle(TK.textTertiary)
                 Text("How this board works").tkFont(.label).foregroundStyle(TK.textPrimary).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
-                if editable && draft == nil { TKButton(text.isEmpty ? "Write a guide" : "Edit guide", icon: "pencil", size: .sm) { draft = text.isEmpty ? BoardGuideText.starter : text } }
+                if editable && draft == nil { TKButton(text.isEmpty ? "Write a guide" : "Edit guide", icon: "pencil", size: .sm) { draft = text.isEmpty ? BoardGuideText.starter : text }.fixedSize() }
             }
             if let draft {
                 let over = draft.utf16.count - BoardGuideText.max

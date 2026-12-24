@@ -11,7 +11,7 @@ struct BoardImportError: LocalizedError, Equatable {
 func boardPlural(_ n: Int, _ one: String, _ many: String? = nil) -> String { "\(n) " + (n == 1 ? one : many ?? one + "s") }
 
 /// What an import adds to the store: new boards with their lists, tasks, comments and schedules.
-struct BoardImport {
+struct BoardImportPlan {
     var boards: [Doc] = []
     var lists: [Doc] = []
     var tasks: [Doc] = []
@@ -81,7 +81,7 @@ enum BoardTrello {
         return T.pad(c.hour ?? 0) + ":" + T.pad(c.minute ?? 0)
     }
 
-    static func map(_ json: JSONValue, ws: String, me: String, members: [Doc], today: String, now: Double = Clock.nowMs) throws -> BoardImport {
+    static func map(_ json: JSONValue, ws: String, me: String, members: [Doc], today: String, now: Double = Clock.nowMs) throws -> BoardImportPlan {
         guard isExport(json) else {
             throw BoardImportError("That file isn't a Trello board export. In Trello, open the board menu → Print, export and share → Export as JSON.")
         }
@@ -124,7 +124,7 @@ enum BoardTrello {
         skipped.closedCards = cards.count { listMap[$0.string("idList")] == nil }
         let byList = Dictionary(grouping: cards) { $0.string("idList") }
 
-        var out = BoardImport(boards: [board], lists: lists, activityText: "imported this from Trello")
+        var out = BoardImportPlan(boards: [board], lists: lists, activityText: "imported this from Trello")
         var archived = 0, done = 0, overdue = 0
         for tl in open {
             guard let listId = listMap[tl.id] else { continue }

@@ -27,7 +27,7 @@ enum BoardTaskeniFile {
     }
 
     static func map(_ json: JSONValue, ws: String, me: String, members: [Doc], today: String, keepFiles: Bool, pro: Bool,
-                    boardIds: [String]? = nil, nameSuffix: String = "", now: Double = Clock.nowMs) throws -> BoardImport {
+                    boardIds: [String]? = nil, nameSuffix: String = "", now: Double = Clock.nowMs) throws -> BoardImportPlan {
         var src = json.object
         if isExport(json) {
             if (json["version"].double ?? 1) > 1 { throw BoardImportError("This file comes from a newer version of Taskeni. Update the app, then import it again.") }
@@ -58,7 +58,7 @@ enum BoardTaskeniFile {
         var skipped = (votes: 0, files: 0, formulas: 0, placements: 0), stats = (comments: 0, files: 0)
         let inFile = Set(srcBoards.map(\.id))
         let listsByBoard = Dictionary(grouping: src.docs("lists")) { $0.string("boardId") }
-        var out = BoardImport(activityText: "imported this from a Taskeni export")
+        var out = BoardImportPlan(activityText: "imported this from a Taskeni export")
         var pairs: [(new: Doc, old: Doc)] = []
         for sb in srcBoards {
             let boardId = UID.make("b"), order = sb.strings("listOrder")

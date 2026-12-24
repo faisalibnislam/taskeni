@@ -150,7 +150,7 @@ struct BoardTableView: View {
         let s = data.state, done = t.bool("done"), due = t.string("dueDate"), priority = TKPriority(t.str("priority"))
         switch column {
         case "done": TKCheckbox(checked: done, size: 16, label: (done ? "Reopen " : "Mark complete ") + t.string("title")) { actions.toggle(t.id) }
-        case "key": Text(t.string("key")).tkFont(.control(12, .regular)).foregroundStyle(TK.textTertiary).lineLimit(1)
+        case "key": Text(t.string("key")).tkFont(.control(12, .regular)).foregroundStyle(TK.textTertiary).lineLimit(1).minimumScaleFactor(0.6)
         case "title": Text(t.string("title")).strikethrough(done).foregroundStyle(done ? TK.textTertiary : TK.textPrimary).fixedSize(horizontal: false, vertical: true)
         case "list": Text(s.lists[t.string("listId")]?.string("name") ?? "")
         case "assignees":

@@ -64,7 +64,7 @@ extension Engine {
     /// `unplaceTask`.
     func unplace(_ placementId: String, toasts: Toasts) {
         guard let p = state.placements[placementId] else { return }
-        let undo = undoable { $0.placements[placementId] = nil }
+        let undo = boardUndoable { $0.placements[placementId] = nil }
         toasts.push(Toast(title: "No longer shows on " + (state.boards[p.string("boardId")]?.str("name") ?? "that board"), actionLabel: "Undo") { undo(toasts) })
     }
 }
@@ -73,7 +73,7 @@ extension Engine {
 
 extension Engine {
     /// An edit whose undo also says what it undid (the web's `undoLast`).
-    func undoable(_ label: String? = nil, _ change: (inout AppState) -> Void) -> (Toasts?) -> Void {
+    func boardUndoable(_ label: String? = nil, _ change: (inout AppState) -> Void) -> (Toasts?) -> Void {
         let undo = editWithUndo(change)
         return { toasts in
             undo()

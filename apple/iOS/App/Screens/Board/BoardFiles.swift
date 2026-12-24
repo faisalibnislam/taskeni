@@ -101,7 +101,7 @@ final class BoardFiles {
         confirm = TKConfirm(title: "Import \(boardPlural(r.drafts.count, "task")) into \(board.string("name"))?",
                             message: r.warnings.isEmpty ? "Columns were matched by name." : r.warnings.prefix(4).joined(separator: " ") + (extra > 0 ? " (+\(extra) more)" : ""),
                             action: "Import tasks", danger: false) {
-            let undo = engine.undoable("CSV import") { s in
+            let undo = engine.boardUndoable("CSV import") { s in
                 for d in r.drafts {
                     Engine.addTask(&s, board: boardId, list: d.listId, title: d.title, extra: [
                         "description": .string(d.description), "assigneeIds": .strings(d.assigneeIds), "labelIds": .strings(d.labelIds), "priority": .string(d.priority),

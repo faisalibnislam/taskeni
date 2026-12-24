@@ -200,7 +200,7 @@ extension Engine {
     /// New dates from the timeline, with Undo.
     func setDates(_ id: String, start: String?, due: String?, toasts: Toasts) {
         guard let t = state.tasks[id] else { return }
-        let undo = undoable("New dates") { s in
+        let undo = boardUndoable("New dates") { s in
             s.tasks[id]?["startDate"] = .from(start)
             s.tasks[id]?["dueDate"] = .from(due)
             s.tasks[id]?["updatedAt"] = .nowMs
