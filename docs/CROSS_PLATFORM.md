@@ -58,6 +58,8 @@ Today's contract lives in `src/app-view/features/NativeBridge.jsx` (read its hea
 - **Device link:** `convex/devices.ts` `link` mints a per-device token so widgets, share
   extensions and shortcuts can call the REST API without the web view. Its `platform` accepts
   every value above.
+  A password change or reset and "Sign out everywhere" revoke these tokens. The page sends the
+  shell's `deviceId` with a password change, so the device it was made on stays linked.
 
 The web side lives in `src/shared/nativeShell.ts` (`nativeShell()`, `nativeTransport()`,
 `postNative()`, `shellFeature()`, unit-tested in `nativeShell.test.ts`), used by
