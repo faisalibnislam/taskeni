@@ -22,7 +22,7 @@ import { APPLE_ISSUER, appleClientSecret, appleEmailVerified, verifyAppleIdentit
 const RESET_MINUTES = 15;
 
 /** "Forgot password": an 8-digit code by email; the reset-verification flow signs other sessions out,
-    and createOrUpdateUser below disconnects the linked devices. */
+    and createOrUpdateUser below disconnects the linked devices (everything, if the email was never confirmed). */
 const PasswordReset = Email({
   id: "password-reset",
   maxAge: RESET_MINUTES * 60,
@@ -61,13 +61,16 @@ async function setUpNewUser(ctx: Ctx, userId: UserId, verified: boolean) {
 }
 
 /**
- * Ends every way in that the person who signed up had, for when Google or Apple shows the address
- * belongs to somebody else: how they sign in, sessions, linked devices, API tokens, AI agents,
+ * Ends every way in that the person who signed up had, for when Google, Apple or a password reset
+ * code is the first proof of who owns the address: how they sign in, sessions, linked devices, API tokens, AI agents,
  * browser notifications, the calendar feed link, and two-step verification (their authenticator
  * would lock the owner out). Everything, not the first few hundred: what is left over still works.
+ * A reset keeps the password sign-in for `resetEmail`, which is about to get its new password.
  */
-async function endEarlierAccess(ctx: Ctx, userId: UserId) {
-  for await (const a of ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId))) await ctx.db.delete(a._id);
+async function endEarlierAccess(ctx: Ctx, userId: UserId, resetEmail?: string) {
+  for await (const a of ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId))) {
+    if (!(resetEmail && a.provider === "password" && a.providerAccountId === resetEmail)) await ctx.db.delete(a._id);
+  }
   // Tokens too: a linked device trades its token for a new session, and API tokens need none.
   await revokeAllTokens(ctx, userId);
   for (;;) {
@@ -254,8 +257,14 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       if (args.provider.id === "google") return upsertOAuthUser(c, existing, args.profile, "Google");
       if (args.provider.id === "apple") return upsertOAuthUser(c, existing, args.profile, "Apple");
       // The only codes Convex Auth checks here are password resets. The linked devices go when the
-      // code is accepted, just before the library ends the old sessions.
-      if (existing && args.type === "verification" && args.provider.id === "password") await revokeLinkedDevices(c, existing);
+      // code is accepted, just before the library ends the old sessions. If the email was never
+      // confirmed, somebody else may have signed up with it: all they set up goes too.
+      if (existing && args.type === "verification" && args.provider.id === "password") {
+        const user = await c.db.get(existing);
+        const email = typeof args.profile.email === "string" ? args.profile.email : undefined;
+        if (user && !user.emailVerificationTime && email) await endEarlierAccess(c, existing, email);
+        else await revokeLinkedDevices(c, existing);
+      }
       return upsertDefault(c, { ...args, existingUserId: existing });
     },
   },

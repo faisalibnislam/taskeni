@@ -34,4 +34,6 @@ After several wrong passwords in a row, Taskeni asks you to wait a few minutes b
 3. If that address has a Taskeni account, we email it an 8-digit code that expires in 15 minutes.
 4. Enter the code, choose a new password, and click **Save password**.
 
+If you never confirmed your email, resetting your password also turns off two-step verification and disconnects API tokens, AI agents and your calendar feed. This protects you if someone else signed up with your address. You can set them up again after you sign in.
+
 To change your password while signed in, see [Sessions, signing out, and your password](/help/account-and-security/sessions-and-signing-out). To add a second sign-in step, see [Two-step verification](/help/account-and-security/two-step-verification).

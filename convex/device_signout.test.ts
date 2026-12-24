@@ -78,6 +78,16 @@ async function registerPush(t: T, token: string, apns: string) {
   expect(res.status).toBe(200);
 }
 
+/** An AI agent connected with an API key, as Settings > Connected agents makes it. */
+const connectAgent = (t: T, userId: Id<"users">, name: string) =>
+  t.run((ctx) => ctx.runMutation(components.mcp.grants.createApiKey, { userId, name, scopes: ["tasks:read"], resource: "https://taskeni.test/mcp", hash: "hash-" + name }));
+const agents = (t: T, userId: Id<"users">) => t.run(async (ctx) => (await ctx.runQuery(components.mcp.grants.list, { userId })).length);
+const feedStatus = async (t: T, url: string) => (await t.fetch(new URL(url).pathname)).status;
+const turnOnTwoStep = (t: T, userId: Id<"users">) => t.run(async (ctx) => {
+  const row = (await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId)).first())!;
+  await ctx.db.patch(row._id, { totpSecret: "JBSWY3DPEHPK3PXP", totpPendingSecret: "JBSWY3DPEHPK3PXQ", totpEnabledAt: 1, backupCodes: ["x"] });
+});
+
 /** Apple's signing key, one for the whole file: the app caches the public keys it fetches. */
 const appleKey = generateKeyPair("RS256");
 
@@ -237,9 +247,56 @@ describe("signing out everywhere", () => {
 });
 
 describe("resetting the password by email", () => {
+  async function reset(t: T, email: string, newPassword: string) {
+    await t.action(api.auth.signIn, { provider: "password", params: { flow: "reset", email } });
+    return await passwordSignIn(t, { flow: "reset-verification", email, code: resetCode, newPassword });
+  }
+
+  test("email never confirmed: only the person with the code gets in; what was set up before ends", async () => {
+    const t = makeT();
+    const squatter = await signUp(t, "Dana");
+    const phone = await link(squatter, "phone-0001");
+    await connectAgent(t, squatter.userId, "a");
+    const { url } = await squatter.as.mutation(api.platform.createIcalFeed, {});
+    await turnOnTwoStep(t, squatter.userId);
+    await t.run((ctx) => ctx.db.insert("authAccounts", { userId: squatter.userId, provider: "apple", providerAccountId: "a-1" }));
+
+    const owner = await reset(t, squatter.email, NEXT);
+
+    expect(owner.userId).toBe(squatter.userId);
+    expect(await sessionExists(t, owner.sessionId)).toBe(true);
+    expect(await owner.as.query(api.platform.icalStatus, {})).toEqual({ enabled: false });
+    expect(await sessionExists(t, squatter.sessionId)).toBe(false);
+    expect(await canSignIn(t, phone)).toBe(false);
+    expect(await restStatus(t, squatter.apiToken)).toBe(401);
+    expect(await agents(t, squatter.userId)).toBe(0);
+    expect(await feedStatus(t, url)).toBe(404);
+    expect(await t.run(async (ctx) => (await ctx.db.query("authAccounts").collect()).map((a) => a.provider))).toEqual(["password"]);
+    await expect(passwordSignIn(t, { flow: "signIn", email: squatter.email, password: PASSWORD })).rejects.toThrow();
+    expect((await passwordSignIn(t, { flow: "signIn", email: squatter.email, password: NEXT })).userId).toBe(squatter.userId);
+  });
+
+  test("the code confirms the email, so what is set up afterwards survives the next reset", async () => {
+    const t = makeT();
+    const dana = await signUp(t, "Dana");
+    const owner = await reset(t, dana.email, NEXT);
+    const { token } = await owner.as.mutation(api.rest.createToken, { wsId: dana.wsId, name: "Script", scope: "read" });
+    await connectAgent(t, dana.userId, "mine");
+    const { url } = await owner.as.mutation(api.platform.createIcalFeed, {});
+    await turnOnTwoStep(t, dana.userId);
+
+    await reset(t, dana.email, "third-pass-3");
+
+    expect(await restStatus(t, token)).toBe(200);
+    expect(await agents(t, dana.userId)).toBe(1);
+    expect(await feedStatus(t, url)).toBe(200);
+    expect(await t.run(async (ctx) => (await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", dana.userId)).first())?.totpSecret)).toBe("JBSWY3DPEHPK3PXP");
+  });
+
   test("disconnects every linked device; the new session and personal API tokens stay", async () => {
     const t = makeT();
     const dana = await signUp(t, "Dana");
+    await t.run((ctx) => ctx.db.patch(dana.userId, { emailVerificationTime: 1 }));
     const phone = await link(dana, "phone-0001");
     const app = (await openApp(t, phone))!;
     await registerPush(t, phone, "a".repeat(64));
@@ -378,16 +435,6 @@ describe("Google confirms an email somebody else signed up with", () => {
     expect(await pushTokens(t)).toEqual([]);
     expect(await t.run((ctx) => ctx.db.query("pushSubscriptions").collect())).toEqual([]);
     await expect(passwordSignIn(t, { flow: "signIn", email: squatter.email, password: PASSWORD })).rejects.toThrow();
-  });
-
-  /** An AI agent connected with an API key, as Settings > Connected agents makes it. */
-  const connectAgent = (t: T, userId: Id<"users">, name: string) =>
-    t.run((ctx) => ctx.runMutation(components.mcp.grants.createApiKey, { userId, name, scopes: ["tasks:read"], resource: "https://taskeni.test/mcp", hash: "hash-" + name }));
-  const agents = (t: T, userId: Id<"users">) => t.run(async (ctx) => (await ctx.runQuery(components.mcp.grants.list, { userId })).length);
-  const feedStatus = async (t: T, url: string) => (await t.fetch(new URL(url).pathname)).status;
-  const turnOnTwoStep = (t: T, userId: Id<"users">) => t.run(async (ctx) => {
-    const row = (await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", userId)).first())!;
-    await ctx.db.patch(row._id, { totpSecret: "JBSWY3DPEHPK3PXP", totpPendingSecret: "JBSWY3DPEHPK3PXQ", totpEnabledAt: 1, backupCodes: ["x"] });
   });
 
   test("the earlier person's AI agents are disconnected, however many; other people's stay", async () => {
