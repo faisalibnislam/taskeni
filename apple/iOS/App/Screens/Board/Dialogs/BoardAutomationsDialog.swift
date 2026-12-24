@@ -91,7 +91,7 @@ struct BoardAutomationsDialog: View {
     private var list: some View {
         let s = engine.state
         return VStack(alignment: .leading, spacing: 16) {
-            BoardQuery(name: "automations:list", args: ["boardId": .string(board.id)], demo: .array([])) { rules in
+            BoardServerQuery(name: "automations:list", args: ["boardId": .string(board.id)], demo: .array([])) { rules in
                 if rules.array.isEmpty {
                     Text("No rules yet. Start from a recipe or write your own.").tkFont(.bodySm).foregroundStyle(TK.textSecondary)
                 } else {
@@ -174,7 +174,7 @@ private struct BoardRuleEditor: View {
         let people = (s.workspaces[board.string("wsId")]?.strings("memberIds") ?? []).compactMap { id in s.users[id].map { (value: id, label: $0.string("name")) } }
         VStack(alignment: .leading, spacing: 16) {
             TKInput("Rule name", placeholder: "Review handoff", text: Binding(get: { rule.string("name") }, set: { rule["name"] = .string($0) }), size: .md)
-            BoardField("When") {
+            BoardField("When", width: 260) {
                 TKSelect(options: BoardRules.triggers, selection: Binding(get: { type }, set: { v in
                     rule["trigger"] = v == "idle_in_list" ? ["type": .string(v), "listId": t["listId"] ?? .from(board.strings("listOrder").first), "days": t["days"] ?? 3] : ["type": .string(v)]
                 }))
@@ -218,7 +218,7 @@ private struct BoardRuleEditor: View {
     }
 
     private func choice(_ label: String, _ options: [(value: String, label: String)], _ value: String, _ set: @escaping (String) -> Void) -> some View {
-        BoardField(label) { TKSelect(options: options, selection: Binding(get: { value }, set: set), placeholder: "Select") }
+        BoardField(label, width: 260) { TKSelect(options: options, selection: Binding(get: { value }, set: set), placeholder: "Select") }
     }
 
     private func number(_ label: String, _ value: Int, _ set: @escaping (Int) -> Void) -> some View {

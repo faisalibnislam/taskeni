@@ -45,7 +45,10 @@ struct BoardMembersDialog: View {
                                   empty: "Everyone in the workspace is already on this board.")
                 }
             }
-        } footer: { TKButton("Done", variant: .primary, fullWidth: true) { dismiss() } }
+        } footer: {
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
+            TKButton("Done", variant: .primary, fullWidth: true) { dismiss() }
+        }
     }
 
     private func row(_ id: String, badge: (String, String)?, action: (String, TKButton.Variant, () -> Void)?) -> BoardRowGroup.Row {
@@ -125,7 +128,7 @@ struct BoardLabelsDialog: View {
                 TKInput("Add a label", placeholder: "Label name", text: $new, size: .md, error: newProblem) { if !bad { save(labels, name) } }
             }
         } footer: {
-            TKButton("Cancel", fullWidth: true) { dismiss() }
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
             TKButton("Save labels", variant: .primary, fullWidth: true) { save(labels, name) }.disabled(bad)
         }
     }
@@ -172,7 +175,7 @@ struct BoardFieldsDialog: View {
                     return .init(id: f.id, name: f.string("name"), meta: meta, action: ("Remove", .subtle, { remove(f, fields) }))
                 }, empty: "No custom fields yet.")
                 TKInput("New field name", placeholder: type == "formula" ? "Cost" : "Story points", text: $name, size: .md)
-                BoardField("Type") { TKSelect(options: Self.types.map { ($0.0, $0.0 == "formula" && !pro ? "Formula (Pro)" : $0.1) }, selection: $type) }
+                BoardField("Type", width: 260) { TKSelect(options: Self.types.map { ($0.0, $0.0 == "formula" && !pro ? "Formula (Pro)" : $0.1) }, selection: $type) }
                 if type == "select" {
                     TKInput("Options", placeholder: "Small, Medium, Large", text: $options, size: .md, hint: "Separate options with commas.")
                 }
@@ -189,7 +192,7 @@ struct BoardFieldsDialog: View {
                 if let error { TKErrorState(title: error.title, description: error.detail) }
             }
         } footer: {
-            TKButton("Close", fullWidth: true) { dismiss() }
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
             TKButton("Add field", variant: .primary, fullWidth: true) { add(fields, pro: pro) }
         }
         .onChange(of: name) { error = nil }
@@ -246,7 +249,10 @@ struct BoardTemplatesDialog: View {
                              secondary: ("Remove", { engine.patchBoard(board.id, ["templates": .docs(list.filter { $0.id != t.id })]) }),
                              action: ("Use", .primary, { use(t) }))
             }, empty: "No templates yet. Open a task menu and choose Save as template.")
-        } footer: { TKButton("Done", variant: .primary, fullWidth: true) { dismiss() } }
+        } footer: {
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
+            TKButton("Done", variant: .primary, fullWidth: true) { dismiss() }
+        }
     }
 
     private func use(_ t: Doc) {
@@ -285,7 +291,10 @@ struct BoardArchivedDialog: View {
                     toasts.push(Toast(tone: .success, title: "Task restored"))
                 }
             }
-        } footer: { TKButton("Done", variant: .primary, fullWidth: true) { dismiss() } }
+        } footer: {
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
+            TKButton("Done", variant: .primary, fullWidth: true) { dismiss() }
+        }
     }
 
     private func section(_ title: String, _ rows: [Doc], empty: String, text: @escaping (Doc) -> (String, String), restore: @escaping (Doc) -> Void) -> some View {

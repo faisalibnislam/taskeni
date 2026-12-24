@@ -20,7 +20,7 @@ struct BoardCard: Identifiable {
 
     @MainActor init(_ t: Doc, _ d: BoardData) { self.init(t, d.state, today: d.today, now: d.now) }
 
-    init(_ t: Doc, _ s: AppState, today: String = T.todayISO(), now: Double = Clock.nowMs) {
+    @MainActor init(_ t: Doc, _ s: AppState, today: String = T.todayISO(), now: Double = Clock.nowMs) {
         doc = t
         base = TaskVM(t, in: s, today: today)
         let list = s.lists[t.string("listId")]
@@ -210,6 +210,17 @@ struct BoardRowView: View {
     }
 }
 
+extension View {
+    /// Text in the web's line box: CSS gives a single line its full line-height, half above and half below.
+    func boardText(_ type: TKType) -> some View { tkFont(type).padding(.vertical, type.lineSpacing / 2) }
+}
+
+extension View {
+    /// Around a `Menu` whose label is a `BoardIconLabel` or `BoardButtonLabel`: the label is 44 tall so
+    /// all of it taps, and this takes the extra room back out of the layout.
+    func boardMenuSlop(icon: Bool = true) -> some View { padding(.horizontal, icon ? -8 : 0).padding(.vertical, -8) }
+}
+
 /// The look of a small web button, for a SwiftUI `Menu`'s label (DS.Button, size sm).
 struct BoardButtonLabel: View {
     let title: String
@@ -228,9 +239,8 @@ struct BoardButtonLabel: View {
         .background(primary ? TK.accent : TK.surfaceDefault, in: .rect(cornerRadius: 4))
         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(primary ? .clear : TK.borderDefault, lineWidth: 1))
         .tkShadow(.xs)
-        .contentShape(.rect)
-        .tkHitSlop()
         .fixedSize()
+        .padding(.vertical, 8).contentShape(.rect)
     }
 }
 
@@ -244,8 +254,7 @@ struct BoardIconLabel: View {
             .frame(width: 28, height: 28)
             .background(secondary ? TK.surfaceDefault : .clear, in: .rect(cornerRadius: 4))
             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(secondary ? TK.borderDefault : .clear, lineWidth: 1))
-            .contentShape(.rect)
-            .tkHitSlop()
+            .padding(8).contentShape(.rect)
     }
 }
 

@@ -94,7 +94,7 @@ struct BoardData {
         let today = T.todayISO()
         self.today = today
         now = Clock.nowMs
-        let live = Engine.boardTasks(s, board.id).filter { !$0.bool("archived") && !Engine.isSubtask(s, $0) }.sorted { Engine.byOrder(s, $0, $1) }
+        let live = Engine.boardTasks(s, board.id).filter { !$0.bool("archived") && !Engine.isSubtask(s, $0) }.sorted { (s.taskOrder[$0.id] ?? 0) < (s.taskOrder[$1.id] ?? 0) }
         snoozed = live.count { BoardSnooze.isSnoozed($0, today: today) }
         let all = m.showSnoozed ? live : live.filter { !BoardSnooze.isSnoozed($0, today: today) }
         self.all = all
@@ -106,7 +106,7 @@ struct BoardData {
         laneBy = Engine.laneBy(s, board)
         columns = board.strings("listOrder").compactMap { lid in
             guard let l = s.lists[lid] else { return nil }
-            let mine = byList[lid] ?? []
+            let mine = (byList[lid] ?? []).sorted { Engine.byOrder(s, $0, $1) }
             var cards = byVotes ? BoardSort.byVotes(mine, s.votes) : mine
             // While a card is lifted, the order it would land in: a gap where it would go.
             if moving, let drag {

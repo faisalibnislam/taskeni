@@ -141,14 +141,17 @@ struct BoardTimelineModel {
             return (s.isEmpty ? d : s, d.isEmpty ? s : d)
         }
         undated = tasks.count { span($0) == nil }
-        rows = tasks.compactMap { t in span(t).map { (t, $0.0, $0.1) } }
-            .filter { $0.2 >= start && $0.1 <= end }
-            .enumerated().sorted { $0.element.1 == $1.element.1 ? $0.offset < $1.offset : $0.element.1 < $1.element.1 }.map(\.element)
-            .map { t, a, b in
-                let s0 = max(0, BoardCal.daysBetween(start, a)), e0 = min(Self.count - 1, BoardCal.daysBetween(start, b))
-                let due = t.string("dueDate")
-                return Row(task: t, start: s0, length: max(1, e0 - s0 + 1), look: t.bool("done") ? .done : !due.isEmpty && due < today ? .overdue : .open)
-            }
+        var inRange: [(task: Doc, from: String, to: String)] = []
+        for t in tasks { if let (a, b) = span(t), b >= start, a <= end { inRange.append((t, a, b)) } }
+        let sorted = inRange.enumerated().sorted { x, y in
+            x.element.from == y.element.from ? x.offset < y.offset : x.element.from < y.element.from
+        }
+        rows = sorted.map { _, r -> Row in
+            let s0 = max(0, BoardCal.daysBetween(start, r.from)), e0 = min(Self.count - 1, BoardCal.daysBetween(start, r.to))
+            let due = r.task.string("dueDate")
+            let look: Row.Look = r.task.bool("done") ? .done : !due.isEmpty && due < today ? .overdue : .open
+            return Row(task: r.task, start: s0, length: max(1, e0 - s0 + 1), look: look)
+        }
     }
 
     static func isWeekend(_ iso: String) -> Bool { [0, 6].contains(T.weekday(iso)) }

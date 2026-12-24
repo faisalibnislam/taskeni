@@ -3,7 +3,7 @@ import TaskeniKit
 
 /// What a live server query has said so far, for the dialogs that need the server: loading, an answer,
 /// or why there isn't one. The sample workspace has no server.
-struct BoardQuery<Content: View>: View {
+struct BoardServerQuery<Content: View>: View {
     let name: String
     let args: [String: JSONValue]
     /// What the sample workspace shows instead, or nil to say it isn't part of the sample.
@@ -63,7 +63,7 @@ struct BoardShareDialog: View {
 
     var body: some View {
         TKDialog("Share with clients · " + board.string("name"), description: "Read-only, no sign-in. Never shows comments, files or descriptions.", large: true) {
-            BoardQuery(name: "share:list", args: ["boardId": .string(board.id)]) { info in
+            BoardServerQuery(name: "share:list", args: ["boardId": .string(board.id)]) { info in
                 if info["allowed"].bool != true {
                     TKNote("Client share links are part of the Pro and Business plans. This workspace is on \(info["planName"].string ?? "Free"). Guests are another way to let a client follow along: invite them from Board members.")
                 } else { links(info) }
@@ -143,7 +143,7 @@ struct BoardFormDialog: View {
 
     var body: some View {
         TKDialog("Request form · " + board.string("name"), description: "Anyone with the link can send a request; each becomes a task.", large: true) {
-            BoardQuery(name: "forms:forBoard", args: ["boardId": .string(board.id)], demo: .null) { BoardFormEditor(board: board, form: $0) }
+            BoardServerQuery(name: "forms:forBoard", args: ["boardId": .string(board.id)], demo: .null) { BoardFormEditor(board: board, form: $0) }
         }
     }
 }
@@ -180,7 +180,7 @@ private struct BoardFormEditor: View {
             TKSwitch(label: "Accept requests", isOn: bind(\.enabled), description: "Turning it off closes the link immediately.")
             TKInput("Form title", placeholder: "Request for " + board.string("name"), text: bind(\.title), size: .md)
             TKTextArea("Intro", placeholder: "Tell us what you need and when. We reply within two working days.", text: bind(\.intro), rows: 3, maxRows: 8)
-            BoardField("New requests go to") { TKSelect(options: lists.map { ($0.id, $0.string("name")) }, selection: bind(\.list), placeholder: "Select") }
+            BoardField("New requests go to", width: 260) { TKSelect(options: lists.map { ($0.id, $0.string("name")) }, selection: bind(\.list), placeholder: "Select") }
             if fields.isEmpty { TKNote("Custom fields on this board can be added to the form. Add them from the board menu → Custom fields.") } else {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Also ask for").tkFont(.label).foregroundStyle(TK.textSecondary)
@@ -195,12 +195,13 @@ private struct BoardFormEditor: View {
             }
             visitorVotes
             if let url { TKSecretBox(label: "Public link", value: url.absoluteString) { toasts.push(Toast(title: "Link copied")) } }
-            FlowRow(spacing: 8) {
-                TKButton(form.isNull ? "Create form" : "Save", variant: .primary, loading: busy, action: save)
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
                 if let url {
-                    TKButton("Preview", icon: "arrow-up-right") { openURL(url) }
-                    TKButton("New link", variant: .subtle, action: rotate)
+                    TKButton("New link", variant: .subtle, action: rotate).fixedSize()
+                    TKButton("Preview", icon: "arrow-up-right") { openURL(url) }.fixedSize()
                 }
+                TKButton(form.isNull ? "Create form" : "Save", variant: .primary, loading: busy, action: save).fixedSize()
             }
         }
     }
@@ -251,7 +252,7 @@ struct BoardEmailDialog: View {
 
     var body: some View {
         TKDialog("Email to " + board.string("name"), description: "Emails sent here become tasks in the first list.", large: true) {
-            BoardQuery(name: "inbound:address", args: ["boardId": .string(board.id)]) { info in
+            BoardServerQuery(name: "inbound:address", args: ["boardId": .string(board.id)]) { info in
                 if info["available"].bool != true { TKNote("Email to task isn’t set up on this server yet (it needs the inbound email domain).") } else {
                     let address = info["address"].string
                     VStack(alignment: .leading, spacing: 16) {

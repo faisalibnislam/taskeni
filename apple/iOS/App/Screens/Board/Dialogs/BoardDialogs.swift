@@ -67,14 +67,18 @@ private struct BoardDialogView: View {
 struct BoardField<C: View>: View {
     let label: String
     var hint: String?
+    /// The web's selects are 260 wide, not the full dialog.
+    var width: CGFloat?
     @ViewBuilder let content: C
 
-    init(_ label: String, hint: String? = nil, @ViewBuilder content: () -> C) { self.label = label; self.hint = hint; self.content = content() }
+    init(_ label: String, hint: String? = nil, width: CGFloat? = nil, @ViewBuilder content: () -> C) {
+        self.label = label; self.hint = hint; self.width = width; self.content = content()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(label).tkFont(.label).foregroundStyle(TK.textSecondary)
-            content.accessibilityLabel(Text(label))
+            content.accessibilityLabel(Text(label)).frame(maxWidth: width ?? .infinity, alignment: .leading)
             if let hint { Text(hint).tkFont(.meta).foregroundStyle(TK.textTertiary).fixedSize(horizontal: false, vertical: true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -190,7 +194,7 @@ struct BoardRenameDialog: View {
         TKDialog("Rename board") {
             TKInput("Board name", placeholder: "Product development", text: $name, onSubmit: save)
         } footer: {
-            TKButton("Cancel", fullWidth: true) { dismiss() }
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
             TKButton("Save", variant: .primary, fullWidth: true, action: save)
         }
         .onAppear { name = board.string("name") }
@@ -214,7 +218,10 @@ struct BoardLookDialog: View {
         TKDialog("Icon and colour", large: true) {
             BoardLookPicker(icon: Binding(get: { board.str("icon") ?? "columns-3" }, set: { engine.patchBoard(board.id, ["icon": .string($0)]) }),
                             color: Binding(get: { color }, set: { engine.patchBoard(board.id, ["color": .string($0)]) }))
-        } footer: { TKButton("Done", variant: .primary, fullWidth: true) { dismiss() } }
+        } footer: {
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
+            TKButton("Done", variant: .primary, fullWidth: true) { dismiss() }
+        }
     }
 }
 
@@ -225,11 +232,14 @@ struct BoardCompletionDialog: View {
 
     var body: some View {
         TKDialog("Completion list", description: "Tasks moved here are marked done.") {
-            BoardField("Completion list") {
+            BoardField("Completion list", width: 260) {
                 TKSelect(options: board.strings("listOrder").compactMap { id in engine.state.lists[id].map { (id, $0.string("name")) } },
                          selection: Binding(get: { board.string("completionListId") }, set: { engine.patchBoard(board.id, ["completionListId": .string($0)]) }), placeholder: "Select")
             }
-        } footer: { TKButton("Done", variant: .primary, fullWidth: true) { dismiss() } }
+        } footer: {
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
+            TKButton("Done", variant: .primary, fullWidth: true) { dismiss() }
+        }
     }
 }
 
@@ -246,11 +256,11 @@ struct BoardTotalsDialog: View {
         TKDialog("List totals", description: "Each list header adds up one number for the tasks it shows, and the Table view gets a totals row."
                  + (sources.count > 2 ? "" : " Add a Number field in Custom fields to total it too.")) {
             VStack(spacing: 16) {
-                BoardField("Add up") { TKSelect(options: [("none", "Nothing (no totals)")] + sources.map { ($0.value, $0.label) }, selection: $source) }
-                BoardField("Show") { TKSelect(options: [("sum", "Sum"), ("avg", "Average")], selection: $op) }
+                BoardField("Add up", width: 260) { TKSelect(options: [("none", "Nothing (no totals)")] + sources.map { ($0.value, $0.label) }, selection: $source) }
+                BoardField("Show", width: 260) { TKSelect(options: [("sum", "Sum"), ("avg", "Average")], selection: $op) }
             }
         } footer: {
-            TKButton("Cancel", fullWidth: true) { dismiss() }
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
             TKButton("Save", variant: .primary, fullWidth: true) {
                 engine.patchBoard(board.id, ["listTotals": source == "none" ? .null : ["source": .string(source), "op": .string(op)]])
                 dismiss()
@@ -273,7 +283,7 @@ struct ListLimitDialog: View {
         TKDialog("Task limit for " + list.string("name"), description: "The count turns red when the list holds more tasks than this. Leave empty for no limit.") {
             TKInput("Maximum tasks", placeholder: "5", text: $draft, onSubmit: save).keyboardType(.numberPad)
         } footer: {
-            TKButton("Cancel", fullWidth: true) { dismiss() }
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
             TKButton("Save limit", variant: .primary, fullWidth: true, action: save)
         }
         .onAppear { draft = list.int("wipLimit").map(String.init) ?? "" }
@@ -298,7 +308,7 @@ struct ListIdleDialog: View {
         TKDialog("Flag idle tasks in " + list.string("name"), description: "Tasks that sit in this list longer than this show how long they have waited, and cards nobody has touched for a while fade a little. Leave empty to turn it off.") {
             TKInput("Flag tasks idle for more than (days)", placeholder: "5", text: $draft, onSubmit: save).keyboardType(.numberPad)
         } footer: {
-            TKButton("Cancel", fullWidth: true) { dismiss() }
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
             TKButton("Save", variant: .primary, fullWidth: true, action: save)
         }
         .onAppear { draft = list.int("staleDays").map(String.init) ?? "" }
@@ -321,12 +331,11 @@ struct BoardDuplicateDialog: View {
 
     var body: some View {
         TKDialog("Duplicate " + board.string("name"), description: "Comments aren’t copied.") {
-            // Three choices don't fit the footer's one row on a phone.
-            VStack(spacing: 8) {
-                TKButton("Include tasks", variant: .primary, fullWidth: true) { copy(true) }
-                TKButton("Structure only", fullWidth: true) { copy(false) }
-                TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
-            }
+            EmptyView()
+        } footer: {
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
+            TKButton("Structure only") { copy(false) }.fixedSize()
+            TKButton("Include tasks", variant: .primary) { copy(true) }.fixedSize()
         }
     }
 
@@ -347,13 +356,13 @@ struct BoardCategoryDialog: View {
     @State private var pick = ""
 
     var body: some View {
-        let cats = Engine.boardCategories(engine.state)
+        let cats = SidebarModel.categories(engine.state)
         TKDialog("Move to category", description: "Shown in everyone’s sidebar.") {
-            BoardField("Category") {
+            BoardField("Category", width: 260) {
                 TKSelect(options: [("", "Boards (no category)")] + cats.map { ($0.id, $0.string("name")) } + [("__new", "New category…")], selection: $pick)
             }
         } footer: {
-            TKButton("Cancel", fullWidth: true) { dismiss() }
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
             TKButton("Move", variant: .primary, fullWidth: true) {
                 dismiss()
                 if pick != current { engine.placeBoard(board.id, category: pick.isEmpty ? nil : pick, toasts: toasts) }
@@ -379,7 +388,7 @@ struct NewCategoryDialog: View {
                  ?? "Group boards in the sidebar. Everyone in the workspace sees it; drag boards in.") {
             TKInput("Name", placeholder: "Marketing", text: $name, error: error, onSubmit: save)
         } footer: {
-            TKButton("Cancel", fullWidth: true) { dismiss() }
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
             TKButton("Create category", variant: .primary, fullWidth: true, action: save)
         }
     }
@@ -388,7 +397,7 @@ struct NewCategoryDialog: View {
         let v = String(name.trimmingCharacters(in: .whitespaces).prefix(100))
         if v.isEmpty { error = "Name the category"; return }
         dismiss()
-        engine.createCategory(v, board: board, toasts: toasts)
+        if engine.createCategory(v, with: board) != nil { toasts.push(Toast(tone: .success, title: v + " created")) }
     }
 }
 
@@ -405,7 +414,7 @@ struct SaveFilterDialog: View {
         TKDialog("Save filter", description: "Everyone on this board can apply it from Saved filters.") {
             TKInput("Name", placeholder: "My open bugs", text: $name, error: error, onSubmit: save)
         } footer: {
-            TKButton("Cancel", fullWidth: true) { dismiss() }
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
             TKButton("Save filter", variant: .primary, fullWidth: true, action: save)
         }
     }
@@ -434,12 +443,12 @@ struct CalendarAddDialog: View {
         TKDialog("New task on " + T.fmtLong(day)) {
             VStack(spacing: 16) {
                 TKInput("Title", placeholder: "What needs doing?", text: $title, onSubmit: save)
-                BoardField("List") {
+                BoardField("List", width: 260) {
                     TKSelect(options: board.strings("listOrder").compactMap { id in engine.state.lists[id].map { (id, $0.string("name")) } }, selection: $list)
                 }
             }
         } footer: {
-            TKButton("Cancel", fullWidth: true) { dismiss() }
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
             TKButton("Create task", variant: .primary, fullWidth: true, action: save).disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .onAppear { list = board.strings("listOrder").first ?? "" }
@@ -467,7 +476,7 @@ struct TaskDateDialog: View {
         TKDialog("Set a date") {
             TKDatePicker(value: iso) { iso = $0 }
         } footer: {
-            TKButton("Cancel", fullWidth: true) { dismiss() }
+            TKButton("Cancel", variant: .subtle, fullWidth: true) { dismiss() }
             TKButton("Save date", variant: .primary, fullWidth: true) {
                 if engine.repeats(task) { show(.series(task: task.id, day: iso)) } else { dismiss(); engine.reschedule(task.id, to: iso, toasts: toasts) }
             }

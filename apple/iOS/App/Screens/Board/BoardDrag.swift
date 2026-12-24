@@ -31,6 +31,8 @@ final class BoardDrops {
     /// The gap the lifted card would fill.
     var slot: CGRect?
 
+    func note(_ zone: Zone, _ ids: [String]) { order[zone] = ids }
+
     func item(at p: CGPoint) -> Item? {
         items.values.filter { $0.frame.contains(p) }.first { i in
             // A card scrolled out of its list isn't under the finger.
@@ -91,16 +93,15 @@ extension View {
 @MainActor
 final class BoardDragController {
     let model: BoardModel
-    let drop: (BoardDrag) -> Void
-    let open: (String) -> Void
+    /// Set by the screen: what letting go does, and a slow tap.
+    var drop: (BoardDrag) -> Void = { _ in }
+    var open: (String) -> Void = { _ in }
     private var finger = CGPoint.zero, start = CGPoint.zero
     private var startedAt = Date(), movedAt = Date(), moved = false
     private var link: CADisplayLink?
     private weak var root: UIView?
 
-    init(model: BoardModel, drop: @escaping (BoardDrag) -> Void, open: @escaping (String) -> Void) {
-        self.model = model; self.drop = drop; self.open = open
-    }
+    init(model: BoardModel) { self.model = model }
 
     func began(at p: CGPoint, in view: UIView?) {
         guard model.drag == nil, let i = model.drops.item(at: p) else { return }

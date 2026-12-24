@@ -71,7 +71,9 @@ extension Engine {
     static func addTask(_ s: inout AppState, board: String, list: String, title: String, extra: Doc = [:]) -> String {
         let id = UID.make("t")
         let me = s.userId
-        let order = s.tasks.values.filter { $0.str("listId") == list }.count
+        // After every task there, archived ones included.
+        var order = 0.0
+        for t in s.tasks.values where t.str("listId") == list { order = max(order, (t.num("order") ?? 0) + 1) }
         var t: Doc = [
             "id": .string(id), "key": .string(nextKey(&s)), "boardId": .string(board), "listId": .string(list), "order": .num(order), "title": .string(title),
             "description": "", "assigneeIds": .array([]), "priority": "none", "labelIds": .array([]),
@@ -226,93 +228,19 @@ struct BoardPlan {
     var isPaid: Bool { id != "free" }
 }
 
-// MARK: stars and categories (shared with the sidebar)
-
 extension Engine {
-    private static let gap = 1024.0
-
-    /// `placeAt` (features/sidebar.js): a dropped item's order before `beforeId` (nil = the end), and
-    /// fresh orders for the list when some had none or the gap ran out.
-    static func placeAt(_ list: [(id: String, order: Double?)], before: String?) -> (order: Double, renumber: [(String, Double)]) {
-        let index = before.flatMap { b in list.firstIndex { $0.id == b } } ?? list.count
-        let keys = list.compactMap(\.order)
-        if keys.count == list.count {
-            let prev = index > 0 ? keys[index - 1] : nil, next = index < keys.count ? keys[index] : nil
-            switch (prev, next) {
-            case (nil, nil): return (gap, [])
-            case (nil, let n?): return (n - gap, [])
-            case (let p?, nil): return (p + gap, [])
-            case (let p?, let n?): if n - p > 1e-6 { return ((p + n) / 2, []) }
-            }
-        }
-        var renumber: [(String, Double)] = [], n = 1.0, order = 0.0
-        for i in 0...list.count {
-            if i == index { order = n * gap; n += 1 }
-            if i < list.count { renumber.append((list[i].id, n * gap)); n += 1 }
-        }
-        return (order, renumber)
-    }
-
-    static func boardCategories(_ s: AppState) -> [Doc] {
-        s.categories.values.filter { $0.str("wsId") == s.currentWorkspaceId }.sorted {
-            let a = $0.num("order") ?? 0, b = $1.num("order") ?? 0
-            return a == b ? $0.string("name").localizedCompare($1.string("name")) == .orderedAscending : a < b
-        }
-    }
-
     static func isGuest(_ s: AppState) -> Bool { T.roleOf(s, s.userId) == "guest" }
 
     /// `toggleStar`: a newly starred board goes to the end of Starred.
     func toggleStar(_ boardId: String) {
-        edit { s in
-            if s.stars[boardId] != nil { s.stars[boardId] = nil; return }
-            let list = s.stars.sorted { $0.value < $1.value }.map { (id: $0.key, order: Optional($0.value)) }
-            s.stars[boardId] = Engine.placeAt(list, before: nil).order
-        }
+        if state.stars[boardId] == nil { star(boardId, before: nil) } else { edit { $0.stars[boardId] = nil } }
     }
 
-    /// `placeBoard`: into a category (nil = Boards), at the end.
+    /// `moveBoardToast`: into a category (nil = Boards), at the end.
     func placeBoard(_ boardId: String, category: String?, toasts: Toasts) {
-        guard !Engine.isGuest(state) else { toasts.push(Toast(title: "Guests can't organise boards")); return }
-        edit { s in Engine.placeBoard(&s, boardId, category: category) }
+        guard canOrganise else { toasts.push(Toast(title: "Guests can't organise boards")); return }
+        placeBoard(boardId, category: category, before: nil)
         let name = category.flatMap { state.categories[$0]?.str("name") } ?? "Boards"
         toasts.push(Toast(tone: .success, title: "\(state.boards[boardId]?.string("name") ?? "Board") moved to \(name)"))
-    }
-
-    private static func placeBoard(_ s: inout AppState, _ boardId: String, category: String?) {
-        guard let b = s.boards[boardId] else { return }
-        let known = Set(boardCategories(s).map(\.id))
-        let into = T.visibleBoards(s, s.userId).filter { x in
-            guard !x.bool("archived"), x.id != boardId else { return false }
-            let c = x.str("categoryId").flatMap { known.contains($0) ? $0 : nil }
-            return c == category
-        }.sorted {
-            switch ($0.num("sidebarOrder"), $1.num("sidebarOrder")) {
-            case (let a?, let b?) where a != b: return a < b
-            case (_?, nil): return true
-            case (nil, _?): return false
-            default: return $0.string("name").localizedCompare($1.string("name")) == .orderedAscending
-            }
-        }
-        let r = placeAt(into.map { ($0.id, $0.num("sidebarOrder")) }, before: nil)
-        for (id, o) in r.renumber { s.boards[id]?["sidebarOrder"] = .num(o) }
-        // Moving a board into a collapsed category opens it, so the board doesn't vanish.
-        if let category, b.str("categoryId") != category {
-            var shut = s.prefs.doc("navCollapsed")
-            if shut.removeValue(forKey: "cat:" + category) != nil { s.prefs["navCollapsed"] = .object(shut) }
-        }
-        s.boards[boardId]?["categoryId"] = .from(category)
-        s.boards[boardId]?["sidebarOrder"] = .num(r.order)
-    }
-
-    /// `createCategory`: at the end of the list; with a board, that board goes straight into it.
-    func createCategory(_ name: String, board: String?, toasts: Toasts) {
-        edit { s in
-            let id = UID.make("cat"), last = Engine.boardCategories(s).last?.num("order")
-            s.categories[id] = ["id": .string(id), "wsId": .from(s.currentWorkspaceId), "name": .string(name), "order": .num((last ?? 0) + Engine.gap),
-                                "createdBy": .string(s.userId), "createdAt": .nowMs]
-            if let board { Engine.placeBoard(&s, board, category: id) }
-        }
-        toasts.push(Toast(tone: .success, title: name + " created"))
     }
 }

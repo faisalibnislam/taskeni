@@ -56,7 +56,8 @@ extension Engine {
     static func settlePlacements(_ s: inout AppState, _ task: String) {
         for p in placements(s, of: task) {
             guard let done = s.boards[p.string("boardId")]?.str("completionListId"), s.lists[done] != nil, p.str("listId") != done else { continue }
-            s.placements[p.id]?["order"] = .num(boardColumn(s, done).count)
+            let count = boardColumn(s, done).count
+            s.placements[p.id]?["order"] = .num(count)
             s.placements[p.id]?["listId"] = .string(done)
             s.placements[p.id]?["listEnteredAt"] = .nowMs
         }
@@ -82,23 +83,11 @@ extension Engine {
 // MARK: undo
 
 extension Engine {
-    /// Makes an edit and returns what puts it back: the inverse of exactly what it changed, applied to
-    /// the store as it is then (the web's Undo).
+    /// An edit whose undo also says what it undid (the web's `undoLast`).
     func undoable(_ label: String? = nil, _ change: (inout AppState) -> Void) -> (Toasts?) -> Void {
-        let before = state
-        edit(change)
-        let kept: Set = ["tasks", "lists", "boards", "series", "comments", "categories", "stars", "placements"]
-        let inverse = Sync.diff(state, before).filter { kept.contains($0.c) }
-        return { [weak self] toasts in
-            guard let self else { return }
-            self.edit { s in
-                // A deleted task comes back whole, with the fields only the server writes.
-                for o in inverse where o.op == "put" && o.c == "tasks" && s.tasks[o.id] == nil {
-                    s.tasks[o.id] = before.tasks[o.id]
-                    s.taskOrder[o.id] = before.taskOrder[o.id]
-                }
-                Sync.apply(inverse, to: &s)
-            }
+        let undo = editWithUndo(change)
+        return { toasts in
+            undo()
             toasts?.push(Toast(title: label.map { "Undone: " + $0 } ?? "Undone"))
         }
     }
@@ -179,7 +168,8 @@ extension Engine {
             Engine.stamp(&s, id, done ? "reopened this task" : "marked this complete")
             if !done { Engine.settlePlacements(&s, id) }
             if let to {
-                s.tasks[id]?["order"] = .num(Engine.boardColumn(s, to.id).count)
+                let count = Engine.boardColumn(s, to.id).count
+                s.tasks[id]?["order"] = .num(count)
                 s.tasks[id]?["listId"] = .string(to.id)
                 Engine.logAct(&s, id, "moved this to " + to.string("name"))
             }
@@ -414,7 +404,8 @@ extension Engine {
                 if target { Engine.settlePlacements(&s, id) }
                 if target, let to = s.boards[t.string("boardId")]?.str("completionListId"), s.lists[to] != nil, t.str("listId") != to {
                     s.tasks[id]?["listId"] = .string(to)
-                    s.tasks[id]?["order"] = .num(s.tasks.values.count { $0.str("listId") == to })
+                    let count = s.tasks.values.count { $0.str("listId") == to }
+                    s.tasks[id]?["order"] = .num(count)
                 }
                 Engine.stamp(&s, id, target ? "marked this complete" : "reopened this task")
             }
@@ -489,9 +480,9 @@ extension Engine {
         let many = ok.count > 1, name = b.string("name")
         let undo = undoable(many ? "Show \(ok.count) tasks on \(name)" : "Show on " + name) { s in
             for id in ok {
-                let pid = UID.make("pl")
+                let pid = UID.make("pl"), count = Engine.boardColumn(s, listId).count
                 s.placements[pid] = ["id": .string(pid), "taskId": .string(id), "boardId": .string(boardId), "listId": .string(listId),
-                                     "order": .num(Engine.boardColumn(s, listId).count), "createdBy": .string(s.userId), "createdAt": .nowMs, "listEnteredAt": .nowMs]
+                                     "order": .num(count), "createdBy": .string(s.userId), "createdAt": .nowMs, "listEnteredAt": .nowMs]
             }
         }
         toasts.push(Toast(tone: .success, title: (many ? "\(ok.count) tasks also show" : "Also shows") + " on " + name,

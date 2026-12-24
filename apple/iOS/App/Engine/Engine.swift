@@ -50,6 +50,10 @@ final class Engine {
     @ObservationIgnored private var subscriptions: [String: AnyCancellable] = [:]
     @ObservationIgnored private var flushing = false
     @ObservationIgnored private var wsSubscribed: String?
+    /// Older finished tasks ("Show older" on a board): how many each board has, and the boards showing theirs.
+    struct Cold: Equatable { var counts: [String: Int] = [:]; var boards: [String] = []; var loading = false }
+    private(set) var cold = Cold()
+    @ObservationIgnored private var coldRows: JSONValue?
     /// Tasks finished or archived more than 60 days ago are "cold" (loaded per board on request).
     @ObservationIgnored let cutoff: Double = {
         let start = Calendar.current.startOfDay(for: Date())
@@ -264,9 +268,42 @@ final class Engine {
         cache.saveSoon(parts)
     }
 
+    /// Brings a board's older finished tasks in, or puts them away again (AppRoot.jsx `onColdBoard`).
+    func showOlder(_ board: String, _ on: Bool) {
+        cold.boards = cold.boards.filter { $0 != board } + (on ? [board] : [])
+        subscriptions["cold"] = nil
+        guard let ws = wsSubscribed, !cold.boards.isEmpty else { cold.loading = false; coldRows = nil; rebuild(); return }
+        cold.loading = true
+        watchCold("cold", "app:coldTasks", ["wsId": .string(ws), "boardIds": .strings(cold.boards), "cutoff": .number(cutoff)]) { [weak self] v in
+            self?.cold.loading = false
+            self?.coldRows = v
+            self?.rebuild()
+        }
+    }
+
+    private func watchCold(_ key: String, _ name: String, _ args: [String: JSONValue], _ got: @escaping (JSONValue) -> Void) {
+        subscriptions[key] = live.subscribe(to: name, with: args.mapValues { $0 as ConvexEncodable? }, yielding: JSONValue.self)
+            .receive(on: DispatchQueue.main)
+            .sink(receiveCompletion: { [weak self] in if case .failure(let e) = $0 { self?.lastSyncError = "\(e)"; self?.cold.loading = false } }, receiveValue: got)
+    }
+
+    /// The live rows with the older ones that aren't among them.
+    private var partsWithCold: ServerParts {
+        guard let coldRows else { return parts }
+        var p = parts
+        func merge(_ hot: JSONValue?, _ key: String) -> JSONValue {
+            let have = Set((hot?.array ?? []).compactMap { $0["id"].string })
+            return .array((hot?.array ?? []) + coldRows[key].array.filter { !have.contains($0["id"].string ?? "") })
+        }
+        p.tasks = merge(parts.tasks, "tasks"); p.comments = merge(parts.comments, "comments"); p.activity = merge(parts.activity, "activity")
+        return p
+    }
+
     private func subscribeWorkspace(_ ws: String) {
         wsSubscribed = ws
         let w: JSONValue = .string(ws)
+        cold = Cold(); coldRows = nil; subscriptions["cold"] = nil
+        watchCold("coldCounts", "app:coldCounts", ["wsId": w, "cutoff": .number(cutoff)]) { [weak self] v in self?.cold.counts = v.object.compactMapValues(\.int) }
         subscribe("core", "app:workspaceCore", ["wsId": w]) { $0.core = $1 }
         subscribe("tasks", "app:workspaceTasks", ["wsId": w, "cutoff": .number(cutoff)]) { $0.tasks = $1 }
         subscribe("comments", "app:workspaceComments", ["wsId": w]) { $0.comments = $1 }
@@ -277,7 +314,7 @@ final class Engine {
 
     /// buildState + the unconfirmed ops (the web's ingest).
     private func rebuild() {
-        var s = Sync.buildState(parts)
+        var s = Sync.buildState(partsWithCold)
         Sync.apply(outbox.pendingOps, to: &s)
         shadow = s
         if s != state { state = s }

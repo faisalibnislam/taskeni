@@ -43,7 +43,8 @@ extension Engine {
         edit { s in
             guard let board = s.lists[id]?.str("boardId") else { return }
             s.lists[id]?["archived"] = true
-            s.boards[board]?["listOrder"] = .strings((s.boards[board]?.strings("listOrder") ?? []).filter { $0 != id })
+            let order = (s.boards[board]?.strings("listOrder") ?? []).filter { $0 != id }
+            s.boards[board]?["listOrder"] = .strings(order)
             for (tid, t) in s.tasks where t.str("listId") == id && !t.bool("archived") {
                 s.tasks[tid]?["archived"] = true
                 s.tasks[tid]?["archivedWithList"] = .string(id)
@@ -60,7 +61,8 @@ extension Engine {
         edit { s in
             guard let board = s.lists[id]?.str("boardId") else { return }
             s.lists[id]?["archived"] = false
-            s.boards[board]?["listOrder"] = .strings((s.boards[board]?.strings("listOrder") ?? []).filter { $0 != id } + [id])
+            let order = (s.boards[board]?.strings("listOrder") ?? []).filter { $0 != id }
+            s.boards[board]?["listOrder"] = .strings(order + [id])
             for (tid, t) in s.tasks where t.str("archivedWithList") == id {
                 s.tasks[tid]?["archived"] = false
                 s.tasks[tid]?["archivedWithList"] = .null

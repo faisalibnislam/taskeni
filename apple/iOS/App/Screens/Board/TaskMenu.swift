@@ -36,6 +36,7 @@ struct TaskMenu: View {
         Menu {
             TaskMenuItems(task: task, host: host ?? own)
         } label: { BoardIconLabel(icon: "ellipsis", secondary: true) }
+        .boardMenuSlop()
         .accessibilityLabel(Text("Task actions for \(task.string("title"))"))
         .modifier(TaskMenuSheets(on: host == nil, picker: $picker, confirm: $confirm, dialog: $dialog))
     }
@@ -159,7 +160,7 @@ struct TaskMenuItems: View {
 enum TaskLinks {
     static func url(for t: Doc) -> URL { ServerConfig.production.appURL(path: "/b/\(t.string("boardId"))/t/\(t.id)") }
     /// Opens on a board the person can see, when the home board is private to them.
-    static func url(for t: Doc, in s: AppState) -> URL { ServerConfig.production.appURL(path: "/b/\(Engine.linkBoard(s, t))/t/\(t.id)") }
+    @MainActor static func url(for t: Doc, in s: AppState) -> URL { ServerConfig.production.appURL(path: "/b/\(Engine.linkBoard(s, t))/t/\(t.id)") }
 }
 
 /// The pickers: due date, snooze, labels, priority, people, another list or board (Pickers.jsx).
@@ -332,7 +333,19 @@ struct TaskPicker: View {
     }
 
     private func boardSelect(_ boards: [Doc], _ target: Doc?) -> some View {
-        BoardField("Board") { TKSelect(options: boards.map { ($0.id, $0.string("name")) }, selection: Binding(get: { target?.id ?? "" }, set: { board = $0 }), placeholder: "Choose a board") }
+        BoardField("Board", width: 260) {
+            Menu {
+                Picker("Board", selection: Binding(get: { target?.id ?? "" }, set: { board = $0 })) { ForEach(boards, id: \.id) { Text($0.string("name")).tag($0.id) } }
+            } label: {
+                HStack(spacing: 8) {
+                    if let target { TKBoardIcon(board: target, size: .sm) }
+                    Text(target?.string("name") ?? "Choose a board").tkFont(.control(14, .regular)).foregroundStyle(TK.textPrimary).lineLimit(1)
+                    Spacer(minLength: 0)
+                    TKIcon("chevron-down", size: 16).foregroundStyle(TK.textTertiary)
+                }
+                .modifier(TKFieldBox(radius: 5, padX: 12, height: 36))
+            }
+        }
     }
 
     private func lists(_ b: Doc?, selected: @escaping (String) -> Bool, pick: @escaping (String) -> Void) -> some View {

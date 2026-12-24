@@ -22,7 +22,7 @@ struct BoardImport {
     var summary = ""
 
     /// Adds it all. New boards without a look of their own get one (`autoBoardLook`).
-    func add(to s: inout AppState) {
+    @MainActor func add(to s: inout AppState) {
         for b in boards {
             var b = b
             let auto = Engine.autoBoardLook(s)
