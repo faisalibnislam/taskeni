@@ -78,7 +78,7 @@ struct DataPage: View {
         let s = engine.state
         let tasks = T.visibleTasks(s, s.userId).sorted { (s.taskOrder[$0.id] ?? 0) < (s.taskOrder[$1.id] ?? 0) }
         do {
-            file = try SharedFile.write((s.workspace?.string("name") ?? "Tasks") + " \(T.todayISO()).csv", Data(TaskSheet.export(tasks, s).utf8))
+            file = try SharedFile.write((s.workspace?.string("name") ?? "Tasks") + " \(T.todayISO()).csv", Data(TaskCSV.export(tasks, s).utf8))
         } catch { toasts.push(Toast(tone: .error, title: "Couldn’t export", description: Engine.errorText(error))) }
     }
 
@@ -139,7 +139,7 @@ struct DataPage: View {
         let s = engine.state
         let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) ?? ""
         let lists = board.strings("listOrder").compactMap { s.lists[$0] }
-        let (drafts, warnings) = TaskSheet.drafts(text, board: board, lists: lists, users: Array(s.users.values))
+        let (drafts, warnings) = TaskCSV.drafts(text, board: board, lists: lists, users: Array(s.users.values))
         guard !drafts.isEmpty else {
             toasts.push(Toast(tone: .error, title: "No tasks found in \(name)", description: warnings.first ?? "The file needs a header row with a Title (or Name/Task) column."))
             return

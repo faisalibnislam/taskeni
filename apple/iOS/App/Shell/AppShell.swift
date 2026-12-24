@@ -69,6 +69,12 @@ struct AppShell: View {
         }
         .onChange(of: AppModel.runningTimer(engine.state), initial: true) { _, timer in if !engine.isDemo { model.syncTimer(timer) } }
         .onChange(of: engine.unreadCount, initial: true) { _, n in if !engine.isDemo { Task { await AppModel.setBadge(n) } } }
+        // Notifications are asked for once, when the person is in the app proper (not mid-onboarding).
+        .task(id: engine.phase == .ready && engine.state.onboarding == .null && engine.state.workspace != nil) {
+            guard !engine.isDemo, engine.phase == .ready, engine.state.onboarding == .null, engine.state.workspace != nil else { return }
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { await model.askForNotificationsOnce() }
+        }
         // Another workspace is open (or its edits have gone out): widgets, sharing and push follow.
         .task(id: "\(engine.state.currentWorkspaceId ?? "") \(engine.online) \(engine.pendingCount == 0)") { await model.followWorkspace() }
         // The widgets follow what's done in the app.

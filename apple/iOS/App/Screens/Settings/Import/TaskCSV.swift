@@ -3,7 +3,7 @@ import TaskeniKit
 
 /// Spreadsheets of tasks (src/shared/csv.ts): RFC 4180 with a byte-order mark so Excel reads it right,
 /// and imports that match columns by name and say what they couldn't read.
-enum TaskSheet {
+enum TaskCSV {
     // MARK: writing
 
     static func field(_ v: String) -> String {

@@ -390,6 +390,9 @@ struct AuthFlow: View {
             return "That code didn't work. Codes change every 30 seconds, so enter the newest one."
         }
         if text.contains("don't match") { return "That email and password don't match. Try again or reset your password." }
+        if text.contains("TooManyFailedAttempts") || text.localizedCaseInsensitiveContains("too many") || text.localizedCaseInsensitiveContains("rate limit") {
+            return "Too many attempts. Wait a few minutes, then try again."
+        }
         if text.localizedCaseInsensitiveContains("already exists") { return "An account already uses that email. Sign in instead." }
         return text.isEmpty ? "Couldn't complete that. Check your connection and try again." : text
     }

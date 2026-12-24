@@ -199,17 +199,17 @@ struct SettingsTests {
 
     @Test func spreadsheetsRoundTrip() {
         let s = state()
-        let csv = TaskSheet.export([s.tasks["t1"]!, s.tasks["t2"]!], s)
+        let csv = TaskCSV.export([s.tasks["t1"]!, s.tasks["t2"]!], s)
         #expect(csv.hasPrefix("\u{FEFF}Key,Title,Board"))
         #expect(csv.contains("\"Ship, \"\"now\"\"\"") && csv.contains("'=SUM(A1)") && csv.contains(",1:30,"))
-        let (drafts, warnings) = TaskSheet.drafts(csv, board: s.boards["b1"]!, lists: ["l1", "l2"].compactMap { s.lists[$0] }, users: Array(s.users.values))
+        let (drafts, warnings) = TaskCSV.drafts(csv, board: s.boards["b1"]!, lists: ["l1", "l2"].compactMap { s.lists[$0] }, users: Array(s.users.values))
         #expect(drafts.map(\.title) == ["Ship, \"now\"", "=SUM(A1)"])
         #expect(drafts[0].extra.strings("assigneeIds") == ["u1", "u2"] && drafts[0].extra.str("dueTime") == "09:30" && drafts[0].extra.str("priority") == "high")
         #expect(drafts[1].listId == "l2")
         #expect(warnings.allSatisfy { $0.hasPrefix("Ignored columns") })
-        #expect(TaskSheet.parse("a,\"b\r\nc\"\r\n1,2").count == 2)
-        #expect(TaskSheet.date("Oct 14, 2026 2:30 pm")?.time == "14:30" && TaskSheet.date("2/30/2026") == nil && TaskSheet.date("14 October 2026")?.date == "2026-10-14")
-        #expect(TaskSheet.time("2pm") == "14:00" && TaskSheet.time("25:00") == nil && TaskSheet.time("7") == nil)
+        #expect(TaskCSV.parse("a,\"b\r\nc\"\r\n1,2").count == 2)
+        #expect(TaskCSV.date("Oct 14, 2026 2:30 pm")?.time == "14:30" && TaskCSV.date("2/30/2026") == nil && TaskCSV.date("14 October 2026")?.date == "2026-10-14")
+        #expect(TaskCSV.time("2pm") == "14:00" && TaskCSV.time("25:00") == nil && TaskCSV.time("7") == nil)
     }
 
     // MARK: onboarding
