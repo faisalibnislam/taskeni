@@ -49,8 +49,10 @@ struct InviteLinkPresenter: ViewModifier {
     @State private var link = InviteLink.shared
 
     func body(content: Content) -> some View {
+        // Read here, not only inside the binding, so a link opened later is noticed.
+        let shown = link.showing && link.token != nil
         content
-            .sheet(isPresented: Binding(get: { link.showing && link.token != nil }, set: { link.showing = $0 })) {
+            .sheet(isPresented: Binding(get: { shown }, set: { link.showing = $0 })) {
                 if let token = link.token { InviteLinkDialog(model: model, token: token) }
             }
             .onChange(of: model.route) { _, route in if route == .app && link.token != nil { link.showing = true } }

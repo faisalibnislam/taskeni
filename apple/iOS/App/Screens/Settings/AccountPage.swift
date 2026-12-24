@@ -24,7 +24,7 @@ struct AccountPage: View {
                         anchor: "set-workspaces") {
             VStack(spacing: 8) { ForEach(mine, id: \.id) { workspace($0, s) } }
             if !invites.isEmpty {
-                Text("Invitations for you").tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary).padding(.top, 16).padding(.bottom, 8)
+                Text("Invitations for you").tkFont(TKType.bodySm.with(weight: .medium), line: 1.3).foregroundStyle(TK.textPrimary).padding(.top, 16).padding(.bottom, 8)
                 ForEach(invites, id: \.id) { invitation($0, s, first: $0.id == invites.first?.id) }
             }
         } actions: { TKButton("New workspace", icon: "plus", size: .sm) { sheet = .newWorkspace } }
@@ -69,7 +69,7 @@ struct AccountPage: View {
             HStack(spacing: 12) {
                 WorkspaceTile(workspace: w, state: s, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(w.string("name")).tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)
+                    Text(w.string("name")).tkFont(TKType.bodySm.with(weight: .medium), line: 1.3).foregroundStyle(TK.textPrimary)
                     SettingsMeta(meta)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

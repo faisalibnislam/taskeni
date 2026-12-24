@@ -36,7 +36,7 @@ struct GeneralPage: View {
                 HStack(spacing: 16) {
                     WorkspaceTile(workspace: ws, state: s, size: 48)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(ws.string("name")).tkFont(TKType.body.with(weight: .medium)).foregroundStyle(TK.textPrimary)
+                        Text(ws.string("name")).tkFont(TKType.body.with(weight: .medium), line: 1.3).foregroundStyle(TK.textPrimary)
                         SettingsMeta(picture == nil ? "Without a picture, Taskeni shows the owner’s photo, or the first letter of the name."
                             : "Shown in the sidebar and the workspace switcher.")
                     }

@@ -11,6 +11,8 @@ struct TKType: Sendable {
     /// CSS letter-spacing in em.
     var tracking: CGFloat = 0
     var relativeTo: Font.TextStyle = .body
+    /// A control's text: Geist's own line, so an icon and its label centre together in a fixed height.
+    var plain = false
 
     enum Weight: Sendable {
         case light, regular, medium, semibold
@@ -48,7 +50,7 @@ struct TKType: Sendable {
 
     /// A control's text: `medium` at a size (buttons 13/14/15, nav items 13).
     static func control(_ size: CGFloat, _ weight: Weight = .medium) -> TKType {
-        TKType(size: size, weight: weight, lineHeight: 1, relativeTo: size >= 15 ? .body : .subheadline)
+        TKType(size: size, weight: weight, lineHeight: 1, relativeTo: size >= 15 ? .body : .subheadline, plain: true)
     }
 
     func with(size: CGFloat? = nil, weight: Weight? = nil, tracking: CGFloat? = nil) -> TKType {
@@ -68,19 +70,37 @@ struct TKType: Sendable {
     }
 }
 
+/// Text as CSS sets it: the exact size (`Font.custom(relativeTo:)` rounds 10.5, 11.5 and 12.5), the
+/// line-height with its half-leading above the first line and below the last, tracking in em, all
+/// scaling with Dynamic Type.
 private struct TKTypeModifier: ViewModifier {
     let type: TKType
-    @ScaledMetric private var scale: CGFloat = 1
+    @ScaledMetric private var hundred: CGFloat
+
+    init(type: TKType) {
+        self.type = type
+        _hundred = ScaledMetric(wrappedValue: 100, relativeTo: type.relativeTo)
+    }
 
     func body(content: Content) -> some View {
-        content
-            .font(type.font)
-            .tracking(type.tracking * type.size * scale)
-            .lineSpacing(type.lineSpacing * scale)
+        let size = type.size * hundred / 100
+        let text = content.font(.custom(type.weight.postScript, fixedSize: size)).tracking(type.tracking * size)
+        if type.plain { text } else {
+            // `lineHeight` changes the line above the baseline only; CSS shares it above and below.
+            text.lineHeight(.multiple(factor: type.lineHeight)).offset(y: size * (type.lineHeight - 1.3) / 2)
+        }
     }
 }
 
 extension View {
     /// The web's `font: var(--type-…)` with its tracking and line height.
     func tkFont(_ type: TKType) -> some View { modifier(TKTypeModifier(type: type)) }
+
+    /// The same with another line-height.
+    func tkFont(_ type: TKType, line: CGFloat) -> some View {
+        var t = type
+        t.lineHeight = line
+        t.plain = false
+        return tkFont(t)
+    }
 }

@@ -295,7 +295,8 @@ struct ScreenView: View {
         case .activity: ActivitiesScreen()
         case .settings(let tab): SettingsScreen(tab: tab)
         case .reports: ReportsScreen()
-        case .team, .person: TeamScreen()
+        case .team(let sub): TeamScreen(sub: sub)
+        case .person(let id): PersonScreen(userId: id)
         }
     }
 }

@@ -17,7 +17,7 @@ struct ProfilePage: View {
                 HStack(spacing: 16) {
                     TKAvatar(name: me.string("name"), src: photo, color: me.str("color"), size: .xl, square: true)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(me.string("name")).tkFont(TKType.body.with(weight: .medium)).foregroundStyle(TK.textPrimary)
+                        Text(me.string("name")).tkFont(TKType.body.with(weight: .medium), line: 1.3).foregroundStyle(TK.textPrimary)
                         SettingsMeta(roleLine(s))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

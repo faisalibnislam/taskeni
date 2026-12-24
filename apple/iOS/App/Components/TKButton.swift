@@ -38,13 +38,13 @@ struct TKButton: View {
                 if loading {
                     ProgressView().controlSize(.mini).tint(style.fg)
                 } else if let icon {
-                    TKIcon(icon, size: variant == .keni ? 20 : metrics.icon)
+                    TKIcon(icon, size: variant == .keni && size != .sm ? 20 : metrics.icon)
                 }
                 if !iconOnly { Text(title).lineLimit(1).opacity(loading ? 0.7 : 1) }
                 if let iconRight, !loading { TKIcon(iconRight, size: metrics.icon) }
             }
             .tkFont(.control(metrics.font))
-            .padding(.horizontal, iconOnly ? 10 : metrics.padX)
+            .padding(.horizontal, (iconOnly ? 10 : metrics.padX) + 1) // the web's border sits outside its padding
             .frame(minHeight: metrics.height)
             .frame(maxWidth: fullWidth ? .infinity : nil)
         }

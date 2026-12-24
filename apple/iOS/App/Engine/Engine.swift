@@ -174,27 +174,56 @@ final class Engine {
         }
     }
 
-    /// An edit with its undo (the web's `undoLast`): the returned closure puts back every record the
-    /// edit changed, as it was, and leaves anything changed since elsewhere alone.
+    /// An edit with its undo (the web's `undoLast`). The returned closure puts back what the edit
+    /// changed, field by field: a record it removed comes back, one it added goes, and anything
+    /// changed since (by me or a teammate) stays.
     @discardableResult
     func editWithUndo(_ change: (inout AppState) -> Void) -> () -> Void {
         let old = state
         edit(change)
         let new = state
-        return { [weak self] in
-            self?.edit { s in
-                func restore<V: Equatable>(_ path: WritableKeyPath<AppState, [String: V]>) {
-                    for k in Set(old[keyPath: path].keys).union(new[keyPath: path].keys) where old[keyPath: path][k] != new[keyPath: path][k] {
-                        s[keyPath: path][k] = old[keyPath: path][k]
-                    }
-                }
-                restore(\.users); restore(\.workspaces); restore(\.boards); restore(\.categories); restore(\.stars); restore(\.votes)
-                restore(\.placements); restore(\.lists); restore(\.series); restore(\.tasks); restore(\.comments); restore(\.activity)
-                if old.invitations != new.invitations { s.invitations = old.invitations }
-                if old.notifications != new.notifications { s.notifications = old.notifications }
-                if old.prefs != new.prefs { s.prefs = old.prefs }
+        return { [weak self] in self?.edit { Self.revert(&$0, from: new, to: old) } }
+    }
+
+    nonisolated static func revert(_ s: inout AppState, from new: AppState, to old: AppState) {
+        func fields(_ now: Doc, _ a: Doc, _ b: Doc) -> Doc {
+            var out = now
+            for k in Set(a.keys).union(b.keys) where !JSONValue.same(a[k], b[k]) { out[k] = b[k] ?? .null }
+            return out
+        }
+        func docs(_ path: WritableKeyPath<AppState, [String: Doc]>) {
+            let a = new[keyPath: path], b = old[keyPath: path]
+            for id in Set(a.keys).union(b.keys) where a[id] != b[id] {
+                guard let was = b[id] else { s[keyPath: path][id] = nil; continue }
+                guard let then = a[id], let now = s[keyPath: path][id] else { s[keyPath: path][id] = was; continue }
+                s[keyPath: path][id] = fields(now, then, was)
             }
         }
+        func rows(_ now: [Doc], _ a: [Doc], _ b: [Doc]) -> [Doc] {
+            guard a != b else { return now }
+            let was = Sync.byId(b), then = Sync.byId(a)
+            var out = now.compactMap { r -> Doc? in
+                guard let t = then[r.id] else { return r }
+                guard let w = was[r.id] else { return nil }
+                return t == w ? r : fields(r, t, w)
+            }
+            // Rows the edit removed, back in their places.
+            let have = Set(out.map(\.id))
+            for (i, r) in b.enumerated() where then[r.id] == nil && !have.contains(r.id) { out.insert(r, at: min(i, out.count)) }
+            return out
+        }
+        docs(\.users); docs(\.workspaces); docs(\.boards); docs(\.categories); docs(\.votes); docs(\.placements)
+        docs(\.lists); docs(\.series); docs(\.tasks)
+        for id in Set(new.stars.keys).union(old.stars.keys) where new.stars[id] != old.stars[id] { s.stars[id] = old.stars[id] }
+        for id in Set(new.comments.keys).union(old.comments.keys) where new.comments[id] != old.comments[id] {
+            s.comments[id] = rows(s.comments[id] ?? [], new.comments[id] ?? [], old.comments[id] ?? [])
+        }
+        for id in Set(new.activity.keys).union(old.activity.keys) where new.activity[id] != old.activity[id] {
+            s.activity[id] = rows(s.activity[id] ?? [], new.activity[id] ?? [], old.activity[id] ?? [])
+        }
+        s.invitations = rows(s.invitations, new.invitations, old.invitations)
+        s.notifications = rows(s.notifications, new.notifications, old.notifications)
+        if new.prefs != old.prefs { s.prefs = fields(s.prefs, new.prefs, old.prefs) }
     }
 
     /// Switches workspace: the subscriptions follow, and the choice is saved for next time.
@@ -202,6 +231,7 @@ final class Engine {
         guard id != state.currentWorkspaceId else { return }
         edit { $0.currentWorkspaceId = id }
         parts.wsId = id
+        older = nil; olderBoards = []; subscriptions["older"]?.cancel()
         parts.core = nil; parts.tasks = nil; parts.comments = nil; parts.activity = nil; parts.votes = nil; parts.placements = nil
         subscribeWorkspace(id)
     }
@@ -230,6 +260,39 @@ final class Engine {
                 .sink(receiveCompletion: { _ in continuation.finish() }, receiveValue: { continuation.yield($0) })
             continuation.onTermination = { _ in c.cancel() }
         }
+    }
+
+    // MARK: older tasks
+
+    /// The older tasks (finished or archived over 60 days ago) of the boards asked for, with their
+    /// comments and history (AppRoot.jsx `onColdBoard`, `app:coldTasks`).
+    @ObservationIgnored private var older: JSONValue?
+    @ObservationIgnored private var olderBoards: [String] = []
+
+    /// Adds a board's older tasks to the store; returns once `task` is there, or after 8 seconds.
+    func loadOlderTasks(board: String, until task: String) async {
+        guard !isDemo, let ws = parts.wsId else { return }
+        if !olderBoards.contains(board) {
+            olderBoards = Array((olderBoards + [board]).suffix(20))
+            subscriptions["older"]?.cancel()
+            subscriptions["older"] = live.subscribe(to: "app:coldTasks", with: ["wsId": ws, "cutoff": cutoff, "boardIds": JSONValue.strings(olderBoards)] as [String: ConvexEncodable?], yielding: JSONValue.self)
+                .receive(on: DispatchQueue.main)
+                .sink(receiveCompletion: { _ in }, receiveValue: { [weak self] in self?.older = $0; self?.rebuild() })
+        }
+        for _ in 0..<40 where state.tasks[task] == nil { try? await Task.sleep(for: .milliseconds(200)) }
+        if state.tasks[task] == nil { olderBoards.removeAll { $0 == board } }
+    }
+
+    /// The live rows plus the older ones that aren't among them.
+    private func withOlder() -> ServerParts {
+        guard let older else { return parts }
+        var p = parts
+        let add = { (rows: JSONValue?, extra: JSONValue) -> JSONValue in
+            let have = Set((rows?.array ?? []).compactMap { $0["id"].string })
+            return .array((rows?.array ?? []) + extra.array.filter { !have.contains($0["id"].string ?? "") })
+        }
+        p.tasks = add(p.tasks, older["tasks"]); p.comments = add(p.comments, older["comments"]); p.activity = add(p.activity, older["activity"])
+        return p
     }
 
     // MARK: internals
@@ -284,7 +347,7 @@ final class Engine {
 
     /// buildState + the unconfirmed ops (the web's ingest).
     private func rebuild() {
-        var s = Sync.buildState(parts)
+        var s = Sync.buildState(withOlder())
         Sync.apply(outbox.pendingOps, to: &s)
         shadow = s
         if s != state { state = s }

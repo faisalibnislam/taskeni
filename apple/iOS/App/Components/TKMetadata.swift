@@ -187,10 +187,11 @@ struct TKBoardIcon: View {
     }
 
     var body: some View {
-        TKIcon(board.str("icon") ?? "columns-3", size: size.icon)
+        TKIcon(board.str("icon") ?? "columns-3", size: size.icon, strokeWidth: size == .xs || size == .sm ? 1.75 : 1.6)
             .foregroundStyle(TK.ink)
             .frame(width: size.tile, height: size.tile)
             .background(TKBoardColor.color(stored: board.str("color"), id: board.id), in: .rect(cornerRadius: size.radius))
+            .overlay(RoundedRectangle(cornerRadius: size.radius).strokeBorder(Color(hex: 0x1E2120, opacity: 0.1), lineWidth: 1))
             .accessibilityHidden(true)
     }
 }

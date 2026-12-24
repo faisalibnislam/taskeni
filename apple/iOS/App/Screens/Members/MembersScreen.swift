@@ -70,7 +70,7 @@ struct MembersScreen: View {
             HStack(spacing: 12) {
                 TKAvatar(name: u.string("name"), src: u.str("avatar"), color: u.str("color"), size: .md).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(u.string("name")).tkFont(TKType.bodySm.with(weight: .medium)).foregroundStyle(TK.textPrimary)
+                    Text(u.string("name")).tkFont(TKType.bodySm.with(weight: .medium), line: 1.3).foregroundStyle(TK.textPrimary)
                     Text(u.string("email")).tkFont(.meta).foregroundStyle(TK.textTertiary)
                 }
                 .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
@@ -87,7 +87,7 @@ struct MembersScreen: View {
             }
             .tkHitSlop().accessibilityLabel(Text("Actions for \(u.string("name"))"))
         }
-        .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 58)
+        .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 59)
         .background(TK.surfaceDefault)
         .overlay(alignment: .bottom) { SettingsLine() }
         .contextMenu {

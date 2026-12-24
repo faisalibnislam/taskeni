@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 import TaskeniKit
 
 /// The Inbox's logic (features/inbox/InboxPage.jsx): which notifications show, grouped by task,
@@ -50,11 +50,14 @@ enum InboxModel {
         let task: Doc?
         var items: [Doc]
         var unread: Bool { items.contains { !$0.bool("read") } }
+        var bookmarked: Bool { items.contains { $0.bool("bookmarked") } }
+        /// The newest unread update, else the newest.
         var latest: Doc { items.first { !$0.bool("read") } ?? items[0] }
+        var at: Double { items[0].num("at") ?? 0 }
     }
 
-    /// One card per task, newest first, unread first.
-    static func groups(_ list: [Doc], in s: AppState) -> [Group] {
+    /// One card per task, each with its updates newest first; newest card first.
+    static func cards(_ list: [Doc], in s: AppState) -> [Group] {
         var order: [String] = []
         var map: [String: Group] = [:]
         for n in list {
@@ -65,25 +68,30 @@ enum InboxModel {
             }
             map[key]?.items.append(n)
         }
-        var out = order.compactMap { map[$0] }
-        for i in out.indices { out[i].items.sort { ($0.num("at") ?? 0) > ($1.num("at") ?? 0) } }
-        out.sort { a, b in
-            if a.unread != b.unread { return a.unread }
-            return (a.items[0].num("at") ?? 0) > (b.items[0].num("at") ?? 0)
+        return order.compactMap { key in
+            guard var g = map[key] else { return nil }
+            g.items = g.items.stableSorted { ($0.num("at") ?? 0) > ($1.num("at") ?? 0) }
+            return g
         }
-        return out
+        .stableSorted { $0.at > $1.at }
     }
 
-    /// The comment a comment or mention is about (`commentFor`).
+    /// Home's preview and the sidebar's count: the cards, unread first.
+    static func groups(_ list: [Doc], in s: AppState) -> [Group] {
+        cards(list, in: s).stableSorted { $0.unread && !$1.unread }
+    }
+
+    /// The comment a comment or mention is about (`commentFor`): the actor's comment closest in time,
+    /// preferring one with an @ for a mention.
     static func comment(for n: Doc, in s: AppState) -> Doc? {
         guard let tid = n.str("taskId"), ["comment", "mention"].contains(n.string("kind")) else { return nil }
         let actor = n.str("actorId"), at = n.num("at") ?? 0, mention = n.str("kind") == "mention"
+        let far = { (c: Doc) in abs((c.num("createdAt") ?? 0) - at) }, tags = { (c: Doc) in c.string("body").contains("@") }
         var best: Doc?
         for c in s.comments[tid] ?? [] where c.str("authorId") == actor {
-            let body = c.string("body")
-            if mention, let b = best, b.string("body").contains("@"), !body.contains("@") { continue }
-            if best == nil || abs((c.num("createdAt") ?? 0) - at) < abs((best!.num("createdAt") ?? 0) - at)
-                || (mention && body.contains("@") && !(best!.string("body").contains("@"))) { best = c }
+            guard let b = best else { best = c; continue }
+            if mention, tags(b), !tags(c) { continue }
+            if far(c) < far(b) || (mention && tags(c) && !tags(b)) { best = c }
         }
         return best
     }
@@ -101,57 +109,96 @@ enum InboxModel {
         }
     }
 
-    /// Opening a card: everything on it read, then its task (or the Team page / Members).
-    @MainActor static func open(_ g: Group, engine: Engine, router: Router) {
-        let ids = Set(g.items.map(\.id))
-        engine.edit { s in
-            for i in s.notifications.indices where ids.contains(s.notifications[i].id) { s.notifications[i]["read"] = true }
+    /// Where in the task a notification points (`focusFor`).
+    static func focus(_ n: Doc, in s: AppState) -> String? {
+        if let c = comment(for: n, in: s) { return "c-" + c.id }
+        return ["assigned": "tf-assignees", "deadline": "tf-due"][n.string("kind")]
+    }
+
+    /// Opening a card: everything on it read, then what the update is about: its task, or the Team
+    /// page, a person, a board or Members for the others (`openNotification`).
+    @MainActor static func open(_ g: Group, at n: Doc, engine: Engine, router: Router) {
+        engine.inboxMarkRead(g, true)
+        if let t = g.task {
+            WorkUI.shared.setFocus(t.id, focus(n, in: engine.state))
+            router.openTask(t.id, engine)
+        } else if n.str("kind") == "team" {
+            if let who = n.str("actorId") { router.go(.person(who)) }
+            else if let b = n.str("boardId"), engine.state.boards[b] != nil { router.go(.board(b, view: nil)) }
+            else { router.go(.team(nil)) }
+        } else { router.go(.members) }
+    }
+
+    // MARK: times
+
+    /// `remindTimes`: later today (3 hours on, on the quarter hour), tomorrow 9:00, next Monday 9:00.
+    static func remindTimes(now: Date = Date()) -> [(label: String, at: Double)] {
+        let cal = Calendar.current
+        let nine = { (days: Int) -> Double in
+            let day = cal.date(byAdding: .day, value: days, to: now) ?? now
+            return (cal.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day).timeIntervalSince1970 * 1000
         }
-        let n = g.latest
-        if let t = g.task { router.open(path: "/b/\(t.string("boardId"))/t/\(t.id)") }
-        else if n.str("kind") == "team" { router.go(.team(nil)) }
-        else { router.go(.members) }
+        let later = ((now.timeIntervalSince1970 * 1000 + 3 * 3_600_000) / 900_000).rounded(.up) * 900_000
+        let ahead = (8 - (cal.component(.weekday, from: now) - 1)) % 7
+        var out: [(label: String, at: Double)] = []
+        if cal.isDate(Date(timeIntervalSince1970: later / 1000), inSameDayAs: now) { out.append(("Later today", later)) }
+        return out + [("Tomorrow", nine(1)), ("Next Monday", nine(ahead == 0 ? 7 : ahead))]
+    }
+
+    static func fmtTime(_ ms: Double) -> String { WorkText.plain(Date(timeIntervalSince1970: ms / 1000).formatted(date: .omitted, time: .shortened)) }
+
+    /// "Fri, Dec 25, 9:00 AM".
+    static func fmtWhen(_ ms: Double) -> String {
+        WorkText.plain(Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))
     }
 }
 
-/// One update on an inbox card (`Update`): who, what, when, unread dot, the comment under it.
-struct InboxUpdate: View {
-    let n: Doc
-    let task: Doc?
-    var compact = true
-    @Environment(Engine.self) private var engine
+/// The Inbox page for a tab and its filters.
+struct InboxPageModel {
+    let groups: [InboxModel.Group]
+    let counts: [String: Int]
+    let unread: Int
+    let filtered: Bool
+    let people: [FilterOption]
+    let boards: [FilterOption]
 
-    var body: some View {
-        let s = engine.state
-        let who = n.str("actorId").flatMap { s.users[$0] }
-        let c = InboxModel.comment(for: n, in: s)
-        HStack(alignment: .top, spacing: 12) {
-            if let who {
-                TKAvatar(name: who.string("name"), src: who.str("avatar"), color: who.str("color"), size: .sm)
-            } else {
-                TKIcon(InboxModel.kind(of: n.string("kind"))?.icon ?? "bell", size: 14)
-                    .foregroundStyle(TK.textSecondary)
-                    .frame(width: 28, height: 28).background(TK.surfaceMuted, in: .circle)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(InboxModel.line(n, task: task, in: s))
-                        .font(.custom(n.bool("read") ? "Geist-Regular" : "Geist-Medium", size: 13, relativeTo: .subheadline))
-                        .foregroundStyle(TK.textPrimary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(T.relTime(n.num("at") ?? Clock.nowMs)).tkFont(.meta).foregroundStyle(TK.textTertiary).lineLimit(1)
-                    if !n.bool("read") { Circle().fill(TK.textDanger).frame(width: 8, height: 8).accessibilityLabel(Text("Unread")) }
-                }
-                if let c {
-                    Text(c.string("body"))
-                        .tkFont(compact ? .meta : .bodySm)
-                        .foregroundStyle(compact ? TK.textSecondary : TK.textPrimary)
-                        .lineLimit(compact ? 2 : 4)
-                        .padding(.vertical, compact ? 4 : 8).padding(.horizontal, compact ? 8 : 12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(TK.surfacePage, in: .rect(cornerRadius: compact ? 4 : 5))
-                }
-            }
+    init(_ s: AppState, _ ui: WorkUI.Inbox) {
+        let mine = InboxModel.mine(s)
+        let words = ui.q.lowercased().split(whereSeparator: \.isWhitespace)
+        let task = { (n: Doc) in n.str("taskId").flatMap { s.tasks[$0] } }
+        let pass = { (n: Doc) -> Bool in
+            guard InboxModel.inTab(ui.tab, n) else { return false }
+            if !ui.kinds.isEmpty, !ui.kinds.contains(InboxModel.kind(of: n.string("kind"))?.value ?? "") { return false }
+            if ui.person != "all", n.str("actorId") != ui.person { return false }
+            if ui.board != "all", (n.str("taskId") != nil ? task(n)?.str("boardId") : n.str("boardId")) != ui.board { return false }
+            if words.isEmpty { return true }
+            let t = task(n)
+            let hay = [t?.str("title"), t?.str("key"), t.flatMap { s.boards[$0.string("boardId")]?.str("name") },
+                       n.str("actorId").flatMap { s.users[$0]?.str("name") }, n.str("text"), InboxModel.comment(for: n, in: s)?.str("body")]
+                .compactMap { $0 }.joined(separator: " ").lowercased()
+            return words.allSatisfy { hay.contains($0) }
+        }
+        let all = InboxModel.cards(mine.filter(pass), in: s)
+        groups = ui.unread ? all.filter(\.unread) : all
+        unread = groups.reduce(0) { $0 + $1.items.count { !$0.bool("read") } }
+        filtered = ui.unread || !ui.kinds.isEmpty || ui.person != "all" || ui.board != "all" || !words.isEmpty
+        counts = Dictionary(uniqueKeysWithValues: InboxModel.tabs.map { k, _ in
+            (k, Set(mine.filter { InboxModel.inTab(k, $0) && (k == "archive" || k == "bookmarks" || !$0.bool("read")) }.map { $0.str("taskId") ?? $0.id }).count)
+        })
+        let byLabel = { (a: FilterOption, b: FilterOption) in a.label.localizedStandardCompare(b.label) == .orderedAscending }
+        people = [FilterOption(value: "all", label: "From anyone")]
+            + Set(mine.compactMap { $0.str("actorId") }).compactMap { id in s.users[id].map { FilterOption(value: id, label: $0.string("name")) } }.sorted(by: byLabel)
+        boards = [FilterOption(value: "all", label: "All boards")]
+            + FilterOption.boards(Set(mine.compactMap { task($0)?.str("boardId") }).compactMap { s.boards[$0] }).sorted(by: byLabel)
+    }
+
+    static func empty(_ tab: String) -> (title: String, text: String) {
+        switch tab {
+        case "bookmarks": ("No bookmarks yet", "Bookmark a card to keep it here, whatever else you archive.")
+        case "mentions": ("No mentions", "When someone tags you with @, it shows here.")
+        case "assigned": ("Nothing newly assigned", "Tasks people assign to you show here.")
+        case "archive": ("Nothing archived", "Archive cards you’ve dealt with (E on a card). New updates bring them back.")
+        default: ("You’re all caught up", "Assignments, mentions, comments on tasks you follow, and reminders land here.")
         }
     }
 }
