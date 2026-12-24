@@ -397,6 +397,7 @@ struct ToastStack: View {
                         if let d = t.description { Text(d).tkFont(.meta).foregroundStyle(TK.textSecondary).fixedSize(horizontal: false, vertical: true) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
                     if let label = t.actionLabel, let action = t.action {
                         TKButton(label, variant: .subtle, size: .sm) { action(); toasts.dismiss(t.id) }
                     }
@@ -408,7 +409,8 @@ struct ToastStack: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(TK.borderSubtle, lineWidth: 1))
                 .tkShadow(.popover)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
-                .accessibilityElement(children: .combine)
+                // The words, Undo and Dismiss each on their own.
+                .accessibilityElement(children: .contain)
             }
         }
         .padding(.horizontal, 16)

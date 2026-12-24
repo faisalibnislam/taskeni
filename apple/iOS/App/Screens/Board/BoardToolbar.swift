@@ -79,7 +79,7 @@ struct BoardToolbar: View {
         return HStack(spacing: 8) {
             Button { filtering = true } label: { BoardButtonLabel(title: on > 0 ? "Filters · \(on)" : "Filter", icon: "funnel", primary: on > 0) }
                 .buttonStyle(.plain).boardMenuSlop(icon: false)
-                .tkPopover(isPresented: $filtering, width: 300, padding: 0) { filterPanel }
+                .tkPopover(isPresented: $filtering, width: 300, align: .trailing, padding: 0) { filterPanel }
             if !saved.isEmpty { savedMenu(saved) }
             if model.view == "list" || model.view == "table" || votes && model.view == "board" { sortMenu(votes) }
             if model.view == "board" { rowsMenu }

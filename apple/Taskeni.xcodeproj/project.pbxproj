@@ -249,6 +249,7 @@
 		E869D1F075CAC4EF5F280DA6 /* AuditWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 848DB3B0E87391D929A9BDD4 /* AuditWords.swift */; };
 		E9E45BE01988920A6B234286 /* TeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8D5442D7CE7D681A48AC0E /* TeamTests.swift */; };
 		EB29D6EA16ADD56CE30EF791 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9882911496F21AED8433F723 /* SwiftUI.framework */; };
+		EBBF1DC135B432B14669BE58 /* TKFloating.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7913A4BC2FE20ED78C306B /* TKFloating.swift */; };
 		ECA141F21DAE8B31E5E47A57 /* Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B5017CBFCF3054511D5A7A6 /* Commands.swift */; };
 		EDFA7FA9FC6AF820330BA104 /* TeamLiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F25733C13B483BB590CC811A /* TeamLiveTests.swift */; };
 		EE171F5EA9BB4A88D5804AC1 /* LucideIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B89337F24CBA4599589175A /* LucideIcons.swift */; };
@@ -358,6 +359,7 @@
 		0857B194F81F1586B7466165 /* TKMenus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TKMenus.swift; sourceTree = "<group>"; };
 		094928B74AE48CCE4084CB4F /* TaskDialogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskDialogs.swift; sourceTree = "<group>"; };
 		0A37C19D4C5D3CCA740121DF /* DesignTokenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokenTests.swift; sourceTree = "<group>"; };
+		0A7913A4BC2FE20ED78C306B /* TKFloating.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TKFloating.swift; sourceTree = "<group>"; };
 		0B325A9B1A9EF7469446FDCB /* TKDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TKDialog.swift; sourceTree = "<group>"; };
 		0B5CE095F3CBEC92DB27B694 /* TeamLists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamLists.swift; sourceTree = "<group>"; };
 		0B8E4880C1F86E5477FB9FBA /* TKTaskViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TKTaskViews.swift; sourceTree = "<group>"; };
@@ -1334,6 +1336,7 @@
 				7E92AB4AC9FAAD2CCB0A758D /* TKButton.swift */,
 				0B325A9B1A9EF7469446FDCB /* TKDialog.swift */,
 				A29E6E9A6E069CBAB4FA4BCD /* TKFeedback.swift */,
+				0A7913A4BC2FE20ED78C306B /* TKFloating.swift */,
 				4C10E4EAF9581E1EE45AE569 /* TKForms.swift */,
 				3ABB82EBB290395A2C3CA6A9 /* TKInput.swift */,
 				0857B194F81F1586B7466165 /* TKMenus.swift */,
@@ -1871,6 +1874,7 @@
 				2FA686207DF06A71CF24395C /* TKColor.swift in Sources */,
 				704C8C33E04B10212A71B934 /* TKDialog.swift in Sources */,
 				80A9489B71A3574E1D7B25E3 /* TKFeedback.swift in Sources */,
+				EBBF1DC135B432B14669BE58 /* TKFloating.swift in Sources */,
 				C13F576BDD7696FF7E11BF48 /* TKFont.swift in Sources */,
 				42D0FD69A14D88BE2A977EFC /* TKForms.swift in Sources */,
 				7C82336C392DC145EF94C821 /* TKIcon.swift in Sources */,
@@ -1962,7 +1966,7 @@
 /* Begin PBXTargetDependency section */
 		46E9F55924D7871C8D540691 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			productRef = "TEMP_3113C5CE-498F-4F04-BBC5-24B7BB7730FB" /* Sentry */;
+			productRef = "TEMP_8A5B1E0A-0064-4606-84C4-F7CFC3EBF0EE" /* Sentry */;
 		};
 		7EDC62D6B57E7BACFA17F030 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -2535,7 +2539,7 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = TaskeniKit;
 		};
-		"TEMP_3113C5CE-498F-4F04-BBC5-24B7BB7730FB" /* Sentry */ = {
+		"TEMP_8A5B1E0A-0064-4606-84C4-F7CFC3EBF0EE" /* Sentry */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 955565E19DF901C76DF68706 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
 			productName = Sentry;

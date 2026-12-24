@@ -278,11 +278,7 @@ private struct TeamMeasured: View {
     var body: some View {
         Button { open = true } label: { TeamMeta("How it’s measured ⓘ") }
             .buttonStyle(.plain).tkHitSlop()
-            .popover(isPresented: $open) {
-                Text("Time since each open task entered its current list, grouped by list name across boards.").tkLine(.meta).foregroundStyle(TK.textInverse)
-                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).padding(.vertical, 8).frame(width: 240, alignment: .leading)
-                    .presentationBackground(TK.surfaceInverse).presentationCompactAdaptation(.popover)
-            }
+            .tkTip(isPresented: $open, "Time since each open task entered its current list, grouped by list name across boards.")
     }
 }
 

@@ -96,17 +96,3 @@ extension View {
         }
     }
 }
-
-/// A popover panel (DS.Popover): anchored to its control on every width, 12 padding, radius 6.
-extension View {
-    func tkPopover<C: View>(isPresented: Binding<Bool>, width: CGFloat? = 260, padding: CGFloat = 12, @ViewBuilder content: @escaping () -> C) -> some View {
-        popover(isPresented: isPresented) {
-            ScrollView { content().padding(padding) }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(width: width)
-                .background(TK.surfaceDefault)
-                .presentationBackground(TK.surfaceDefault)
-                .presentationCompactAdaptation(.popover)
-        }
-    }
-}

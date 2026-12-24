@@ -240,7 +240,7 @@ struct TKMemberList: View {
                         if !multiple { selected = [u.id]; onPick?() } else if on { selected.removeAll { $0 == u.id } } else { selected.append(u.id) }
                     } label: {
                         HStack(spacing: 8) {
-                            TKAvatar(name: u.string("name"), src: u.str("avatar"), color: u.str("color"), size: .sm)
+                            TKAvatar(name: u.string("name"), src: u.str("avatar"), color: u.str("color"), size: .sm).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(u.string("name")).tkFont(.bodySm).foregroundStyle(TK.textPrimary)
                                 if let t = u.str("title"), !t.isEmpty { Text(t).tkFont(.meta).foregroundStyle(TK.textTertiary) }

@@ -431,11 +431,8 @@ struct TimeZoneSelect: View {
             .buttonStyle(.plain).tkHitSlop()
             .accessibilityLabel(Text("Time zone"))
             .accessibilityValue(Text(value.map(TimeZones.label) ?? "Select"))
-            .popover(isPresented: $open) {
-                TimeZoneList(value: value) { open = false; pick($0) }
-                    .frame(width: 300, height: 340)
-                    .presentationBackground(TK.surfaceDefault)
-                    .presentationCompactAdaptation(.popover)
+            .tkPopover(isPresented: $open, width: 300, padding: 0) {
+                TimeZoneList(value: value) { open = false; pick($0) }.frame(height: 340)
             }
     }
 }

@@ -20,7 +20,7 @@ struct AccountMenu: View {
         }
         .buttonStyle(.plain).tkHitSlop()
         .accessibilityLabel(Text("Account menu for \(me.string("name"))"))
-        .tkPopover(isPresented: $open, width: 250, padding: 8) {
+        .tkPopover(isPresented: $open, width: 250, align: .trailing, padding: 8) {
             VStack(alignment: .leading, spacing: 1) {
                 heading(me.string("name"))
                 row("Account settings", "user") { settings("profile") }

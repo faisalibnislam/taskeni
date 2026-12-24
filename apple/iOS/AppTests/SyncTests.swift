@@ -165,3 +165,23 @@ struct RouteTests {
         #expect(WorkUI.shared.takeFocus("t1") == "c-c9")
     }
 }
+
+struct FloatingTests {
+    let window = CGRect(x: 0, y: 62, width: 402, height: 778)
+
+    @Test func aPanelOpensUnderItsControlAndStaysInTheWindow() {
+        // The Filter button at the right edge: its panel lines up with the button's right edge.
+        let filter = CGRect(x: 312, y: 365, width: 74, height: 28)
+        #expect(TKFloatingSpec(width: 300, align: .trailing).place(anchor: filter, natural: .init(width: 300, height: 400), in: window) == CGRect(x: 86, y: 399, width: 300, height: 400))
+        // Lined up on the left it would leave the window: it's pushed back in, 8 from the edge.
+        #expect(TKFloatingSpec(width: 300).place(anchor: filter, natural: .init(width: 300, height: 400), in: window).maxX == 394)
+    }
+
+    @Test func aPanelOpensUpwardsOrScrollsWhenItDoesNotFit() {
+        let low = CGRect(x: 20, y: 700, width: 100, height: 30)
+        #expect(TKFloatingSpec(width: 200).place(anchor: low, natural: .init(width: 200, height: 300), in: window).maxY == 694)
+        // Taller than either side: the bigger side's height, and it scrolls.
+        let tall = TKFloatingSpec(width: 200).place(anchor: low, natural: .init(width: 200, height: 2000), in: window)
+        #expect(tall.minY == 70 && tall.maxY == 694)
+    }
+}

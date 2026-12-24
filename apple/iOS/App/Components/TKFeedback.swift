@@ -120,13 +120,7 @@ struct TKInfoTip: View {
         Button { open.toggle() } label: { TKIcon("info", size: 14).foregroundStyle(TK.textTertiary) }
             .buttonStyle(.plain).tkHitSlop()
             .accessibilityLabel(Text("More info")).accessibilityHint(Text(text))
-            .popover(isPresented: $open) {
-                Text(text).tkFont(TKType.meta).foregroundStyle(TK.textInverse)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 12).padding(.vertical, 8).frame(width: 240, alignment: .leading)
-                    .presentationBackground(TK.surfaceInverse)
-                    .presentationCompactAdaptation(.popover)
-            }
+            .tkTip(isPresented: $open, text)
     }
 }
 

@@ -268,7 +268,7 @@ struct TKDateButton: View {
                     .foregroundStyle(iso == nil ? TK.textTertiary : TK.textPrimary)
             }
             .buttonStyle(.plain)
-            .popover(isPresented: $open) {
+            .tkPopover(isPresented: $open, width: 340, padding: 0) {
                 VStack(spacing: 8) {
                     DatePicker(label, selection: $date, displayedComponents: .date)
                         .datePickerStyle(.graphical)
@@ -280,8 +280,6 @@ struct TKDateButton: View {
                     }
                 }
                 .padding(16)
-                .frame(minWidth: 320)
-                .presentationCompactAdaptation(.popover)
             }
             if iso != nil {
                 Button { set(nil) } label: { TKIcon("x", size: 12).foregroundStyle(TK.textTertiary) }
