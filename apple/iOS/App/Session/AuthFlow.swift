@@ -20,6 +20,10 @@ struct AuthFlow: View {
     @State private var notice = ""
     @State private var cooldown = 0
     @Environment(\.openURL) private var openURL
+    @FocusState private var focus: Field?
+
+    /// Return moves to the next field; on the last one it submits.
+    private enum Field { case name, email, password, password2, code }
 
     static let emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     static let passwordRule = "Use 8 or more characters, with at least one letter and one number."
@@ -171,23 +175,35 @@ struct AuthFlow: View {
     @ViewBuilder private var fields: some View {
         switch step {
         case .signin:
-            TKInput("Email", placeholder: "you@company.com", text: $email, kind: .email)
+            TKInput("Email", placeholder: "you@company.com", text: $email, kind: .email, onSubmit: { focus = .password })
+                .focused($focus, equals: .email).submitLabel(.next)
             TKInput("Password", placeholder: "Your password", text: $password, kind: .password, onSubmit: submit)
+                .focused($focus, equals: .password).submitLabel(.go)
         case .signup:
-            TKInput("Full name", placeholder: "Alex Morgan", text: $name, kind: .name)
-            TKInput("Work email", placeholder: "you@company.com", text: $email, kind: .email)
+            TKInput("Full name", placeholder: "Alex Morgan", text: $name, kind: .name, onSubmit: { focus = .email })
+                .focused($focus, equals: .name).submitLabel(.next)
+            TKInput("Work email", placeholder: "you@company.com", text: $email, kind: .email, onSubmit: { focus = .password })
+                .focused($focus, equals: .email).submitLabel(.next)
             TKInput("Password", placeholder: "At least 8 characters", text: $password, kind: .password, hint: Self.passwordRule,
-                    onSubmit: submit, isNewPassword: true)
+                    onSubmit: { if terms { submit() } else { focus = nil } }, isNewPassword: true)
+                .focused($focus, equals: .password).submitLabel(.done)
         case .forgot:
             TKInput("Email", placeholder: "you@company.com", text: $email, kind: .email, onSubmit: submit)
+                .focused($focus, equals: .email).submitLabel(.send)
         case .reset:
             TKInput("Code from the email", placeholder: "12345678", text: $resetCode, kind: .code)
+                .focused($focus, equals: .code)
             TKInput("New password", placeholder: "At least 8 characters", text: $password, kind: .password, hint: Self.passwordRule,
-                    isNewPassword: true)
+                    onSubmit: { focus = .password2 }, isNewPassword: true)
+                .focused($focus, equals: .password).submitLabel(.next)
             TKInput("Confirm new password", placeholder: "Type it again", text: $password2, kind: .password, onSubmit: submit,
                     isNewPassword: true)
+                .focused($focus, equals: .password2).submitLabel(.go)
         case .twofa:
-            TKInput("Verification or backup code", placeholder: "123 456", text: $code, kind: .code, onSubmit: submit)
+            // Backup codes have letters, so this can't be the number pad.
+            TKInput("Verification or backup code", placeholder: "123 456", text: $code, kind: .codeOrBackup, onSubmit: submit)
+                .focused($focus, equals: .code).submitLabel(.go)
+                .onAppear { focus = .code }
         }
     }
 

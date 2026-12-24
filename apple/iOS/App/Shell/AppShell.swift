@@ -144,10 +144,10 @@ struct SecondStepView: View {
     @State private var busy = false
 
     var body: some View {
-        AuthCard(title: "Two-step verification", subtitle: "Enter the 6-digit code from your authenticator app, or a backup code.") {
+        AuthCard(title: "Two-step verification", subtitle: "Enter the 6-digit code from your authenticator app. Lost your phone? Use one of your backup codes instead.") {
             VStack(alignment: .leading, spacing: 14) {
                 if !error.isEmpty { TKErrorState(title: error) }
-                TKInput("Code", placeholder: "123456", text: $code, kind: .code, onSubmit: verify)
+                TKInput("Verification or backup code", placeholder: "123 456", text: $code, kind: .codeOrBackup, onSubmit: verify)
                 TKButton(busy ? "Checking…" : "Verify", variant: .primary, size: .lg, fullWidth: true, action: verify).disabled(busy || code.isEmpty)
                 TKButton("Sign out", variant: .subtle, fullWidth: true) { Task { await model.signOut() } }
             }
