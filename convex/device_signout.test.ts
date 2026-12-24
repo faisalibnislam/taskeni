@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import mcpTest from "@convex-dev/mcp/test";
 import presenceTest from "@convex-dev/presence/test";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { api, components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
@@ -77,6 +78,22 @@ async function registerPush(t: T, token: string, apns: string) {
   expect(res.status).toBe(200);
 }
 
+/** Apple's signing key, one for the whole file: the app caches the public keys it fetches. */
+const appleKey = generateKeyPair("RS256");
+
+/** Sign in with Apple from the iPhone's own sheet, by someone Apple says owns `email`. */
+async function appleSignIn(t: T, email: string, sub = "apple-user-1") {
+  const nonce = "nonce-nonce-nonce-1";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce));
+  const hashed = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const identityToken = await new SignJWT({ email, email_verified: true, nonce: hashed })
+    .setProtectedHeader({ alg: "RS256", kid: "apple-1" }).setIssuer("https://appleid.apple.com").setAudience("app.taskeni.ios")
+    .setSubject(sub).setIssuedAt().setExpirationTime("5m").sign((await appleKey).privateKey);
+  const r = await t.action(api.auth.signIn, { provider: "apple-native", params: { identityToken, nonce } });
+  if (!r.tokens) throw new Error("not signed in");
+  return clientFor(t, r.tokens.token);
+}
+
 let resetCode = "";
 beforeEach(async () => {
   const pair = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
@@ -86,8 +103,10 @@ beforeEach(async () => {
   vi.stubEnv("SITE_URL", "https://taskeni.test");
   vi.stubEnv("RESEND_API_KEY", "re_test");
   resetCode = "";
-  // Resend: accept every message, and keep the code from the reset email.
-  vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+  const appleJwk = { ...(await exportJWK((await appleKey).publicKey)), kid: "apple-1", alg: "RS256", use: "sig" };
+  // Apple: its public keys. Resend: accept every message, and keep the code from the reset email.
+  vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
+    if (String(url) === "https://appleid.apple.com/auth/keys") return new Response(JSON.stringify({ keys: [appleJwk] }), { status: 200 });
     const { text } = JSON.parse(String(init?.body ?? "{}")) as { text?: string };
     resetCode = /\b\d{8}\b/.exec(text ?? "")?.[0] ?? resetCode;
     return new Response(JSON.stringify({ id: "email_1" }), { status: 200 });
@@ -277,6 +296,16 @@ describe("disconnecting one device in Settings", () => {
     expect(await sessionExists(t, app.sessionId)).toBe(false);
   });
 
+  test("someone else's device can't be disconnected", async () => {
+    const t = makeT();
+    const dana = await signUp(t, "Dana");
+    const priya = await signUp(t, "Priya");
+    const phone = await link(dana, "phone-0001");
+    const { id } = (await dana.as.query(api.rest.listTokens, {})).find((row) => row.name.startsWith("phone-0001"))!;
+    await priya.as.mutation(api.rest.revokeToken, { id });
+    expect(await canSignIn(t, phone)).toBe(true);
+  });
+
   test("a device linked after hundreds of earlier links is still listed", async () => {
     const t = makeT();
     const dana = await signUp(t, "Dana");
@@ -312,6 +341,8 @@ describe("an admin signing someone out everywhere", () => {
     await registerPush(t, phone, "a".repeat(64));
 
     await boss.as.mutation(api.admin.users.signOutEverywhere, { userId: dana.userId });
+    const log = await t.run((ctx) => ctx.db.query("adminAudit").withIndex("by_at").order("desc").first());
+    expect(log).toMatchObject({ action: "user.signout", detail: "dana@taskeni.test: 2 sessions ended, 1 linked device disconnected" });
 
     expect(await canSignIn(t, phone)).toBe(false);
     expect(await sessionExists(t, app.sessionId)).toBe(false);
@@ -430,5 +461,46 @@ describe("Google confirms an email somebody else signed up with", () => {
     expect(await canSignIn(t, phone)).toBe(true);
     expect(await restStatus(t, dana.apiToken)).toBe(200);
     expect(await sessionExists(t, dana.sessionId)).toBe(true);
+  });
+});
+
+describe("signing in with Apple on an existing account", () => {
+  test("never confirmed before: the owner gets in and the earlier person doesn't", async () => {
+    const t = makeT();
+    const squatter = await signUp(t, "Dana");
+    const phone = await link(squatter, "phone-0001");
+    const app = (await openApp(t, phone))!;
+    await registerPush(t, phone, "a".repeat(64));
+    // Two-step verification the owner has no authenticator for.
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("userSecrets").withIndex("by_user", (q) => q.eq("userId", squatter.userId)).first())!;
+      await ctx.db.patch(row._id, { totpSecret: "JBSWY3DPEHPK3PXP", totpEnabledAt: 1 });
+    });
+
+    const owner = await appleSignIn(t, squatter.email);
+    expect(await owner.as.query(api.platform.icalStatus, {})).toEqual({ enabled: false });
+
+    expect(owner.userId).toBe(squatter.userId);
+    expect(await sessionExists(t, owner.sessionId)).toBe(true);
+    expect(await sessionExists(t, squatter.sessionId)).toBe(false);
+    expect(await canSignIn(t, phone)).toBe(false);
+    expect(await sessionExists(t, app.sessionId)).toBe(false);
+    expect(await pushTokens(t)).toEqual([]);
+    expect(await restStatus(t, phone)).toBe(401);
+    expect(await restStatus(t, squatter.apiToken)).toBe(401);
+  });
+
+  test("already confirmed: it's the same person, so nothing is disconnected", async () => {
+    const t = makeT();
+    const dana = await signUp(t, "Dana");
+    await t.run((ctx) => ctx.db.patch(dana.userId, { emailVerificationTime: 1 }));
+    const phone = await link(dana, "phone-0001");
+
+    const again = await appleSignIn(t, dana.email);
+
+    expect(again.userId).toBe(dana.userId);
+    expect(await sessionExists(t, dana.sessionId)).toBe(true);
+    expect(await canSignIn(t, phone)).toBe(true);
+    expect(await restStatus(t, dana.apiToken)).toBe(200);
   });
 });

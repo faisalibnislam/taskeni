@@ -204,7 +204,7 @@ export const signOutEverywhere = mutation({
     // Counted before the devices go: disconnecting one also ends the session its app opened.
     const n = await endAllSessions(ctx, u._id);
     const devices = await revokeLinkedDevices(ctx, u._id);
-    await audit(ctx, admin, "user.signout", u._id, `${who(u)}: ${n} sessions ended, ${devices} devices disconnected`);
+    await audit(ctx, admin, "user.signout", u._id, `${who(u)}: ${n} ${n === 1 ? "session" : "sessions"} ended, ${devices} linked ${devices === 1 ? "device" : "devices"} disconnected`);
     return n;
   },
 });
