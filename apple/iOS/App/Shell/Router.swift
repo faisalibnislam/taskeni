@@ -68,6 +68,8 @@ final class Router {
     var quickAddOpen = false
     var moreOpen = false
     var searchOpen = false
+    /// Words Search opens with (Members › View their tasks); Search takes them and sets this back to nil.
+    var searchText: String?
     /// What Quick add starts with: a shared title, or the board, list or day it was opened from.
     var quickAddDraft: QuickAddDraft?
 

@@ -167,6 +167,13 @@ public actor NativeAuth {
         return (device, r["workspaceName"].string ?? "")
     }
 
+    /// Runs one server function during sign-in, as the signed-in person when there is one: the first
+    /// steps of a new account, and invite links, before this device is linked to a workspace.
+    @discardableResult
+    public func run(_ kind: String, _ path: String, _ args: [String: JSONValue] = [:]) async throws -> JSONValue {
+        try await call(kind, path, .object(args), auth: session?.token)
+    }
+
     // MARK: internals
 
     private func start(_ provider: String, _ params: [String: JSONValue]) async throws -> Stage {

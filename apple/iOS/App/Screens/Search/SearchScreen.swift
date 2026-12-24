@@ -48,6 +48,8 @@ struct SearchScreen: View {
             }
         }
         .workMenus(menus)
+        // Opened for something: Members › View their tasks.
+        .onAppear { if let words = router.searchText { q = words; router.searchText = nil } }
         .onAppear { focused = true; recents = UserDefaults.standard.stringArray(forKey: recentKey) ?? [] }
         .onChange(of: q) { picked = nil }
         .task(id: "\(text)|\(tries)|\(s.currentWorkspaceId ?? "")") { await askServer(text) }

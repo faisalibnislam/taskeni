@@ -14,7 +14,9 @@ struct AppShell: View {
             switch engine.phase {
             case .loading: LoadingShell(engine: engine)
             case .secondStep(let email): SecondStepView(engine: engine, model: model, email: email)
-            case .ready, .signedOut: shell
+            case .ready, .signedOut:
+                // Someone new finishes setting up their workspace first.
+                if OnboardingFlow.isNeeded(engine) { OnboardingFlow(model: model, engine: engine) } else { shell }
             }
         }
         .background(TK.surfacePage.ignoresSafeArea())

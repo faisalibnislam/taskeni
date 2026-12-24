@@ -20,13 +20,15 @@ extension AppModel {
     /// `taskeni://…`, or an app.taskeni.app link (universal link, notification, widget, Shortcuts).
     func open(_ url: URL) {
         if url.scheme == "http" || url.scheme == "https" {
+            if server.isAppOrigin(url), let token = InviteLink.token(in: url.path) { InviteLink.shared.open(token); return }
             if server.isAppOrigin(url) { pending = .path(Self.pathAndQuery(of: url)) } else { UIApplication.shared.open(url) }
             return
         }
         guard let link = DeepLink(url: url) else { return }
         switch link {
         case .quickAdd: pending = .newTask
-        case .openPath(let path): pending = .path(path)
+        case .openPath(let path):
+            if let token = InviteLink.token(in: path) { InviteLink.shared.open(token) } else { pending = .path(path) }
         case .openTask(let key): pending = .task(key)
         case .addTask(let title, let description): pending = .share(title: title, description: description)
         }
