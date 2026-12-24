@@ -247,11 +247,12 @@ struct TeamMissing: View {
     }
 
     private func row(_ t: TeamTask) -> some View {
-        HStack(spacing: 12) {
+        TeamControlRow {
             Button { router.go(.task(t.id)) } label: {
                 TeamTaskText(title: t.title, detail: "\(index.keyOrParent(t)) · \(index.boardName(t.boardId))" + (t.priority == "none" ? "" : " · \(t.priority) priority"))
             }
             .buttonStyle(.plain)
+        } controls: {
             if dates {
                 Button { picking = t.id } label: {
                     HStack(spacing: 8) { Text("Add date"); TKIcon("calendar", size: 14) }
@@ -261,7 +262,7 @@ struct TeamMissing: View {
                 }
                 .buttonStyle(.plain).tkHitSlop()
                 .accessibilityLabel(Text("Due date for \(t.title)"))
-                .tkPopover(isPresented: Binding(get: { picking == t.id }, set: { if !$0 { picking = nil } }), width: 300) {
+                .tkPopover(isPresented: Binding(get: { picking == t.id }, set: { if !$0 { picking = nil } }), width: 324, padding: 16) {
                     TKDatePicker(value: nil) { iso in picking = nil; engine.setDue(t.id, iso) }
                 }
             } else {

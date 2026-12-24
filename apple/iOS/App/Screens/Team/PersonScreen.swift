@@ -209,18 +209,20 @@ struct TeamPersonTask: View {
     @Environment(Engine.self) private var engine
     @Environment(Router.self) private var router
     @Environment(Toasts.self) private var toasts
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let mine = person.id == engine.state.userId
-        HStack(spacing: 8) {
+        TeamControlRow(spacing: 8) {
             Button { router.go(.task(task.id)) } label: {
                 TeamTaskText(title: task.title, detail: "\(task.key) · \(index.boardName(task.boardId)) · \(index.listName(task.listId))")
             }
             .buttonStyle(.plain)
+        } controls: {
             if let due = engine.state.tasks[task.id].flatMap({ dueInfo($0) }) { TKDueBadge(date: due.label, status: due.status, size: .sm).fixedSize() } else { TeamMeta("No date").fixedSize() }
             TeamSelect(options: index.people.filter { $0.id != person.id }.map { .init(id: $0.id, label: $0.name) }, value: nil, placeholder: "Reassign",
                        label: "Reassign \(task.title)", searchPlaceholder: "Search people", searchable: true) { engine.teamReassign(task.id, from: person.id, to: $0) }
-                .frame(width: 128)
+                .frame(minWidth: 128, maxWidth: textSize.isAccessibilitySize ? 220 : 128)
             TKIconButton("bell", label: "Nudge \(person.first) about this", size: .sm) { engine.teamNudge(task.id, toasts: toasts) }.disabled(mine).opacity(mine ? 0.45 : 1)
         }
         .padding(.vertical, 8).padding(.leading, 12).padding(.trailing, 8).teamRow(6)

@@ -62,7 +62,7 @@ struct ReportChart: View {
             })
             .overlay(alignment: .topLeading) { if let i = picked { tip(i) } }
             .sensoryFeedback(.selection, trigger: picked) { _, now in now != nil }
-            .onChange(of: starts) { picked = nil }
+            .onChange(of: summary) { picked = nil }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(summary))
             .accessibilityValue(Text(picked.map(spoken) ?? ""))

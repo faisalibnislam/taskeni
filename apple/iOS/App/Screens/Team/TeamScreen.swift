@@ -116,7 +116,7 @@ struct TeamScopeBar: View {
             }
             .buttonStyle(.plain).tkHitSlop()
             .accessibilityLabel(Text("Boards the numbers cover"))
-            .accessibilityValue(Text(picked.isEmpty ? "All boards" : "\(picked.count) boards"))
+            .accessibilityValue(Text(picked.isEmpty ? "All boards" : picked.count == 1 ? s.boards[picked[0]]?.string("name") ?? "1 board" : "\(picked.count) boards"))
             .tkPopover(isPresented: $open, width: 320) { panel(boards, picked) }
             .onChange(of: open) { _, now in if !now { query = "" } }
             if !picked.isEmpty {

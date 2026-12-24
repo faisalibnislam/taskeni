@@ -128,6 +128,22 @@ extension View {
     func teamRow(_ radius: CGFloat = 7) -> some View { background(TK.row, in: .rect(cornerRadius: radius)) }
 }
 
+/// A row's text beside its controls; under it at the accessibility text sizes, so titles stay readable.
+struct TeamControlRow<Label: View, Controls: View>: View {
+    var spacing: CGFloat = 12
+    @ViewBuilder let label: Label
+    @ViewBuilder let controls: Controls
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        if textSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) { label; HStack(spacing: spacing) { controls } }.frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(spacing: spacing) { label; controls }
+        }
+    }
+}
+
 /// A list that scrolls inside its card once it is taller than `maxHeight`, with the hairline the web
 /// draws at an edge that cuts something off (`.tkscroll[data-cut-lines]`).
 struct TeamScroll<Content: View>: View {
@@ -360,7 +376,7 @@ struct TeamSelect: View {
         .buttonStyle(.plain).tkHitSlop()
         .accessibilityLabel(Text(label ?? placeholder))
         .accessibilityValue(Text(chosen?.label ?? ""))
-        .tkPopover(isPresented: $open, width: 280, padding: 4) { panel }
+        .tkPopover(isPresented: $open, width: 280, padding: 8) { panel }
         .onChange(of: open) { _, now in if !now { query = "" } }
     }
 

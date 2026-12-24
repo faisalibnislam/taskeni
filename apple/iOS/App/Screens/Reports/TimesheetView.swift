@@ -81,11 +81,10 @@ struct TimesheetView: View {
     private func hours(_ d: TimesheetData, _ zone: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ReportCardHead("Timesheet", text: "Hours logged each day, in the workspace’s time zone (\(zone)). Click a number to see the entries behind it.") {
-                HStack(spacing: 8) {
+                FlowRow(spacing: 8) {
                     ReportCSVButton("Download CSV", name: csv("Timesheet")) { d.rows(name) }
                     ReportCSVButton("Entries CSV", name: csv("Time entries"), variant: .subtle) { d.entryRows(name) }.disabled(d.entries.isEmpty)
                 }
-                .fixedSize()
             }
             TeamFlex(spacing: 24, alignment: .top) {
                 ReportStat("Logged this week", TimesheetData.duration(d.total))
@@ -187,9 +186,9 @@ struct TimesheetView: View {
             if d.tasks.isEmpty {
                 Text("No tasks have time this week.").tkLine(.bodySm).foregroundStyle(TK.textTertiary).padding(.vertical, 20).frame(maxWidth: .infinity)
             } else {
-                TimesheetGrid(minimum: 560) {
+                let titles = TimesheetText.width(d.tasks.map { $0.key + "  " + $0.title }, most: 320)
+                TimesheetGrid(minimum: max(560, titles + 4 * 84)) {
                     Grid(alignment: .trailing, horizontalSpacing: 0, verticalSpacing: 0) {
-                        let titles = TimesheetText.width(d.tasks.map { $0.key + "  " + $0.title }, most: 320)
                         GridRow {
                             TimesheetHead("Task", leading: true, width: titles)
                             TimesheetHead("This week"); TimesheetHead("Logged in all").frame(minWidth: 92); TimesheetHead("Estimate"); TimesheetHead("Used")
@@ -218,9 +217,10 @@ private struct TimesheetGrid<Content: View>: View {
     let minimum: CGFloat
     @ViewBuilder let content: Content
     @State private var width: CGFloat = 0
+    @ScaledMetric private var scale: CGFloat = 1
 
     var body: some View {
-        ScrollView(.horizontal) { content.frame(width: max(minimum, width)) }
+        ScrollView(.horizontal) { content.frame(width: max(minimum * scale, width), alignment: .leading) }
             .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
