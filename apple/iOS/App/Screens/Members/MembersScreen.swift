@@ -39,7 +39,7 @@ struct MembersScreen: View {
             if invites.isEmpty {
                 Text("No invitations yet. Invite people by email and they show here until they join.").tkFont(.bodySm).foregroundStyle(TK.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(21).frame(maxWidth: .infinity, alignment: .leading)
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(TK.borderDefault, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
             } else {
                 card { ForEach(invites, id: \.id) { invitation($0, s, manages) } }

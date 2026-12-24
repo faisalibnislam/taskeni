@@ -43,6 +43,7 @@ struct SidebarShell: View {
                 }
                 .frame(width: sideW - 12)
                 .padding(.vertical, 12).padding(.leading, 12)
+                .ignoresSafeArea(.keyboard) // typing on the page leaves the sidebar as it is
                 ZStack {
                     page(pageW)
                     // Filling the main area; the sidebar stays.
@@ -195,7 +196,7 @@ struct Sidebar: View {
                         section("cat:" + c.category.id, c.category.string("name"), c.boards, open, category: c.category,
                                 hint: engine.canOrganise ? "Drag boards here" : "No boards you can see")
                     }
-                    section("boards", "Boards", side.boards, open, allBoards: true)
+                    section("boards", "Boards", side.boards, open, allBoards: true, last: true)
                 }
                 .padding(.vertical, 8).padding(.horizontal, pad)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scrollHeight = $0 }
@@ -304,7 +305,7 @@ struct Sidebar: View {
 
     @ViewBuilder
     private func section(_ id: String, _ title: String, _ boards: [Doc], _ open: [String: Int], category: Doc? = nil, first: Bool = false,
-                         hint: String? = nil, allBoards: Bool = false) -> some View {
+                         hint: String? = nil, allBoards: Bool = false, last: Bool = false) -> some View {
         let shut = engine.state.prefs.doc("navCollapsed").bool(id) && !collapsed
         VStack(alignment: .leading, spacing: 2) {
             if !first { hairline.padding(.horizontal, collapsed ? -10 : -12).padding(.bottom, 6) }
@@ -340,7 +341,9 @@ struct Sidebar: View {
                 if allBoards { row("All boards", on: isActive(.boards), count: nil) { TKIcon("layout-grid", size: 17) } action: { router.go(.boards) } }
             }
         }
-        .padding(.bottom, 10)
+        // An empty section still has room to drop a board on.
+        .frame(minHeight: collapsed && boards.isEmpty ? 44 : nil, alignment: .top)
+        .padding(.bottom, last ? 0 : 10)
         .dropDestination(for: String.self) { ids, _ in drop(ids, in: id, before: nil) }
     }
 

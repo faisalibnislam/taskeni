@@ -139,6 +139,7 @@ struct SettingsMenu: View {
                 }
             } else { results(q) }
         }
+        .padding(.vertical, chevrons ? 0 : 1) // beside a page, the web's menu has a 1 px edge
         .loads(slack, engine, "slack:status", ws.map { ["wsId": .string($0)] })
         .loads(ai, engine, "ai:status", ws.map { ["wsId": .string($0), "now": .number(Self.minute)] })
     }

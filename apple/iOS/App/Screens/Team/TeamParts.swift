@@ -121,7 +121,8 @@ extension View {
 
     /// The Team cards' frame: 20 padding, radius 8, a hairline and shadow-xs (teamStyle.js `card`).
     func teamCard(_ padding: CGFloat = 20) -> some View {
-        self.padding(padding).frame(maxWidth: .infinity, alignment: .topLeading).tkCard(shadow: .xs)
+        self.padding(padding + 1) // the web card's border sits outside its padding
+            .frame(maxWidth: .infinity, alignment: .topLeading).tkCard(shadow: .xs)
     }
 
     /// A row on a card (`--tk-row`).

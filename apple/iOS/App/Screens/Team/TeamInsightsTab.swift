@@ -239,6 +239,7 @@ struct TeamGlanceRow: View {
     private func spark(_ values: [Int], _ label: String, _ color: Color, _ ink: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             (Text("\(values.last ?? 0)").font(TKType.control(13).font).foregroundStyle(ink) + Text(" " + label).font(TKType.control(13, .regular).font).foregroundStyle(TK.textSecondary))
+                .padding(.vertical, -1.95) // a line height of 1, as on the web
             TeamSpark(values: values, peak: peak, color: color).frame(height: 30)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
