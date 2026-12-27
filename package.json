@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
-    "@convex-dev/auth": "^0.0.96",
+    "@convex-dev/auth": "^0.0.101",
     "@convex-dev/mcp": "^0.1.0-alpha.7",
     "@convex-dev/presence": "^0.4.0",
     "@convex-dev/rate-limiter": "^0.4.2",

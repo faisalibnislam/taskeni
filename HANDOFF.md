@@ -461,6 +461,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-12-27 — **Sign-in library updated, `@convex-dev/auth` 0.0.96 → 0.0.101** (branch `claude/auth-security-update`), for the critical advisories GHSA-8294-qrgq-r2pw (passwords could be guessed without a limit through sign-up) and GHSA-hmvv-g278-4x95 (reset codes could be guessed). Both reproduced on 0.0.96 and blocked now; `convex/signin_limits.test.ts`. No data change, nobody is signed out, saved passwords still work. Stay on 0.0.x: 2.x is a different library.
 - 2026-12-27 — **Copied tasks start with no logged time** (owner: "Fix copied hours"; `claude/crossway-api`, not pushed): web and iPhone app, for a task and for a whole board.
 - 2026-12-27 — **API for Crossway, part 3** (same branch, not pushed): "needs client approval" on a task, in the app and by API, with its own event.
 - 2026-12-27 — **API for Crossway, part 2** (same branch, not pushed): boards from a template by API, with a `reference`.
