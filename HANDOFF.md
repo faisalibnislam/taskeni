@@ -262,6 +262,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 - *Fixed:* on phones the new-task box and the end of a board were under the tab bar (`.tkboard` padding lost to inline padding); one failed query took down the whole app (`features/ScreenBoundary.jsx` now keeps it inside the screen); an unknown board link showed an empty board; tables sort from the keyboard; the sign-up error scrolls into view; J/K focus stays clear of the top bar; long links wrap in cards and tasks; admin tables and price fields fit.
 - *Rules now in code:* a new board view needs the `tk-tabroom` class (or `.tkboard`) for phone clearance; `Popover` takes `label` when it has no `title`; `Switch`, `Checkbox` and `ProgressBar` take `ariaLabel`; don't spread a member onto `Avatar` (its `role` is a job title).
 - *Checks:* 1,025 unit tests, types, lint (0 errors, 56 warnings) and `next build` pass; 28 browser checks pass in Chromium, WebKit and Firefox. **Not tried:** real devices, member and guest roles, a valid client share page, drag and drop, offline, and anything needing Google, Apple, Slack, GitHub, Polar or Gemini.
+- *Follow-up (owner: "Fix the small click targets and faded text"; on `claude/web-ui-polish-822504`, not pushed):* links in Activities, Team › Today and the calendar are at least 24px to click (`tk-link24` in `hover.css` for one-line links; calendar rows are 24px); finished calendar tasks and the home page's stage chips lost their fade. Still under 24px: the thin segments in Team › Insights › Throughput by person, whose height is the data.
 - *Report and screenshots:* `.claude/ui-polish-screens/REPORT.md` in that worktree (git-ignored).
 
 **Release 1.7.09 (Big Update, "Drag dates on the timeline, and a tidier web app", 2026-12-27; owner: "Release a big update").** Covers the web UI and function pass and the sign-out and takeover fixes since 1.6.09. All of that code was already live; the release adds the version and the changelog entry. The desktop apps show the web app. The iPhone and iPad app has no changes since build 937, so it needs no upload.
@@ -371,7 +372,6 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-- **Web UI polish (2026-12-27), owner decisions:** 24px click targets in Activities, Team › Today and the calendar; the faded stage chips on the home page; the gray of finished tasks in the calendar.
 - **Home page Security and closing screenshots (2026-12-06, on branch `claude/competent-wu-bb7953`, not on `main`).** Waiting for the owner's go-ahead to push to `main` (which deploys taskeni.app).
 - **Variant B site (live).** Not done: real customer quotes or logos (the home page has room for them), a Lighthouse pass on the new home page, and a look at the phone menu on real devices. `landing/home/team-tour.jsx` is no longer imported anywhere (the sitemap still lists it as a source of the team-monitoring page); it can go with that sitemap line.
 
@@ -451,6 +451,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-12-27 — **24px click targets and darker faint text** (owner: "Fix the small click targets and faded text"): Activities, Team › Today, the board calendar, the home page's stage chips. No axe target-size or contrast results left on those app screens.
 - 2026-12-27 — **Web UI polish** (owner: polish the entire web UI while preserving its design): phone tab bar clearance, a per-screen error boundary, missing-board screen, keyboard sorting, names and roles for screen readers, long-text wrapping, admin layout. 5 new tests. Pushed to `main` on the owner's go-ahead.
 - 2026-12-27 — **1.7.09 prepared** (Big Update, owner: "Release a big update"). 1,020 tests, types, lint and `next build` pass. Gotcha: a fresh worktree has no `.env.local`, so `next build` needs `NEXT_PUBLIC_CONVEX_URL` set, or it stops with "No address provided to ConvexReactClient".
 - 2026-12-25 — **"Forgot password" on an account whose email was never confirmed ends all earlier access** (owner: "Yes, end it all"): API tokens, AI agents, calendar feed, two-step verification and other sign-in methods, as with Google and Apple. 2 new tests in `convex/device_signout.test.ts`. See Current state.

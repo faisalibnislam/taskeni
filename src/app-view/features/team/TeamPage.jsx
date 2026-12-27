@@ -286,10 +286,10 @@ const linkBtn = { border: 'none', background: 'none', padding: 0, margin: '0 8px
 function TaskChips({ app, tasks, tone, empty }) {
   if (!tasks.length) return <span style={{ ...meta }}>{empty}</span>;
   return (
-    <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+    <span style={{ display: 'flex', flexDirection: 'column', margin: '-2px 0', minWidth: 0 }}>
       {tasks.slice(0, 2).map((t) => (
         <button className="tk-textlink" key={t.id} type="button" data-ctx={'task:' + t.id} onClick={() => app.openTask(t)} title={t.title}
-          style={{ border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', font: 'var(--type-body-sm)', color: tone || 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.title}</button>
+          style={{ minHeight: 24, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', font: 'var(--type-body-sm)', color: tone || 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t.title}</button>
       ))}
       {tasks.length > 2 ? <span style={meta}>+{tasks.length - 2} more</span> : null}
     </span>

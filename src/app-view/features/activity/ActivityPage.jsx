@@ -192,15 +192,15 @@ function Row({ app, row }) {
       onClick={(ev) => { if (!ev.target.closest('button, a, input, textarea')) go(t, focusOf(e)); }}
       style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 16px', border: '1px solid ' + (app.state.ui.openTaskId === t.id ? 'var(--text-primary)' : 'var(--border-subtle)'), borderRadius: 'var(--radius-3xl)', background: 'var(--surface-default)', cursor: 'pointer' }}>
       <DS.Avatar name={u.name} src={u.avatar || null} color={u.color} size="sm" />
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <span style={{ display: 'flex', alignItems: 'baseline', columnGap: 8, rowGap: 2, flexWrap: 'wrap', minWidth: 0 }}>
-          <button className="tk-textlink" type="button" onClick={() => go(t, focusOf(e))} style={{ flex: '0 1 auto', minWidth: 0, border: 'none', background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', ...ellipsis }}>{t.title}</button>
+          <button className="tk-textlink tk-link24" type="button" onClick={() => go(t, focusOf(e))} style={{ flex: '0 1 auto', minWidth: 0, border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)', font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', ...ellipsis }}>{t.title}</button>
           <span style={{ ...meta, flex: '0 1 auto', minWidth: 0, ...ellipsis }}>{keyOrParent(app.S, t)}{board ? ' · ' + board.name : ''}</span>
         </span>
         <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <strong style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{u.name}</strong>
           {burst ? (
-            <button className="tk-textlink" type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary)', font: 'var(--type-body-sm)' }}>
+            <button className="tk-textlink tk-link24" type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--text-secondary)', font: 'var(--type-body-sm)' }}>
               made {row.items.length} changes <DS.Icon name={open ? 'chevron-up' : 'chevron-down'} size={13} />
             </button>
           ) : <Change e={e} />}

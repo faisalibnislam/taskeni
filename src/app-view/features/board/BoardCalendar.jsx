@@ -53,15 +53,15 @@ export function BoardCalendar({ v }) {
                     style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 3, minHeight: c.mode === 'week' ? 220 : 108, padding: 8, background: cell.isDropTarget ? 'var(--surface-accent-subtle)' : cell.bg, border: '1px solid ' + (cell.isDropTarget ? 'var(--border-accent)' : cell.bd), borderRadius: 'var(--radius-lg)', transition: 'var(--transition-control)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 22, height: 22, borderRadius: 999, background: cell.numBg, color: cell.numColor, font: 'var(--weight-medium) var(--text-xs)/1 var(--font-core)', padding: '0 4px' }}>{cell.day}</span>
-                      <button type="button" aria-label={cell.addLabel} title={cell.addLabel} onClick={(e) => { e.stopPropagation(); cell.onAdd(); }} className="tkhs" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22, border: 'none', borderRadius: 'var(--radius-sm)', background: 'transparent', color: 'var(--text-tertiary)', cursor: 'pointer' }}>
+                      <button type="button" aria-label={cell.addLabel} title={cell.addLabel} onClick={(e) => { e.stopPropagation(); cell.onAdd(); }} className="tkhs" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, border: 'none', borderRadius: 'var(--radius-sm)', background: 'transparent', color: 'var(--text-tertiary)', cursor: 'pointer' }}>
                         <DS.Icon name="plus" size={13} />
                       </button>
                     </div>
                     {cell.events.map((e, i) => <Event key={i} e={e} />)}
                     {cell.hasOverflow ? (
-                      <button className="tk-textlink" type="button" onClick={(e) => { e.stopPropagation(); cell.onExpand(); }} style={{ border: 'none', background: 'none', padding: '2px 4px', textAlign: 'left', font: 'var(--type-label-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>+{cell.overflow} more</button>
+                      <button className="tk-textlink" type="button" onClick={(e) => { e.stopPropagation(); cell.onExpand(); }} style={{ minHeight: 24, border: 'none', background: 'none', padding: '2px 4px', textAlign: 'left', font: 'var(--type-label-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>+{cell.overflow} more</button>
                     ) : cell.canCollapse ? (
-                      <button className="tk-textlink" type="button" onClick={(e) => { e.stopPropagation(); cell.onExpand(); }} style={{ border: 'none', background: 'none', padding: '2px 4px', textAlign: 'left', font: 'var(--type-label-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>Show less</button>
+                      <button className="tk-textlink" type="button" onClick={(e) => { e.stopPropagation(); cell.onExpand(); }} style={{ minHeight: 24, border: 'none', background: 'none', padding: '2px 4px', textAlign: 'left', font: 'var(--type-label-sm)', color: 'var(--text-secondary)', cursor: 'pointer' }}>Show less</button>
                     ) : null}
                   </div>
                 ))}

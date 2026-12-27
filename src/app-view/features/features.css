@@ -170,7 +170,7 @@ html[data-native-embed] { -webkit-tap-highlight-color: transparent; }
 .tk-daypick > button[aria-pressed="true"] { border-color: var(--surface-inverse); background: var(--surface-inverse); color: var(--text-inverse); }
 
 /* Calendar: every event row has the same height, so a bar keeps its line from day to day. */
-.tk-calrow { flex: 0 0 auto; height: 21px; }
+.tk-calrow { flex: 0 0 auto; height: 24px; }
 .tk-calrow > button { transition: filter var(--duration-fast) var(--ease-standard); }
 .tk-calrow > button:hover { filter: brightness(.96); }
 :root[data-theme="dark"] .tk-calrow > button:hover { filter: brightness(1.15); }
