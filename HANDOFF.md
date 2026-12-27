@@ -258,7 +258,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 9. Current state (as of 2026-12-27)
 
-**Web UI polish (2026-12-27, on `main`, owner: "Push and Deploy to main and make it live"; after 1.7.09, no version change).** Owner: polish the whole web UI while keeping its design. 273 of 328 compared screens are pixel-identical to before.
+**Web UI polish (2026-12-27, on `main`, owner: "Push and Deploy to main and make it live"; live as `3080e11`, Vercel `dpl_72CaT3NvYmz8WPQ2dxUyrfownLQw`; after 1.7.09, no version change).** Owner: polish the whole web UI while keeping its design. 273 of 328 compared screens are pixel-identical to before.
 - *Fixed:* on phones the new-task box and the end of a board were under the tab bar (`.tkboard` padding lost to inline padding); one failed query took down the whole app (`features/ScreenBoundary.jsx` now keeps it inside the screen); an unknown board link showed an empty board; tables sort from the keyboard; the sign-up error scrolls into view; J/K focus stays clear of the top bar; long links wrap in cards and tasks; admin tables and price fields fit.
 - *Rules now in code:* a new board view needs the `tk-tabroom` class (or `.tkboard`) for phone clearance; `Popover` takes `label` when it has no `title`; `Switch`, `Checkbox` and `ProgressBar` take `ariaLabel`; don't spread a member onto `Avatar` (its `role` is a job title).
 - *Checks:* 1,025 unit tests, types, lint (0 errors, 56 warnings) and `next build` pass; 28 browser checks pass in Chromium, WebKit and Firefox. **Not tried:** real devices, member and guest roles, a valid client share page, drag and drop, offline, and anything needing Google, Apple, Slack, GitHub, Polar or Gemini.
