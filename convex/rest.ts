@@ -9,6 +9,7 @@ import { limits } from "./lib/limits";
 import { audit } from "./lib/audit";
 import { briefingFacts } from "./mobile";
 import { revokeWithDevices } from "./devices";
+import { BOARD_TEMPLATES } from "../src/shared/core";
 
 /*
  * Public REST API v1 with personal access tokens.
@@ -51,6 +52,9 @@ import { revokeWithDevices } from "./devices";
  *   POST   /api/v1/tasks/:task/nudge         notify whoever has the task
  *   GET    /api/v1/team/people/:user/notes   your 1:1 notes about someone; POST { body } adds one
  *   PATCH  /api/v1/team/notes/:note          { body }          DELETE removes it
+ *   GET    /api/v1/board-templates           the built-in templates
+ *   POST   /api/v1/boards                    { template, name, description?, visibility?, reference? }  a board from a template
+ *   GET    /api/v1/boards?reference=…        the boards made with that reference
  *   GET    /api/v1/time-entries?since=&cursor=&limit=   time logged on the boards I can see (not for guests)
  *   GET    /api/v1/webhooks                  the webhooks this token added, and the events there are
  *   POST   /api/v1/webhooks                  { url, events }   adds one; the signing secret is in the answer, once
@@ -290,7 +294,19 @@ export const handle = httpAction(async (ctx, req) => {
       if (req.method === "PATCH") return json(await ctx.runMutation(internal.mobile.updateTeamNote, { ...app, note: c, body: str((await body(req)).body) ?? "" }));
       if (req.method === "DELETE") return json(await ctx.runMutation(internal.mobile.removeTeamNote, { ...app, note: c }));
     }
-    if (req.method === "GET" && a === "boards" && !b) return json(await ctx.runQuery(internal.agent.listBoards, base));
+    if (req.method === "GET" && a === "boards" && !b) return json(await ctx.runQuery(internal.agent.listBoards, { ...base, reference: url.searchParams.get("reference") ?? undefined }));
+    if (req.method === "POST" && a === "boards" && !b) {
+      const p = await body(req);
+      return json(await ctx.runMutation(internal.agent.createBoard, {
+        ...base, source: "api", template: str(p.template) ?? "", name: str(p.name) ?? "", description: str(p.description), visibility: str(p.visibility),
+        // A client's id elsewhere may well be a number.
+        reference: typeof p.reference === "number" ? String(p.reference) : str(p.reference),
+        clientKey: str(p.client_key) ?? req.headers.get("idempotency-key") ?? undefined,
+      }), 201);
+    }
+    if (req.method === "GET" && a === "board-templates" && !b) {
+      return json({ templates: BOARD_TEMPLATES.map((t) => ({ id: t.id, name: t.name, description: t.description, lists: t.lists, labels: t.labels.map(([n]) => n), tasks: t.tasks.map(([, title]) => title) })) });
+    }
     if (req.method === "GET" && a === "boards" && b && c === "summary") return json(await ctx.runQuery(internal.agent.getBoardSummary, { ...base, board: b, now: Date.now() }));
     if (a === "tasks" && !b) {
       if (req.method === "GET") {

@@ -580,12 +580,12 @@ export default defineSchema({
     .index("by_hash", ["hash"])
     .index("by_user", ["userId"]),
 
-  /* Client keys of tasks created through the REST API (iOS/Mac apps, scripts), so a create retried
+  /* Client keys of tasks (and boards, keyed "board <key>") created through the REST API (iOS/Mac apps, scripts), so a create retried
      after a lost response returns the task it already made instead of a second one. Kept 7 days. */
   createKeys: defineTable({
     userId: v.id("users"),
     key: v.string(),
-    taskId: v.string(), // the task's cid
+    taskId: v.string(), // the cid of the task or board
     at: v.number(),
   })
     .index("by_userId_and_key", ["userId", "key"])
@@ -600,6 +600,16 @@ export default defineSchema({
   })
     .index("by_userId_and_batchId", ["userId", "batchId"])
     .index("by_at", ["at"]),
+
+  /* Another service's own id for a board (POST /api/v1/boards `reference`), e.g. a client's id there.
+     Kept off the board, which every app and guest reads. One per board; several boards may share one. */
+  boardReferences: defineTable({
+    wsId: v.string(),
+    boardId: v.string(),
+    reference: v.string(),
+  })
+    .index("by_boardId", ["boardId"])
+    .index("by_wsId_and_reference", ["wsId", "reference"]),
 
   /* Outgoing webhooks per workspace, signed with HMAC-SHA256. */
   webhooks: defineTable({

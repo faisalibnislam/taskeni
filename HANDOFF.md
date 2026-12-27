@@ -260,6 +260,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 **API for Crossway (branch `claude/crossway-api`, worktree `.claude/worktrees/crossway-api`; local only, not pushed, merged or deployed).** The Crossway session asked for it on the owner's behalf; its rules are in the Crossway repo, `docs/CONNECTIONS.md`. Ours are in `docs/API.md`.
 - *Part 1, the connection (done):* `GET /api/v1/time-entries`; the `time.changed` webhook event; `version` on every webhook event except `ping`; `GET`, `POST` and `DELETE /api/v1/webhooks` for a token's own webhooks. New tables `taskVersions` and an optional `webhooks.tokenId`; nothing to migrate. No change to the task record the iOS, Mac and Android apps read.
+- *Part 2, a board from a template (done):* `GET /api/v1/board-templates`, `POST /api/v1/boards` with a `reference`, and `GET /api/v1/boards?reference=`. References are in their own table (`boardReferences`), so the board record is unchanged too.
 - *Checked* with `convex/connect.test.ts` and against a real local backend with a receiver that failed the first delivery.
 
 **Web UI polish (2026-12-27, on `main`, owner: "Push and Deploy to main and make it live"; live as `3080e11`, Vercel `dpl_72CaT3NvYmz8WPQ2dxUyrfownLQw`; after 1.7.09, no version change).** Owner: polish the whole web UI while keeping its design. 273 of 328 compared screens are pixel-identical to before.
@@ -455,6 +456,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-12-27 — **API for Crossway, part 2** (same branch, not pushed): boards from a template by API, with a `reference`.
 - 2026-12-27 — **API for Crossway, part 1** (branch `claude/crossway-api`, not pushed): time entries by API, `time.changed` events, an event order, webhooks managed by token, `docs/API.md`, and `devSeed:seedApi` / `devSeed:logTime` for local testing.
 - 2026-12-27 — **24px click targets and darker faint text** (owner: "Fix the small click targets and faded text"): Activities, Team › Today, the board calendar, the home page's stage chips. No axe target-size or contrast results left on those app screens.
 - 2026-12-27 — **Web UI polish** (owner: polish the entire web UI while preserving its design): phone tab bar clearance, a per-screen error boundary, missing-board screen, keyboard sorting, names and roles for screen readers, long-text wrapping, admin layout. 5 new tests. Pushed to `main` on the owner's go-ahead.

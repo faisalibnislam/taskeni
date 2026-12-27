@@ -12,6 +12,22 @@ What another product needs to connect to a Taskeni workspace. `convex/rest.ts` l
 
 `GET /me` answers `{ id, name, email, workspace: { id, name } }`. `id`, `name` and `email` are the person's.
 
+## A board from a template
+
+`GET /board-templates` lists the built-in templates: `{ templates: [{ id, name, description, lists, labels, tasks }] }`. The ids are `blank`, `sprint`, `design`, `campaign` and `general`.
+
+`POST /boards` makes a board with the template's lists, labels and starter tasks:
+
+```json
+{ "template": "campaign", "name": "Acme launch", "reference": "client_8142" }
+```
+
+- It answers `201` with `{ id, name, description, private, reference, lists, labels, url }`.
+- `reference` (optional, up to 200 characters) is your own id, such as a client's. `GET /boards?reference=client_8142` finds the boards made with it. Several boards can share one. Guests can't look boards up by reference.
+- `description` and `visibility` (`workspace` or `private`) are optional. Without `visibility`, the workspace's default applies.
+- Send an `Idempotency-Key` header, or `client_key` in the body. A retry with the same key within 7 days returns the board already made.
+- Guests can't make boards. The starter tasks send `task.created` events.
+
 ## Time entries
 
 `GET /time-entries?limit=100&cursor=…&since=…`

@@ -4,7 +4,8 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { actorFor, applyOps, type Op } from "./lib/service";
 import { boardSummary, findBoard, findTask, listsOf, resolveWorkspace, scopeFor, searchTasks, taskSummary, userNames, workspaceTasks, type Scope } from "./lib/reads";
-import { addDays, PRIORITIES, todayInZone, uid } from "../src/shared/core";
+import { addDays, BOARD_TEMPLATES, PRIORITIES, todayInZone, uid } from "../src/shared/core";
+import { appUrl } from "./lib/email";
 import { boardColorOf } from "../src/shared/boardColors";
 
 /*
@@ -26,8 +27,8 @@ async function scope(ctx: QueryCtx, userId: Id<"users">, workspace?: string | nu
 /* ───────── reads ───────── */
 
 export const listBoards = internalQuery({
-  args: { userId: v.id("users"), workspace: ws, tokenWs: ws },
-  handler: async (ctx, { userId, workspace, tokenWs }) => {
+  args: { userId: v.id("users"), workspace: ws, tokenWs: ws, reference: v.optional(v.string()) },
+  handler: async (ctx, { userId, workspace, tokenWs, reference }) => {
     const memberships = await ctx.db.query("members").withIndex("by_user", (q) => q.eq("userId", userId)).take(100);
     const workspaces = [];
     for (const m of memberships) {
@@ -39,13 +40,18 @@ export const listBoards = internalQuery({
     // The sidebar's grouping: the workspace category a board is in, and whether I starred it.
     const categories = new Map((await ctx.db.query("boardCategories").withIndex("by_ws", (q) => q.eq("wsId", s.wsId)).take(100)).map((c) => [c.cid, c.name]));
     const stars = new Set((await ctx.db.query("boardStars").withIndex("by_user_and_ws", (q) => q.eq("userId", userId).eq("wsId", s.wsId)).take(500)).map((r) => r.boardId));
+    // Another service's id for a board. Guests don't see it: it can name a client. Only a caller that
+    // asks by reference gets it back, so the list the apps read stays as it was.
+    const wanted = reference === undefined || s.role === "guest" ? [] : await ctx.db.query("boardReferences").withIndex("by_wsId_and_reference", (q) => q.eq("wsId", s.wsId).eq("reference", reference)).take(500);
+    const matching = new Set(wanted.map((r) => r.boardId));
     const boards = [];
     for (const b of s.boards.values()) {
-      if (b.archived) continue;
+      if (b.archived || (reference !== undefined && !matching.has(b.cid))) continue;
       boards.push({
         id: b.cid, name: b.name, icon: b.icon ?? "columns-3", color: boardColorOf(b).key, color_hex: boardColorOf(b).hex, private: b.visibility === "private",
         category: (b.categoryId && categories.get(b.categoryId)) || null, starred: stars.has(b.cid),
         lists: (await listsOf(ctx, b)).map((l) => ({ id: l.cid, name: l.name })),
+        ...(reference !== undefined ? { reference } : {}),
       });
     }
     return { workspace: { id: s.wsId, name: s.ws.name }, workspaces, boards };
@@ -193,10 +199,7 @@ export const createTask = internalMutation({
   },
   handler: async (ctx, a) => {
     const s = await writeScope(ctx, a.userId, a.workspace, a.tokenWs);
-    const clientKey = a.clientKey?.trim() || undefined;
-    if (clientKey !== undefined && (clientKey.length > 100 || !/^[A-Za-z0-9_.:-]+$/.test(clientKey))) {
-      throw new ConvexError("client_key must be up to 100 letters, digits, dashes, underscores, dots or colons.");
-    }
+    const clientKey = checkClientKey(a.clientKey);
     if (clientKey) {
       const seen = await ctx.db.query("createKeys").withIndex("by_userId_and_key", (q) => q.eq("userId", a.userId).eq("key", clientKey)).unique();
       if (seen) {
@@ -232,6 +235,82 @@ export const createTask = internalMutation({
     if (clientKey) await ctx.db.insert("createKeys", { userId: a.userId, key: clientKey, taskId: id, at: Date.now() });
     const t = (await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", id)).unique())!;
     return await taskSummary(ctx, s, t);
+  },
+});
+
+function checkClientKey(key: string | undefined) {
+  const clientKey = key?.trim() || undefined;
+  if (clientKey !== undefined && (clientKey.length > 100 || !/^[A-Za-z0-9_.:-]+$/.test(clientKey))) {
+    throw new ConvexError("client_key must be up to 100 letters, digits, dashes, underscores, dots or colons.");
+  }
+  return clientKey;
+}
+
+/**
+ * A new board from one of the built-in templates, with its lists, labels and starter tasks, as
+ * "New board" in the app makes it (controller.jsx buildBoard).
+ */
+export const createBoard = internalMutation({
+  args: {
+    userId: v.id("users"), tokenWs: v.string(), source: v.string(), template: v.string(), name: v.string(),
+    description: v.optional(v.string()), visibility: v.optional(v.string()), reference: v.optional(v.string()), clientKey: v.optional(v.string()),
+  },
+  handler: async (ctx, a) => {
+    const s = await scopeFor(ctx, a.userId, a.tokenWs);
+    if (s.role === "guest") throw new ConvexError({ status: 403, message: "Guests can't create boards in this workspace." });
+    const clientKey = checkClientKey(a.clientKey);
+    const answer = async (boardId: string) => {
+      const b = (await scopeFor(ctx, a.userId, a.tokenWs)).boards.get(boardId);
+      if (!b) throw new ConvexError("This board was already created, and it has since been deleted or hidden from you.");
+      const ref = await ctx.db.query("boardReferences").withIndex("by_boardId", (q) => q.eq("boardId", boardId)).first();
+      return {
+        id: b.cid, name: b.name, description: b.description ?? "", private: b.visibility === "private", reference: ref?.reference ?? null,
+        lists: (await listsOf(ctx, b)).map((l) => ({ id: l.cid, name: l.name })), labels: b.labels.map((l) => ({ id: l.id, name: l.name })),
+        url: appUrl(`/b/${b.cid}`),
+      };
+    };
+    // No task key can hold a space, so a board's key never meets a task's.
+    const stored = clientKey && `board ${clientKey}`;
+    if (stored) {
+      const seen = await ctx.db.query("createKeys").withIndex("by_userId_and_key", (q) => q.eq("userId", a.userId).eq("key", stored)).unique();
+      if (seen) return await answer(seen.taskId);
+    }
+    const name = a.name.trim();
+    if (!name || name.length > 300) throw new ConvexError("Give the board a name of up to 300 characters.");
+    const tpl = BOARD_TEMPLATES.find((t) => t.id === a.template);
+    if (!tpl) throw new ConvexError(`"template" is one of: ${BOARD_TEMPLATES.map((t) => t.id).join(", ")}.`);
+    if (a.visibility !== undefined && a.visibility !== "workspace" && a.visibility !== "private") throw new ConvexError(`"visibility" is workspace or private.`);
+    const reference = a.reference?.trim() || undefined;
+    if (reference && reference.length > 200) throw new ConvexError(`"reference" can be up to 200 characters.`);
+    const boardId = uid("b");
+    const listIds = tpl.lists.map(() => uid("l"));
+    const perList = new Map<string, number>();
+    const ops: Op[] = [
+      {
+        c: "boards", id: boardId, op: "put",
+        f: {
+          wsId: s.wsId, name, description: a.description?.slice(0, 5000) || (tpl.id === "blank" ? "" : tpl.description),
+          visibility: a.visibility ?? s.ws.defaultVisibility ?? "workspace", memberIds: [a.userId],
+          labels: tpl.labels.map(([n, tone]) => ({ id: uid("lb"), name: n, tone })), listOrder: listIds, completionListId: listIds.at(-1),
+          ...(tpl.color ? { color: tpl.color } : {}),
+        },
+      },
+      ...tpl.lists.map((n, i): Op => ({ c: "lists", id: listIds[i], op: "put", f: { boardId, name: n, order: i } })),
+    ];
+    for (const [i, title] of tpl.tasks) {
+      const listId = listIds[Math.min(i, listIds.length - 1)];
+      const order = perList.get(listId) ?? 0;
+      perList.set(listId, order + 1);
+      const id = uid("t");
+      ops.push(
+        { c: "tasks", id, op: "put", f: { boardId, listId, order, title, followers: [a.userId] } },
+        { c: "activity", id: uid("a"), op: "put", f: { taskId: id, text: "created this task (via API)" } },
+      );
+    }
+    await apply(ctx, a.userId, ops, a.source);
+    if (reference) await ctx.db.insert("boardReferences", { wsId: s.wsId, boardId, reference });
+    if (stored) await ctx.db.insert("createKeys", { userId: a.userId, key: stored, taskId: boardId, at: Date.now() });
+    return await answer(boardId);
   },
 });
 

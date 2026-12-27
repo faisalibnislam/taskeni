@@ -292,3 +292,56 @@ describe("webhooks an API token adds", () => {
     expect(events[0].version < events[1].version && events[1].version < events[2].version).toBe(true);
   });
 });
+
+describe("boards from a template", () => {
+  test("makes what New board makes in the app, once per key, and finds it by reference", async () => {
+    const { t, dana, omar } = await setup();
+    const call = await client(t, dana);
+    const { templates } = (await call("GET", "/board-templates")).body;
+    expect(templates.map((x: any) => x.id)).toEqual(["blank", "sprint", "design", "campaign", "general"]);
+    const ask = { template: "campaign", name: " Acme launch ", reference: "client_8142", client_key: "k1" };
+    const { status, body } = await call("POST", "/boards", ask);
+    expect(status).toBe(201);
+    expect(body).toMatchObject({ name: "Acme launch", private: false, reference: "client_8142", description: templates[3].description });
+    expect(body.lists.map((l: any) => l.name)).toEqual(templates[3].lists);
+    expect(body.labels.map((l: any) => l.name)).toEqual(templates[3].labels);
+    const { tasks, row } = await t.run(async (ctx) => ({
+      tasks: await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", body.id)).collect(),
+      row: await ctx.db.query("boards").withIndex("by_cid", (q) => q.eq("cid", body.id)).unique(),
+    }));
+    expect(tasks.map((x) => x.title)).toEqual(templates[3].tasks);
+    expect(tasks.map((x) => x.order)).toEqual([0, 1, 0]);
+    expect(row).toMatchObject({ completionListId: body.lists.at(-1).id, creatorId: dana.userId });
+    expect(row).not.toHaveProperty("reference"); // the apps' board record is unchanged
+
+    expect((await call("POST", "/boards", ask)).body.id).toBe(body.id);
+    const found = async (who: typeof call) => (await who("GET", "/boards?reference=client_8142")).body.boards.map((b: any) => [b.id, b.reference]);
+    expect(await found(call)).toEqual([[body.id, "client_8142"]]);
+    expect(await found(await client(t, omar))).toEqual([[body.id, "client_8142"]]);
+    const all = (await call("GET", "/boards")).body.boards;
+    expect(all).toHaveLength(3);
+    expect(all.some((b: any) => "reference" in b)).toBe(false);
+    await apply(dana, [{ c: "boards", id: body.id, op: "del" }]);
+    expect(await t.run((ctx) => ctx.db.query("boardReferences").collect())).toEqual([]);
+  });
+
+  test("references stay in their workspace, and guests, read tokens and bad input are refused", async () => {
+    const { t, dana, gus, other } = await setup();
+    const call = await client(t, dana);
+    const good = { template: "blank", name: "Acme", reference: 77, visibility: "private" };
+    const made = (await call("POST", "/boards", good)).body;
+    expect(made).toMatchObject({ reference: "77", private: true });
+    const elsewhere = await client(t, other, "ws_b");
+    expect((await elsewhere("GET", "/boards?reference=77")).body.boards).toEqual([]);
+    expect((await elsewhere("GET", "/boards/" + made.id)).status).toBe(404);
+    const guest = await client(t, gus);
+    expect((await guest("POST", "/boards", good)).status).toBe(403);
+    await apply(dana, [{ c: "boards", id: made.id, op: "put", f: { memberIds: [dana.userId, gus.userId] } }]);
+    expect((await guest("GET", "/boards")).body.boards.map((b: any) => b.id)).toEqual([made.id]);
+    expect((await guest("GET", "/boards?reference=77")).body.boards).toEqual([]);
+    expect((await (await client(t, dana, "ws_a", "read"))("POST", "/boards", good)).status).toBe(403);
+    for (const bad of [{ template: "nope" }, { name: "  " }, { visibility: "public" }, { reference: "x".repeat(201) }]) {
+      expect((await call("POST", "/boards", { ...good, ...bad })).status).toBe(400);
+    }
+  });
+});

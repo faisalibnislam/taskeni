@@ -1117,6 +1117,7 @@ async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
     const rows = await ctx.db.query(table).withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(500);
     for (const r of rows) await ctx.db.delete(r._id);
   }
+  for (const r of await ctx.db.query("boardReferences").withIndex("by_boardId", (q) => q.eq("boardId", boardCid)).take(10)) await ctx.db.delete(r._id);
   // All of them: what doesn't fit this transaction is deleted by a follow-up job (lib/votes.ts).
   await dropVotes(ctx, { by: "board", id: boardCid });
 }
