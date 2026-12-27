@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { DS } from '@/ds';
 import * as ops from './ops';
 import { parseSnoozeDate, snoozePicks } from '@/shared/snooze';
+import { MAX_APPROVAL_MESSAGE } from '@/shared/approval';
 import { planOf } from '@/shared/plans';
 import { MAX_PLACEMENTS } from '@/shared/placements';
 import { isSubtask } from './subtasks';
@@ -36,6 +37,7 @@ export function Picker({ app, kind, ids, onClose }) {
   const [toBoard, setToBoard] = useState(board ? board.id : '');
   const [copy, setCopy] = useState(false);
   const [snoozeText, setSnoozeText] = useState('');
+  const [message, setMessage] = useState('');
   const me = S.session.userId;
 
   const people = useMemo(() => {
@@ -86,6 +88,17 @@ export function Picker({ app, kind, ids, onClose }) {
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           {snoozed ? <DS.Button variant="subtle" size="sm" onClick={() => done(() => ops.setSnooze(app, ids, null))}>Unsnooze</DS.Button> : null}
           <DS.Button variant="primary" size="sm" disabled={!typed} onClick={() => done(() => ops.setSnooze(app, ids, typed))}>{typed ? 'Snooze until ' + app.T.fmtShort(typed) : 'Snooze'}</DS.Button>
+        </div>
+      </div>
+    );
+  } else if (kind === 'approval') {
+    title = 'Ask for client approval of ' + subject;
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <p style={{ margin: 0, font: 'var(--type-body-sm)', color: 'var(--text-secondary)', textWrap: 'pretty' }}>The task shows it’s waiting for your client. Services connected with webhooks can get your name, your message, and the task’s title, number, board and due date to show them.</p>
+        <DS.Textarea label="Message to the client (optional)" rows={3} maxLength={MAX_APPROVAL_MESSAGE} placeholder="The homepage is ready to look at." value={message} onChange={(e) => setMessage(e.target.value)} />
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <DS.Button variant="primary" size="sm" onClick={() => done(() => ops.askClient(app, ids[0], message))}>Ask for approval</DS.Button>
         </div>
       </div>
     );

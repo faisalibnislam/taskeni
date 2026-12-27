@@ -130,6 +130,7 @@ non-destructive writes; nothing can delete.
 | `convex/lib/service.ts` | The one write path: membership, board visibility, role checks, field whitelists, change events, Trash. Used by `sync.apply`, MCP, REST, Slack, GitHub, forms, and email-to-task. |
 | `convex/lib/automations.ts`, `automations.ts` | Board rules that run after each change (never trigger each other). |
 | `convex/lib/outbox.ts`, `webhooks.ts`, `slack.ts`, `github.ts` | Outgoing webhooks (HMAC-signed, retried), Slack, GitHub PR linking. |
+| `docs/API.md` | The API for other services: time entries, webhooks, event order. |
 | `convex/emails.ts`, `lib/email.ts`, `inbound.ts` | Email through Resend: invitations, verification, notifications, the daily digest, email-to-task, bounces. |
 | `convex/mcp.ts`, `agent.ts`, `rest.ts` | MCP server, the acting-user functions behind it, and the REST API. |
 | `convex/ai.ts`, `lib/gemini.ts` | Opt-in AI helpers with a per-workspace monthly cap. |

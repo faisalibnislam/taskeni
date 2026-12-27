@@ -258,6 +258,14 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 9. Current state (as of 2026-12-27)
 
+**API for Crossway (branch `claude/crossway-api`, worktree `.claude/worktrees/crossway-api`; local only, not pushed, merged or deployed).** The Crossway session asked for it on the owner's behalf; its rules are in the Crossway repo, `docs/CONNECTIONS.md`. Ours are in `docs/API.md`.
+- *Part 1, the connection (done):* `GET /api/v1/time-entries`; the `time.changed` webhook event; `version` on every webhook event except `ping`; `GET`, `POST` and `DELETE /api/v1/webhooks` for a token's own webhooks. New tables `taskVersions` and an optional `webhooks.tokenId`; nothing to migrate. No change to the task record the iOS, Mac and Android apps read.
+- *Part 2, a board from a template (done):* `GET /api/v1/board-templates`, `POST /api/v1/boards` with a `reference`, and `GET /api/v1/boards?reference=`. References are in their own table (`boardReferences`), so the board record is unchanged too.
+- *Part 3, client approval (done):* a task can wait for a client (`tasks.clientApproval`, rules in `convex/lib/approval.ts`). Ask from a task's menu; the answer comes by API as a comment, or is recorded by hand. New `task.approval` event and `GET /api/v1/approvals`; what they send is safe to show a client. **The task record the apps sync gains one optional field, `clientApproval`.** The iOS, Mac and Android apps don't show it yet.
+- *Copies start with no time* (owner: "Fix copied hours"): duplicating a task, or a board with its tasks, no longer copies time entries or a running timer, on the web and in the iPhone app. Hours copied earlier stay, and iPhone builds from before this still copy them.
+- *Known and left alone:* webhooks added in Settings hear about private boards.
+- *Checked* with `convex/connect.test.ts` and against a real local backend with a receiver that failed the first delivery.
+
 **Web UI polish (2026-12-27, on `main`, owner: "Push and Deploy to main and make it live"; live as `3080e11`, Vercel `dpl_72CaT3NvYmz8WPQ2dxUyrfownLQw`; after 1.7.09, no version change).** Owner: polish the whole web UI while keeping its design. 273 of 328 compared screens are pixel-identical to before.
 - *Fixed:* on phones the new-task box and the end of a board were under the tab bar (`.tkboard` padding lost to inline padding); one failed query took down the whole app (`features/ScreenBoundary.jsx` now keeps it inside the screen); an unknown board link showed an empty board; tables sort from the keyboard; the sign-up error scrolls into view; J/K focus stays clear of the top bar; long links wrap in cards and tasks; admin tables and price fields fit.
 - *Rules now in code:* a new board view needs the `tk-tabroom` class (or `.tkboard`) for phone clearance; `Popover` takes `label` when it has no `title`; `Switch`, `Checkbox` and `ProgressBar` take `ariaLabel`; don't spread a member onto `Avatar` (its `role` is a job title).
@@ -372,6 +380,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
+**API for Crossway (`claude/crossway-api`):** the owner decides whether to merge it; merging to `main` deploys it. Then the iOS and Android apps could show client approval.
+
 - **Home page Security and closing screenshots (2026-12-06, on branch `claude/competent-wu-bb7953`, not on `main`).** Waiting for the owner's go-ahead to push to `main` (which deploys taskeni.app).
 - **Variant B site (live).** Not done: real customer quotes or logos (the home page has room for them), a Lighthouse pass on the new home page, and a look at the phone menu on real devices. `landing/home/team-tour.jsx` is no longer imported anywhere (the sitemap still lists it as a source of the team-monitoring page); it can go with that sitemap line.
 
@@ -451,6 +461,10 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-12-27 — **Copied tasks start with no logged time** (owner: "Fix copied hours"; `claude/crossway-api`, not pushed): web and iPhone app, for a task and for a whole board.
+- 2026-12-27 — **API for Crossway, part 3** (same branch, not pushed): "needs client approval" on a task, in the app and by API, with its own event.
+- 2026-12-27 — **API for Crossway, part 2** (same branch, not pushed): boards from a template by API, with a `reference`.
+- 2026-12-27 — **API for Crossway, part 1** (branch `claude/crossway-api`, not pushed): time entries by API, `time.changed` events, an event order, webhooks managed by token, `docs/API.md`, and `devSeed:seedApi` / `devSeed:logTime` for local testing.
 - 2026-12-27 — **24px click targets and darker faint text** (owner: "Fix the small click targets and faded text"): Activities, Team › Today, the board calendar, the home page's stage chips. No axe target-size or contrast results left on those app screens.
 - 2026-12-27 — **Web UI polish** (owner: polish the entire web UI while preserving its design): phone tab bar clearance, a per-screen error boundary, missing-board screen, keyboard sorting, names and roles for screen readers, long-text wrapping, admin layout. 5 new tests. Pushed to `main` on the owner's go-ahead.
 - 2026-12-27 — **1.7.09 prepared** (Big Update, owner: "Release a big update"). 1,020 tests, types, lint and `next build` pass. Gotcha: a fresh worktree has no `.env.local`, so `next build` needs `NEXT_PUBLIC_CONVEX_URL` set, or it stops with "No address provided to ConvexReactClient".

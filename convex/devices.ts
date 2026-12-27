@@ -1,3 +1,4 @@
+import { dropTokenWebhooks } from "./lib/webhookAccess";
 import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, mutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
@@ -46,6 +47,7 @@ export const link = mutation({
 /** Revokes one token with everything that hangs on it: its push registrations and the app sessions it opened. */
 export async function revokeWithDevices(ctx: MutationCtx, tokenId: Id<"apiTokens">, at: number) {
   await ctx.db.patch(tokenId, { revokedAt: at });
+  await dropTokenWebhooks(ctx, await ctx.db.get(tokenId));
   for (const d of await ctx.db.query("apnsDevices").withIndex("by_api_token", (q) => q.eq("apiTokenId", tokenId)).take(20)) await ctx.db.delete(d._id);
   // The app's own sign-in sessions end with its token: every one, since each sign-in adds a row and
   // the live one is the newest.

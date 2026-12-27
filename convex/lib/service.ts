@@ -30,6 +30,8 @@ import { vetAttachments, type CleanAttachment } from "./uploads";
 import { cleanTimeLogs } from "../../src/shared/timesheet";
 import { canSeeBoardWith } from "../../src/shared/core";
 import { placementProblem } from "../../src/shared/placements";
+import { approvalChange, nextApproval, type ApprovalChange } from "./approval";
+import { dropVersion, timeChanges, type TimeChange } from "./timeEntries";
 import { deletePlacements, MASKED, placementsOfTask, placementsOnBoard, taskAccess } from "./placements";
 
 /*
@@ -50,7 +52,7 @@ import { deletePlacements, MASKED, placementsOfTask, placementsOnBoard, taskAcce
 export type AppEvent = {
   type:
     | "task.created" | "task.updated" | "task.moved" | "task.completed" | "task.reopened"
-    | "task.assigned" | "task.labeled" | "task.deleted" | "checklist.completed" | "comment.created";
+    | "task.assigned" | "task.labeled" | "task.deleted" | "checklist.completed" | "comment.created" | "time.changed" | "task.approval";
   wsId: string;
   boardId: string;
   taskId: string;
@@ -88,7 +90,7 @@ const TASK_FIELDS = [
   "boardId", "listId", "order", "title", "description", "assigneeIds", "priority", "labelIds", "startDate", "dueDate", "dueTime",
   "done", "completedAt", "checklists", "attachments", "coverAttachmentId", "seriesId", "occurrenceDate", "followers", "archived",
   "archivedWithList", "estimate", "timeLogs", "timer", "parentId", "custom", "blockedBy", "reminder", "remindedFor",
-  "snoozedUntil",
+  "snoozedUntil", "clientApproval",
 ] as const;
 const INVITE_FIELDS = ["role", "status", "boardId", "sentAt", "expiresAt"] as const;
 const PROFILE_FIELDS = ["name", "title", "color", "avatar", "timezone"] as const;
@@ -384,13 +386,21 @@ async function applyUser(ctx: MutationCtx, me: Viewer, o: Op) {
   await ctx.db.patch(target, allowed as Partial<Doc<"users">>);
 }
 
-async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string) {
+async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string, ev: AppEvent[]) {
   const board = await boardByCid(ctx, o.id);
   if (o.op === "del") {
     if (!board) return;
     const { role } = await requireBoard(ctx, board.cid, me.userId);
     if (!isManager(role) && board.creatorId !== me.userId) throw new ConvexError("Only the board's creator or an admin can delete it.");
-    const tasks = (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((t) => !t.deletedAt).length;
+    const live = (await ctx.db.query("tasks").withIndex("by_board", (q) => q.eq("boardId", board.cid)).take(4000)).filter((t) => !t.deletedAt);
+    const tasks = live.length;
+    // Its hours go with it: said once for the whole board, before the rows are gone.
+    const gone: TimeChange[] = [];
+    for (const t of live) {
+      gone.push(...await timeChanges(ctx, t.wsId, t, { logs: t.timeLogs, board }, null));
+      pushApproval(ev, { wsId: t.wsId, boardId: board.cid, taskId: t.cid, actorId: me.userId, at: Date.now() }, await approvalChange(ctx, t.wsId, t, board, t.clientApproval ?? null, null));
+    }
+    pushTime(ev, { wsId: board.wsId, boardId: board.cid, taskId: "", actorId: me.userId, at: Date.now() }, gone);
     await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: "board.deleted", source, targetId: board.cid, targetName: board.name, meta: { tasks } });
     await deleteBoardContents(ctx, board.cid);
     // Everyone's star on it goes with it (its category reference goes with the row).
@@ -584,13 +594,17 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
     if (!task || task.deletedAt) return;
     const { board } = await requireBoard(ctx, task.boardId, me.userId);
     // Deleting moves the task to Trash for 30 days (Settings → Data & Trash → Trash); a daily job purges it.
-    await ctx.db.patch(task._id, { deletedAt: now, deletedBy: me.userId });
+    // A request to the client is withdrawn with it: coming back from Trash doesn't ask again.
+    await ctx.db.patch(task._id, { deletedAt: now, deletedBy: me.userId, ...(task.clientApproval ? { clientApproval: null } : {}) });
     await audit(ctx, { wsId: task.wsId, actorId: me.userId, action: "task.trashed", source, targetId: task.cid, targetName: task.title, meta: { key: task.key, board: board.name } });
     await dropTaskEmbeddings(ctx, task.cid);
     ev.push({ ...base!, type: "task.deleted" });
+    pushTime(ev, base!, await timeChanges(ctx, task.wsId, task, { logs: task.timeLogs, board }, null));
+    pushApproval(ev, base!, await approvalChange(ctx, task.wsId, task, board, task.clientApproval ?? null, null));
     return;
   }
   const f = normalizeTask(pick(o.f, TASK_FIELDS));
+  const restored = !!task?.deletedAt;
   if (task && task.deletedAt) {
     // A full re-create of a trashed task (Undo after delete) restores it; stray edits are ignored.
     if (!("boardId" in f)) return;
@@ -658,6 +672,8 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
     if (f.snoozedUntil) await scheduleWake(ctx, o.id);
     ev.push({ type: "task.created", wsId: board.wsId, boardId, taskId: o.id, actorId: me.userId, at: now, data: { listId: str(f.listId, 200) } });
     if (f.done) ev.push({ type: "task.completed", wsId: board.wsId, boardId, taskId: o.id, actorId: me.userId, at: now });
+    const made = { cid: o.id, key: "TSK-" + seq, title: (f.title as string) || "Untitled task" };
+    pushTime(ev, { wsId: board.wsId, boardId, taskId: o.id, actorId: me.userId, at: now }, await timeChanges(ctx, board.wsId, made, null, { logs: f.timeLogs, board }));
     return;
   }
   const access = await taskAccess(ctx, task, me.userId);
@@ -681,7 +697,12 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
     if (board.wsId !== task.wsId) throw new ConvexError("Tasks can only move between boards in the same workspace.");
   }
   if ("attachments" in f) f.attachments = await vetAttachments(ctx, task.wsId, me.userId, task.attachments, f.attachments as CleanAttachment[]);
+  if ("clientApproval" in f) f.clientApproval = nextApproval(f.clientApproval, task.clientApproval ?? null, me.userId, access.role, now);
   const changed = Object.keys(f).filter((k) => JSON.stringify(f[k]) !== JSON.stringify((task as Fields)[k] ?? null));
+  if (restored || changed.includes("timeLogs") || changed.includes("boardId")) {
+    const after = { ...task, ...f } as Doc<"tasks">;
+    pushTime(ev, { ...base!, boardId: board.cid }, await timeChanges(ctx, task.wsId, after, restored ? null : { logs: task.timeLogs, board: access.home }, { logs: after.timeLogs, board }));
+  }
   if (!changed.length) return;
   const next = { ...task, ...f, updatedAt: now } as Doc<"tasks">;
   const moved = changed.includes("listId") || changed.includes("boardId");
@@ -702,7 +723,19 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
   if ("reminder" in f || "dueDate" in f || "dueTime" in f) await scheduleReminder(ctx, o.id);
   if ("attachments" in f) await collectRemovedFiles(ctx, task, f.attachments as Doc<"tasks">["attachments"]);
   emitTaskChanges(ev, base!, task, f, changed);
+  const was = task.clientApproval ?? null;
+  if (changed.includes("clientApproval") || (changed.includes("boardId") && was?.state === "waiting")) {
+    pushApproval(ev, { ...base!, boardId: board.cid }, await approvalChange(ctx, task.wsId, next, board, was, next.clientApproval ?? null, board.cid === access.home.cid ? undefined : access.home));
+  }
 }
+
+const pushTime = (ev: AppEvent[], base: Omit<AppEvent, "type">, changes: TimeChange[]) => {
+  if (changes.length) ev.push({ ...base, type: "time.changed", data: { changes } });
+};
+
+const pushApproval = (ev: AppEvent[], base: Omit<AppEvent, "type">, change: ApprovalChange | null) => {
+  if (change) ev.push({ ...base, type: "task.approval", data: { change } });
+};
 
 /** Turns one task patch into the events automations, webhooks, and Slack listen for. */
 function emitTaskChanges(ev: AppEvent[], base: Omit<AppEvent, "type">, before: Doc<"tasks">, f: Fields, changed: string[]) {
@@ -725,7 +758,7 @@ function emitTaskChanges(ev: AppEvent[], base: Omit<AppEvent, "type">, before: D
     };
     if (all(f.checklists as Doc<"tasks">["checklists"]) && !all(before.checklists)) ev.push({ ...base, type: "checklist.completed" });
   }
-  const quiet = new Set(["order", "updatedAt", "timer", "remindedFor", "overdueFiredFor"]);
+  const quiet = new Set(["order", "updatedAt", "timer", "remindedFor", "overdueFiredFor", "clientApproval"]);
   const fields = changed.filter((k) => !quiet.has(k));
   if (fields.length) ev.push({ ...base, type: "task.updated", data: { fields } });
 }
@@ -1079,6 +1112,7 @@ async function deleteTaskRows(ctx: MutationCtx, taskCid: string) {
   for (const r of await ctx.db.query("inboxReminders").withIndex("by_task", (q) => q.eq("taskId", taskCid)).take(500)) await ctx.db.delete(r._id);
   await dropVotes(ctx, { by: "task", id: taskCid });
   await deletePlacements(ctx, await placementsOfTask(ctx, taskCid));
+  await dropVersion(ctx, taskCid);
 }
 
 async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
@@ -1098,6 +1132,7 @@ async function deleteBoardContents(ctx: MutationCtx, boardCid: string) {
     const rows = await ctx.db.query(table).withIndex("by_board", (q) => q.eq("boardId", boardCid)).take(500);
     for (const r of rows) await ctx.db.delete(r._id);
   }
+  for (const r of await ctx.db.query("boardReferences").withIndex("by_boardId", (q) => q.eq("boardId", boardCid)).take(10)) await ctx.db.delete(r._id);
   // All of them: what doesn't fit this transaction is deleted by a follow-up job (lib/votes.ts).
   await dropVotes(ctx, { by: "board", id: boardCid });
 }
@@ -1123,6 +1158,7 @@ export async function deleteWorkspace(ctx: MutationCtx, wsId: string) {
     if (await ctx.db.system.get("_storage", r.storageId)) await ctx.storage.delete(r.storageId);
     await ctx.db.delete(r._id);
   }
+  for (const r of await ctx.db.query("taskVersions").withIndex("by_wsId_and_timeN", (q) => q.eq("wsId", wsId)).take(4000)) await ctx.db.delete(r._id);
   // Everyone's Keni AI chats in this workspace, and its audit log.
   await purgeAssistant(ctx, { wsId });
   await dropAuditLog(ctx, wsId);
@@ -1155,7 +1191,7 @@ export async function applyOps(ctx: MutationCtx, me: Viewer, ops: Op[], opts: { 
       case "workspaces": await applyWorkspace(ctx, me, o, source); break;
       case "members": await applyMember(ctx, me, o, source); break;
       case "users": await applyUser(ctx, me, o); break;
-      case "boards": await applyBoard(ctx, me, o, source); break;
+      case "boards": await applyBoard(ctx, me, o, source, run.events); break;
       case "lists": await applyList(ctx, me, o); break;
       case "series": await applySeries(ctx, me, o, run.touchedSeries); break;
       case "tasks": await applyTask(ctx, me, o, run.events, run.ai, source); break;
