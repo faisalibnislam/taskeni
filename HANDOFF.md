@@ -258,12 +258,15 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 9. Current state (as of 2026-12-27)
 
-**API for Crossway (branch `claude/crossway-api`, worktree `.claude/worktrees/crossway-api`; local only, not pushed, merged or deployed).** The Crossway session asked for it on the owner's behalf; its rules are in the Crossway repo, `docs/CONNECTIONS.md`. Ours are in `docs/API.md`.
+**API for Crossway (live since 2026-12-27; PR #4, merge `d4986e7`, Vercel `dpl_3maAhJDgSmpce2Wi8uzpQuZvUT25`; owner: "Release it"; web and backend only, no version change).** The Crossway session asked for it on the owner's behalf; its rules are in the Crossway repo, `docs/CONNECTIONS.md`. Ours are in `docs/API.md`.
 - *Part 1, the connection (done):* `GET /api/v1/time-entries`; the `time.changed` webhook event; `version` on every webhook event except `ping`; `GET`, `POST` and `DELETE /api/v1/webhooks` for a token's own webhooks. New tables `taskVersions` and an optional `webhooks.tokenId`; nothing to migrate. No change to the task record the iOS, Mac and Android apps read.
 - *Part 2, a board from a template (done):* `GET /api/v1/board-templates`, `POST /api/v1/boards` with a `reference`, and `GET /api/v1/boards?reference=`. References are in their own table (`boardReferences`), so the board record is unchanged too.
 - *Part 3, client approval (done):* a task can wait for a client (`tasks.clientApproval`, rules in `convex/lib/approval.ts`). Ask from a task's menu; the answer comes by API as a comment, or is recorded by hand. New `task.approval` event and `GET /api/v1/approvals`; what they send is safe to show a client. **The task record the apps sync gains one optional field, `clientApproval`.** The iOS, Mac and Android apps don't show it yet.
 - *Copies start with no time* (owner: "Fix copied hours"): duplicating a task, or a board with its tasks, no longer copies time entries or a running timer, on the web and in the iPhone app. Hours copied earlier stay, and iPhone builds from before this still copy them.
 - *Known and left alone:* webhooks added in Settings hear about private boards.
+- *Checked live:* the API answers 401 without a key, the site and app pages load, no function errors in the log. *Not yet checked live:* saving a task and a webhook delivery (needs a signed-in person).
+- *Undoing it:* once `tasks.clientApproval` or `webhooks.tokenId` hold data, the old schema refuses those rows. Clear them first, or keep the two fields and roll back only the code.
+- *iPhone app:* the copied-hours fix is on `main` but ships only with the next iOS build.
 - *Checked* with `convex/connect.test.ts` and against a real local backend with a receiver that failed the first delivery.
 
 **Web UI polish (2026-12-27, on `main`, owner: "Push and Deploy to main and make it live"; live as `3080e11`, Vercel `dpl_72CaT3NvYmz8WPQ2dxUyrfownLQw`; after 1.7.09, no version change).** Owner: polish the whole web UI while keeping its design. 273 of 328 compared screens are pixel-identical to before.
@@ -380,7 +383,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 10. Next steps / open work
 
-**API for Crossway (`claude/crossway-api`):** the owner decides whether to merge it; merging to `main` deploys it. Then the iOS and Android apps could show client approval.
+**API for Crossway:** save a task and send a webhook test on production once. The iOS and Android apps could show client approval, and tasks copied before 2026-12-27 may still carry copied hours (owner's decision).
 
 - **Home page Security and closing screenshots (2026-12-06, on branch `claude/competent-wu-bb7953`, not on `main`).** Waiting for the owner's go-ahead to push to `main` (which deploys taskeni.app).
 - **Variant B site (live).** Not done: real customer quotes or logos (the home page has room for them), a Lighthouse pass on the new home page, and a look at the phone menu on real devices. `landing/home/team-tour.jsx` is no longer imported anywhere (the sitemap still lists it as a source of the team-monitoring page); it can go with that sitemap line.
@@ -462,6 +465,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 ## 12. Change log
 
 - 2026-12-27 — **Sign-in library updated, `@convex-dev/auth` 0.0.96 → 0.0.101** (branch `claude/auth-security-update`), for the critical advisories GHSA-8294-qrgq-r2pw (passwords could be guessed without a limit through sign-up) and GHSA-hmvv-g278-4x95 (reset codes could be guessed). Both reproduced on 0.0.96 and blocked now; `convex/signin_limits.test.ts`. No data change, nobody is signed out, saved passwords still work. Stay on 0.0.x: 2.x is a different library.
+- 2026-12-27 — **API for Crossway released** (owner: "Release it"): PR #4 merged into `main` and deployed, web and backend. Production dry run clean; 6 indexes and 2 tables added, nothing removed.
 - 2026-12-27 — **Copied tasks start with no logged time** (owner: "Fix copied hours"; `claude/crossway-api`, not pushed): web and iPhone app, for a task and for a whole board.
 - 2026-12-27 — **API for Crossway, part 3** (same branch, not pushed): "needs client approval" on a task, in the app and by API, with its own event.
 - 2026-12-27 — **API for Crossway, part 2** (same branch, not pushed): boards from a template by API, with a `reference`.
