@@ -610,7 +610,24 @@ export default defineSchema({
     active: v.boolean(),
     createdBy: v.string(),
     createdAt: v.number(),
-  }).index("by_ws", ["wsId"]),
+    // Set when an API token registered it (POST /api/v1/webhooks): it goes when the token does, and
+    // hears only about boards the token's person can see (convex/lib/webhookAccess.ts).
+    tokenId: v.optional(v.id("apiTokens")),
+  })
+    .index("by_ws", ["wsId"])
+    .index("by_tokenId", ["tokenId"]),
+
+  /* A number per task that only goes up, so receivers of webhooks can drop a late one
+     (convex/lib/timeEntries.ts). Kept off the task: the apps never see it. timeN is the number of
+     the last change to the task's time entries; missing when they haven't changed. */
+  taskVersions: defineTable({
+    wsId: v.string(),
+    taskId: v.string(),
+    n: v.number(),
+    timeN: v.optional(v.number()),
+  })
+    .index("by_taskId", ["taskId"])
+    .index("by_wsId_and_timeN", ["wsId", "timeN"]),
 
   webhookDeliveries: defineTable({
     wsId: v.string(),

@@ -12,6 +12,8 @@ import { audit } from "./lib/audit";
 import { deletePlacements, placementsOfTask } from "./lib/placements";
 import { dropVotes } from "./lib/votes";
 import { storageIdsIn, uploadOf } from "./lib/uploads";
+import { dropVersion, timeChanges } from "./lib/timeEntries";
+import { dispatchEvents } from "./lib/outbox";
 import { publicSiteUrl } from "./lib/site";
 import { buildCalendar, type CalendarEvent } from "../src/shared/ical";
 import { addDays, canSeeBoardWith, todayInZone, type Role } from "../src/shared/core";
@@ -141,6 +143,8 @@ export const restore = mutation({
     await ctx.db.insert("activity", { cid: "a_" + randomToken().slice(0, 12), wsId: t.wsId, boardId: t.boardId, taskId: t.cid, userId: me.userId, text: "restored this from Trash", at: Date.now() });
     await audit(ctx, { wsId: t.wsId, actorId: me.userId, action: "task.restored", targetId: t.cid, targetName: t.title, meta: { key: t.key, board: board.name } });
     await requeueTask(ctx, t.wsId, t.cid);
+    const changes = await timeChanges(ctx, t.wsId, t, null, { logs: t.timeLogs, board });
+    if (changes.length) await dispatchEvents(ctx, [{ type: "time.changed", wsId: t.wsId, boardId: t.boardId, taskId: t.cid, actorId: me.userId, at: Date.now(), data: { changes } }]);
     return null;
   },
 });
@@ -157,6 +161,7 @@ async function purgeTask(ctx: MutationCtx, t: Doc<"tasks">) {
   await dropTaskEmbeddings(ctx, t.cid);
   // The other boards it showed on (placements) let go of it with it.
   await deletePlacements(ctx, await placementsOfTask(ctx, t.cid));
+  await dropVersion(ctx, t.cid);
   await ctx.db.delete(t._id);
 }
 

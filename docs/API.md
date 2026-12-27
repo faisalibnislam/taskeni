@@ -1,0 +1,83 @@
+# The API for other services
+
+What another product needs to connect to a Taskeni workspace. `convex/rest.ts` lists every endpoint, including the ones made for our own apps.
+
+- Base address: `https://<deployment>.convex.site/api/v1`, or `http://127.0.0.1:<site port>/api/v1` against a local backend.
+- Send `Authorization: Bearer tk_…`. People make tokens in Settings → API & agents → REST API.
+- A token belongs to one workspace, is stored as a hash and stops working as soon as it's revoked. It can do no more than the person who made it.
+- Errors look like `{ "error": { "message": "…" } }`.
+- Limits per token: 300 reads and 60 writes a minute. A `429` has a `Retry-After` header.
+
+## Who am I
+
+`GET /me` answers `{ id, name, email, workspace: { id, name } }`. `id`, `name` and `email` are the person's.
+
+## Time entries
+
+`GET /time-entries?limit=100&cursor=…&since=…`
+
+```json
+{
+  "entries": [
+    {
+      "id": "t_lx3k9a:tl_m2x8",
+      "task": { "id": "t_lx3k9a", "key": "TSK-12", "title": "Homepage copy" },
+      "board": { "id": "b_7hq2", "name": "Acme website" },
+      "person": { "id": "k57…", "name": "Dana Reyes" },
+      "minutes": 90,
+      "billable": true,
+      "logged_at": "2026-11-02T12:00:00.000Z",
+      "version": 1793620800000
+    }
+  ],
+  "tasks": [{ "id": "t_lx3k9a", "version": 1793620800000 }],
+  "next_cursor": null
+}
+```
+
+- It covers the boards the token's person can see. Guests get a `403`.
+- `limit` (1 to 200) counts tasks read, not entries. A page can be empty and still have a `next_cursor`, so read on until it is `null`.
+- Without `since`, it reads the whole workspace. With `since` set to the highest `version` you've seen, it reads only tasks whose time changed after that. It looks back 10 seconds further, so expect to see some entries again.
+- A page holds every entry of each task in `tasks`. Drop any other entries you still hold for those tasks. A task in Trash is listed with no entries.
+- `since` can't tell you about a task that was deleted for good, or one that moved to a board the person can't see. Webhooks do report those, and so does a full read, so run one now and then.
+- `logged_at` is when the time was logged. Taskeni doesn't store a start and an end.
+- Changing a task's title or a board's name doesn't raise `version`.
+
+## Webhooks
+
+| Request | What it does |
+| --- | --- |
+| `GET /webhooks` | `{ webhooks: [{ id, url, events, active, created_at }], events: [every event name] }` |
+| `POST /webhooks` with `{ url, events }` | Adds one. The answer (`201`) also has `secret`, which is shown only this once |
+| `DELETE /webhooks/:id` | Removes one |
+
+A token sees and removes only webhooks it added; any other id gets a `404`. Adding one needs a write token made by an owner or admin. It hears about boards that person can see. It stops when they lose the role, and it's deleted when the token is revoked. A workspace can have 10 webhooks in all.
+
+Each event is a `POST` with this header:
+
+```
+Taskeni-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>" with the secret>
+```
+
+```json
+{
+  "id": "evt_m2x9k1",
+  "type": "time.changed",
+  "created_at": "2026-11-02T12:00:00.000Z",
+  "version": 1793620800000,
+  "workspace_id": "ws_4kd9",
+  "source": "app",
+  "actor": { "id": "k57…", "name": "Dana Reyes" },
+  "data": { "entries": [{ "change": "added", "id": "t_lx3k9a:tl_m2x8", "…": "the rest of the time entry, as above" }] }
+}
+```
+
+- Any answer other than a 2xx is tried again after 1 minute, 5 minutes, 30 minutes, 2 hours and 12 hours. The body stays the same, `id` included. The signature is made again each time.
+- `version` only goes up for a task. If you already hold a higher one for that task or time entry, drop the event. Events can arrive out of order.
+- Events: `task.created`, `task.updated`, `task.moved`, `task.completed`, `task.reopened`, `task.deleted`, `comment.created` and `time.changed`. The test event from Settings, `ping`, has no `version`.
+
+`time.changed` covers what one save did, up to 200 entries; a bigger save sends several events. `change` is one of:
+
+- `added`: new time. Also sent when a task comes back from Trash.
+- `changed`: different minutes, person, date or billable mark. Also sent for every entry of a task that moves to another board.
+- `removed`: the entry was deleted, or its task or board was. The entry is given as it last was.

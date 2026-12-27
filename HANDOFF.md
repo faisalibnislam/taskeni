@@ -258,6 +258,10 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 9. Current state (as of 2026-12-27)
 
+**API for Crossway (branch `claude/crossway-api`, worktree `.claude/worktrees/crossway-api`; local only, not pushed, merged or deployed).** The Crossway session asked for it on the owner's behalf; its rules are in the Crossway repo, `docs/CONNECTIONS.md`. Ours are in `docs/API.md`.
+- *Part 1, the connection (done):* `GET /api/v1/time-entries`; the `time.changed` webhook event; `version` on every webhook event except `ping`; `GET`, `POST` and `DELETE /api/v1/webhooks` for a token's own webhooks. New tables `taskVersions` and an optional `webhooks.tokenId`; nothing to migrate. No change to the task record the iOS, Mac and Android apps read.
+- *Checked* with `convex/connect.test.ts` and against a real local backend with a receiver that failed the first delivery.
+
 **Web UI polish (2026-12-27, on `main`, owner: "Push and Deploy to main and make it live"; live as `3080e11`, Vercel `dpl_72CaT3NvYmz8WPQ2dxUyrfownLQw`; after 1.7.09, no version change).** Owner: polish the whole web UI while keeping its design. 273 of 328 compared screens are pixel-identical to before.
 - *Fixed:* on phones the new-task box and the end of a board were under the tab bar (`.tkboard` padding lost to inline padding); one failed query took down the whole app (`features/ScreenBoundary.jsx` now keeps it inside the screen); an unknown board link showed an empty board; tables sort from the keyboard; the sign-up error scrolls into view; J/K focus stays clear of the top bar; long links wrap in cards and tasks; admin tables and price fields fit.
 - *Rules now in code:* a new board view needs the `tk-tabroom` class (or `.tkboard`) for phone clearance; `Popover` takes `label` when it has no `title`; `Switch`, `Checkbox` and `ProgressBar` take `ariaLabel`; don't spread a member onto `Avatar` (its `role` is a job title).
@@ -451,6 +455,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-12-27 — **API for Crossway, part 1** (branch `claude/crossway-api`, not pushed): time entries by API, `time.changed` events, an event order, webhooks managed by token, `docs/API.md`, and `devSeed:seedApi` / `devSeed:logTime` for local testing.
 - 2026-12-27 — **24px click targets and darker faint text** (owner: "Fix the small click targets and faded text"): Activities, Team › Today, the board calendar, the home page's stage chips. No axe target-size or contrast results left on those app screens.
 - 2026-12-27 — **Web UI polish** (owner: polish the entire web UI while preserving its design): phone tab bar clearance, a per-screen error boundary, missing-board screen, keyboard sorting, names and roles for screen readers, long-text wrapping, admin layout. 5 new tests. Pushed to `main` on the owner's go-ahead.
 - 2026-12-27 — **1.7.09 prepared** (Big Update, owner: "Release a big update"). 1,020 tests, types, lint and `next build` pass. Gotcha: a fresh worktree has no `.env.local`, so `next build` needs `NEXT_PUBLIC_CONVEX_URL` set, or it stops with "No address provided to ConvexReactClient".

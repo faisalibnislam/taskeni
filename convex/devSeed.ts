@@ -7,6 +7,12 @@
  *   npx convex env set DEV_SEED_ALLOWED 1
  *   npx convex run devSeed:seedBig '{"ownerEmail":"dana@taskeni.test"}'
  *   npx convex run devSeed:wipeSeed '{"wsId":"ws_seed_big"}'
+ *
+ * And for connecting another service to a local backend (docs/API.md), a small workspace with a
+ * write token, and a way to change its time so webhooks have something to say:
+ *
+ *   npx convex run devSeed:seedApi
+ *   npx convex run devSeed:logTime '{"task":"<task id>","minutes":45}'     (0 removes the last entry)
  */
 import { v } from "convex/values";
 import { internalAction, internalMutation } from "./_generated/server";
@@ -14,6 +20,8 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { currentTaskSeq, setTaskSeq } from "./lib/taskSeq";
 import { settledAtOf } from "./lib/settled";
+import { actorFor, applyOps } from "./lib/service";
+import { uid } from "../src/shared/core";
 import { randomToken, sha256Hex } from "./lib/random";
 import { BOARD_COLOR_KEYS } from "../src/shared/boardColors";
 
@@ -432,5 +440,45 @@ export const appToken = internalMutation({
       scope: "write", createdAt: Date.now(), deviceId: "simulator-dev", platform: "ios",
     });
     return { token };
+  },
+});
+
+/** A new workspace with one board, two tasks and some logged time. Returns a write token for it. */
+export const seedApi = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    guard();
+    const n = randomToken().slice(0, 6).toLowerCase().replace(/[^a-z0-9]/g, "x");
+    const userId = await ctx.db.insert("users", { name: "Dana Reyes", email: `dana.${n}@taskeni.test` });
+    const [ws, board, list, a, b] = [uid("ws"), uid("b"), uid("l"), uid("t"), uid("t")];
+    const now = Date.now();
+    const task = (id: string, title: string, minutes: number, billable: boolean) => ({
+      c: "tasks", id, op: "put" as const,
+      f: { boardId: board, listId: list, order: 0, title, timeLogs: [{ id: uid("tl"), userId, minutes, at: now, ...(billable ? { billable } : {}) }] },
+    });
+    await applyOps(ctx, await actorFor(ctx, userId), [
+      { c: "workspaces", id: ws, op: "put", f: { name: "API test " + n, timezone: "UTC" } },
+      { c: "boards", id: board, op: "put", f: { wsId: ws, name: "Acme website", visibility: "workspace", memberIds: [userId], labels: [], listOrder: [list] } },
+      { c: "lists", id: list, op: "put", f: { boardId: board, name: "Doing", order: 0 } },
+      task(a, "Homepage copy", 90, true),
+      task(b, "Kick-off call", 30, false),
+    ]);
+    const token = "tk_" + randomToken() + randomToken().slice(0, 8);
+    await ctx.db.insert("apiTokens", { userId, wsId: ws, name: "Local API test", hash: await sha256Hex(token), prefix: token.slice(0, 9), scope: "write", createdAt: now });
+    return { workspace: ws, board, tasks: [a, b], token };
+  },
+});
+
+/** Logs time on a task as the person who made it; 0 minutes removes the task's last entry. */
+export const logTime = internalMutation({
+  args: { task: v.string(), minutes: v.number() },
+  handler: async (ctx, { task, minutes }) => {
+    guard();
+    const t = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", task)).unique();
+    if (!t?.createdBy) throw new Error("No task with that id.");
+    const logs = (t.timeLogs ?? []) as unknown[];
+    const timeLogs = minutes > 0 ? [...logs, { id: uid("tl"), userId: t.createdBy, minutes, at: Date.now() }] : logs.slice(0, -1);
+    await applyOps(ctx, await actorFor(ctx, t.createdBy as Id<"users">), [{ c: "tasks", id: task, op: "put", f: { timeLogs } }]);
+    return null;
   },
 });

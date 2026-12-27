@@ -51,7 +51,12 @@ import { revokeWithDevices } from "./devices";
  *   POST   /api/v1/tasks/:task/nudge         notify whoever has the task
  *   GET    /api/v1/team/people/:user/notes   your 1:1 notes about someone; POST { body } adds one
  *   PATCH  /api/v1/team/notes/:note          { body }          DELETE removes it
+ *   GET    /api/v1/time-entries?since=&cursor=&limit=   time logged on the boards I can see (not for guests)
+ *   GET    /api/v1/webhooks                  the webhooks this token added, and the events there are
+ *   POST   /api/v1/webhooks                  { url, events }   adds one; the signing secret is in the answer, once
+ *   DELETE /api/v1/webhooks/:id              removes one this token added
  *
+ * docs/API.md describes the ones made for other services.
  * Every call runs through convex/agent.ts — the same permission checks as the web app.
  */
 
@@ -332,8 +337,28 @@ export const handle = httpAction(async (ctx, req) => {
       const p = await body(req);
       return json(await ctx.runMutation(internal.agent.addComment, { ...base, source: "api", task: b, body: str(p.body) ?? "" }), 201);
     }
+    if (req.method === "GET" && a === "time-entries" && !b) {
+      const whole = (k: string) => {
+        const raw = url.searchParams.get(k);
+        if (raw === null) return undefined;
+        if (!/^\d{1,15}$/.test(raw)) throw new ConvexError(`"${k}" is a whole number.`);
+        return Number(raw);
+      };
+      return json(await ctx.runQuery(internal.timeEntries.list, { ...app, cursor: url.searchParams.get("cursor") || null, limit: whole("limit") ?? 100, since: whole("since") }));
+    }
+    if (a === "webhooks") {
+      const tokenId = who.tokenId as Id<"apiTokens">;
+      if (req.method === "GET" && !b) return json(await ctx.runQuery(internal.webhooks.keyList, { tokenId }));
+      if (req.method === "POST" && !b) {
+        const p = await body(req);
+        return json(await ctx.runMutation(internal.webhooks.keyCreate, { tokenId, url: str(p.url) ?? "", events: strs(p.events) ?? [] }), 201);
+      }
+      if (req.method === "DELETE" && b && !c) return json(await ctx.runMutation(internal.webhooks.keyRemove, { tokenId, id: b }));
+    }
     return fail(404, "No such endpoint. See /api/v1 in the Taskeni docs (Settings → API & agents → REST API).");
   } catch (e) {
+    const told = e instanceof ConvexError ? (e.data as { status?: number; message?: string } | string) : null;
+    if (told && typeof told === "object" && told.status && told.message) return fail(told.status, told.message);
     const msg = e instanceof ConvexError ? (typeof e.data === "string" ? e.data : "Request failed.") : "Something went wrong.";
     if (!(e instanceof ConvexError)) console.error(e);
     return fail(e instanceof ConvexError ? (/^No (task|board|one)/.test(msg) ? 404 : 400) : 500, msg);
