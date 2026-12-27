@@ -184,7 +184,7 @@ button:hover > span > .tk-bar { filter: brightness(.92); }
    rename shows the field it becomes, without moving; quiet labels darken; switches and segments tint. */
 .tk-textlink:hover:not(:disabled), .tk-rowlink:hover:not(:disabled) > span:first-child { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); }
 /* One-line links with neighbours above and below: 24px to click (WCAG 2.2), the text where it was. */
-.tk-link24 { padding: 3px 0; margin: -3px 0; }
+.tk-link24 { padding: 3.5px 0; margin: -3.5px 0; }
 .tk-edit { transition: background-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard); }
 .tk-edit:hover { background: color-mix(in srgb, var(--text-primary) 6%, transparent) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--text-primary) 6%, transparent); border-radius: 2px; }
 .tk-quiet:hover { color: var(--text-primary) !important; }
