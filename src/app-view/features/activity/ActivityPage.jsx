@@ -304,10 +304,10 @@ export function ActivityPage({ v }) {
           <div role="group" aria-label="Date range" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <DS.SegmentedControl value={range.kind} onChange={(x) => set({ actRange: x })} options={[{ value: 'month', label: 'This month' }, { value: 'year', label: 'This year' }, { value: 'custom', label: 'Custom' }]} />
         {range.kind === 'custom' ? (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
-            <DS.DateField ariaLabel="From" style={{ width: 176 }} value={range.fromISO} today={T.todayISO()} onChange={(iso) => set({ actFrom: iso })} />
+          <span className="tk-daterange" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, maxWidth: '100%', font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
+            <DS.DateField ariaLabel="From" style={{ width: 176, flex: '0 1 auto', minWidth: 0 }} value={range.fromISO} today={T.todayISO()} onChange={(iso) => set({ actFrom: iso })} />
             to
-            <DS.DateField ariaLabel="To" style={{ width: 176 }} value={range.toISO} today={T.todayISO()} onChange={(iso) => set({ actTo: iso })} />
+            <DS.DateField ariaLabel="To" style={{ width: 176, flex: '0 1 auto', minWidth: 0 }} value={range.toISO} today={T.todayISO()} onChange={(iso) => set({ actTo: iso })} />
           </span>
         ) : null}
             {loading ? <DS.Spinner size={14} /> : null}

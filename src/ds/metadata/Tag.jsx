@@ -18,9 +18,9 @@ export function Tag({ children, tone = 'gray', size = 'md', dot = false, icon, o
       {icon ? <Icon name={icon} size={12} /> : null}
       {children}
       {onRemove ? (
-        <span role="button" aria-label="Remove label" onClick={onRemove} style={{ display: 'flex', cursor: 'pointer', opacity: 0.7 }}>
+        <button type="button" aria-label={typeof children === 'string' ? 'Remove ' + children : 'Remove'} onClick={onRemove} style={{ display: 'flex', padding: 0, border: 'none', borderRadius: 2, background: 'none', color: 'inherit', cursor: 'pointer', opacity: 0.7 }}>
           <Icon name="x" size={11} />
-        </span>
+        </button>
       ) : null}
     </span>
   );

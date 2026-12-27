@@ -205,3 +205,11 @@ html[data-native-embed] { -webkit-tap-highlight-color: transparent; }
 .tk-setrow:has(> div [role="switch"]):not(:has(> div button)) > div:last-child { flex: 0 0 auto !important; }
 /* A field that has wrapped under its label is as wide as the row. */
 @media (max-width: 552px) { .tk-setrow:not(:has(> div [role="switch"])) > div:last-child:not(:first-child):has([data-tk-field], [role="combobox"], [aria-haspopup="listbox"], input, textarea) { flex: 1 1 100% !important; } }
+
+/* Team › Today › Deadlines: fourteen narrow days. "Today" is wider than a day on a phone, so there it
+   reads like the others ("Su"); its dark bar and label still mark it. */
+.tk-days14 { container-type: inline-size; }
+.tk-day-short { display: none; }
+@container (max-width: 480px) { .tk-day-long { display: none; } .tk-day-short { display: inline; } }
+/* Activities › Custom: the two dates share the line and give way together; on the narrowest phones each takes its own. */
+@media (max-width: 374px) { .tk-daterange { flex-wrap: wrap; } }

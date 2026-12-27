@@ -14,7 +14,8 @@ export function EditableDescription({ value = '', placeholder = 'Add a descripti
         onClick={(e) => { if (e.target.closest && e.target.closest('a, input, button')) return; setDraft(value); setInternal(true); }}
         role="button"
         tabIndex={0}
-        aria-label={value ? 'Edit description' : placeholder}
+        aria-label={value ? undefined : placeholder}
+        title={value ? 'Edit description' : undefined}
         onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setDraft(value); setInternal(true); } }}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}

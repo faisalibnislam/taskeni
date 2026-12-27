@@ -61,7 +61,7 @@ export default function ScrBoards({ v }) {
                             {b.description}
                           </span>
                         </button>
-                        <DS.ProgressBar value={b.doneN} max={b.totalN || 1} size="sm" tone="success" style={{ marginTop: "16px" }} />
+                        <DS.ProgressBar ariaLabel={"Tasks done in " + b.name} value={b.doneN} max={b.totalN || 1} size="sm" tone="success" style={{ marginTop: "16px" }} />
                         <div style={{ display: "flex", alignItems: "center", gap: "12px", minHeight: "24px", marginTop: "12px" }}>
                           <span style={{ font: "var(--type-meta)", color: "var(--text-tertiary)" }}>
                             {b.meta}

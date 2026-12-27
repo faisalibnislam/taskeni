@@ -14,6 +14,7 @@ import ScrSearch from './ScrSearch';
 import ScrMembers from './ScrMembers';
 import ScrSettings from './ScrSettings';
 import { lazyScreen } from '../features/lazyScreen';
+import ScreenBoundary from '../features/ScreenBoundary';
 import { useKeniDock } from '../features/assistant/dock';
 import { KeniLive } from '../features/assistant/motion';
 
@@ -70,7 +71,7 @@ export default function ShowApp({ v }) {
               Add a task
             </DS.Button>
             {v.app?.showSidebar ? (
-            <DS.Popover align="end" side="bottom" width="250px" open={v.app?.profileOpen} onOpenChange={v.app?.onProfileOpen} trigger={v.app?.profileTrigger}>
+            <DS.Popover label="Account" align="end" side="bottom" width="250px" open={v.app?.profileOpen} onOpenChange={v.app?.onProfileOpen} trigger={v.app?.profileTrigger}>
               <div style={{ display: "flex", flexDirection: "column", gap: "1px", margin: "-4px" }}>
                 {(v.app?.profileRows || []).map((m, i0) => (
                   <Fragment key={m != null && typeof m === 'object' && (m.id ?? m.key) != null ? String(m.id ?? m.key) + ':' + i0 : i0}>
@@ -110,19 +111,23 @@ export default function ShowApp({ v }) {
           <div style={{ flex: "1", minHeight: "0", display: "flex", flexDirection: "column", overflowY: "auto", overflowX: "hidden" }} className={"tkscroll"}>
             {v.app?.needsVerify ? (
               <div role="status" style={{ flex: "0 0 auto", position: "relative", zIndex: "1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px", margin: "76px var(--pad-page-x) -76px", padding: "12px 16px", borderRadius: "6px", background: "var(--surface-warning-subtle)", border: "1px solid var(--border-subtle)" }}>
-                <DS.Icon name="info" size={16} color="var(--text-warning)" />
-                <span style={{ flex: "1 1 240px", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
-                  Confirm your email address. We sent a link to{" "}
-                  <strong>
-                    {v.app?.meEmail}
-                  </strong>
-                  .
+                {/* The icon and the sentence wrap as one: on a 320px phone the icon used to sit on a line of its own. */}
+                <span style={{ flex: "1 1 268px", minWidth: "0", display: "flex", alignItems: "center", gap: "12px" }}>
+                  <DS.Icon name="info" size={16} color="var(--text-warning)" />
+                  <span style={{ flex: "1", minWidth: "0", font: "var(--type-body-sm)", color: "var(--text-primary)", textWrap: "pretty" }}>
+                    Confirm your email address. We sent a link to{" "}
+                    <strong>
+                      {v.app?.meEmail}
+                    </strong>
+                    .
+                  </span>
                 </span>
                 <DS.Button variant="secondary" size="sm" onClick={v.app?.onResendVerify}>
                   Resend link
                 </DS.Button>
               </div>
             ) : null}
+            <ScreenBoundary key={Object.keys(v.scr || {}).find((k) => v.scr[k])}>
             {v.scr?.home ? <ScrHome v={v} /> : null}
             {v.scr?.boards ? <ScrBoards v={v} /> : null}
             {v.scr?.noAccess ? <ScrNoAccess v={v} /> : null}
@@ -135,6 +140,7 @@ export default function ShowApp({ v }) {
             {v.scr?.reports ? <Reports v={v} /> : null}
             {v.scr?.team ? <TeamPage v={v} /> : null}
             {v.scr?.settings ? <ScrSettings v={v} /> : null}
+            </ScreenBoundary>
           </div>
           {v.app?.isMobile ? (
             <div className="tk-tabbar" style={{ position: "fixed", left: "0", right: "0", bottom: "calc(18px + env(safe-area-inset-bottom, 0px))", display: "flex", justifyContent: "center", zIndex: "40", pointerEvents: "none" }}>

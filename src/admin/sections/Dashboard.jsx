@@ -103,6 +103,7 @@ function Columns({ data, height = 160, format = fmtNum, labelEvery = 1, integer 
                   height={plotH}
                   fill="transparent"
                   tabIndex={0}
+                  role="img"
                   aria-label={`${d.tipTitle ?? d.label}: ${format(d.value)}`}
                   onMouseEnter={() => setHover(i)}
                   onFocus={() => setHover(i)}

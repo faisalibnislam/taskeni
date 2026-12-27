@@ -8,6 +8,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   useEffect(() => { Sentry.captureException(error); }, [error]);
   return (
     <html lang="en">
+      <title>Something went wrong · Taskeni</title>
       <body style={{ margin: 0, minHeight: "100vh", display: "grid", placeItems: "center", background: "#EEF0EE", color: "#1E2120", fontFamily: "system-ui, sans-serif" }}>
         <div style={{ maxWidth: 420, padding: 24, textAlign: "center" }}>
           <h1 style={{ margin: 0, font: "500 22px/1.3 system-ui, sans-serif" }}>Something went wrong.</h1>

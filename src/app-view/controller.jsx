@@ -2915,7 +2915,7 @@ export default class TaskeniApp extends React.Component {
         bg: selected ? 'var(--surface-accent-subtle)' : outside ? 'var(--surface-subtle)' : 'var(--surface-default)',
         bd: selected ? 'var(--border-accent)' : today ? 'var(--border-accent)' : 'var(--border-subtle)',
         numBg: today ? 'var(--surface-inverse)' : 'transparent',
-        numColor: today ? 'var(--text-inverse)' : outside ? 'var(--text-placeholder)' : 'var(--text-secondary)',
+        numColor: today ? 'var(--text-inverse)' : outside ? 'var(--text-tertiary)' : 'var(--text-secondary)',
         addLabel: 'Add a task on ' + T.fmtLong(iso),
         onSelect: () => this.setUI({ calSelected: iso }),
         onAdd: () => this.quickTaskOn(b, iso),
@@ -3739,7 +3739,8 @@ export default class TaskeniApp extends React.Component {
       const myTasks = T.visibleTasks(S, me.id).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0 && !isSnoozed(t, S.demoDate));
       const unread = this.inboxUnread();
       const board = r.name === 'board' ? S.boards[r.boardId] : null;
-      const canSee = board ? T.canSeeBoard(S, board, me.id) : true;
+      // A board that isn't here (deleted, or a wrong link) gets the "no longer exists" screen.
+      const canSee = board ? T.canSeeBoard(S, board, me.id) : r.name !== 'board';
 
       const collapsed = S.prefs.sidebarTouched ? !!S.prefs.sidebarCollapsed : isTablet;
       const myRole = T.roleOf(S, me.id);

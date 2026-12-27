@@ -145,7 +145,7 @@ export function Table({ columns, rows, onRow, empty = 'Nothing here yet.', loadi
   if (!rows || rows.length === 0) return <Empty>{empty}</Empty>;
   return (
     <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
+      <table className="tk-admin-table" style={{ '--cols': columns.length, width: '100%', borderCollapse: 'collapse', font: 'var(--type-body-sm)', color: 'var(--text-primary)' }}>
         <thead>
           <tr>
             {columns.map((c) => (
@@ -160,6 +160,8 @@ export function Table({ columns, rows, onRow, empty = 'Nothing here yet.', loadi
               data-ctx={'row:' + (r._key ?? r.id ?? r._id ?? i)}
               data-openable={onRow ? '' : undefined}
               onClick={onRow ? () => onRow(r) : undefined}
+              tabIndex={onRow ? 0 : undefined}
+              onKeyDown={onRow ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onRow(r); } : undefined}
               style={{ cursor: onRow ? 'pointer' : undefined, borderBottom: '1px solid var(--border-subtle)' }}
               onMouseEnter={onRow ? (e) => { e.currentTarget.style.background = 'var(--surface-subtle)'; } : undefined}
               onMouseLeave={onRow ? (e) => { e.currentTarget.style.background = ''; } : undefined}

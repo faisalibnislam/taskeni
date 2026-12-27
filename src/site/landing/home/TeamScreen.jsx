@@ -260,7 +260,7 @@ function Boards({ set }) {
           {BOARDS.map((b) => <span key={b.id} className="tm-grid-h" title={b.name}><i style={{ background: b.color }} />{b.name}</span>)}
           {ORDER.map((w) => (
             <div key={w} className="tm-grid-row">
-              <button type="button" onClick={() => set({ person: w })} className="tm-grid-who"><Av w={w} size={22} /><span>{first(w)}</span></button>
+              <button type="button" onClick={() => set({ person: w })} className="tm-grid-who" aria-label={first(w)}><Av w={w} size={22} /><span>{first(w)}</span></button>
               {GRID[w].map(([n, od], i) => (
                 <span key={BOARDS[i].id} className="tm-cell" data-n={n ? '' : undefined} data-od={od ? '' : undefined} title={n ? `${n} open${od ? `, ${od} overdue` : ''}` : 'None'}>{n || ''}</span>
               ))}

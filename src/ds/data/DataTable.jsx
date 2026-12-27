@@ -15,6 +15,7 @@ export function DataTable({ columns = [], rows = [], sort, onSort, onRowClick, s
             {columns.map((c) => (
               <th
                 key={c.key}
+                aria-sort={c.sortable && sort && sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                 onClick={() => c.sortable && onSort && onSort(c.key)}
                 style={{
                   padding: '12px 16px', textAlign: c.align || 'left',
@@ -25,10 +26,14 @@ export function DataTable({ columns = [], rows = [], sort, onSort, onRowClick, s
                   cursor: c.sortable ? 'pointer' : 'default', userSelect: 'none',
                 }}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                {/* A button inside, so the keyboard can sort too; its click reaches the header cell's. */}
+                {React.createElement(c.sortable ? 'button' : 'span', {
+                  ...(c.sortable ? { type: 'button', className: 'tk-quiet' } : null),
+                  style: { display: 'inline-flex', alignItems: 'center', gap: 4, ...(c.sortable ? { padding: 0, border: 'none', background: 'none', font: 'inherit', letterSpacing: 'inherit', color: 'inherit', cursor: 'pointer' } : null) },
+                }, (<>
                   {c.label}
                   {c.sortable ? <Icon name={sort && sort.key === c.key && sort.dir === 'asc' ? 'chevron-up' : 'chevron-down'} size={13} color={sort && sort.key === c.key ? 'var(--text-primary)' : 'var(--sage-400)'} /> : null}
-                </span>
+                </>))}
               </th>
             ))}
           </tr>

@@ -28,9 +28,9 @@ export default function ScrBoard({ v }) {
                           <button type="button" onClick={v.board?.onIcon} title={"Change icon and colour (" + (v.board?.lookName || "") + ")"} aria-label="Change board icon and colour" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", width: "36px", height: "36px", padding: "0", border: "none", borderRadius: "8px", background: "none", cursor: "pointer", transition: "var(--transition-control)" }} className={"tk-tile-btn"}>
                             <DS.BoardIcon board={v.board?.look} size="xl" />
                           </button>
-                          <button className="tk-edit" type="button" onClick={v.board?.onEditName} title="Rename board" style={{ flex: "0 1 auto", minWidth: "0", border: "none", background: "none", padding: "0", cursor: "text", textAlign: "left", font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", color: "var(--text-primary)", textWrap: "balance" }}>
+                          <h1 style={{ display: "flex", flex: "0 1 auto", minWidth: "0", margin: "0", font: "inherit" }}><button className="tk-edit" type="button" onClick={v.board?.onEditName} title="Rename board" style={{ flex: "0 1 auto", minWidth: "0", border: "none", background: "none", padding: "0", cursor: "text", textAlign: "left", font: "var(--type-title-lg)", letterSpacing: "var(--tracking-display)", color: "var(--text-primary)", textWrap: "balance" }}>
                             {v.board?.name}
-                          </button>
+                          </button></h1>
                           {/* My star (personal): the board shows in the sidebar's Starred section. */}
                           <button type="button" onClick={v.board?.onStar} aria-pressed={!!v.board?.starred} aria-label={v.board?.starLabel} title={v.board?.starLabel} className="tk-star-btn" data-on={v.board?.starred ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto", width: "32px", height: "32px", padding: "0", border: "none", borderRadius: "var(--radius-md)", background: "none", cursor: "pointer", color: v.board?.starred ? "var(--text-warning)" : "var(--text-tertiary)", transition: "var(--transition-control)" }}>
                             <DS.Icon name="star" size={19} strokeWidth={1.75} fill={v.board?.starred ? "currentColor" : "none"} />
@@ -155,7 +155,7 @@ export default function ScrBoard({ v }) {
                 </div>
               </div>
     {v.board?.viewList ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: "24px", padding: "8px var(--pad-page-x) 60px" }}>
+                <div className="tk-tabroom" style={{ display: "flex", flexDirection: "column", gap: "24px", padding: "8px var(--pad-page-x) 60px" }}>
                   {(v.board?.groups || []).map((g, i0) => (
                     <Fragment key={g != null && typeof g === 'object' && (g.id ?? g.key) != null ? String(g.id ?? g.key) + ':' + i0 : i0}>
                       <section data-drop-list={g.canDrag ? g.id : undefined}>
@@ -192,7 +192,7 @@ export default function ScrBoard({ v }) {
                               <DS.Button variant="subtle" size="sm" onClick={g.onComposerCancel}>Cancel</DS.Button>
                             </div>
                           ) : (
-                            <button type="button" onClick={g.onAdd} aria-label={"Add a task to " + g.title} className="tk-addrow">
+                            <button type="button" onClick={g.onAdd} aria-label={"Add task to " + g.title} className="tk-addrow">
                               <DS.Icon name="plus" size={15} />Add task
                             </button>
                           )}
@@ -203,7 +203,7 @@ export default function ScrBoard({ v }) {
                 </div>
               ) : null}
     {v.board?.viewTable ? (
-                <div style={{ padding: "4px var(--pad-page-x) 60px" }}>
+                <div className="tk-tabroom" style={{ padding: "4px var(--pad-page-x) 60px" }}>
                   <div style={{ overflowX: "auto", borderRadius: "var(--radius-2xl)", background: "var(--surface-default)", border: "1px solid var(--border-subtle)", boxShadow: "var(--shadow-xs)" }} className={"tkscroll"}>
                     <div style={{ minWidth: "1060px" }}>
                       <DS.DataTable columns={v.board?.table?.columns} rows={v.board?.table?.rows} sort={v.board?.table?.sort} onSort={v.board?.table?.onSort} onRowClick={v.board?.table?.onRow} empty={v.board?.table?.empty} footer={v.board?.table?.footer} style={{ border: "none", borderRadius: 0, boxShadow: "none" }} />
@@ -215,7 +215,7 @@ export default function ScrBoard({ v }) {
     {v.board?.viewGuide ? <BoardGuide v={v} /> : null}
     <GuideFirstVisit v={v} />
     {v.board?.viewTimeline ? (
-                <div style={{ padding: "4px var(--pad-page-x) 60px", display: "flex", flexDirection: "column", gap: "12px" }}>
+                <div className="tk-tabroom" style={{ padding: "4px var(--pad-page-x) 60px", display: "flex", flexDirection: "column", gap: "12px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                     <DS.IconButton icon="chevron-left" label="Earlier" variant="secondary" size="bar" onClick={v.board?.tl?.onPrev} />
                     <DS.Button variant="secondary" size="bar" onClick={v.board?.tl?.onToday}>

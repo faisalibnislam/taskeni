@@ -167,6 +167,7 @@ button:hover > span > .tk-bar { filter: brightness(.92); }
 /* A card that is one big link, with small buttons of its own on top. */
 .tk-linkcard { transition: box-shadow var(--duration-normal) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard) !important; }
 .tk-linkcard:hover { border-color: var(--border-default) !important; }
+.tk-linkcard.tkhb { transition: background-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard) !important; }
 .tk-linkcard-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .tk-linkcard:has(> .tk-linkcard-main:focus-visible) { box-shadow: var(--focus-ring) !important; }
 .tk-linkcard-main:focus-visible { outline: none; box-shadow: none; }

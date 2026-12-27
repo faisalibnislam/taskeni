@@ -65,7 +65,7 @@ export function PinButton({ on, name, onToggle }) {
   return (
     <DS.IconButton icon="star" label={on ? 'Remove ' + name + ' from your watchlist' : 'Add ' + name + ' to your watchlist'} variant="subtle" size="sm"
       onClick={(e) => { e.stopPropagation(); onToggle(); }}
-      style={{ color: on ? 'var(--text-warning)' : 'var(--text-tertiary)', flex: '0 0 auto' }} />
+      style={{ position: 'relative', zIndex: 1, color: on ? 'var(--text-warning)' : 'var(--text-tertiary)', flex: '0 0 auto' }} />
   );
 }
 
@@ -98,14 +98,14 @@ function PersonRow({ app, r, watch }) {
   if (!u) return null;
   const pct = r.rate === null ? '—' : Math.round(r.rate * 100) + '%';
   return (
-    <div className="tkhb" role="button" tabIndex={0} title={'Open ' + u.name + '’s 1:1 page'}
-      onClick={() => app.go('/team/' + u.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); app.go('/team/' + u.id); } }}
-      style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 8px 12px 12px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: 'pointer' }}>
+    // The name is the button and covers the row; the watchlist star sits above it (a button can't hold another).
+    <div className="tkhb tk-linkcard" style={{ position: 'relative', flex: '0 0 auto', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 8px 12px 12px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: 'pointer' }}>
       <DS.Avatar name={u.name} src={u.avatar || null} color={u.color} size="md" />
-      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.name}</span>
-        <span style={{ ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{bandReason(r)}</span>
-      </span>
+      <button type="button" className="tk-linkcard-main" title={'Open ' + u.name + '’s 1:1 page'} onClick={() => app.go('/team/' + u.id)}
+        style={{ position: 'static', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer' }}>
+        <span style={{ maxWidth: '100%', font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.name}</span>
+        <span style={{ maxWidth: '100%', ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{bandReason(r)}</span>
+      </button>
       <span style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
         <span style={{ font: '300 22px/1 var(--font-core)', letterSpacing: '-.03em', color: r.overdueNow >= 3 ? 'var(--text-danger)' : 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{pct}</span>
         <span style={meta}>{r.due ? r.onTime + ' of ' + r.due : 'on time'}</span>
@@ -192,7 +192,7 @@ function Watchlist({ app, rank, watch }) {
   if (!watch.people.length && !watch.boards.length) return null;
   const rec = new Map(((rank.data && rank.data.records) || []).map((r) => [r.userId, r]));
   const health = new Map(boardsTable(app).map((h) => [h.b.id, h]));
-  const chip = { display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, padding: '12px 8px 12px 12px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: 'pointer', border: 'none', textAlign: 'left', color: 'var(--text-primary)' };
+  const chip = { position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, padding: '12px 8px 12px 12px', borderRadius: 'var(--radius-2xl)', background: 'var(--tk-row)', cursor: 'pointer', border: 'none', textAlign: 'left', color: 'var(--text-primary)' };
   return (
     <section style={{ ...card, marginBottom: 16 }}>
       <CardHead title="Watchlist" note="Only you see this." />
@@ -200,12 +200,13 @@ function Watchlist({ app, rank, watch }) {
         {watch.people.map((id) => S.users[id]).filter(Boolean).map((u) => {
           const r = rec.get(u.id);
           return (
-            <div key={u.id} style={chip} role="button" tabIndex={0} className="tkhb" onClick={() => app.go('/team/' + u.id)} onKeyDown={(e) => { if (e.key === 'Enter') app.go('/team/' + u.id); }}>
+            <div key={u.id} style={chip} className="tkhb tk-linkcard">
               <DS.Avatar name={u.name} src={u.avatar || null} color={u.color} size="sm" />
-              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.name}</span>
-                <span style={{ ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r ? bandReason(r) : 'Loading…'}</span>
-              </span>
+              <button type="button" className="tk-linkcard-main" onClick={() => app.go('/team/' + u.id)}
+                style={{ position: 'static', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}>
+                <span style={{ maxWidth: '100%', font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.name}</span>
+                <span style={{ maxWidth: '100%', ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r ? bandReason(r) : 'Loading…'}</span>
+              </button>
               {r ? <BandTag band={r.band} /> : null}
               <PinButton on name={u.name} onToggle={() => watch.togglePerson(u.id)} />
             </div>
@@ -215,12 +216,13 @@ function Watchlist({ app, rank, watch }) {
           const h = health.get(b.id);
           const look = h ? HEALTH[h.status] : null;
           return (
-            <div key={b.id} style={chip} role="button" tabIndex={0} className="tkhb" onClick={() => app.go('/b/' + b.id)} onKeyDown={(e) => { if (e.key === 'Enter') app.go('/b/' + b.id); }}>
+            <div key={b.id} style={chip} className="tkhb tk-linkcard">
               <DS.BoardIcon board={b} size="sm" />
-              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
-                <span style={{ ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h ? h.why.join(' · ') : 'Not in the current board filter'}</span>
-              </span>
+              <button type="button" className="tk-linkcard-main" onClick={() => app.go('/b/' + b.id)}
+                style={{ position: 'static', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}>
+                <span style={{ maxWidth: '100%', font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
+                <span style={{ maxWidth: '100%', ...meta, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h ? h.why.join(' · ') : 'Not in the current board filter'}</span>
+              </button>
               {look ? <span style={{ flex: '0 0 auto', padding: '2px 8px', borderRadius: 'var(--radius-md)', background: look.bg, color: look.ink, font: 'var(--type-label-sm)' }}>{look.label}</span> : null}
               <PinButton on name={b.name} onToggle={() => watch.toggleBoard(b.id)} />
             </div>
@@ -347,7 +349,7 @@ function Deadlines({ app }) {
       <CardHead title="Deadlines" note="Next 2 weeks">
         {overdue.length ? <DS.Button size="sm" variant="subtle" flush="end" iconLeft="triangle-alert" onClick={() => setOpen({ title: 'Overdue', tasks: overdue })} style={{ color: 'var(--text-danger)' }}>{overdue.length} overdue</DS.Button> : null}
       </CardHead>
-      <div role="list" style={{ display: 'grid', gridTemplateColumns: 'repeat(14, minmax(0, 1fr))', gap: 4, alignItems: 'end', flex: '1 1 auto', minHeight: 220 }}>
+      <div role="list" className="tk-days14" style={{ display: 'grid', gridTemplateColumns: 'repeat(14, minmax(0, 1fr))', gap: 4, alignItems: 'end', flex: '1 1 auto', minHeight: 220 }}>
         {days.map((d, i) => (
           <button key={d.iso} type="button" role="listitem" disabled={!d.tasks.length}
             onClick={() => setOpen({ title: 'Due ' + (i === 0 ? 'today' : T.fmtShort(d.iso)), tasks: d.tasks })}
@@ -358,7 +360,7 @@ function Deadlines({ app }) {
               <span style={{ font: 'var(--type-label-sm)', fontVariantNumeric: 'tabular-nums' }}>{d.tasks.length || ''}</span>
               <span className="tk-bar" style={{ width: '70%', maxWidth: 26, height: d.tasks.length ? `max(6px, ${(d.tasks.length / max) * 90}%)` : 2, borderRadius: d.tasks.length ? 4 : 1, background: !d.tasks.length ? 'var(--border-default)' : i === 0 ? 'var(--text-primary)' : d.weekend ? 'var(--sage-300)' : 'var(--data-2)' }} />
             </span>
-            <span style={{ font: 'var(--type-meta)', color: i === 0 ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{i === 0 ? 'Today' : d.dow.slice(0, 2)}</span>
+            <span style={{ font: 'var(--type-meta)', color: i === 0 ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>{i === 0 ? <><span className="tk-day-long">Today</span><span className="tk-day-short">{d.dow.slice(0, 2)}</span></> : d.dow.slice(0, 2)}</span>
             <span style={{ font: 'var(--type-meta)', color: 'var(--text-tertiary)' }}>{d.day}</span>
           </button>
         ))}
@@ -531,7 +533,7 @@ function BoardsTable({ app, watch }) {
     { key: 'name', label: 'Board', sortable: true, render: (r) => (
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 180 }}>
         <DS.BoardIcon board={r.b} size="xs" />
-        <span style={{ font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.b.name}</span>
+        <button type="button" className="tk-textlink" onClick={(e) => { e.stopPropagation(); app.go('/b/' + r.b.id); }} style={{ padding: 0, border: 'none', background: 'none', color: 'inherit', cursor: 'pointer', font: 'var(--weight-medium) var(--text-sm)/1.2 var(--font-core)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.b.name}</button>
       </span>
     ) },
     { key: 'health', label: 'Health', sortable: true, render: (r) => { const l = HEALTH[r.status]; return <span title={r.why.join(' · ')} style={{ padding: '2px 8px', borderRadius: 'var(--radius-md)', background: l.bg, color: l.ink, font: 'var(--type-label-sm)', whiteSpace: 'nowrap' }}>{l.label}</span>; } },
@@ -574,7 +576,7 @@ function TimeVsEstimate({ app, rank }) {
             const over = r.ratio > 1.25;
             return (
               <button key={r.userId} type="button" onClick={() => app.go('/team/' + u.id)} className="tkhr"
-                style={{ display: 'grid', gridTemplateColumns: '24px minmax(0, 130px) minmax(0, 1fr) 92px', alignItems: 'center', gap: 12, padding: '8px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}>
+                style={{ display: 'grid', gridTemplateColumns: '24px minmax(0, 130px) minmax(48px, 1fr) 92px', alignItems: 'center', gap: 12, padding: '8px', border: 'none', borderRadius: 'var(--radius-lg)', background: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}>
                 <DS.Avatar name={u.name} src={u.avatar || null} color={u.color} size="xs" />
                 <span style={{ font: 'var(--type-body-sm)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.name}</span>
                 <span aria-hidden="true" style={{ position: 'relative', height: 8, borderRadius: 4, background: 'var(--surface-page)' }}>

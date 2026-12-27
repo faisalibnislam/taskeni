@@ -19,6 +19,7 @@ export function DropdownMenu({
   const ref = React.useRef(null);
   const anchor = React.useRef(null);
   const panel = React.useRef(null);
+  const anchorId = React.useId();
   // When some items have an icon, the rest keep its space, so every label starts on the same line.
   const icons = items.some((it) => it.icon);
   const rows = () => Array.from(panel.current ? panel.current.querySelectorAll('[role="menuitem"]:not(:disabled)') : []);
@@ -59,7 +60,7 @@ export function DropdownMenu({
 
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-flex', ...style }}>
-      <span ref={anchor} {...triggerProps} style={{ display: 'inline-flex', width: '100%' }}>{trigger}</span>
+      <span ref={anchor} id={anchorId} {...triggerProps} style={{ display: 'inline-flex', width: '100%' }}>{trigger}</span>
       <Floating
         ref={panel}
         anchorRef={anchor}
@@ -67,6 +68,7 @@ export function DropdownMenu({
         onClose={controlledOpen !== undefined ? undefined : () => { const had = panel.current && panel.current.contains(document.activeElement); setOpen(false); if (had) focusTrigger(); }}
         onKeyDown={onMenuKey}
         role="menu"
+        aria-labelledby={anchorId}
         align={align === 'right' ? 'end' : 'start'}
         width={width}
         maxHeight={600}
