@@ -256,7 +256,9 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 - Site copy follows `docs/site-brief.md` and `docs/marketing/brand-review.md`: plain and specific, no invented social proof. Prices come from `src/shared/plans.ts`.
 - Global conventions (from the user's global CLAUDE.md): team `7K32QQ2FX8`, automatic signing, minimum OS 26, ask before any App Store Connect upload or submission.
 
-## 9. Current state (as of 2026-12-26)
+## 9. Current state (as of 2026-12-27)
+
+**Release 1.7.09 (Big Update, "Drag dates on the timeline, and a tidier web app", 2026-12-27; owner: "Release a big update").** Covers the web UI and function pass and the sign-out and takeover fixes since 1.6.09. All of that code was already live; the release adds the version and the changelog entry. The desktop apps show the web app. The iPhone and iPad app has no changes since build 937, so it needs no upload.
 
 **A Google or Apple takeover ends everything the earlier person had (2026-12-25, on `main`; owner: "Fix it", then "Push to main"; live as `f6b9fd1`, Vercel `dpl_Ctg5EHHrNo4j93VkwXk4fmXFMc3q`; no version change).** When Google or Apple confirms an email somebody else signed up with and never confirmed, `endEarlierAccess` in `convex/auth.ts` now also ends their connected AI agents and agent keys, calendar feed link, two-step verification (it would have locked the owner out) and every other sign-in method on the account. `endAllSessions` (`convex/lib/accountDeletion.ts`, also used by the admin panel) ends every session, not the oldest 200. Accounts with a confirmed email are untouched. Tests in `convex/device_signout.test.ts`; not tried with a real Google or Apple account.
 
@@ -442,6 +444,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-12-27 — **1.7.09 prepared** (Big Update, owner: "Release a big update"). 1,020 tests, types, lint and `next build` pass. Gotcha: a fresh worktree has no `.env.local`, so `next build` needs `NEXT_PUBLIC_CONVEX_URL` set, or it stops with "No address provided to ConvexReactClient".
 - 2026-12-25 — **"Forgot password" on an account whose email was never confirmed ends all earlier access** (owner: "Yes, end it all"): API tokens, AI agents, calendar feed, two-step verification and other sign-in methods, as with Google and Apple. 2 new tests in `convex/device_signout.test.ts`. See Current state.
 - 2026-12-25 — **Google or Apple takeover ends the earlier person's AI agents, calendar feed, two-step verification and other sign-in methods**, and "every session" means every one. `claude/gallant-shannon-fffe28` merged in: the live code kept; its Apple sign-in tests, an ownership test, the `docs/CROSS_PLATFORM.md` update and the audit wording ("1 linked device") taken. See Current state.
 - 2026-12-25 — **Revoking a device ends all its app sessions**, not only the first 50 (`revokeWithDevices` in `convex/devices.ts`, test in `convex/device_signout.test.ts`). Found by the sign-out session; the rest of its `ee5cad3` duplicates `fd05caf`. 1,011 tests pass. Pushed to `main` on the owner's "Push the fix"; live as `591c4bc`, Vercel `dpl_HycHZsNEesJoCWy8Jeyp1Ro2wWiG`.

@@ -3,6 +3,42 @@ import type { ChangelogEntry } from "./types";
 /** Release notes, newest first. Written for people using Taskeni, not for developers. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-27",
+    version: "1.7.09",
+    release: "update",
+    releasedAt: "2026-12-27T06:56:08+06:00",
+    gitTag: "v1.7.09",
+    title: "Drag dates on the timeline, and a tidier web app",
+    tags: ["New", "Improved", "Fixed"],
+    body: `**Added**
+
+- Drag a bar on the timeline to move a task, or drag its end to change the due date.
+- Tasks that run over several days show as one bar in the calendar.
+- In List view, add a task directly inside any list.
+- Reschedule all your overdue work at once from My tasks.
+- A Follow button on tasks, so you can get updates on work that isn't yours.
+- Pick a colour for each board label.
+- Choose which day your week starts on.
+
+**Improved**
+
+- Undo now covers completing, moving and rescheduling tasks, and editing labels.
+- Buttons, spacing and headers line up across the web app, in light and dark, on phones and on wide monitors.
+- Everything you can click responds when you point at it, and menus work with the keyboard.
+- The board menu is grouped, so settings are easier to find.
+- Changing or resetting your password, or signing out everywhere, now disconnects your linked phones, tablets and computers too.
+- If someone else signed up with your email address before it was confirmed, their access ends when you sign in with Google or Apple or reset the password.
+
+**Fixed**
+
+- Board filters apply when you choose them, and the calendar follows them.
+- Dragging tasks in List view works again, and dropped cards stay where you put them.
+- The density setting works again.
+- Ticking a task off no longer opens it.
+- Changing a due date no longer moves the start date.
+- Revoking a device in Settings signs its app out completely.`,
+  },
+  {
     date: "2026-12-24",
     version: "1.6.09",
     release: "update",
