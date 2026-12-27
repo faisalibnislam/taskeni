@@ -142,3 +142,25 @@ describe('client approval', () => {
     expect(app.taskMenu(t('a')).map((x) => x.label)).not.toContain('Ask for client approval…');
   });
 });
+
+describe('copies', () => {
+  const timed = { timeLogs: [{ id: 'tl1', userId: 'u1', minutes: 90, at: 1, billable: true }], timer: { userId: 'u1', startedAt: 1 }, estimate: 60 };
+  const others = (app) => Object.values(app.S.tasks).filter((x) => x.id !== 'a');
+
+  test('a duplicated task starts with no time; the original keeps its hours and timer', () => {
+    const { app, t } = appWith([task('a', timed)]);
+    app.duplicateTask('a');
+    expect(others(app)).toHaveLength(1);
+    expect(others(app)[0]).toMatchObject({ title: 'a (copy)', timeLogs: [], timer: null, estimate: 60 });
+    expect(t('a')).toMatchObject(timed);
+  });
+
+  test('so do the tasks of a duplicated board', () => {
+    const { app, t } = appWith([task('a', { ...timed, clientApproval: { id: 'ap', state: 'approved' } })]);
+    app.go = () => {};
+    app.duplicateBoard('b1', true);
+    expect(others(app)).toHaveLength(1);
+    expect(others(app)[0]).toMatchObject({ timeLogs: [], timer: null, clientApproval: null, estimate: 60 });
+    expect(t('a')).toMatchObject(timed);
+  });
+});

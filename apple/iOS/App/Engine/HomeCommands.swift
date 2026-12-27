@@ -384,8 +384,8 @@ extension Engine {
             c["coverAttachmentId"] = .null
             c["done"] = false; c["completedAt"] = .null
             c["seriesId"] = .null; c["occurrenceDate"] = .null
-            // A running timer stays on the original.
-            c["timer"] = .null
+            // Logged time, a running timer and a client's approval stay on the original.
+            c["timeLogs"] = .array([]); c["timer"] = .null; c["clientApproval"] = .null
             c["order"] = .num(s.tasks.values.count { $0.str("listId") == t.str("listId") })
             c["createdAt"] = .nowMs; c["updatedAt"] = .nowMs
             s.tasks[new] = c

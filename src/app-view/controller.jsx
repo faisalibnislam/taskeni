@@ -455,6 +455,8 @@ export default class TaskeniApp extends React.Component {
     copy.attachments = (t.attachments || []).map((a) => Object.assign({}, a, { id: T.uid('f') }));
     copy.coverAttachmentId = null;
     copy.done = false; copy.completedAt = null; copy.clientApproval = null;
+    // Time was spent on the original: a copy starts at zero, with no timer running.
+    copy.timeLogs = []; copy.timer = null;
     copy.seriesId = null; copy.occurrenceDate = null;
     copy.order = this.endOf(t.listId);
     this.S.tasks[copy.id] = copy;
@@ -988,6 +990,7 @@ export default class TaskeniApp extends React.Component {
         c.attachments = (t.attachments || []).map((a) => Object.assign({}, a, { id: T.uid('f') }));
         c.coverAttachmentId = null;
         c.seriesId = null; c.occurrenceDate = null;
+        c.timeLogs = []; c.timer = null; c.clientApproval = null; // as in duplicateTask
         this.S.tasks[c.id] = c;
       });
     }

@@ -262,7 +262,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 - *Part 1, the connection (done):* `GET /api/v1/time-entries`; the `time.changed` webhook event; `version` on every webhook event except `ping`; `GET`, `POST` and `DELETE /api/v1/webhooks` for a token's own webhooks. New tables `taskVersions` and an optional `webhooks.tokenId`; nothing to migrate. No change to the task record the iOS, Mac and Android apps read.
 - *Part 2, a board from a template (done):* `GET /api/v1/board-templates`, `POST /api/v1/boards` with a `reference`, and `GET /api/v1/boards?reference=`. References are in their own table (`boardReferences`), so the board record is unchanged too.
 - *Part 3, client approval (done):* a task can wait for a client (`tasks.clientApproval`, rules in `convex/lib/approval.ts`). Ask from a task's menu; the answer comes by API as a comment, or is recorded by hand. New `task.approval` event and `GET /api/v1/approvals`; what they send is safe to show a client. **The task record the apps sync gains one optional field, `clientApproval`.** The iOS, Mac and Android apps don't show it yet.
-- *Known and left alone:* duplicating a task copies its time entries, so those hours count twice (in Reports too). Webhooks added in Settings hear about private boards.
+- *Copies start with no time* (owner: "Fix copied hours"): duplicating a task, or a board with its tasks, no longer copies time entries or a running timer, on the web and in the iPhone app. Hours copied earlier stay, and iPhone builds from before this still copy them.
+- *Known and left alone:* webhooks added in Settings hear about private boards.
 - *Checked* with `convex/connect.test.ts` and against a real local backend with a receiver that failed the first delivery.
 
 **Web UI polish (2026-12-27, on `main`, owner: "Push and Deploy to main and make it live"; live as `3080e11`, Vercel `dpl_72CaT3NvYmz8WPQ2dxUyrfownLQw`; after 1.7.09, no version change).** Owner: polish the whole web UI while keeping its design. 273 of 328 compared screens are pixel-identical to before.
@@ -460,6 +461,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-12-27 — **Copied tasks start with no logged time** (owner: "Fix copied hours"; `claude/crossway-api`, not pushed): web and iPhone app, for a task and for a whole board.
 - 2026-12-27 — **API for Crossway, part 3** (same branch, not pushed): "needs client approval" on a task, in the app and by API, with its own event.
 - 2026-12-27 — **API for Crossway, part 2** (same branch, not pushed): boards from a template by API, with a `reference`.
 - 2026-12-27 — **API for Crossway, part 1** (branch `claude/crossway-api`, not pushed): time entries by API, `time.changed` events, an event order, webhooks managed by token, `docs/API.md`, and `devSeed:seedApi` / `devSeed:logTime` for local testing.
