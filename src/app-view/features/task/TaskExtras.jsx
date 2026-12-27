@@ -17,6 +17,7 @@ import { PresenceFaces } from '../Presence';
 import { errorText } from '../ui';
 import { keniRun, thinkingWhile } from '../assistant/motion';
 import { AlsoOn } from './AlsoOn';
+import { ClientApproval } from './ClientApproval';
 
 function boardPeople(app, t) {
   const S = app.S;
@@ -248,6 +249,7 @@ export function TaskExtras({ v }) {
           <DS.Button variant="subtle" size="sm" onClick={() => app.setUI({ remoteNote: null })}>OK</DS.Button>
         </div>
       ) : null}
+      <ClientApproval app={app} t={t} />
       <div className="tk-hide-empty" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}><PresenceFaces app={app} room={'task:' + t.id} /></div>
       <AiHelpers key={t.id} app={app} t={t} />
     </div>

@@ -461,6 +461,22 @@ export default defineSchema({
     // snoozedBy is set by the service layer; the wake-up job (jobs.wakeSnoozed) clears both.
     snoozedUntil: v.optional(v.union(v.string(), v.null())),
     snoozedBy: v.optional(v.union(v.string(), v.null())),
+    // "Needs client approval" (src/shared/approval.ts). The service sets ids and times and allows only
+    // the steps in convex/lib/approval.ts.
+    clientApproval: v.optional(
+      v.union(
+        v.null(),
+        v.object({
+          id: v.string(),
+          state: v.union(v.literal("waiting"), v.literal("approved"), v.literal("changes_requested")),
+          message: v.string(),
+          requestedBy: v.string(),
+          requestedAt: v.number(),
+          answeredAt: v.optional(v.number()),
+          answeredBy: v.optional(v.string()),
+        }),
+      ),
+    ),
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])
@@ -470,6 +486,7 @@ export default defineSchema({
     .index("by_board_and_listId_and_order", ["boardId", "listId", "order"])
     .index("by_series", ["seriesId"])
     .index("by_ws_and_key", ["wsId", "key"])
+    .index("by_wsId_and_clientApproval_state", ["wsId", "clientApproval.state"])
     .index("by_deleted", ["deletedAt"])
     .searchIndex("search_title", { searchField: "title", filterFields: ["wsId"] })
     .searchIndex("search_description", { searchField: "description", filterFields: ["wsId"] }),

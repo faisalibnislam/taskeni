@@ -67,6 +67,9 @@ function taskMenu(app, id, ctx) {
         .concat([{ label: 'Pick a date…', icon: 'calendar-days', onSelect: () => ctx.open({ kind: 'snooze', ids }) }])
         .concat(tasks.some((x) => isSnoozed(x, today)) ? [{ separator: true }, { label: 'Unsnooze', icon: 'x', onSelect: () => ops.setSnooze(app, ids, null) }] : []),
     },
+    ...(!many && ops.canAskClient(app, t) ? [t.clientApproval && t.clientApproval.state === 'waiting'
+      ? { label: 'Withdraw client approval', icon: 'x', onSelect: () => ops.clearApproval(app, t.id) }
+      : { label: 'Ask for client approval…', icon: 'circle-check', onSelect: () => ctx.open({ kind: 'approval', ids }) }] : []),
     { label: 'Labels…', icon: 'tag', shortcut: 'L', onSelect: () => ctx.open({ kind: 'labels', ids }) },
     {
       label: 'Move to', icon: 'arrow-right', submenu: lists.map((l) => ({

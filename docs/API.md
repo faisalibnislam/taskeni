@@ -59,6 +59,43 @@ What another product needs to connect to a Taskeni workspace. `convex/rest.ts` l
 - `logged_at` is when the time was logged. Taskeni doesn't store a start and an end.
 - Changing a task's title or a board's name doesn't raise `version`.
 
+## Client approval
+
+A task can wait for a client's approval. People ask for it in the app or a service asks by API. Another service shows the request to the client and sends the answer back.
+
+| Request | What it does |
+| --- | --- |
+| `GET /approvals?cursor=…` | `{ approvals: […], next_cursor }`: every request that's waiting, for catching up on missed events |
+| `POST /tasks/:task/approval` with `{ message? }` | Asks (`201`). `409` if the task is already waiting |
+| `DELETE /tasks/:task/approval` | Withdraws the request |
+| `POST /tasks/:task/approval/answer` with `{ approval, answer, name?, comment? }` | Records the client's answer |
+
+`:task` is a task's id or its key, such as `TSK-12`. Each approval, here and in the `task.approval` event, looks like this:
+
+```json
+{
+  "task": { "id": "t_lx3k9a", "key": "TSK-12", "title": "Homepage copy", "due_date": "2026-11-09" },
+  "board": { "id": "b_7hq2", "name": "Acme website" },
+  "approval": {
+    "id": "ap_m2x9",
+    "state": "waiting",
+    "message": "The homepage is ready to look at.",
+    "requested_by": "Dana Reyes",
+    "requested_at": "2026-11-02T12:00:00.000Z",
+    "answered_by": null,
+    "answered_at": null
+  }
+}
+```
+
+- This is all a client may see. It never has the description, checklists, comments, files, custom fields or time. Don't show a client other endpoints or events: `comment.created` holds internal comments, and `data.task` in the task events holds the description.
+- `state` is `waiting`, `approved`, `changes_requested` or, in events only, `cancelled`. A request is cancelled when it's withdrawn, when its task or board is deleted, or when the task moves to a board the token's person can't see.
+- When answering, `approval` is the request's `id` and `answer` is `approved` or `changes_requested`. Each request gets a new `id`. Answering one that was withdrawn or replaced gives a `409`.
+- The answer is posted on the task as a comment by the token's person, for example "Jo Smith (client) asked for changes." followed by `comment`. The person who asked, the assignees and the followers get a notification.
+- Sending the same answer again changes nothing and adds no second comment.
+- Someone on the team can also record the answer by hand in the app. That sends the event but adds no comment.
+- Guests can't ask, answer or list.
+
 ## Webhooks
 
 | Request | What it does |
@@ -90,10 +127,12 @@ Taskeni-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>" with
 
 - Any answer other than a 2xx is tried again after 1 minute, 5 minutes, 30 minutes, 2 hours and 12 hours. The body stays the same, `id` included. The signature is made again each time.
 - `version` only goes up for a task. If you already hold a higher one for that task or time entry, drop the event. Events can arrive out of order.
-- Events: `task.created`, `task.updated`, `task.moved`, `task.completed`, `task.reopened`, `task.deleted`, `comment.created` and `time.changed`. The test event from Settings, `ping`, has no `version`.
+- Events: `task.created`, `task.updated`, `task.moved`, `task.completed`, `task.reopened`, `task.deleted`, `comment.created`, `time.changed` and `task.approval`. The test event from Settings, `ping`, has no `version`.
 
 `time.changed` covers what one save did, up to 200 entries; a bigger save sends several events. `change` is one of:
 
 - `added`: new time. Also sent when a task comes back from Trash.
 - `changed`: different minutes, person, date or billable mark. Also sent for every entry of a task that moves to another board.
 - `removed`: the entry was deleted, or its task or board was. The entry is given as it last was.
+
+`task.approval` is sent when approval is asked for, answered or cancelled, and when a waiting task moves to another board. Its `data` is described under Client approval.

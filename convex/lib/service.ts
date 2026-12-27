@@ -30,6 +30,7 @@ import { vetAttachments, type CleanAttachment } from "./uploads";
 import { cleanTimeLogs } from "../../src/shared/timesheet";
 import { canSeeBoardWith } from "../../src/shared/core";
 import { placementProblem } from "../../src/shared/placements";
+import { approvalChange, nextApproval, type ApprovalChange } from "./approval";
 import { dropVersion, timeChanges, type TimeChange } from "./timeEntries";
 import { deletePlacements, MASKED, placementsOfTask, placementsOnBoard, taskAccess } from "./placements";
 
@@ -51,7 +52,7 @@ import { deletePlacements, MASKED, placementsOfTask, placementsOnBoard, taskAcce
 export type AppEvent = {
   type:
     | "task.created" | "task.updated" | "task.moved" | "task.completed" | "task.reopened"
-    | "task.assigned" | "task.labeled" | "task.deleted" | "checklist.completed" | "comment.created" | "time.changed";
+    | "task.assigned" | "task.labeled" | "task.deleted" | "checklist.completed" | "comment.created" | "time.changed" | "task.approval";
   wsId: string;
   boardId: string;
   taskId: string;
@@ -89,7 +90,7 @@ const TASK_FIELDS = [
   "boardId", "listId", "order", "title", "description", "assigneeIds", "priority", "labelIds", "startDate", "dueDate", "dueTime",
   "done", "completedAt", "checklists", "attachments", "coverAttachmentId", "seriesId", "occurrenceDate", "followers", "archived",
   "archivedWithList", "estimate", "timeLogs", "timer", "parentId", "custom", "blockedBy", "reminder", "remindedFor",
-  "snoozedUntil",
+  "snoozedUntil", "clientApproval",
 ] as const;
 const INVITE_FIELDS = ["role", "status", "boardId", "sentAt", "expiresAt"] as const;
 const PROFILE_FIELDS = ["name", "title", "color", "avatar", "timezone"] as const;
@@ -395,7 +396,10 @@ async function applyBoard(ctx: MutationCtx, me: Viewer, o: Op, source: string, e
     const tasks = live.length;
     // Its hours go with it: said once for the whole board, before the rows are gone.
     const gone: TimeChange[] = [];
-    for (const t of live) gone.push(...await timeChanges(ctx, t.wsId, t, { logs: t.timeLogs, board }, null));
+    for (const t of live) {
+      gone.push(...await timeChanges(ctx, t.wsId, t, { logs: t.timeLogs, board }, null));
+      pushApproval(ev, { wsId: t.wsId, boardId: board.cid, taskId: t.cid, actorId: me.userId, at: Date.now() }, await approvalChange(ctx, t.wsId, t, board, t.clientApproval ?? null, null));
+    }
     pushTime(ev, { wsId: board.wsId, boardId: board.cid, taskId: "", actorId: me.userId, at: Date.now() }, gone);
     await audit(ctx, { wsId: board.wsId, actorId: me.userId, action: "board.deleted", source, targetId: board.cid, targetName: board.name, meta: { tasks } });
     await deleteBoardContents(ctx, board.cid);
@@ -590,11 +594,13 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
     if (!task || task.deletedAt) return;
     const { board } = await requireBoard(ctx, task.boardId, me.userId);
     // Deleting moves the task to Trash for 30 days (Settings → Data & Trash → Trash); a daily job purges it.
-    await ctx.db.patch(task._id, { deletedAt: now, deletedBy: me.userId });
+    // A request to the client is withdrawn with it: coming back from Trash doesn't ask again.
+    await ctx.db.patch(task._id, { deletedAt: now, deletedBy: me.userId, ...(task.clientApproval ? { clientApproval: null } : {}) });
     await audit(ctx, { wsId: task.wsId, actorId: me.userId, action: "task.trashed", source, targetId: task.cid, targetName: task.title, meta: { key: task.key, board: board.name } });
     await dropTaskEmbeddings(ctx, task.cid);
     ev.push({ ...base!, type: "task.deleted" });
     pushTime(ev, base!, await timeChanges(ctx, task.wsId, task, { logs: task.timeLogs, board }, null));
+    pushApproval(ev, base!, await approvalChange(ctx, task.wsId, task, board, task.clientApproval ?? null, null));
     return;
   }
   const f = normalizeTask(pick(o.f, TASK_FIELDS));
@@ -691,6 +697,7 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
     if (board.wsId !== task.wsId) throw new ConvexError("Tasks can only move between boards in the same workspace.");
   }
   if ("attachments" in f) f.attachments = await vetAttachments(ctx, task.wsId, me.userId, task.attachments, f.attachments as CleanAttachment[]);
+  if ("clientApproval" in f) f.clientApproval = nextApproval(f.clientApproval, task.clientApproval ?? null, me.userId, access.role, now);
   const changed = Object.keys(f).filter((k) => JSON.stringify(f[k]) !== JSON.stringify((task as Fields)[k] ?? null));
   if (restored || changed.includes("timeLogs") || changed.includes("boardId")) {
     const after = { ...task, ...f } as Doc<"tasks">;
@@ -716,10 +723,18 @@ async function applyTask(ctx: MutationCtx, me: Viewer, o: Op, ev: AppEvent[], ai
   if ("reminder" in f || "dueDate" in f || "dueTime" in f) await scheduleReminder(ctx, o.id);
   if ("attachments" in f) await collectRemovedFiles(ctx, task, f.attachments as Doc<"tasks">["attachments"]);
   emitTaskChanges(ev, base!, task, f, changed);
+  const was = task.clientApproval ?? null;
+  if (changed.includes("clientApproval") || (changed.includes("boardId") && was?.state === "waiting")) {
+    pushApproval(ev, { ...base!, boardId: board.cid }, await approvalChange(ctx, task.wsId, next, board, was, next.clientApproval ?? null, board.cid === access.home.cid ? undefined : access.home));
+  }
 }
 
 const pushTime = (ev: AppEvent[], base: Omit<AppEvent, "type">, changes: TimeChange[]) => {
   if (changes.length) ev.push({ ...base, type: "time.changed", data: { changes } });
+};
+
+const pushApproval = (ev: AppEvent[], base: Omit<AppEvent, "type">, change: ApprovalChange | null) => {
+  if (change) ev.push({ ...base, type: "task.approval", data: { change } });
 };
 
 /** Turns one task patch into the events automations, webhooks, and Slack listen for. */
@@ -743,7 +758,7 @@ function emitTaskChanges(ev: AppEvent[], base: Omit<AppEvent, "type">, before: D
     };
     if (all(f.checklists as Doc<"tasks">["checklists"]) && !all(before.checklists)) ev.push({ ...base, type: "checklist.completed" });
   }
-  const quiet = new Set(["order", "updatedAt", "timer", "remindedFor", "overdueFiredFor"]);
+  const quiet = new Set(["order", "updatedAt", "timer", "remindedFor", "overdueFiredFor", "clientApproval"]);
   const fields = changed.filter((k) => !quiet.has(k));
   if (fields.length) ev.push({ ...base, type: "task.updated", data: { fields } });
 }

@@ -8,6 +8,7 @@ import TaskeniApp from './controller';
 import * as Store from './store';
 import { clone } from './sync';
 import { offline } from './offline';
+import * as ops from './features/ops';
 
 afterEach(async () => { await offline.clearUser('u1'); });
 
@@ -120,4 +121,24 @@ test('following and unfollowing a task', () => {
   expect(t('a').followers).toEqual(['u2', 'u1']);
   app.toggleFollow(t('a'));
   expect(t('a').followers).toEqual(['u2']);
+});
+
+describe('client approval', () => {
+  test('ask, record the answer, undo; a copy starts without it and guests are left out', () => {
+    const { app, t } = appWith([task('a')]);
+    ops.askClient(app, 'a', ' Have a look ');
+    expect(t('a').clientApproval).toMatchObject({ state: 'waiting', message: 'Have a look', requestedBy: 'u1' });
+    expect(app.cardVM(t('a')).chips[0]).toMatchObject({ text: 'Waiting for client' });
+    expect(app.taskMenu(t('a')).map((x) => x.label)).toContain('Withdraw client approval');
+    ops.answerApproval(app, 'a', 'approved');
+    expect(t('a').clientApproval.state).toBe('approved');
+    app.duplicateTask('a');
+    expect(Object.values(app.S.tasks).find((x) => x.id !== 'a').clientApproval).toBeNull();
+    ops.clearApproval(app, 'a');
+    expect(t('a').clientApproval).toBeNull();
+    app.S.workspaces.ws.roles.u1 = 'guest';
+    ops.askClient(app, 'a', '');
+    expect(t('a').clientApproval).toBeNull();
+    expect(app.taskMenu(t('a')).map((x) => x.label)).not.toContain('Ask for client approval…');
+  });
 });

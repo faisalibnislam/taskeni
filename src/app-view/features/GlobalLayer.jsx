@@ -318,7 +318,7 @@ export function GlobalLayer({ app }) {
       {live.length ? <BulkBar app={app} ids={live} onPick={(kind) => setOverlay({ kind, ids: live })} onClear={() => setSelected([])} /> : null}
       {overlay && overlay.kind === 'palette' ? <Palette app={app} actions={paletteActions} onClose={close} onAsk={(text) => setOverlay({ kind: 'assistant', q: text })} initialQuery={overlay.q || ''} /> : null}
       {overlay && overlay.kind === 'help' ? <ShortcutSheet onClose={close} /> : null}
-      {overlay && ['due', 'labels', 'move', 'assign', 'priority', 'snooze', 'place'].includes(overlay.kind) ? <Picker app={app} kind={overlay.kind} ids={overlay.ids || []} onClose={close} /> : null}
+      {overlay && ['due', 'labels', 'move', 'assign', 'priority', 'snooze', 'place', 'approval'].includes(overlay.kind) ? <Picker app={app} kind={overlay.kind} ids={overlay.ids || []} onClose={close} /> : null}
       {overlay && overlay.kind === 'quickadd' ? <QuickAdd app={app} opts={overlay} onClose={close} /> : null}
       {overlay && overlay.kind === 'automations' ? <AutomationsDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}
       {overlay && overlay.kind === 'form' ? <FormDialog app={app} boardId={overlay.boardId} onClose={close} /> : null}

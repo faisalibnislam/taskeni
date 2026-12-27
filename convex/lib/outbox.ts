@@ -4,6 +4,7 @@ import { internal } from "../_generated/api";
 import type { AppEvent } from "./service";
 import { appUrl } from "./email";
 import { notifyVoters } from "./votes";
+import { publicApproval, type ApprovalChange } from "./approval";
 import { hookOwner, hookSees, type HookOwner } from "./webhookAccess";
 import { namer, bumpTaskVersion, publicEntry, type TimeChange } from "./timeEntries";
 import { uid } from "../../src/shared/core";
@@ -14,7 +15,7 @@ import { uid } from "../../src/shared/core";
  * Nothing here can fail the user's change; delivery happens in scheduled actions.
  */
 
-export const WEBHOOK_EVENTS = ["task.created", "task.updated", "task.moved", "task.completed", "task.reopened", "task.deleted", "comment.created", "time.changed"] as const;
+export const WEBHOOK_EVENTS = ["task.created", "task.updated", "task.moved", "task.completed", "task.reopened", "task.deleted", "comment.created", "time.changed", "task.approval"] as const;
 export const SLACK_EVENTS = ["task.created", "task.moved", "task.completed", "comment.created"] as const;
 
 export function publicTask(t: Doc<"tasks">, board?: Doc<"boards"> | null, list?: Doc<"lists"> | null) {
@@ -98,6 +99,29 @@ async function dispatchTime(ctx: MutationCtx, hooks: Hook[], e: AppEvent, source
   }
 }
 
+/** task.approval: its `data` is made to be shown to a client, so it carries nothing internal (lib/approval.ts). */
+async function dispatchApproval(ctx: MutationCtx, hooks: Hook[], e: AppEvent, source?: string) {
+  const c = e.data!.change as ApprovalChange;
+  const nameOf = namer(ctx);
+  for (const h of hooks) {
+    if (!h.row.events.includes(e.type)) continue;
+    const seesNow = hookSees(h.owner, c.board);
+    // Moved to a board this webhook can't see: for it, the request is over, under the board it knew.
+    if (!seesNow && !(c.from && hookSees(h.owner, c.from))) continue;
+    const told = seesNow ? c : { ...c, board: c.from!, approval: { ...c.approval, state: "cancelled" as const } };
+    await queue(ctx, h.row, e.type, JSON.stringify({
+      id: uid("evt"),
+      type: e.type,
+      created_at: new Date(e.at).toISOString(),
+      version: c.version,
+      workspace_id: e.wsId,
+      source: source ?? "app",
+      actor: { id: e.actorId, name: await nameOf(e.actorId) },
+      data: await publicApproval(nameOf, told),
+    }));
+  }
+}
+
 export async function dispatchEvents(ctx: MutationCtx, events: AppEvent[], source?: string) {
   // Requests that came in through a board's form: tell the requester when they're done.
   for (const e of events) {
@@ -129,6 +153,10 @@ export async function dispatchEvents(ctx: MutationCtx, events: AppEvent[], sourc
       if (e.wsId !== wsId) continue;
       if (e.type === "time.changed") {
         await dispatchTime(ctx, hooks, e, source);
+        continue;
+      }
+      if (e.type === "task.approval") {
+        await dispatchApproval(ctx, hooks, e, source);
         continue;
       }
       const task = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", e.taskId)).unique();

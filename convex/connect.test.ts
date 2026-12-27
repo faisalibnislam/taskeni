@@ -345,3 +345,142 @@ describe("boards from a template", () => {
     }
   });
 });
+
+describe("client approval", () => {
+  const PRIVATE = ["SECRET-DESCRIPTION", "SECRET-COMMENT", "SECRET-FILE", "SECRET-ITEM", "SECRET-FIELD", "SECRET-NOTE", "777"];
+
+  async function waiting() {
+    const s = await setup();
+    const call = await client(s.t, s.omar);
+    await call("POST", "/webhooks", { url: "https://crossway.test/in", events: ["task.approval"] });
+    await apply(s.dana, [
+      task("t1", "b_a", "l_a", {
+        title: "Homepage", description: "SECRET-DESCRIPTION", dueDate: "2027-01-08", estimate: 777, followers: [s.priya.userId], custom: { cf: "SECRET-FIELD" },
+        checklists: [{ id: "cl", title: "SECRET-ITEM", items: [{ id: "ci", text: "SECRET-ITEM", done: false }] }],
+        timeLogs: [log("l1", s.dana.userId, 777, { note: "SECRET-NOTE" })],
+      }),
+      { c: "comments", id: "c1", op: "put", f: { taskId: "t1", body: "SECRET-COMMENT" } },
+    ]);
+    await s.t.run(async (ctx) => {
+      const t1 = await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", "t1")).unique();
+      await ctx.db.patch(t1!._id, { attachments: [{ id: "f1", name: "SECRET-FILE.pdf" }] });
+    });
+    const put = (clientApproval: unknown, who: Person = s.dana, id = "t1") => apply(who, [{ c: "tasks", id, op: "put", f: { clientApproval } }]);
+    const now = () => s.t.run(async (ctx) => (await ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", "t1")).unique())!.clientApproval);
+    return { ...s, call, put, now };
+  }
+
+  test("asked in the app, answered by API: one event each, and the answer comes back as a comment", async () => {
+    const { t, dana, omar, priya, call, put, now } = await waiting();
+    await put({ id: "from-the-app", state: "waiting", message: " Please look ", requestedBy: "someone-else", requestedAt: 5 });
+    const asked = (await now())!;
+    expect(asked).toMatchObject({ state: "waiting", message: "Please look", requestedBy: dana.userId });
+    expect(asked.id).not.toBe("from-the-app");
+    expect(asked.requestedAt).toBeGreaterThan(5);
+
+    const open = (await call("GET", "/approvals")).body;
+    expect(open).toEqual({
+      approvals: [{
+        task: { id: "t1", key: "TSK-1", title: "Homepage", due_date: "2027-01-08" }, board: { id: "b_a", name: "Client work" },
+        approval: { id: asked.id, state: "waiting", message: "Please look", requested_by: "Dana", requested_at: expect.any(String), answered_by: null, answered_at: null },
+      }],
+      next_cursor: null,
+    });
+
+    const answer = { approval: asked.id, answer: "changes_requested", name: "Jo  Client", comment: "Bigger logo" };
+    const first = await call("POST", "/tasks/TSK-1/approval/answer", answer);
+    expect(first.status).toBe(200);
+    expect(first.body.approval).toMatchObject({ state: "changes_requested", answered_by: "Jo Client" });
+    // Sent again after a lost response: the same answer, no second comment.
+    expect((await call("POST", "/tasks/t1/approval/answer", answer)).body).toEqual(first.body);
+    expect((await call("POST", "/tasks/t1/approval/answer", { ...answer, answer: "approved" })).status).toBe(409);
+    const { comments, notes } = await t.run(async (ctx) => ({
+      comments: (await ctx.db.query("comments").withIndex("by_task", (q) => q.eq("taskId", "t1")).collect()).map((c) => c.body),
+      notes: (await ctx.db.query("notifications").collect()).map((n) => n.userId).sort(),
+    }));
+    expect(comments).toEqual(["SECRET-COMMENT", "Jo Client (client) asked for changes.\n\nBigger logo"]);
+    expect(notes).toEqual([dana.userId, priya.userId].sort());
+    expect((await call("GET", "/approvals")).body.approvals).toEqual([]);
+
+    const events = await sent(t);
+    expect(events.map((e) => [e.type, e.data.approval.state])).toEqual([["task.approval", "waiting"], ["task.approval", "changes_requested"]]);
+    expect(events[1].version).toBeGreaterThan(events[0].version);
+    expect(events[1].actor.id).toBe(omar.userId);
+    for (const said of [events, open, first.body]) for (const x of PRIVATE) expect(JSON.stringify(said)).not.toContain(x);
+    expect(Object.keys(events[1].data).sort()).toEqual(["approval", "board", "task"]);
+  });
+
+  test("the owner of the key hears about the answer too", async () => {
+    const { t, omar, call } = await waiting();
+    const { status, body } = await call("POST", "/tasks/t1/approval", { message: "Ready" });
+    expect(status).toBe(201);
+    expect((await call("POST", "/tasks/t1/approval", {})).status).toBe(409);
+    await call("POST", "/tasks/t1/approval/answer", { approval: body.approval.id, answer: "approved" });
+    const notes = await t.run((ctx) => ctx.db.query("notifications").collect());
+    expect(notes.find((n) => n.userId === omar.userId)).toMatchObject({ read: false, text: "passed on the client’s approval of" });
+  });
+
+  test("withdrawing, trashing and asking again: an old request can't be answered", async () => {
+    const { t, dana, call, put, now } = await waiting();
+    await put({ state: "waiting", message: "" });
+    const first = (await now())!.id;
+    expect((await call("DELETE", "/tasks/t1/approval")).body).toEqual({ ok: true });
+    expect((await call("DELETE", "/tasks/t1/approval")).body).toEqual({ ok: true });
+    await put({ state: "waiting", message: "" });
+    const second = (await now())!.id;
+    expect((await call("POST", "/tasks/t1/approval/answer", { approval: first, answer: "approved" })).status).toBe(409);
+    await apply(dana, [{ c: "tasks", id: "t1", op: "del" }]);
+    await dana.as.mutation(api.platform.restore, { taskId: "t1" });
+    expect(await now()).toBeNull();
+    await put({ state: "waiting", message: "" });
+    const third = (await now())!.id;
+    await apply(dana, [{ c: "boards", id: "b_a", op: "del" }]);
+    const states = (await sent(t)).map((e) => [e.data.approval.id, e.data.approval.state]);
+    expect(states).toEqual([[first, "waiting"], [first, "cancelled"], [second, "waiting"], [second, "cancelled"], [third, "waiting"], [third, "cancelled"]]);
+  });
+
+  test("the app records an answer by hand, but can't invent or rewrite one", async () => {
+    const { t, dana, put, now } = await waiting();
+    await put({ id: "x", state: "approved", message: "", requestedBy: dana.userId, requestedAt: 1 });
+    expect(await now()).toBeNull();
+    await put({ state: "waiting", message: "m" });
+    const asked = (await now())!;
+    await put({ ...asked, id: "other", state: "approved" });
+    expect((await now())!.state).toBe("waiting");
+    await put({ ...asked, state: "approved", requestedBy: "x", requestedAt: 1 });
+    expect(await now()).toMatchObject({ id: asked.id, state: "approved", requestedBy: dana.userId, requestedAt: asked.requestedAt });
+    await put({ ...asked, state: "changes_requested" });
+    expect((await now())!.state).toBe("approved");
+    await put(null); // clearing an old answer says nothing
+    expect((await sent(t)).map((e) => e.data.approval.state)).toEqual(["waiting", "approved"]);
+    // A new or copied task never arrives waiting.
+    await apply(dana, [task("t9", "b_a", "l_a", { clientApproval: { ...asked } })]);
+    expect((await t.run((ctx) => ctx.db.query("tasks").withIndex("by_cid", (q) => q.eq("cid", "t9")).unique()))!.clientApproval).toBeUndefined();
+    expect(await sent(t)).toHaveLength(2);
+  });
+
+  test("guests, read tokens, other workspaces and private boards are refused", async () => {
+    const { t, dana, omar, gus, other, call, put, now } = await waiting();
+    await apply(dana, [{ c: "boards", id: "b_a", op: "put", f: { memberIds: [dana.userId, gus.userId] } }]);
+    await put({ state: "waiting", message: "" });
+    const { id } = (await now())!;
+    await expect(put(null, gus)).rejects.toThrow(/Guests/);
+    const yes = { approval: id, answer: "approved" };
+    const guest = await client(t, gus);
+    expect((await guest("GET", "/approvals")).status).toBe(403);
+    expect((await guest("POST", "/tasks/t1/approval/answer", yes)).status).toBe(403);
+    expect((await (await client(t, dana, "ws_a", "read"))("POST", "/tasks/t1/approval/answer", yes)).status).toBe(403);
+    const outside = await client(t, other, "ws_b");
+    expect((await outside("GET", "/approvals")).body.approvals).toEqual([]);
+    expect((await outside("POST", "/tasks/t1/approval/answer", yes)).status).toBe(404);
+    expect((await call("POST", "/tasks/t1/approval/answer", { ...yes, answer: "maybe" })).status).toBe(400);
+    expect((await now())!.state).toBe("waiting");
+    // Moved to a board Omar can't see: for his webhook the request is over, and the board isn't named.
+    await apply(dana, [{ c: "tasks", id: "t1", op: "put", f: { boardId: "b_secret", listId: "l_s" } }]);
+    expect((await now())!.state).toBe("waiting");
+    const last = (await sent(t)).at(-1);
+    expect(last.data).toMatchObject({ board: { id: "b_a" }, approval: { id, state: "cancelled" } });
+    expect(JSON.stringify(last)).not.toContain("Hiring");
+    expect((await (await client(t, omar))("GET", "/approvals")).body.approvals).toEqual([]);
+  });
+});

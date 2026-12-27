@@ -56,6 +56,9 @@ import { BOARD_TEMPLATES } from "../src/shared/core";
  *   POST   /api/v1/boards                    { template, name, description?, visibility?, reference? }  a board from a template
  *   GET    /api/v1/boards?reference=…        the boards made with that reference
  *   GET    /api/v1/time-entries?since=&cursor=&limit=   time logged on the boards I can see (not for guests)
+ *   GET    /api/v1/approvals?cursor=         tasks waiting for a client's approval (not for guests)
+ *   POST   /api/v1/tasks/:task/approval      { message? }      ask for client approval; DELETE withdraws it
+ *   POST   /api/v1/tasks/:task/approval/answer { approval, answer, name?, comment? }  the client's answer, kept as a comment
  *   GET    /api/v1/webhooks                  the webhooks this token added, and the events there are
  *   POST   /api/v1/webhooks                  { url, events }   adds one; the signing secret is in the answer, once
  *   DELETE /api/v1/webhooks/:id              removes one this token added
@@ -361,6 +364,16 @@ export const handle = httpAction(async (ctx, req) => {
         return Number(raw);
       };
       return json(await ctx.runQuery(internal.timeEntries.list, { ...app, cursor: url.searchParams.get("cursor") || null, limit: whole("limit") ?? 100, since: whole("since") }));
+    }
+    if (req.method === "GET" && a === "approvals" && !b) return json(await ctx.runQuery(internal.approvals.list, { ...app, cursor: url.searchParams.get("cursor") || null }));
+    if (a === "tasks" && b && c === "approval") {
+      const d = parts[3];
+      if (req.method === "DELETE" && !d) return json(await ctx.runMutation(internal.approvals.withdraw, { ...app, task: b }));
+      if (req.method === "POST" && !d) return json(await ctx.runMutation(internal.approvals.request, { ...app, task: b, message: str((await body(req)).message) ?? "" }), 201);
+      if (req.method === "POST" && d === "answer" && !parts[4]) {
+        const p = await body(req);
+        return json(await ctx.runMutation(internal.approvals.answer, { ...app, task: b, approval: str(p.approval) ?? "", answer: str(p.answer) ?? "", name: str(p.name) ?? "", comment: str(p.comment) ?? "" }));
+      }
     }
     if (a === "webhooks") {
       const tokenId = who.tokenId as Id<"apiTokens">;
