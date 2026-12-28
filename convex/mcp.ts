@@ -7,7 +7,9 @@ import type { ToolCtx } from "@convex-dev/mcp";
 import { appUrl } from "./lib/email";
 import { convexSiteUrl, publicSiteUrl } from "./lib/site";
 import { limits } from "./lib/limits";
-import { getViewer } from "./lib/viewer";
+import { getViewer, workspaceByCid } from "./lib/viewer";
+import { grantAccess } from "./lib/connectedApps";
+import { query } from "./_generated/server";
 
 /*
  * Taskeni's remote MCP server (https://mcp.taskeni.app/mcp, or <deployment>.convex.site/mcp
@@ -251,5 +253,24 @@ async function mcpUserId(ctx: { auth: unknown }): Promise<Id<"users"> | null> {
   return id;
 }
 
-export const { getAuthRequest, findAuthRequest, authorize, listConnections, revokeConnection, createApiKey } = mcp.api({ getUserId: mcpUserId });
+export const { getAuthRequest, findAuthRequest, authorize, revokeConnection, createApiKey } = mcp.api({ getUserId: mcpUserId });
+
+/** My connected agents, keys and apps. An app (convex/connectApps.ts) names the one workspace it can use. */
+export const listConnections = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await mcpUserId(ctx);
+    if (!userId) return [];
+    const out = [];
+    for (const g of await ctx.runQuery(components.mcp.grants.list, { userId })) {
+      const access = grantAccess(g.scopes);
+      out.push({
+        id: g._id as string, kind: g.kind, name: g.name, clientId: g.clientId, createdAt: g._creationTime, lastUsedAt: g.lastUsedAt,
+        scopes: g.scopes.filter((s) => s.startsWith("tasks:")),
+        workspace: access ? (await workspaceByCid(ctx, access.wsId))?.name ?? "a deleted workspace" : null,
+      });
+    }
+    return out;
+  },
+});
 export const { createApiKeyForUser } = mcp.internalApi();

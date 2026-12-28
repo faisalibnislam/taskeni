@@ -3,10 +3,33 @@
 What another product needs to connect to a Taskeni workspace. `convex/rest.ts` lists every endpoint, including the ones made for our own apps.
 
 - Base address: `https://<deployment>.convex.site/api/v1`, or `http://127.0.0.1:<site port>/api/v1` against a local backend.
-- Send `Authorization: Bearer tk_…`. People make tokens in Settings → API & agents → REST API.
+- Send `Authorization: Bearer <token>`. A token is either a key (`tk_…`) someone makes in Settings → API & agents → REST API, or access from Connect and Allow (`mcp_at_…`, below). Both follow the same rules and limits and give the same answers.
 - A token belongs to one workspace, is stored as a hash and stops working as soon as it's revoked. It can do no more than the person who made it.
 - Errors look like `{ "error": { "message": "…" } }`.
 - Limits per token: 300 reads and 60 writes a minute. A `429` has a `Retry-After` header.
+
+## Connect and Allow
+
+A service can ask for access instead of a pasted key. The person presses Connect there, picks a workspace on Taskeni's page and presses Allow. This is OAuth 2.1 for public clients.
+
+| | Address in production |
+| --- | --- |
+| Discovery | `https://mcp.taskeni.app/.well-known/oauth-authorization-server` |
+| Register | `https://mcp.taskeni.app/mcp/oauth/register` |
+| Authorize | `https://mcp.taskeni.app/mcp/oauth/authorize` |
+| Token | `https://mcp.taskeni.app/mcp/oauth/token` |
+| Revoke | `https://mcp.taskeni.app/mcp/oauth/revoke` |
+| `resource` | `https://mcp.taskeni.app/api/v1` |
+| Issuer (`iss`) | `https://mcp.taskeni.app` |
+
+- **`resource` is required when authorizing.** Without it, the access is for the MCP server and the API refuses it. A local backend gives its own value at `/.well-known/oauth-protected-resource/api/v1`.
+- Scopes: `tasks:read` covers every `GET`. `tasks:write` adds the rest. The person can untick write, so read `scope` in the token answer to see what you got.
+- Access is for the one workspace the person chose. `GET /me` says which.
+- Redirects are `https`, or `http` on localhost, and must match a registered one exactly. PKCE with `S256` is required. A Cancel comes back as `error=access_denied`.
+- A code works once, for a minute. Access lasts an hour. A refresh token lasts 30 days from when it was issued, and each use replaces it. Using a replaced one again ends the connection, so save the new one before you do anything else.
+- The connection ends when you revoke the refresh token, when the person disconnects it in Settings, or when they leave the workspace. After that, the API answers `401`.
+- Connected apps can't register push devices or read 1:1 team notes (`403`).
+- Registration is limited for everyone together (100 an hour), not per address. Register once and keep the `client_id`.
 
 ## Who am I
 
@@ -104,7 +127,7 @@ A task can wait for a client's approval. People ask for it in the app or a servi
 | `POST /webhooks` with `{ url, events }` | Adds one. The answer (`201`) also has `secret`, which is shown only this once |
 | `DELETE /webhooks/:id` | Removes one |
 
-A token sees and removes only webhooks it added; any other id gets a `404`. Adding one needs a write token made by an owner or admin. It hears about boards that person can see. It stops when they lose the role, and it's deleted when the token is revoked. A workspace can have 10 webhooks in all.
+A token sees and removes only webhooks it added; any other id gets a `404`. Adding one needs a write token made by an owner or admin. It hears about boards that person can see. It stops when they lose the role, and it's deleted when the token is revoked. A connected app's webhooks work the same way and go quiet when it's disconnected. A workspace can have 10 webhooks in all.
 
 Each event is a `POST` with this header:
 

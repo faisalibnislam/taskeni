@@ -618,6 +618,18 @@ export default defineSchema({
     .index("by_userId_and_batchId", ["userId", "batchId"])
     .index("by_at", ["at"]),
 
+  /* A service's "Connect, Allow" request while the person decides (convex/connectApps.ts): the parts the
+     OAuth component keeps to itself. Nothing secret: the challenge is a hash. Minutes, then pruned. */
+  connectRequests: defineTable({
+    requestId: v.string(),
+    codeChallenge: v.string(),
+    state: v.optional(v.string()),
+    decided: v.optional(v.union(v.literal("approved"), v.literal("denied"))),
+    expiresAt: v.number(),
+  })
+    .index("by_requestId", ["requestId"])
+    .index("by_expiresAt", ["expiresAt"]),
+
   /* Another service's own id for a board (POST /api/v1/boards `reference`), e.g. a client's id there.
      Kept off the board, which every app and guest reads. One per board; several boards may share one. */
   boardReferences: defineTable({
@@ -640,9 +652,12 @@ export default defineSchema({
     // Set when an API token registered it (POST /api/v1/webhooks): it goes when the token does, and
     // hears only about boards the token's person can see (convex/lib/webhookAccess.ts).
     tokenId: v.optional(v.id("apiTokens")),
+    // Or when a connected app did ("Connect, Allow", convex/connectApps.ts): its grant in the MCP component.
+    grantId: v.optional(v.string()),
   })
     .index("by_ws", ["wsId"])
-    .index("by_tokenId", ["tokenId"]),
+    .index("by_tokenId", ["tokenId"])
+    .index("by_grantId", ["grantId"]),
 
   /* A number per task that only goes up, so receivers of webhooks can drop a late one
      (convex/lib/timeEntries.ts). Kept off the task: the apps never see it. timeN is the number of

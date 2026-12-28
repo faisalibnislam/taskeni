@@ -56,7 +56,7 @@ export function McpSection({ v, site }) {
         </Guide>
       </div>
       <div style={{ marginTop: '8px' }}>
-        <Eyebrow>Connected agents</Eyebrow>
+        <Eyebrow>Connected agents and apps</Eyebrow>
         <Connections v={v} />
       </div>
       <CreateKeyDialog v={v} open={creating} onClose={() => setCreating(false)} />
@@ -69,12 +69,12 @@ function Connections({ v }) {
   const revoke = useMutation(api.mcp.revokeConnection);
   const [ask, confirmDialog] = useConfirm();
   if (rows === undefined) return <Loading />;
-  if (!rows.length) return <Meta>No agents connected yet.</Meta>;
+  if (!rows.length) return <Meta>Nothing connected yet.</Meta>;
   const disconnect = (c) => ask({
     title: 'Disconnect ' + (c.name || 'this agent') + '?',
     description: 'It loses access right away.',
     confirmLabel: 'Disconnect',
-    onConfirm: () => run(v, () => revoke({ id: c.id }), { ok: 'Agent disconnected', fail: 'Couldn’t disconnect the agent' }),
+    onConfirm: () => run(v, () => revoke({ id: c.id }), { ok: 'Disconnected', fail: 'Couldn’t disconnect it' }),
   });
   return (
     <div>
@@ -84,7 +84,7 @@ function Connections({ v }) {
           first={i === 0}
           ctx={v.ctrl.ctxKey('row:mcp:' + c.id, [{ label: 'Disconnect', icon: 'x', tone: 'danger', onSelect: () => disconnect(c) }])}
           title={c.name || (c.kind === 'apiKey' ? 'API key' : 'Agent')}
-          meta={(c.kind === 'apiKey' ? 'API key' : 'Signed in with OAuth') + ' · added ' + relDate(c.createdAt) + ' · last used ' + relDate(c.lastUsedAt)}
+          meta={(c.workspace ? 'App for ' + c.workspace : c.kind === 'apiKey' ? 'API key' : 'Signed in with OAuth') + ' · added ' + relDate(c.createdAt) + ' · last used ' + relDate(c.lastUsedAt)}
         >
           {c.scopes.map((s) => <DS.Tag key={s} size="sm" tone={s === 'tasks:write' ? 'peach' : 'blue'}>{scopeLabel(s)}</DS.Tag>)}
           <DS.Button variant="destructive-subtle" size="sm" onClick={() => disconnect(c)}>Disconnect</DS.Button>

@@ -5,6 +5,7 @@ import { requireRole, requireViewer } from "./lib/viewer";
 import { randomToken } from "./lib/random";
 import { WEBHOOK_EVENTS } from "./lib/outbox";
 import { audit } from "./lib/audit";
+import { liveGrant } from "./lib/connectedApps";
 import { deleteWebhook, hookOwner, managesWebhooks } from "./lib/webhookAccess";
 import { roleIn } from "./lib/viewer";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -50,6 +51,7 @@ export const list = query({
         id: h._id, url: h.url, events: h.events, active: h.active, createdAt: h.createdAt,
         secretHint: h.secret.slice(0, 6) + "…",
         token: h.tokenId ? (await ctx.db.get(h.tokenId))?.name ?? null : null, // added by this API token
+        app: h.grantId ? (await liveGrant(ctx, h.createdBy as Id<"users">, h.grantId))?.name ?? "a disconnected app" : null, // added by this connected app
         deliveries: deliveries.map((d) => ({ id: d._id, event: d.event, status: d.status, attempts: d.attempts, responseCode: d.responseCode ?? null, lastError: d.lastError ?? null, at: d.at })),
       });
     }
@@ -125,42 +127,57 @@ export const test = mutation({
 
 const publicHook = (h: Doc<"webhooks">) => ({ id: h._id as string, url: h.url, events: h.events, active: h.active, created_at: new Date(h.createdAt).toISOString() });
 
+/** Who is asking: an API token, or a connected app's grant (convex/connectApps.ts). convex/rest.ts has checked it. */
+const key = v.union(v.object({ tokenId: v.id("apiTokens") }), v.object({ grantId: v.string(), userId: v.id("users"), wsId: v.string() }));
+
 export const keyList = internalQuery({
-  args: { tokenId: v.id("apiTokens") },
-  handler: async (ctx, { tokenId }) => {
-    const rows = await ctx.db.query("webhooks").withIndex("by_tokenId", (q) => q.eq("tokenId", tokenId)).take(20);
+  args: { key },
+  handler: async (ctx, { key }) => {
+    const rows = "tokenId" in key
+      ? await ctx.db.query("webhooks").withIndex("by_tokenId", (q) => q.eq("tokenId", key.tokenId)).take(20)
+      : await ctx.db.query("webhooks").withIndex("by_grantId", (q) => q.eq("grantId", key.grantId)).take(20);
     return { webhooks: rows.map(publicHook), events: WEBHOOK_EVENTS };
   },
 });
 
 export const keyCreate = internalMutation({
-  args: { tokenId: v.id("apiTokens"), url: v.string(), events: v.array(v.string()) },
-  handler: async (ctx, { tokenId, url, events }) => {
-    const token = await ctx.db.get(tokenId);
-    if (!token || token.revokedAt || token.scope !== "write") throw new ConvexError({ status: 403, message: "This token can't add webhooks." });
-    const { wsId, userId } = token;
+  args: { key, url: v.string(), events: v.array(v.string()) },
+  handler: async (ctx, { key, url, events }) => {
+    const token = "tokenId" in key ? await ctx.db.get(key.tokenId) : null;
+    const grant = "grantId" in key ? await liveGrant(ctx, key.userId, key.grantId) : null;
+    const { wsId, userId } = token && !token.revokedAt && token.scope === "write" ? token
+      : "grantId" in key && grant?.scope === "write" ? key : { wsId: null, userId: null };
+    if (!wsId) throw new ConvexError({ status: 403, message: "This token can't add webhooks." });
     if (!managesWebhooks(await roleIn(ctx, wsId, userId))) throw new ConvexError({ status: 403, message: "Only a workspace owner's or admin's token can add webhooks." });
     if (url.length > 2000 || !validUrl(url.trim())) throw new ConvexError("Use an https:// URL.");
     const unknown = events.filter((e) => !(WEBHOOK_EVENTS as readonly string[]).includes(e));
     if (unknown.length || !events.length) throw new ConvexError(`${unknown.length ? `Unknown event ${unknown[0].slice(0, 80)}. ` : ""}"events" takes one or more of: ${WEBHOOK_EVENTS.join(", ")}.`);
-    const existing = await ctx.db.query("webhooks").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(11);
-    if (existing.length >= 10) throw new ConvexError("A workspace can have up to 10 webhooks.");
+    let existing = 0;
+    for (const h of await ctx.db.query("webhooks").withIndex("by_ws", (q) => q.eq("wsId", wsId)).take(20)) {
+      // Ones left by an app that was disconnected are quiet for good; they make room here.
+      if (h.grantId && !(await liveGrant(ctx, h.createdBy as Id<"users">, h.grantId))) await deleteWebhook(ctx, h._id);
+      else existing++;
+    }
+    if (existing >= 10) throw new ConvexError("A workspace can have up to 10 webhooks.");
     const secret = "whsec_" + randomToken();
-    const id = await ctx.db.insert("webhooks", { wsId, url: url.trim(), secret, events: [...new Set(events)], active: true, createdBy: userId, createdAt: Date.now(), tokenId });
+    const id = await ctx.db.insert("webhooks", {
+      wsId, url: url.trim(), secret, events: [...new Set(events)], active: true, createdBy: userId, createdAt: Date.now(),
+      ...("tokenId" in key ? { tokenId: key.tokenId } : { grantId: key.grantId }),
+    });
     await audit(ctx, { wsId, actorId: userId, action: "webhook.created", source: "api", targetId: id, targetName: url.trim(), meta: { events } });
     return { ...publicHook((await ctx.db.get(id))!), secret };
   },
 });
 
 export const keyRemove = internalMutation({
-  args: { tokenId: v.id("apiTokens"), id: v.string() },
-  handler: async (ctx, { tokenId, id }) => {
+  args: { key, id: v.string() },
+  handler: async (ctx, { key, id }) => {
     const hookId = ctx.db.normalizeId("webhooks", id);
     const h = hookId ? await ctx.db.get(hookId) : null;
     // The same answer for one that doesn't exist and one that belongs to someone else.
-    if (!h || h.tokenId !== tokenId) throw new ConvexError({ status: 404, message: "No webhook with that id was added by this token." });
+    if (!h || ("tokenId" in key ? h.tokenId !== key.tokenId : h.grantId !== key.grantId)) throw new ConvexError({ status: 404, message: "No webhook with that id was added by this token." });
     await deleteWebhook(ctx, h._id);
-    await audit(ctx, { wsId: h.wsId, actorId: (await ctx.db.get(tokenId))?.userId ?? null, action: "webhook.deleted", source: "api", targetId: id, targetName: h.url });
+    await audit(ctx, { wsId: h.wsId, actorId: "tokenId" in key ? (await ctx.db.get(key.tokenId))?.userId ?? null : key.userId, action: "webhook.deleted", source: "api", targetId: id, targetName: h.url });
     return { ok: true };
   },
 });

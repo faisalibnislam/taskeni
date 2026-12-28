@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { httpAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { ActionCtx } from "./_generated/server";
-import { internal } from "./_generated/api";
+import { components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { requireRole, requireViewer } from "./lib/viewer";
 import { randomToken, sha256Hex } from "./lib/random";
@@ -63,7 +63,8 @@ import { BOARD_TEMPLATES } from "../src/shared/core";
  *   POST   /api/v1/webhooks                  { url, events }   adds one; the signing secret is in the answer, once
  *   DELETE /api/v1/webhooks/:id              removes one this token added
  *
- * docs/API.md describes the ones made for other services.
+ * docs/API.md describes the ones made for other services. Those can also connect with "Connect, Allow"
+ * (convex/connectApps.ts): their access token (mcp_at_…) works here like a tk_ token.
  * Every call runs through convex/agent.ts — the same permission checks as the web app.
  */
 
@@ -156,10 +157,19 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra } });
 const fail = (status: number, message: string, extra?: Record<string, string>) => json({ error: { message } }, status, extra);
 
-type Auth = { tokenId: string; userId: Id<"users">; wsId: string; scope: "read" | "write" };
+/** `app` is set for a connected app; its tokenId is the connection's id, not an apiTokens row. */
+type Auth = { tokenId: string; userId: Id<"users">; wsId: string; scope: "read" | "write"; app?: true };
 
 async function auth(ctx: ActionCtx, req: Request): Promise<Auth | Response> {
   const header = req.headers.get("authorization") || "";
+  const connected = /^Bearer\s+(mcp_at_[A-Za-z0-9_-]+)$/.exec(header.trim());
+  if (connected) {
+    const who = await ctx.runQuery(internal.connectApps.authenticate, { hash: await sha256Hex(connected[1]), now: Date.now() });
+    if (!who) return fail(401, "That access is invalid, has expired or was removed.", { "WWW-Authenticate": 'Bearer error="invalid_token"' });
+    const { grantId, stale, ...rest } = who;
+    if (stale) await ctx.runMutation(components.mcp.tokens.touch, { grantId });
+    return { tokenId: grantId, ...rest, app: true };
+  }
   const m = /^Bearer\s+(tk_[A-Za-z0-9_-]+)$/.exec(header.trim());
   if (!m) return fail(401, "Send a personal access token: Authorization: Bearer tk_…", { "WWW-Authenticate": "Bearer" });
   const who = await ctx.runQuery(internal.rest.authenticate, { hash: await sha256Hex(m[1]) });
@@ -195,6 +205,14 @@ export const handle = httpAction(async (ctx, req) => {
   const base = { userId: who.userId, tokenWs: who.wsId };
   try {
     const [a, b, c] = parts;
+    if (who.app) {
+      if (req.method === "POST" && a === "token" && b === "revoke" && !c) {
+        await ctx.runMutation(components.mcp.grants.revoke, { userId: who.userId, grantId: who.tokenId });
+        return json({ ok: true });
+      }
+      // Push registrations belong to our own apps, and 1:1 notes only to the person who wrote them.
+      if (a === "devices" || (a === "team" && (b === "notes" || parts[3] === "notes"))) return fail(403, "Connected apps can't use this.");
+    }
     if (req.method === "GET" && a === "me" && !b) return json(await ctx.runQuery(internal.rest.me, { userId: who.userId, wsId: who.wsId }));
     // The native apps (convex/devices.ts). provider: "apns" or "fcm"; unsent, Android means FCM and anything else APNs.
     if (req.method === "POST" && a === "devices" && b === "push" && !c) {
@@ -376,13 +394,13 @@ export const handle = httpAction(async (ctx, req) => {
       }
     }
     if (a === "webhooks") {
-      const tokenId = who.tokenId as Id<"apiTokens">;
-      if (req.method === "GET" && !b) return json(await ctx.runQuery(internal.webhooks.keyList, { tokenId }));
+      const key = who.app ? { grantId: who.tokenId, userId: who.userId, wsId: who.wsId } : { tokenId: who.tokenId as Id<"apiTokens"> };
+      if (req.method === "GET" && !b) return json(await ctx.runQuery(internal.webhooks.keyList, { key }));
       if (req.method === "POST" && !b) {
         const p = await body(req);
-        return json(await ctx.runMutation(internal.webhooks.keyCreate, { tokenId, url: str(p.url) ?? "", events: strs(p.events) ?? [] }), 201);
+        return json(await ctx.runMutation(internal.webhooks.keyCreate, { key, url: str(p.url) ?? "", events: strs(p.events) ?? [] }), 201);
       }
-      if (req.method === "DELETE" && b && !c) return json(await ctx.runMutation(internal.webhooks.keyRemove, { tokenId, id: b }));
+      if (req.method === "DELETE" && b && !c) return json(await ctx.runMutation(internal.webhooks.keyRemove, { key, id: b }));
     }
     return fail(404, "No such endpoint. See /api/v1 in the Taskeni docs (Settings → API & agents → REST API).");
   } catch (e) {

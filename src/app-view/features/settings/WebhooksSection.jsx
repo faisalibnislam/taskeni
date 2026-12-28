@@ -71,7 +71,7 @@ function WebhookCard({ v, hook }) {
       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
           <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', overflowWrap: 'anywhere' }}>{hook.url}</div>
-          <Meta style={{ marginTop: '2px' }}>Secret {hook.secretHint} · added {relDate(hook.createdAt)}{hook.token ? ' by the API token ' + hook.token : ''}</Meta>
+          <Meta style={{ marginTop: '2px' }}>Secret {hook.secretHint} · added {relDate(hook.createdAt)}{hook.token ? ' by the API token ' + hook.token : hook.app ? ' by ' + hook.app : ''}</Meta>
         </div>
         <DS.Switch
           size="sm"
