@@ -2,11 +2,13 @@
 
 /*
  * /connect — where people approve an agent (MCP client) to use Taskeni as them.
+ * Other services that want the REST API come here too (AppConsent): those also ask which workspace.
  * Agents send people to /connect?request=<id>; agents that started from a pasted URL (device
  * flow) show a code the person can type here instead. Must be signed in, and refuses to render
  * inside a frame so another site can't trick someone into clicking Allow.
  */
 import { useAction, useConvexAuth, useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Component, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
@@ -171,7 +173,101 @@ function ScopeList({ scopes }: { scopes: { name: string; description: string }[]
   );
 }
 
+type AppRequest = Extract<FunctionReturnType<typeof api.connectApps.getRequest>, { clientName: string }>;
+
 function RequestView({ requestId, email }: { requestId: string; email: string }) {
+  // Another service asking for the REST API ("Connect, Allow"), or an agent.
+  const app = useQuery(api.connectApps.getRequest, { requestId });
+  if (app === undefined) return <Waiting label="Loading the request…" />;
+  if (app === null) return <AgentRequest requestId={requestId} email={email} />;
+  if (app.status === "expired") return <Settled title="This request has expired">Press Connect again in the other app.</Settled>;
+  return <AppConsent requestId={requestId} email={email} request={app as AppRequest} />;
+}
+
+function Settled({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <PublicShell>
+      <Title>{title}</Title>
+      <Lead style={{ marginBottom: 0 }}>{children}</Lead>
+    </PublicShell>
+  );
+}
+
+function AppConsent({ requestId, email, request }: { requestId: string; email: string; request: AppRequest }) {
+  const authorize = useAction(api.connectApps.authorize);
+  const known = request.workspaces.some((w) => w.id === request.currentWorkspaceId);
+  const [workspace, setWorkspace] = useState((known ? request.currentWorkspaceId : request.workspaces[0]?.id) ?? "");
+  const [write, setWrite] = useState(true);
+  const [busy, setBusy] = useState<"allow" | "deny" | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [error, setError] = useState("");
+  const name = request.clientName;
+
+  if (leaving) return <Waiting label={"Taking you back to " + name + "…"} />;
+  if (request.status === "approved") return <Settled title="Already allowed">{name} is connected. You can disconnect it any time in Settings.</Settled>;
+  if (request.status !== "pending") return <Settled title="Not connected">You said no to this request. Press Connect again in the other app if that was a mistake.</Settled>;
+
+  const decide = (approve: boolean) => {
+    if (busy || (approve && !workspace)) return;
+    setBusy(approve ? "allow" : "deny");
+    setError("");
+    authorize({ requestId, approve, ...(approve ? { workspace, write: request.write && write } : {}) })
+      .then(({ redirectUrl }) => {
+        setLeaving(true);
+        window.location.assign(redirectUrl);
+      })
+      .catch((err) => setError(friendly(err, "Couldn't save your choice. Try again.")))
+      .finally(() => setBusy(null));
+  };
+
+  return (
+    <PublicShell maxWidth={460}>
+      <Title>Connect {name} to Taskeni?</Title>
+      <Lead>Only continue if you just pressed Connect there.</Lead>
+      <div style={{ padding: "14px 16px", borderRadius: 10, background: "var(--surface-subtle)", border: "1px solid var(--border-subtle)", marginBottom: 20, font: "var(--type-body-sm)", color: "var(--text-secondary)", overflowWrap: "anywhere" }}>
+        The app calls itself “{name}”. Taskeni hasn&apos;t checked that name, so check the address you&apos;ll go back to:{" "}
+        <strong style={{ fontWeight: 500, color: "var(--text-primary)" }}>{redirectHost(request.redirectUri)}</strong>
+      </div>
+      {request.workspaces.length ? (
+        <DS.Select
+          label="Workspace"
+          value={workspace}
+          options={request.workspaces.map((w) => ({ value: w.id, label: w.name }))}
+          onChange={setWorkspace}
+          hint="It can use only this one."
+          style={{ width: "100%", maxWidth: "none" }}
+        />
+      ) : <Alert>You don&apos;t have a workspace yet. Create one in Taskeni, then press Connect again.</Alert>}
+      <div style={{ font: "var(--type-label)", color: "var(--text-secondary)", margin: "20px 0 10px" }}>It will be able to</div>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 10, font: "var(--type-body-sm)" }}>
+        {/* A plain check, not a box: reading is always part of it. */}
+        <span aria-hidden="true" style={{ flex: "0 0 auto", width: 18, marginTop: 2, display: "inline-flex", justifyContent: "center" }}><DS.Icon name="check" size={16} /></span>
+        <span>{request.descriptions.read}</span>
+      </div>
+      {request.write ? (
+        <DS.Checkbox
+          checked={write}
+          onChange={(e: { target: { checked: boolean } }) => setWrite(e.target.checked)}
+          label={request.descriptions.write}
+          description="Optional. Untick it to let it read only."
+          style={{ marginTop: 12 }}
+        />
+      ) : null}
+      {error ? <Alert style={{ marginTop: 20 }}>{error}</Alert> : null}
+      <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}>
+        <DS.Button variant="secondary" size="lg" onClick={() => decide(false)} loading={busy === "deny"} disabled={!!busy} style={{ flex: "1 1 120px" }}>
+          Cancel
+        </DS.Button>
+        <DS.Button variant="primary" size="lg" onClick={() => decide(true)} loading={busy === "allow"} disabled={!!busy || !workspace} style={{ flex: "1 1 120px" }}>
+          Allow
+        </DS.Button>
+      </div>
+      <SignedInAs email={email} />
+    </PublicShell>
+  );
+}
+
+function AgentRequest({ requestId, email }: { requestId: string; email: string }) {
   const request = useQuery(api.mcp.getAuthRequest, { requestId });
   const authorize = useAction(api.mcp.authorize);
   const [matched, setMatched] = useState(false);

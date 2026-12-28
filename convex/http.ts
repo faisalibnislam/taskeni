@@ -1,7 +1,7 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { auth } from "./auth";
-import { mcp } from "./mcp";
+import { registerConnectRoutes } from "./connectApps";
 import { handle as restApi } from "./rest";
 import { icalFeed } from "./platform";
 import { webhook as githubWebhook } from "./github";
@@ -39,8 +39,8 @@ function withoutPartitioned(res: Response): Response {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
-// MCP server (+ OAuth discovery and authorization routes) at /mcp.
-mcp.registerRoutes(http);
+// MCP server (+ OAuth discovery and authorization routes, for agents and for the REST API) at /mcp.
+registerConnectRoutes(http);
 
 // REST API v1 with personal access tokens.
 for (const method of ["GET", "POST", "PATCH", "DELETE"] as const) http.route({ pathPrefix: "/api/v1/", method, handler: restApi });

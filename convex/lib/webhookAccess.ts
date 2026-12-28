@@ -1,12 +1,14 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { roleIn } from "./viewer";
+import { liveGrant } from "./connectedApps";
 import { canSeeBoardWith, type Role } from "../../src/shared/core";
 
 /*
  * Webhooks an API token registered for itself (POST /api/v1/webhooks). Such a webhook can do no
  * more than the person behind the token: it hears only about boards that person can see, and it
- * goes quiet as soon as the token is revoked or the person stops being an owner or admin.
+ * goes quiet as soon as the token is revoked or the person stops being an owner or admin. The same
+ * goes for one a connected app registered ("Connect, Allow"), whose grant stands in for the token.
  * Webhooks added in Settings have no token and behave as they always have.
  */
 
@@ -19,13 +21,22 @@ export const managesWebhooks = (role: Role | null) => role === "owner" || role =
 
 /** Who a webhook acts for: "workspace" when added in Settings, the token's person, or null when it must stay quiet. */
 export async function hookOwner(ctx: Ctx, h: Doc<"webhooks">): Promise<HookOwner | "workspace" | null> {
+  if (h.grantId) {
+    const userId = ctx.db.normalizeId("users", h.createdBy);
+    const grant = userId && (await liveGrant(ctx, userId, h.grantId));
+    return grant && grant.wsId === h.wsId && grant.scope === "write" ? await personFor(ctx, h.wsId, userId) : null;
+  }
   if (!h.tokenId) return "workspace";
   const token = await ctx.db.get(h.tokenId);
   if (!token || token.revokedAt || token.wsId !== h.wsId) return null;
-  const user = await ctx.db.get(token.userId);
+  return await personFor(ctx, h.wsId, token.userId);
+}
+
+async function personFor(ctx: Ctx, wsId: string, userId: Id<"users">): Promise<HookOwner | null> {
+  const user = await ctx.db.get(userId);
   if (!user || user.deleted || user.suspendedAt) return null;
-  const role = await roleIn(ctx, h.wsId, token.userId);
-  return managesWebhooks(role) ? { userId: token.userId, role: role! } : null;
+  const role = await roleIn(ctx, wsId, userId);
+  return managesWebhooks(role) ? { userId, role: role! } : null;
 }
 
 export const hookSees = (owner: HookOwner | "workspace", board: Pick<Doc<"boards">, "wsId" | "visibility" | "memberIds"> | null) =>

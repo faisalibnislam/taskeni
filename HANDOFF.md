@@ -258,6 +258,11 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 9. Current state (as of 2026-12-27)
 
+**Connect and Allow for the REST API (branch `claude/crossway-connect`, worktree `.claude/worktrees/crossway-connect`; not merged or deployed).** The Crossway session asked for it, so nobody pastes a key.
+- *How:* the agents' OAuth server (`@convex-dev/mcp`) also gives access for `<site>/api/v1` (`convex/connectApps.ts`). The Allow page asks which workspace and whether it may write. The component can't store a workspace, so it is kept in the grant's scopes as `workspace:<id>` (`convex/lib/connectedApps.ts`). Agents' tokens and API access don't open each other's door; `tk_` keys are unchanged.
+- *Data:* one new table, `connectRequests` (kept for minutes), and an optional `webhooks.grantId`. No migration.
+- *Checked:* `convex/connectApps.test.ts`, and the whole journey in a browser against a local backend. The reference is in `docs/API.md`.
+
 **API for Crossway (live since 2026-12-27; PR #4, merge `d4986e7`, Vercel `dpl_3maAhJDgSmpce2Wi8uzpQuZvUT25`; owner: "Release it"; web and backend only, no version change).** The Crossway session asked for it on the owner's behalf; its rules are in the Crossway repo, `docs/CONNECTIONS.md`. Ours are in `docs/API.md`.
 - *Part 1, the connection (done):* `GET /api/v1/time-entries`; the `time.changed` webhook event; `version` on every webhook event except `ping`; `GET`, `POST` and `DELETE /api/v1/webhooks` for a token's own webhooks. New tables `taskVersions` and an optional `webhooks.tokenId`; nothing to migrate. No change to the task record the iOS, Mac and Android apps read.
 - *Part 2, a board from a template (done):* `GET /api/v1/board-templates`, `POST /api/v1/boards` with a `reference`, and `GET /api/v1/boards?reference=`. References are in their own table (`boardReferences`), so the board record is unchanged too.
@@ -464,6 +469,7 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-12-28 — **Connect and Allow for the REST API** (branch `claude/crossway-connect`, not merged): a service gets access to one workspace without a pasted key. Settings lists it under Connected agents and apps.
 - 2026-12-27 — **Sign-in library updated, `@convex-dev/auth` 0.0.96 → 0.0.101** (branch `claude/auth-security-update`), for the critical advisories GHSA-8294-qrgq-r2pw (passwords could be guessed without a limit through sign-up) and GHSA-hmvv-g278-4x95 (reset codes could be guessed). Both reproduced on 0.0.96 and blocked now; `convex/signin_limits.test.ts`. No data change, nobody is signed out, saved passwords still work. Stay on 0.0.x: 2.x is a different library.
 - 2026-12-27 — **API for Crossway released** (owner: "Release it"): PR #4 merged into `main` and deployed, web and backend. Production dry run clean; 6 indexes and 2 tables added, nothing removed.
 - 2026-12-27 — **Copied tasks start with no logged time** (owner: "Fix copied hours"; `claude/crossway-api`, not pushed): web and iPhone app, for a task and for a whole board.
