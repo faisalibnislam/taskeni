@@ -12,9 +12,10 @@ import { BRAND_COLORS, CHART_COLORS, rgb, SUPPORT_COLORS } from "./data";
 import { KeniMotion } from "./KeniMotion";
 import { LogoStudio, ShortPlayer } from "./LogoReveal";
 import { Measured } from "./Measured";
-import { Billboard, BusinessCard, Desk, Shelf } from "./Merch";
+import { Gallery, Shelf } from "./Merch";
 import { IconPicker, PairTester, ThemeWipe, TimingRace, TypeTester } from "./Play";
-import { BoardShot, DashboardShot, EmailShot, HomePageShot, IPhoneShot, KeniPanelShot, KeniShot, LogoPlace, PhonePageShot, SignInShot, ViewTabs } from "./Screens";
+import { BoardShot, EmailShot, HomePageShot, IPhoneShot, KeniPanelShot, KeniShot, LogoPlace, PhonePageShot, SignInShot } from "./Screens";
+import { AdWall, Posts } from "./Social";
 import { Swipe } from "./Swipe";
 import { ThemePanel } from "./ThemePanel";
 
@@ -27,7 +28,7 @@ export function Img({ src, alt, w, h, eager, ...rest }: { src: string; alt: stri
 }
 
 /** The color each chapter opens in. */
-const OPENERS: Record<string, string> = { overview: "#EEF0EE", voice: "#1E2120", logo: "#F8E77F", colors: "#F7E6DE", typography: "#DCEDEF", "visual-language": "#FBF3BF", motion: "#1E2120", applications: "#C3CBC5", merchandise: "#F8E77F" };
+const OPENERS: Record<string, string> = { overview: "#EEF0EE", voice: "#1E2120", logo: "#F8E77F", colors: "#F7E6DE", typography: "#DCEDEF", "visual-language": "#FBF3BF", motion: "#1E2120", applications: "#C3CBC5", social: "#1E2120", merchandise: "#F8E77F" };
 
 function Block({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
   return (
@@ -64,14 +65,6 @@ export function Overview() {
         <li><div style={{ background: "#DCEDEF" }} data-crop="keni"><KeniPanelShot /></div><h3 className="bg-h3">Keni AI</h3><p>The assistant that asks before it acts</p></li>
         <li><div style={{ background: "#1E2120" }} data-crop="phone"><IPhoneShot /></div><h3 className="bg-h3">Apps</h3><p>Browser, Mac, iPhone and iPad</p></li>
       </Swipe>
-      <Part title="Writing the names">
-        <ul className="bg-names">
-          <li><strong>Taskeni</strong><span>One word, capital T</span></li>
-          <li><strong>Keni AI</strong><span>AI in capitals</span></li>
-          <li><div><ViewTabs /></div><span>Views take a capital</span></li>
-          <li><strong className="bg-names-s">Free<i /> Pro<i /> Business</strong><span>Plans</span></li>
-        </ul>
-      </Part>
     </Block>
   );
 }
@@ -101,8 +94,8 @@ export function Voice() {
       </Part>
       <Part title="Words we leave out">
         <ul className="bg-avoid">{AVOID.map((w) => <li key={w}><s>{w}</s></li>)}</ul>
+        <Tags items={["American English", "Sentence case", "Digits from 10 up", "No invented reviews or user counts"]} />
       </Part>
-      <Part title="House style"><Tags items={["American English", "Sentence case", "Digits from 10 up", "No invented reviews or user counts"]} /></Part>
     </Block>
   );
 }
@@ -113,6 +106,7 @@ const VERSIONS = [
   { name: "Full logo", file: "/brand/taskeni-logo.svg", w: 1884, h: 512, cls: "bg-v-full", use: "Email, onboarding, Mac installer" },
   { name: "Mark", file: "/brand/taskeni-mark.svg", w: 512, h: 512, cls: "bg-v-mark", use: "Headers, tabs, app icons" },
   { name: "Wordmark", file: "/brand/taskeni-wordmark.svg", w: 1294, h: 301, cls: "bg-v-word", use: "On Yellow, where the tile would vanish" },
+  { name: "Keni AI mark", file: "/brand/keni-ai-mark.svg", w: 512, h: 512, cls: "bg-v-mark", use: "The assistant only" },
 ];
 
 const PLACES = [
@@ -184,7 +178,7 @@ export function Logo() {
       <ul className="bg-versions">
         {VERSIONS.map((v) => (
           <li key={v.name} className={v.cls}>
-            <div className="bg-v-art"><Img src={v.file} alt={`Taskeni ${v.name.toLowerCase()}`} w={v.w} h={v.h} /></div>
+            <div className="bg-v-art"><Img src={v.file} alt={v.name} w={v.w} h={v.h} /></div>
             <div className="bg-v-text"><div><h3 className="bg-h4">{v.name}</h3><p>{v.use}</p></div><Download href={v.file} what={v.name} /></div>
           </li>
         ))}
@@ -214,13 +208,6 @@ export function Logo() {
         </ul>
       </Part>
 
-      <Part title="Keni AI’s mark">
-        <div className="bg-kenimark">
-          <div><Img src="/brand/keni-ai-mark.svg" alt="Keni AI mark" w={512} h={512} style={{ width: 160, height: 160 }} /></div>
-          <div><span className="tl-btn tl-btn-sun bg-btn-l"><Icon name="keni-ai" size={30} />Ask Keni AI</span></div>
-        </div>
-        <div className="bg-under"><p>For the assistant only</p><Download href="/brand/keni-ai-mark.svg" what="Keni AI mark" /></div>
-      </Part>
     </Block>
   );
 }
@@ -257,6 +244,7 @@ export function Colors() {
 
       <Part title="Themes and status"><ThemePanel /></Part>
 
+      <div className="bg-two">
       <Part title="Charts">
         <ul className="bg-chart" aria-label="Chart colors">
           {CHART_COLORS.map((c, i) => <li key={c.name}><span style={{ background: c.hex, height: [96, 168, 132, 72, 148, 112][i] }} /><b>{c.name}</b><CopyValue value={c.hex} what={`${c.name} HEX`} /></li>)}
@@ -267,6 +255,7 @@ export function Colors() {
           {BOARD_COLORS.map((c, i) => <li key={c.key} style={{ background: c.hex }}><Icon name={["calendar", "inbox", "layout-grid", "users", "star", "flag"][i % 6]} size={20} /><span>{c.name}</span></li>)}
         </ul>
       </Part>
+      </div>
     </Block>
   );
 }
@@ -276,41 +265,28 @@ export function Colors() {
 const G = "var(--font-core)";
 const SITE_TYPE: { role: string; text: string; style: CSSProperties; note: string }[] = [
   { role: "Home headline", text: "Task management for the whole team", style: { font: `300 clamp(40px, 5vw, 72px)/1.04 ${G}`, letterSpacing: "-0.035em" }, note: "72 px on desktop, 40 px on phones" },
-  { role: "Page title", text: "Taskeni pricing: free for up to 10 members", style: { font: `300 clamp(35.2px, calc(2.72vw + 22.4px), 57.6px)/1 ${G}`, letterSpacing: "-0.035em" }, note: "57.6 px on desktop, 35.2 px on phones" },
   { role: "Section heading", text: "Five views of the same tasks", style: { font: `300 clamp(34px, 3.4vw, 48px)/1.1 ${G}`, letterSpacing: "-0.03em" }, note: "48 px on desktop, 34 px on phones" },
   { role: "Intro", text: "Plan on a board, then switch to a list, table, calendar or timeline. The same tasks in every view.", style: { font: `400 17px/1.5 ${G}`, maxWidth: 520 }, note: "17 px at every width" },
-  { role: "Button", text: "Start free", style: { font: `500 14px/1 ${G}` }, note: "14 px at every width" },
 ];
 const APP_TYPE: typeof SITE_TYPE = [
   { role: "Big number", text: "62%", style: { font: `300 44px/1 ${G}`, letterSpacing: "-0.055em" }, note: "44 px" },
   { role: "Page and board title", text: "Content calendar", style: { font: `300 clamp(18px, calc(1.4vw + 12px), 30px)/1.1 ${G}`, letterSpacing: "-0.055em" }, note: "30 px on desktop, 18 px on phones" },
   { role: "Panel heading", text: "My week ahead", style: { font: `500 12.5px/1.3 ${G}`, letterSpacing: ".02em", textTransform: "uppercase" }, note: "12.5 px, capitals" },
-  { role: "Task and body text", text: "Priya Nair mentioned you", style: { font: `400 14px/1.55 ${G}` }, note: "14 px" },
-  { role: "Details", text: "Next 7 days", style: { font: `400 12px/1.4 ${G}`, color: "#5B635E" }, note: "12 px" },
 ];
 
 function Specimens({ rows }: { rows: typeof SITE_TYPE }) {
   return <ul className="bg-specs">{rows.map((r) => <li key={r.role}><h4 className="bg-h4">{r.role}</h4><div><Measured style={r.style} note={r.note}>{r.text}</Measured></div></li>)}</ul>;
 }
 
-const FACES = [
-  { name: "Geist", where: "Website and app", font: G, fill: "#EEF0EE" },
-  { name: "System font", where: "Email, and controls in the Apple apps", font: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fill: "#DCEDEF" },
-  { name: "Geist Mono", where: "Code on the website", font: "var(--font-geist-mono), monospace", fill: "#F7E6DE" },
-];
-
 export function Typography() {
   return (
     <Block id="typography" title="Typography" intro="One typeface. Light when large, regular when small.">
       <TypeTester />
-      <Part title="Website"><Specimens rows={SITE_TYPE} /></Part>
-      <Part title="App"><Specimens rows={APP_TYPE} /></Part>
-      <Part title="Which face, where">
-        <ul className="bg-faces">
-          {FACES.map((f) => <li key={f.name}><div style={{ background: f.fill, fontFamily: f.font }} aria-hidden="true">{f.name === "Geist Mono" ? "{01}" : "Aa"}</div><h4 className="bg-h4">{f.name}</h4><p>{f.where}</p></li>)}
-        </ul>
+      <div className="bg-two"><Part title="Website"><Specimens rows={SITE_TYPE} /></Part><Part title="App">
+        <Specimens rows={APP_TYPE} />
+        <Tags items={["Email: the reader’s system font", "Apple apps: Geist for titles, system font for controls", "Code: Geist Mono"]} />
         <p className="bg-aside"><a href="https://vercel.com/font">Get Geist</a>, free under the SIL Open Font License.</p>
-      </Part>
+      </Part></div>
     </Block>
   );
 }
@@ -338,26 +314,6 @@ export function VisualLanguage() {
         </div>
       </Part>
 
-      <Part title="Shadows" note="Only for things that float.">
-        <ul className="bg-shadows">
-          <li><span style={{ boxShadow: "0 10px 30px rgba(30, 33, 32, .07)" }} /><b>App card</b></li>
-          <li><span style={{ boxShadow: "0 10px 30px rgba(30, 33, 32, .12), 0 0 0 1px rgba(27, 26, 20, .1)" }} /><b>Website bar</b></li>
-          <li><span style={{ boxShadow: "0 20px 40px rgba(30, 33, 32, .16), 0 0 0 1px rgba(27, 26, 20, .1)" }} /><b>Open menu</b></li>
-        </ul>
-      </Part>
-
-      <Part title="Product screens" note="Flat panel, real screen, cropped by the edge.">
-        <div className="bg-crops">
-          <div style={{ background: "#FBF3BF" }}><BoardShot /></div>
-          <div style={{ background: "#1E2120" }}><DashboardShot /></div>
-        </div>
-      </Part>
-
-      <Part title="People" note="Small, round, beside the work.">
-        <div className="bg-people">
-          {["dana", "priya", "marco", "amara", "jun"].map((p) => <Img key={p} src={`/brand/people/${p}.jpg`} alt="" w={96} h={96} />)}
-        </div>
-      </Part>
     </Block>
   );
 }
@@ -388,7 +344,7 @@ export function Motion() {
 /* ───────── applications ───────── */
 
 type Pin = { x: number; y: number; text: string };
-type App = { name: string; screen: ReactNode; fill: string; shape?: "phone" | "email" | "form"; fromEnd?: boolean; pins: Pin[] };
+type App = { name: string; screen: ReactNode; fill: string; shape?: "phone" | "email" | "form"; third?: boolean; fromEnd?: boolean; pins: Pin[] };
 
 const APPS: App[] = [
   { name: "Home page", screen: <HomePageShot />, fill: "#EEF0EE", pins: [
@@ -396,30 +352,20 @@ const APPS: App[] = [
     { x: 47, y: 84, text: "Geist Light, 72 px" },
     { x: 71.5, y: 62, text: "A real screen, cropped" },
   ] },
-  { name: "Home page on a phone", screen: <PhonePageShot />, fill: "#FBF3BF", shape: "phone", pins: [
+  { name: "Home page on a phone", third: true, screen: <PhonePageShot />, fill: "#FBF3BF", shape: "phone", pins: [
     { x: 62, y: 5.2, text: "Mark alone" },
     { x: 90, y: 74, text: "Geist Light, 40 px" },
-  ] },
-  { name: "A board", screen: <BoardShot />, fill: "#F7E6DE", pins: [
-    { x: 18.6, y: 58.3, text: "Ink shows where you are" },
-    { x: 55.5, y: 37.4, text: "Color stays on labels and dates" },
-    { x: 67.5, y: 4.3, text: "Yellow means Keni AI" },
-  ] },
-  { name: "Dark theme", screen: <BoardShot theme="dark" />, fill: "#1E2120", pins: [
-    { x: 13.4, y: 4.9, text: "Mark unchanged" },
-    { x: 93.6, y: 8.4, text: "Main button turns light" },
-    { x: 55.5, y: 37.4, text: "Deep tints, light text" },
   ] },
   { name: "Keni AI", screen: <KeniShot />, fill: "#DCEDEF", fromEnd: true, pins: [
     { x: 78, y: 32.2, text: "Its own mark" },
     { x: 97.2, y: 38, text: "Nothing changes until Apply" },
   ] },
-  { name: "Sign-in", screen: <SignInShot />, fill: "#EEF0EE", shape: "form", pins: [
+  { name: "Sign-in", third: true, screen: <SignInShot />, fill: "#EEF0EE", shape: "form", pins: [
     { x: 62, y: 7, text: "Mark and drawn name" },
     { x: 54.5, y: 19.6, text: "Geist Light title" },
     { x: 78.4, y: 81.2, text: "One Ink button" },
   ] },
-  { name: "Email", screen: <EmailShot />, fill: "#E3E7E4", shape: "email", pins: [
+  { name: "Email", third: true, screen: <EmailShot />, fill: "#E3E7E4", shape: "email", pins: [
     { x: 35.8, y: 8, text: "Full logo, yellow line" },
     { x: 61.9, y: 19.3, text: "System font" },
     { x: 40, y: 72.6, text: "One Ink button" },
@@ -431,7 +377,7 @@ export function Applications() {
     <Block id="applications" title="Applications">
       <ol className="bg-apps">
         {APPS.map((a) => (
-          <li key={a.name} data-shape={a.shape}>
+          <li key={a.name} data-shape={a.shape} data-third={a.third ? "" : undefined}>
             <figure>
               <Swipe className="bg-app-art" style={{ background: a.fill }} label={a.name} fromEnd={a.fromEnd}>
                 <div className="bg-app-pic">
@@ -455,11 +401,21 @@ export function Applications() {
 
 export function Merchandise() {
   return (
-    <Block id="merchandise" title="Merchandise" intro="Tap anything to change its color.">
-      <Shelf />
-      <Part title="Business card"><BusinessCard /></Part>
-      <Part title="Stationery"><Desk /></Part>
-      <Part title="Out in the street"><Billboard /></Part>
+    <Block id="merchandise" title="Merchandise" intro="Press any photo to see it large.">
+      <Gallery />
+      <Part title="Pick a color"><Shelf /></Part>
+      <Tags items={["Concepts, made for this guide"]} />
+    </Block>
+  );
+}
+
+/* ───────── social posts and ads ───────── */
+
+export function Social() {
+  return (
+    <Block id="social" title="Social and ads" intro="One idea, one line, one color.">
+      <Posts board={<BoardShot />} phone={<IPhoneShot />} />
+      <Part title="Digital ads"><AdWall board={<BoardShot />} /></Part>
       <Tags items={["Concepts, made for this guide"]} />
     </Block>
   );

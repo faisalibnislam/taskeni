@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { LOGO_ART } from "@/site/brand/art";
 import { HeroLogo } from "@/site/brand/Hero";
-import { Applications, Colors, Logo, Merchandise, Motion, Overview, Typography, VisualLanguage, Voice } from "@/site/brand/sections";
+import { Applications, Colors, Logo, Merchandise, Motion, Overview, Social, Typography, VisualLanguage, Voice } from "@/site/brand/sections";
 import { SectionNav } from "@/site/brand/SectionNav";
 import { BreadcrumbLd, Icon, SUPPORT_EMAIL } from "@/site/ui";
 import "@/site/brand/brand.css";
 import "@/site/brand/merch.css";
+import "@/site/brand/social.css";
 
 /* taskeni.app/brand: how the brand looks, sounds and moves, documented from what ships.
    Files under /brand/… (the logos) are served from public/brand and keep their addresses. */
@@ -38,6 +39,7 @@ export default function BrandPage() {
           <VisualLanguage />
           <Motion />
           <Applications />
+          <Social />
           <Merchandise />
           <div className="bg-end">
             <p>Need something that isn’t here? Write to <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>

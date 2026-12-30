@@ -193,63 +193,6 @@ export const KeniShot = () => (
 /** Keni AI's panel alone. */
 export const KeniPanelShot = () => <Fit w={400} h={580} label="The Keni AI panel"><div className="bs-solo" data-bs="light"><KeniPanel /></div></Fit>;
 export const IPhoneShot = () => <Fit w={300} h={620} label="Taskeni on iPhone"><PhoneScreen /></Fit>;
-/** The board's view switch at full size. */
-export const ViewTabs = () => <span className="bs-solo-tabs" data-bs="light"><Tabs /></span>;
-
-/* ───────── the app's Home ───────── */
-
-const WEEK: [string, string, number, string][] = [["Today", "30", 1, "#1E2120"], ["Thu", "31", 4, "#A9D0D4"], ["Fri", "1", 1, "#A9D0D4"], ["Sat", "2", 1, "#B4BCB6"], ["Sun", "3", 0, ""], ["Mon", "4", 0, ""], ["Tue", "5", 0, ""]];
-const Seg = ({ items, className = "" }: { items: string[]; className?: string }) => <div className={`bs-seg ${className}`}>{items.map((t, i) => <span key={t} data-on={i ? undefined : ""}>{t}</span>)}</div>;
-
-export function DashboardShot() {
-  return (
-    <Fit w={1440} h={900} label="Taskeni’s Home screen">
-      <App active="Home">
-        <div className="bs-home">
-          <div className="bs-tile bs-glance">
-            <div className="bs-tile-h">At a glance<span className="bs-btn bs-btn-keni bs-btn-xs"><Icon name="keni-ai" size={16} />Catch me up</span></div>
-            <svg viewBox="0 0 252 200" width="252" height="200">
-              <path d="M35 191A105 105 0 1 1 217 191" fill="none" stroke="#1E2120" strokeOpacity=".16" strokeWidth="19" strokeLinecap="round" />
-              <path d="M35 191A105 105 0 1 1 217 191" fill="none" stroke="#1E2120" strokeWidth="19" strokeLinecap="round" pathLength="100" strokeDasharray="62 100" />
-              <circle cx="176.6" cy="46.5" r="5.5" fill="#FFFFFF" />
-            </svg>
-            <div className="bs-num"><b>62<i>%</i></b>16 of 26 done</div>
-            <div className="bs-legend"><span><i />16 done</span><span><i />10 open</span></div>
-            <div className="bs-stat"><Icon name="triangle-alert" size={14} />Overdue<b>2 tasks</b></div>
-            <div className="bs-stat"><Icon name="calendar" size={14} />Due in 7 days<b>7 tasks</b></div>
-          </div>
-          <div className="bs-tile">
-            <div className="bs-tile-h">Your tasks<span className="bs-cl"><span data-on=""><Icon name="layout-grid" size={13} />Cards</span><span><Icon name="list" size={13} />List</span></span><span className="bs-more">See all<Icon name="arrow-right" size={14} /></span></div>
-            <Seg items={["All", "Overdue", "Due soon", "No date"]} className="bs-seg-4" />
-            <div className="bs-deck"><i /><i />
-              <div>
-                <div className="bs-deck-t"><span>Overdue · 2 days</span>1 of 9<em><Icon name="chevron-left" size={14} /></em><em><Icon name="chevron-right" size={14} /></em></div>
-                <strong>Fix the password-reset redirect</strong><p>Customer support · due Dec 28</p>
-                <div className="bs-deck-b"><b><Icon name="check" size={14} />Mark done</b><span>Open</span></div>
-              </div>
-            </div>
-            {[["Pricing page FAQ", "Dec 29", "#C68577"], ["Release checklist for v2.4", "Dec 30", "#7A6400"]].map(([t, d, c]) => <div key={t} className="bs-line"><i style={{ background: c }} />{t}<span>{d}</span></div>)}
-          </div>
-          <div className="bs-tile">
-            <div className="bs-tile-h">Inbox<i className="bs-red">1</i><span className="bs-more bs-more-r">Open Inbox<Icon name="arrow-right" size={14} /></span></div>
-            <div className="bs-in"><b>Pricing page FAQ</b><div><Photo who="priya" /><span><strong>Priya Nair mentioned you</strong><q>Support gets the seat question every week. Can we lead with it?</q></span><small>just now</small><i /></div></div>
-            <div className="bs-in"><b style={{ fontWeight: 500 }}>Release checklist for v2.4</b><div><Photo who="amara" /><span>Amara Okafor assigned you</span><small>20 hours ago</small></div></div>
-          </div>
-        </div>
-        <div className="bs-home bs-home-2">
-          <div className="bs-tile">
-            <div className="bs-tile-h">My week ahead<small>Next 7 days</small><span className="bs-late"><Icon name="triangle-alert" size={14} />2 overdue</span></div>
-            <div className="bs-week">{WEEK.map(([d, n, v, c]) => <span key={d} data-on={d === "Today" ? "" : undefined}>{v ? <b>{v}</b> : null}<i style={{ height: v ? v * 24.25 : 2, background: c || undefined }} />{d}<small>{n}</small></span>)}</div>
-          </div>
-          <div className="bs-tile"><div className="bs-tile-h">Waiting on me<Icon name="info" size={14} /></div><Seg items={["Holding up\u2002 0", "To sign off\u2002 0"]} className="bs-seg-2" /><div className="bs-empty"><span><Icon name="circle-check" size={18} /></span>None of your tasks is holding anyone up.</div></div>
-          <div className="bs-tile"><div className="bs-tile-h">Done lately<Icon name="info" size={14} /></div></div>
-          <div className="bs-tile"><div className="bs-tile-h">My track record<Icon name="info" size={14} /></div></div>
-        </div>
-      </App>
-    </Fit>
-  );
-}
-
 /* ───────── sign-in ───────── */
 
 const Google = () => <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" /><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" /></svg>;

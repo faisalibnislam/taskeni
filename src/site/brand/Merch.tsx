@@ -8,7 +8,7 @@
  * two the official logo file, so the artwork is never redrawn and any product can take any brand color.
  * Styles: ./merch.css.
  */
-import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { Icon } from "@/site/ui";
 import { STAIR } from "./logoMotion";
 
@@ -69,7 +69,7 @@ export function Shelf() {
           return (
             <li key={p.id} data-item={p.id} style={{ background: p.ground }} data-dark={p.ground === "#1E2120" ? "" : undefined}>
               <button type="button" onClick={() => next(p.id)} aria-label={`${p.name} in ${TONES[tone].name}. Change its color`}>
-                <span className="bm-item" data-tone={tone} style={{ width: `${p.size}%`, aspectRatio: `${p.w} / ${p.h}`, "--cut": `url(${src})` } as CSSProperties}>
+                <span className="bm-item" data-tone={tone} style={{ width: `min(${p.size}%, ${((84 * p.w) / p.h).toFixed(1)}cqh)`, aspectRatio: `${p.w} / ${p.h}`, "--cut": `url(${src})` } as CSSProperties}>
                   <span className="bm-dye" style={{ background: TONES[tone].hex }} />
                   <span className="bm-logo" style={{ left: `${p.at.x}%`, top: `${p.at.y}%`, width: `${p.at.w}%` }}><Logo tone={tone} small={p.small} /></span>
                   <span className="bm-shade"><File src={src} w={p.w} h={p.h} /></span>
@@ -85,96 +85,46 @@ export function Shelf() {
   );
 }
 
-/* ───────── business card: tilts under the pointer, turns over when pressed ───────── */
+/* ───────── photos ───────── */
 
-export function BusinessCard() {
-  const [back, setBack] = useState(false);
-  const [tilt, setTilt] = useState<[number, number]>([0, 0]);
-  const move = (e: ReactPointerEvent<HTMLElement>) => {
-    if (e.pointerType === "touch") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    setTilt([(e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5]);
-  };
-  return (
-    <div className="bm-cards" onPointerMove={move} onPointerLeave={() => setTilt([0, 0])}>
-      <button type="button" className="bm-card3d" aria-label={back ? "Business card, back. Turn it over" : "Business card, front. Turn it over"} onClick={() => setBack(!back)}
-        style={{ transform: `rotateX(${-tilt[1] * 16}deg) rotateY(${tilt[0] * 22 + (back ? 180 : 0)}deg)` }}>
-        <span className="bm-face bm-front"><Word /></span>
-        <span className="bm-face bm-back"><span className="bm-who"><b>Dana Fisk</b>Product designer</span><span className="bm-card-foot"><Mark /><span>taskeni.app</span></span></span>
-      </button>
-      <span className="bm-hint" aria-hidden="true"><Icon name="repeat" size={15} />Turn it over</span>
-    </div>
-  );
-}
-
-/* ───────── the desk: pieces people can pick up and move ───────── */
-
-type Piece = { id: string; name: string; x: number; y: number; w: number; r: number; art: ReactNode };
-const PIECES: Piece[] = [
-  { id: "letter", name: "Letterhead", x: 5, y: 7, w: 30, r: -4, art: <span className="bm-letter"><Full />{[92, 86, 95, 78, 0, 90, 84, 93, 60].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}<small>taskeni.app</small></span> },
-  { id: "envelope", name: "Envelope", x: 27, y: 53, w: 34, r: 5, art: <span className="bm-envelope"><Full /><i /></span> },
-  { id: "notebook", name: "Notebook", x: 63, y: 8, w: 25, r: 6, art: <span className="bm-notebook"><Stair /><i /></span> },
-  { id: "badge", name: "Event badge", x: 42, y: -4, w: 17, r: -3, art: <span className="bm-badge"><i /><span><Mark /><b>Dana</b>Taskeni</span></span> },
-  { id: "pen", name: "Pen", x: 60, y: 77, w: 33, r: -14, art: <span className="bm-pen"><i /><Word /></span> },
-  { id: "sticker-mark", name: "Mark sticker", x: 85, y: 55, w: 11, r: 12, art: <span className="bm-sticker"><Mark /></span> },
-  // eslint-disable-next-line @next/next/no-img-element -- served byte for byte
-  { id: "sticker-keni", name: "Keni AI sticker", x: 74, y: 62, w: 10, r: -9, art: <span className="bm-sticker"><img src="/brand/keni-ai-mark.svg" alt="" width={512} height={512} loading="lazy" draggable={false} /></span> },
-  { id: "sticker-word", name: "Name sticker", x: 6, y: 80, w: 18, r: -7, art: <span className="bm-sticker bm-sticker-w"><Word /></span> },
+const PHOTOS = [
+  { id: "cards", name: "Business cards", alt: "Two Taskeni business cards on stone, one yellow and one white", w: 1536, h: 1024 },
+  { id: "desk", name: "Stationery", alt: "A Taskeni letterhead, envelope and yellow notebook on a dark desk", w: 1536, h: 1024 },
+  { id: "shirt", name: "T-shirt", alt: "A person wearing a yellow Taskeni T-shirt", w: 900, h: 1350 },
+  { id: "tote", name: "Tote bag", alt: "A canvas Taskeni tote bag on a shoulder", w: 900, h: 1350 },
+  { id: "badge", name: "Event badge", alt: "A Taskeni event badge on a yellow lanyard", w: 900, h: 1350 },
+  { id: "mug", name: "Mug", alt: "A dark Taskeni mug steaming on a desk", w: 1536, h: 1024 },
+  { id: "bottle", name: "Bottle", alt: "A yellow bottle with the Taskeni stair on a stone ledge", w: 900, h: 1350 },
+  { id: "shorts", name: "Shorts", alt: "Sage shorts with the Taskeni mark on the leg", w: 900, h: 1350 },
+  { id: "cap", name: "Cap", alt: "A dark cap with the Taskeni mark on the front", w: 1536, h: 1024 },
+  { id: "billboard", name: "Billboard", alt: "A yellow Taskeni billboard over a street at dusk: Task management for the whole team", w: 1536, h: 1024 },
 ];
 
-export function Desk() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [moved, setMoved] = useState<Record<string, [number, number]>>({});
-  const [order, setOrder] = useState(() => PIECES.map((p) => p.id));
-  const [held, setHeld] = useState<string | null>(null);
-  const grab = useRef<{ id: string; px: number; py: number; from: [number, number] } | null>(null);
-  const lift = (id: string) => setOrder((o) => [...o.filter((x) => x !== id), id]);
-  const nudge = (id: string, dx: number, dy: number) => setMoved((m) => { const [a, b] = m[id] ?? [0, 0]; return { ...m, [id]: [a + dx, b + dy] }; });
-
-  const down = (e: ReactPointerEvent<HTMLButtonElement>, id: string) => {
-    lift(id);
-    // A finger scrolls the page as usual; only a mouse or pen drags.
-    if (e.pointerType === "touch") return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    grab.current = { id, px: e.clientX, py: e.clientY, from: moved[id] ?? [0, 0] };
-    setHeld(id);
-  };
-  const drag = (e: ReactPointerEvent) => {
-    const g = grab.current;
-    const box = ref.current?.getBoundingClientRect();
-    if (!g || !box) return;
-    // Kept in shares of the desk, so the pieces stay put when the window changes size.
-    setMoved((m) => ({ ...m, [g.id]: [g.from[0] + ((e.clientX - g.px) / box.width) * 100, g.from[1] + ((e.clientY - g.py) / box.height) * 100] }));
-  };
-  const drop = () => { grab.current = null; setHeld(null); };
-  const KEYS: Record<string, [number, number]> = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -3], ArrowDown: [0, 3] };
+/**
+ * Photos of Taskeni on things. The scenes were made with ChatGPT with every surface blank; the official
+ * logo files were then printed onto them in perspective, so the artwork is exact. Press one to see it large.
+ */
+export function Gallery() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [at, setAt] = useState(0);
+  const step = (by: number) => setAt((i) => (i + by + PHOTOS.length) % PHOTOS.length);
+  const p = PHOTOS[at];
   return (
-    <div className="bm-desk-wrap">
-      <div className="bm-desk" ref={ref} role="group" aria-label="Stationery. Drag a piece, or move it with the arrow keys">
-        {PIECES.map((p) => {
-          const [dx, dy] = moved[p.id] ?? [0, 0];
-          return (
-            <button key={p.id} type="button" className="bm-piece" aria-label={p.name} data-held={held === p.id ? "" : undefined}
-              style={{ left: `${p.x + dx}%`, top: `${p.y + dy}%`, width: `${p.w}%`, zIndex: order.indexOf(p.id) + 1, "--r": `${p.r}deg` } as CSSProperties}
-              onPointerDown={(e) => down(e, p.id)} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} onFocus={() => lift(p.id)}
-              onKeyDown={(e) => { const k = KEYS[e.key]; if (k) { e.preventDefault(); nudge(p.id, ...k); } }}>
-              {p.art}
-            </button>
-          );
-        })}
-      </div>
-      {Object.keys(moved).length ? <button type="button" className="tl-btn tl-btn-soft bm-tidy" onClick={() => setMoved({})}>Tidy up</button> : <span className="bm-hint bm-hint-desk" aria-hidden="true">Drag anything</span>}
-    </div>
-  );
-}
-
-/* ───────── out in the street ───────── */
-
-export function Billboard() {
-  return (
-    <div className="bm-street" role="img" aria-label="A Taskeni billboard: Task management for the whole team">
-      <div className="bm-board"><p>Task management<br />for the whole team</p><Word /></div>
-      <i /><i />
-    </div>
+    <>
+      <ul className="bm-photos">
+        {PHOTOS.map((x, i) => (
+          <li key={x.id} data-photo={x.id}><button type="button" aria-label={`${x.name}. See it large`} onClick={() => { setAt(i); dialog.current?.showModal(); }}><File src={`/brand/merch/photo/${x.id}.webp`} w={x.w} h={x.h} alt={x.alt} /><span>{x.name}</span></button></li>
+        ))}
+      </ul>
+      {/* A press on the backdrop lands on the dialog itself. */}
+      <dialog ref={dialog} className="bm-large" aria-label={p.name} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}
+        onKeyDown={(e) => { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); }}>
+        <File src={`/brand/merch/photo/${p.id}.webp`} w={p.w} h={p.h} alt={p.alt} />
+        <div><b aria-live="polite">{p.name}</b>
+          <button type="button" aria-label="Previous photo" onClick={() => step(-1)}><Icon name="chevron-left" size={18} /></button>
+          <button type="button" aria-label="Next photo" onClick={() => step(1)}><Icon name="chevron-right" size={18} /></button>
+          <button type="button" aria-label="Close" onClick={() => dialog.current?.close()}><Icon name="x" size={18} /></button></div>
+      </dialog>
+    </>
   );
 }

@@ -102,9 +102,14 @@ describe("looping", () => {
 
 describe("brand page files", () => {
   it("only points at files that exist", () => {
-    const src = ["src/app/(site)/site/brand/page.tsx", "src/site/brand/sections.tsx", "src/site/brand/Screens.tsx"].map(read).join("\n");
+    const src = ["src/app/(site)/site/brand/page.tsx", "src/site/brand/sections.tsx", "src/site/brand/Screens.tsx", "src/site/brand/Merch.tsx", "src/site/brand/Social.tsx"].map(read).join("\n");
     const files = [...new Set([...src.matchAll(/["'](\/(?:brand|icons)\/[\w./-]+\.\w+)["']/g)].map((m) => m[1]))];
     expect(files.length).toBeGreaterThan(7);
     for (const f of files) expect(existsSync(join(process.cwd(), "public", f)), f).toBe(true);
+  });
+  it("has a photo for every name the gallery and the posts use", () => {
+    const names = [...read("src/site/brand/Merch.tsx").matchAll(/\{ id: "(\w+)", name: "[^"]+", alt:/g), ...read("src/site/brand/Social.tsx").matchAll(/<Photo name="(\w+)"/g)].map((m) => m[1]);
+    expect(names.length).toBeGreaterThan(9);
+    for (const n of names) expect(existsSync(join(process.cwd(), `public/brand/merch/photo/${n}.webp`)), n).toBe(true);
   });
 });
