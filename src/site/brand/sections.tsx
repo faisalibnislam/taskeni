@@ -13,6 +13,7 @@ import { KeniMotion } from "./KeniMotion";
 import { ShortPlayer, SignaturePlayer } from "./LogoReveal";
 import { Measured } from "./Measured";
 import { BoardShot, DashboardShot, EmailShot, HomePageShot, IPhoneShot, KeniPanelShot, KeniShot, LogoPlace, PhonePageShot, SignInShot, ViewTabs } from "./Screens";
+import { Swipe } from "./Swipe";
 import { ThemePanel } from "./ThemePanel";
 
 /* ───────── pieces ───────── */
@@ -20,7 +21,7 @@ import { ThemePanel } from "./ThemePanel";
 /** A plain image: the artwork must be served byte for byte, and the screenshots are already sized. */
 export function Img({ src, alt, w, h, eager, ...rest }: { src: string; alt: string; w: number; h: number; eager?: boolean; className?: string; style?: CSSProperties }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} width={w} height={h} loading={eager ? undefined : "lazy"} decoding="async" {...rest} />;
+  return <img src={src} alt={alt} width={w} height={h} loading={eager ? undefined : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" {...rest} />;
 }
 
 function Block({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
@@ -54,11 +55,11 @@ export function Overview() {
   return (
     <Block id="overview" title="Overview">
       <p className="bg-statement">Taskeni shows your team where each piece of work stands: who’s on it, what’s next, and when it ships.</p>
-      <ul className="bg-trio">
+      <Swipe as="ul" className="bg-trio" label="What Taskeni is">
         <li><div style={{ background: "#FBF3BF" }}><BoardShot /></div><h3 className="bg-h3">Taskeni</h3><p>One set of tasks, five views</p></li>
         <li><div style={{ background: "#DCEDEF" }} data-crop="keni"><KeniPanelShot /></div><h3 className="bg-h3">Keni AI</h3><p>The assistant that asks before it acts</p></li>
         <li><div style={{ background: "#1E2120" }} data-crop="phone"><IPhoneShot /></div><h3 className="bg-h3">Apps</h3><p>Browser, Mac, iPhone and iPad</p></li>
-      </ul>
+      </Swipe>
       <Part title="Writing the names">
         <ul className="bg-names">
           <li><strong>Taskeni</strong><span>One word, capital T</span></li>
@@ -193,14 +194,14 @@ export function Logo() {
       </Part>
 
       <Part title="At real size">
-        <ul className="bg-places">
+        <Swipe as="ul" className="bg-places" label="The logo in place">
           {PLACES.map((p) => (
             <li key={p.place}>
               <div className="bg-place" data-place={p.place} role="img" aria-label={`${p.name}, at real size`}><LogoPlace place={p.place} /></div>
               <h4 className="bg-h4">{p.name}</h4><p>{p.text}</p>
             </li>
           ))}
-        </ul>
+        </Swipe>
       </Part>
 
       <Part title="App icons">
@@ -380,7 +381,7 @@ export function Motion() {
   return (
     <Block id="motion" title="Motion" intro="Quick, with a soft landing.">
       <Part title="Signature reveal"><SignaturePlayer art={LOGO_ART} /><Tags items={["1.9 seconds", "Videos and talks", "New, made for this guide"]} /></Part>
-      <Part title="Short reveal"><ShortPlayer art={LOGO_ART} /><Tags items={["0.6 seconds", "Small places", "New, made for this guide"]} /></Part>
+      <Part title="Short reveal"><ShortPlayer art={{ ...LOGO_ART, letters: [] }} /><Tags items={["0.6 seconds", "Small places", "New, made for this guide"]} /></Part>
       <Part title="Keni AI’s mark"><KeniMotion /><Tags items={["In the app today"]} /></Part>
       <Part title="Timing">
         <div className="bg-timing">
@@ -398,7 +399,7 @@ export function Motion() {
 /* ───────── applications ───────── */
 
 type Pin = { x: number; y: number; text: string };
-type App = { name: string; screen: ReactNode; fill: string; shape?: "phone" | "email"; pins: Pin[] };
+type App = { name: string; screen: ReactNode; fill: string; shape?: "phone" | "email" | "form"; fromEnd?: boolean; pins: Pin[] };
 
 const APPS: App[] = [
   { name: "Home page", screen: <HomePageShot />, fill: "#EEF0EE", pins: [
@@ -420,11 +421,11 @@ const APPS: App[] = [
     { x: 93.6, y: 8.4, text: "Main button turns light" },
     { x: 55.5, y: 37.4, text: "Deep tints, light text" },
   ] },
-  { name: "Keni AI", screen: <KeniShot />, fill: "#DCEDEF", pins: [
+  { name: "Keni AI", screen: <KeniShot />, fill: "#DCEDEF", fromEnd: true, pins: [
     { x: 78, y: 32.2, text: "Its own mark" },
     { x: 97.2, y: 38, text: "Nothing changes until Apply" },
   ] },
-  { name: "Sign-in", screen: <SignInShot />, fill: "#EEF0EE", pins: [
+  { name: "Sign-in", screen: <SignInShot />, fill: "#EEF0EE", shape: "form", pins: [
     { x: 62, y: 7, text: "Mark and drawn name" },
     { x: 54.5, y: 19.6, text: "Geist Light title" },
     { x: 78.4, y: 81.2, text: "One Ink button" },
@@ -443,12 +444,12 @@ export function Applications() {
         {APPS.map((a) => (
           <li key={a.name} data-shape={a.shape}>
             <figure>
-              <div className="bg-app-art" style={{ background: a.fill }}>
+              <Swipe className="bg-app-art" style={{ background: a.fill }} label={a.name} fromEnd={a.fromEnd}>
                 <div className="bg-app-pic">
                   {a.screen}
                   {a.pins.map((p, i) => <span key={i} className="bg-pin" style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden="true">{i + 1}</span>)}
                 </div>
-              </div>
+              </Swipe>
               <figcaption>
                 <h3 className="bg-h3">{a.name}</h3>
                 <ol className="bg-pins">{a.pins.map((p) => <li key={p.text}>{p.text}</li>)}</ol>
