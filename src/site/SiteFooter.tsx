@@ -10,7 +10,7 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
   { title: "Product", links: [["/features", "Features"], ["/features/built-in", "Built in"], ["/features/ai", "Keni AI"], ["/features/team-monitoring", "Team monitoring"], ["/features/integrations", "Integrations"], ["/features/mcp", "MCP server"], ["/pricing", "Pricing"], ["/security", "Security"]] },
   { title: "Teams", links: [["/teams/marketing", "Marketing"], ["/teams/design", "Design"], ["/teams/development", "Development"], ["/teams/agencies", "Agencies"]] },
   { title: "Compare", links: [["/compare/trello", "vs Trello"], ["/compare/asana", "vs Asana"], ["/compare/clickup", "vs ClickUp"], ["/compare/monday", "vs monday.com"], ["/compare/notion", "vs Notion"], ["/compare", "All comparisons"]] },
-  { title: "Resources", links: [["/help", "Help center"], ["/blog", "Blog"], ["/changelog", "Changelog"], ["/contact", "Contact"], [APP_URL, "Open in browser"]] },
+  { title: "Resources", links: [["/help", "Help center"], ["/blog", "Blog"], ["/changelog", "Changelog"], ["/brand", "Brand"], ["/contact", "Contact"], [APP_URL, "Open in browser"]] },
 ];
 const LEGAL: [string, string][] = [["/legal/terms", "Terms"], ["/legal/privacy", "Privacy"], ["/legal/cookies", "Cookies"], ["/legal/subprocessors", "Subprocessors"], ["/legal/dpa", "Data processing"]];
 

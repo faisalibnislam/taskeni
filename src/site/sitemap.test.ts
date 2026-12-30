@@ -15,6 +15,10 @@ describe("sitemap", () => {
     for (const e of sitemap()) expect(String(e.lastModified)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
+  it("lists the brand guidelines", () => {
+    expect(sitemap().map((e) => e.url)).toContain("https://taskeni.app/brand");
+  });
+
   it("takes the newest date among a page's files", () => {
     const a = modified("src/site/content/features/mcp.ts"), b = modified("src/site/content/blog/");
     expect(modified("src/site/content/features/mcp.ts", "src/site/content/blog/")).toBe([a, b].sort().pop());

@@ -43,6 +43,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     u("/blog", 0.6, `${C}/blog/`, `${APP}/blog/page.tsx`),
     ...blogPosts().map((p) => u(`/blog/${p.slug}`, 0.6, `${C}/blog/${p.slug}.md`)),
     u("/changelog", 0.5, `${C}/changelog.ts`, `${C}/releases.ts`),
+    u("/brand", 0.4, "src/site/brand/", `${APP}/brand/page.tsx`),
     u("/contact", 0.4, `${APP}/contact/page.tsx`),
     u("/security", 0.4, `${APP}/security/page.tsx`, `${C}/legal/security.md`),
     ...legalDocs().filter((d) => d.slug !== "security").map((d) => u(`/legal/${d.slug}`, 0.3, `${C}/legal/${d.slug}.md`)),
