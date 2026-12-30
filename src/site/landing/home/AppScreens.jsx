@@ -515,7 +515,7 @@ export function PhoneScreen() {
     <div ref={ref} className="as as-phone" role="img" aria-label="Taskeni on iPhone: Home with what's overdue, due today and coming up">
       <div className="as-phone-screen" aria-hidden="true">
         <div className="as-ph-status"><span>9:41</span><span className="as-island" /><span className="as-ph-icons"><i /><i /><i /></span></div>
-        <div className="as-ph-head"><span className="as-ws-mark">T</span>Home<span className="as-ph-keni"><Icon name="keni-ai" size={22} /></span></div>
+        <div className="as-ph-head"><span className="as-ws-mark">T</span>Taskeni Team<span className="as-ph-keni"><Icon name="keni-ai" size={22} /></span></div>
         <div className="as-ph-greet">Good morning, Dana</div>
         <div className="as-ph-sub">3 due today · 1 overdue</div>
         {PHONE.map(([g, items]) => (

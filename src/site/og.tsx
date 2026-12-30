@@ -1,18 +1,20 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-/* Social share card in the site's palette: cream ground, yellow panel, ink type. */
+/* Social share card in the site's palette: the real logo on the sage ground, ink type. */
 export const OG_SIZE = { width: 1200, height: 630 };
+
+/** The official full logo (1884 × 512) for share cards. Its embedded metadata is dropped only to keep the card light. */
+const svg = readFileSync(join(process.cwd(), "public/brand/taskeni-logo.svg"), "utf8").replace(/<metadata>[\s\S]*?<\/metadata>/, "");
+export const LOGO_SRC = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 
 export function ogImage(title: string, eyebrow = "Taskeni") {
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: "#EEF0EE", color: "#1E2120", fontFamily: "sans-serif" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ display: "flex", width: 56, height: 56, borderRadius: 14, background: "#1E2120", alignItems: "center", justifyContent: "center" }}>
-            <div style={{ display: "flex", width: 26, height: 26, borderRadius: 6, background: "#F7E6DE" }} />
-          </div>
-          <div style={{ fontSize: 36, fontWeight: 600, letterSpacing: -1 }}>Taskeni</div>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={LOGO_SRC} alt="" width={265} height={72} />
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ fontSize: 26, textTransform: "uppercase", letterSpacing: 4, color: "#4F5652" }}>{eyebrow}</div>
           <div style={{ fontSize: title.length > 60 ? 60 : 76, lineHeight: 1.05, letterSpacing: -2, maxWidth: 1000 }}>{title}</div>
