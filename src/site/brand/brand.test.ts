@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { groupArt } from "./artParse";
 import { BRAND_COLORS, CHART_COLORS, contrast, CONTRAST_PAIRS, ratioText, rgb, STATUS_COLORS, SUPPORT_COLORS, THEME_COLORS } from "./data";
-import { DURATION, LEGS, LETTERS, pose, STAIR } from "./logoMotion";
+import { DURATION, HOLD, inLoop, LEGS, LETTERS, pose, roundLength, STAIR } from "./logoMotion";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const skin = read("src/styles/skin.css");
@@ -77,11 +77,21 @@ describe("logo motion", () => {
   });
 });
 
+describe("looping", () => {
+  it("holds the finished logo, then fades it before the next round", () => {
+    for (const name of ["signature", "short"] as const) {
+      expect(inLoop(name, 300)).toEqual({ ms: 300, opacity: 1 });
+      expect(inLoop(name, DURATION[name] + HOLD[name])).toEqual({ ms: DURATION[name], opacity: 1 });
+      expect(inLoop(name, roundLength(name))).toEqual({ ms: DURATION[name], opacity: 0 });
+    }
+  });
+});
+
 describe("brand page files", () => {
   it("only points at files that exist", () => {
-    const src = ["src/app/(site)/site/brand/page.tsx", "src/site/brand/sections.tsx"].map(read).join("\n");
+    const src = ["src/app/(site)/site/brand/page.tsx", "src/site/brand/sections.tsx", "src/site/brand/Screens.tsx"].map(read).join("\n");
     const files = [...new Set([...src.matchAll(/["'](\/(?:brand|icons)\/[\w./-]+\.\w+)["']/g)].map((m) => m[1]))];
-    expect(files.length).toBeGreaterThan(8);
+    expect(files.length).toBeGreaterThan(7);
     for (const f of files) expect(existsSync(join(process.cwd(), "public", f)), f).toBe(true);
   });
 });

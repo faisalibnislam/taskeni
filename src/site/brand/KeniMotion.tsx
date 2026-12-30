@@ -1,51 +1,62 @@
 "use client";
 
-/* Keni AI's mark with the motion the app ships (src/styles/keni.css), started from buttons. */
+/*
+ * Keni AI's mark with the motion the app ships (src/styles/keni.css). It goes through its states by
+ * itself, one after another. Picking a state repeats that one.
+ */
 import { useEffect, useState } from "react";
 import { Icon as AppIcon } from "@/ds/icon/Icon.jsx";
 import { PlayerIcon } from "./PlayerIcon";
+import { useAutoplay } from "./useAutoplay";
 import "@/styles/keni.css";
 
+/** `round` is how long a state shows before it repeats or gives way: the app's own time plus a rest. */
 const STATES = [
-  { id: "hi", label: "Hello", ms: 1000, when: "The Keni AI panel opens. The squares wave once." },
-  { id: "idle", label: "Idle", ms: 0, when: "Keni AI is ready. The squares breathe in turn, 3.2 seconds a breath." },
-  { id: "think", label: "Thinking", ms: 0, when: "A request is running. The squares trade sizes every 0.4 seconds." },
-  { id: "ok", label: "Done", ms: 700, when: "The request worked. The squares hop and turn, and the stair flashes." },
-  { id: "no", label: "Couldn’t do it", ms: 500, when: "The request failed. The mark shakes its head." },
+  { id: "hi", label: "Hello", round: 2000, when: "The Keni AI panel opens. The squares wave once." },
+  { id: "idle", label: "Idle", round: 3800, when: "Keni AI is ready. The squares breathe in turn, 3.2 seconds a breath." },
+  { id: "think", label: "Thinking", round: 3600, when: "A request is running. The squares trade sizes every 0.4 seconds." },
+  { id: "ok", label: "Done", round: 1800, when: "The request worked. The squares hop and turn, and the stair flashes." },
+  { id: "no", label: "Couldn’t do it", round: 1600, when: "The request failed. The mark shakes its head." },
 ] as const;
-type State = (typeof STATES)[number];
 
 export function KeniMotion() {
-  const [picked, setPicked] = useState<State>(STATES[0]);
+  const { watch, playing, running, setPlaying } = useAutoplay();
+  const [at, setAt] = useState(0);
+  const [tour, setTour] = useState(true);
   const [run, setRun] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const state = STATES[at];
 
   useEffect(() => {
-    if (!playing || !picked.ms) return undefined;
-    const id = setTimeout(() => setPlaying(false), picked.ms);
+    if (!running) return undefined;
+    const id = setTimeout(() => {
+      if (tour) setAt((i) => (i + 1) % STATES.length);
+      setRun((n) => n + 1);
+    }, state.round);
     return () => clearTimeout(id);
-  }, [playing, picked, run]);
+  }, [running, run, state, tour]);
 
-  const start = (s: State) => { setPicked(s); setRun((n) => n + 1); setPlaying(true); };
-  const cls = playing && picked.id !== "think" ? (picked.id === "idle" ? " kn-idle" : ` kn-${picked.id}`) : "";
+  const pick = (i: number) => { setAt(i); setTour(false); setRun((n) => n + 1); setPlaying(true); };
+  const cls = running && state.id !== "think" ? (state.id === "idle" ? " kn-idle" : ` kn-${state.id}`) : "";
+  // Idle and Thinking repeat on their own; starting them again would make them stutter.
+  const steady = state.id === "idle" || state.id === "think";
   return (
-    <div className="bg-keni">
+    <div className="bg-keni" ref={watch}>
       <div className="bg-keni-stage">
-        <span key={run} className={`kn-live${cls}`} {...(playing && picked.id === "think" ? { "data-keni-think": "" } : {})}>
+        <span key={steady ? state.id : run} className={`kn-live${cls}`} {...(running && state.id === "think" ? { "data-keni-think": "" } : {})}>
           <AppIcon name="keni-ai" size={136} title="Keni AI mark" />
         </span>
       </div>
       <div className="bg-keni-side">
         <div className="bg-keni-states" role="group" aria-label="Keni AI mark states">
-          {STATES.map((s) => (
-            <button key={s.id} type="button" className="bg-seg" aria-pressed={picked.id === s.id} onClick={() => start(s)}>{s.label}</button>
-          ))}
+          {STATES.map((s, i) => <button key={s.id} type="button" className="bg-seg" aria-pressed={at === i} onClick={() => pick(i)}>{s.label}</button>)}
         </div>
-        <p className="bg-keni-when" aria-live="polite">{picked.when}</p>
+        {/* Every line holds the space, so nothing moves as the states change. */}
+        <div className="bg-keni-when">{STATES.map((s, i) => <p key={s.id} data-on={at === i ? "" : undefined}>{s.when}</p>)}</div>
         <div className="bg-player" role="group" aria-label="Keni AI mark controls">
-          <button type="button" className="tl-btn tl-btn-ink bg-play" onClick={() => (playing ? setPlaying(false) : start(picked))}>
-            <PlayerIcon name={playing ? "stop" : "play"} />{playing ? "Stop" : "Play"}
+          <button type="button" className="tl-btn tl-btn-ink bg-play" onClick={() => setPlaying(!playing)}>
+            <PlayerIcon name={playing ? "pause" : "play"} />{playing ? "Pause" : "Play"}
           </button>
+          {tour ? null : <button type="button" className="tl-btn tl-btn-soft" onClick={() => { setTour(true); setPlaying(true); }}>Play all states</button>}
         </div>
         <p className="bg-reduced">Your device asks for less motion, so this mark stays still, as it does in the app.</p>
       </div>

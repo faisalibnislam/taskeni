@@ -83,9 +83,8 @@
 
 .bg-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 32px 16px; }
 .bg-place { display: flex; justify-content: center; height: 120px; margin-bottom: 12px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--tl-line); }
-.bg-place img { flex: 0 0 360px; width: 360px; max-width: none; height: 120px; }
-/* The sidebar's logo is at its left edge, so its crop is held there. */
-.bg-place:has(img[src*="sidebar"]) { justify-content: flex-start; }
+/* The sidebar's logo is at its left edge, and an email's too, so those are held there. */
+.bg-place[data-place^="sidebar"], .bg-place[data-place="email"] { justify-content: flex-start; }
 .bg-places p, .bg-icons-row p { padding-top: 2px; font: 400 14px/1.5 var(--font-core); color: var(--tl-ink-2); text-wrap: pretty; }
 .bg-icons-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 16px; }
 .bg-icon-box { display: flex; align-items: center; justify-content: center; height: 160px; margin-bottom: 12px; border-radius: 6px; background: var(--tl-soft); }
@@ -168,7 +167,7 @@
 .bg-shadows code { font: 400 13px/1.45 var(--font-core); color: var(--tl-ink-2); }
 .bg-crops { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .bg-crops > div { height: clamp(220px, 27vw, 380px); padding: clamp(20px, 3vw, 40px) 0 0 clamp(20px, 3vw, 40px); border-radius: var(--tl-r); overflow: hidden; }
-.bg-crops img { display: block; width: 150%; max-width: none; height: auto; border-radius: 6px 0 0 0; }
+.bg-crops .bs-fit { width: 150%; border-radius: 6px 0 0 0; }
 .bg-people { display: flex; } .bg-people img { width: 56px; height: 56px; border: 2px solid #FFFFFF; border-radius: 50%; object-fit: cover; } .bg-people img + img { margin-left: -10px; }
 
 /* ───────── motion ───────── */
@@ -190,7 +189,8 @@
 .bg-keni { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; }
 .bg-keni-stage { display: flex; align-items: center; justify-content: center; min-height: 300px; border-radius: var(--tl-r); background: var(--tl-soft); } .bg-keni-stage svg { overflow: visible; }
 .bg-keni-side { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 20px; padding: 24px clamp(0px, 2vw, 24px); }
-.bg-keni-when { min-height: 3em; max-width: 44ch; font: 400 17px/1.5 var(--font-core); color: var(--tl-ink-2); }
+.bg-keni-when > p { grid-area: 1 / 1; visibility: hidden; } .bg-keni-when > p[data-on] { visibility: visible; }
+.bg-keni-when { display: grid; max-width: 44ch; font: 400 17px/1.5 var(--font-core); color: var(--tl-ink-2); }
 .bg-reduced { display: none; font: 400 14px/1.5 var(--font-core); color: var(--tl-ink-2); }
 
 /* ───────── applications ───────── */
@@ -200,9 +200,7 @@
 .bg-apps figcaption { position: sticky; top: 92px; }
 .bg-app-art { padding: clamp(14px, 3vw, 40px); border-radius: var(--tl-r); }
 .bg-app-pic { position: relative; }
-.bg-app-pic img { display: block; width: 100%; height: auto; border-radius: 6px; }
 .bg-apps [data-shape="phone"] .bg-app-pic { width: min(100%, 300px); margin: 0 auto; }
-.bg-apps [data-shape="phone"] .bg-app-pic img { border-radius: 8px; }
 .bg-apps [data-shape="email"] .bg-app-pic { width: min(100%, 480px); margin: 0 auto; }
 .bg-pin { position: absolute; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: #B35A3E; box-shadow: 0 0 0 2px #FFFFFF; color: #FFFFFF; font: 500 13px/1 var(--font-core); }
 .bg-pins { counter-reset: pin; padding-top: 16px !important; }

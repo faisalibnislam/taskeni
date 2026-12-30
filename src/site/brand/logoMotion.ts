@@ -29,6 +29,17 @@ export const DURATION: Record<RevealName, number> = { signature: 1900, short: 60
 export const LETTER_DROP = 304;
 export const LETTERS = 7;
 
+/** Between rounds of a loop the finished logo holds, then fades so the next round doesn't start with a cut. */
+export const HOLD: Record<RevealName, number> = { signature: 1800, short: 1100 };
+export const FADE = 240;
+export const roundLength = (name: RevealName) => DURATION[name] + HOLD[name] + FADE;
+
+/** Where a looping reveal is `clock` ms into a round: the reveal's own time, and how visible the logo is. */
+export function inLoop(name: RevealName, clock: number) {
+  const fading = clock - DURATION[name] - HOLD[name];
+  return { ms: Math.min(clock, DURATION[name]), opacity: fading > 0 ? Math.max(0, 1 - fading / FADE) : 1 };
+}
+
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const inOut = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
 /** Fast out, soft landing, no overshoot: the same character as the site's cubic-bezier(.16, 1, .3, 1). */

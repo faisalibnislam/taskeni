@@ -1,7 +1,7 @@
 /*
  * The sections of /brand. Facts come from the live site and app: sizes were measured in the browser,
- * colors are checked against the stylesheets by brand.test.ts, and screenshots (public/brand/guide)
- * show the app's sample data. Copy follows docs/site-brief.md.
+ * colors are checked against the stylesheets by brand.test.ts, and every screen is coded HTML with the
+ * app's sample data (Screens.tsx). Copy follows docs/site-brief.md.
  */
 import type { CSSProperties, ReactNode } from "react";
 import { BOARD_COLORS } from "@/shared/boardColors";
@@ -12,6 +12,7 @@ import { BRAND_COLORS, CHART_COLORS, CONTRAST_PAIRS, ratioText, rgb, SUPPORT_COL
 import { KeniMotion } from "./KeniMotion";
 import { ShortPlayer, SignaturePlayer } from "./LogoReveal";
 import { Measured } from "./Measured";
+import { BoardShot, DashboardShot, EmailShot, HomePageShot, KeniShot, LogoPlace, PhonePageShot, SignInShot } from "./Screens";
 import { ThemePanel } from "./ThemePanel";
 
 /* ───────── pieces ───────── */
@@ -136,14 +137,14 @@ const VERSIONS = [
 ];
 
 const PLACES = [
-  { src: "/brand/guide/logo-header.webp", name: "Website header", text: "Mark at 26 px, a 9 px gap, then the name typed in Geist Medium at 20 px." },
-  { src: "/brand/guide/logo-phone.webp", name: "Website header on a phone", text: "Mark alone at 26 px, centered in a bar 56 px high." },
-  { src: "/brand/guide/logo-sidebar.webp", name: "App sidebar", text: "Mark at 26 px, a 9 px gap, then the name in Geist Medium at 19 px." },
-  { src: "/brand/guide/logo-sidebar-dark.webp", name: "App sidebar, dark theme", text: "The mark keeps its colors. The typed name turns light." },
-  { src: "/brand/guide/logo-signin.webp", name: "Sign-in", text: "Mark at 32 px, a 6 px gap, wordmark 81 by 19 px." },
-  { src: "/brand/guide/logo-signin-dark.webp", name: "Sign-in, dark theme", text: "The wordmark takes the light text color, #EEF2EF. The mark stays the same." },
-  { src: "/brand/guide/logo-email.webp", name: "Email header", text: "Full logo at 110 by 30 px, on white above a yellow line." },
-];
+  { place: "header", name: "Website header", text: "Mark at 26 px, a 9 px gap, then the name typed in Geist Medium at 20 px." },
+  { place: "phone", name: "Website header on a phone", text: "Mark alone at 26 px, centered in a bar 56 px high." },
+  { place: "sidebar", name: "App sidebar", text: "Mark at 26 px, a 9 px gap, then the name in Geist Medium at 19 px." },
+  { place: "sidebar-dark", name: "App sidebar, dark theme", text: "The mark keeps its colors. The typed name turns light." },
+  { place: "signin", name: "Sign-in", text: "Mark at 32 px, a 6 px gap, wordmark 81 by 19 px." },
+  { place: "signin-dark", name: "Sign-in, dark theme", text: "The wordmark takes the light text color, #EEF2EF. The mark stays the same." },
+  { place: "email", name: "Email header", text: "Full logo at 110 by 30 px, on white above a yellow line." },
+] as const;
 
 /** A dimension line with its letter. */
 function Dim({ x1, y1, x2, y2, label, lx, ly, size, tick }: { x1: number; y1: number; x2: number; y2: number; label: string; lx: number; ly: number; size: number; tick: number }) {
@@ -243,11 +244,11 @@ export function Logo() {
         ]} />
       </Part>
 
-      <Part title="At real size" note="Cut from the live site, app and email, shown at the size people see them.">
+      <Part title="At real size" note="Corners of the website, the app and an email, drawn in HTML at the size people see them.">
         <ul className="bg-places">
           {PLACES.map((p) => (
-            <li key={p.src}>
-              <div className="bg-place"><Img src={p.src} alt={`${p.name}, at real size`} w={360} h={120} /></div>
+            <li key={p.place}>
+              <div className="bg-place" data-place={p.place} role="img" aria-label={`${p.name}, at real size`}><LogoPlace place={p.place} /></div>
               <h4 className="bg-h4">{p.name}</h4>
               <p>{p.text}</p>
             </li>
@@ -432,14 +433,14 @@ export function VisualLanguage() {
         </ul>
       </Part>
 
-      <Part title="Product screens" note="The website’s main images are real Taskeni screens filled with sample work. They sit on a flat panel and run off its edge, so the crop keeps the interface readable.">
+      <Part title="Product screens" note="The website’s main images are Taskeni’s own screens, coded in HTML and filled with sample work, so they stay sharp at any size. They sit on a flat panel and run off its edge, so the crop keeps the interface readable.">
         <div className="bg-crops">
-          <div style={{ background: "#FBF3BF" }}><Img src="/brand/guide/board.webp" alt="A Taskeni board cropped by a soft yellow panel" w={1920} h={1200} /></div>
-          <div style={{ background: "#1E2120" }}><Img src="/brand/guide/dashboard.webp" alt="Taskeni’s Home screen cropped by an ink panel" w={1920} h={1200} /></div>
+          <div style={{ background: "#FBF3BF" }}><BoardShot /></div>
+          <div style={{ background: "#1E2120" }}><DashboardShot /></div>
         </div>
       </Part>
 
-      <Part title="People" note="Photos appear only as small headshots beside work, cropped to a circle. In screenshots they are stock photos with made-up names.">
+      <Part title="People" note="Photos appear only as small headshots beside work, cropped to a circle. In examples like these they are stock photos with made-up names.">
         <div className="bg-people">
           {["dana", "priya", "marco", "amara", "jun"].map((p) => <Img key={p} src={`/brand/people/${p}.jpg`} alt="" w={56} h={56} />)}
         </div>
@@ -457,7 +458,7 @@ export function Motion() {
         <SignaturePlayer art={LOGO_ART} />
         <Facts rows={[
           ["Use it for", "The start of a video, a launch page or the opening slide of a talk."],
-          ["Length", "1.9 seconds, played once."],
+          ["Length", "1.9 seconds. It repeats here so you can study it."],
           ["Status", "New, made for this guide. The product doesn’t use it yet."],
         ]} />
       </Part>
@@ -465,7 +466,7 @@ export function Motion() {
         <ShortPlayer art={LOGO_ART} />
         <Facts rows={[
           ["Use it for", "Small places, such as the corner of a screen recording or the end of a short clip."],
-          ["Length", "0.6 seconds, played once."],
+          ["Length", "0.6 seconds. It repeats here too."],
           ["Status", "New, made for this guide. The product doesn’t use it yet."],
         ]} />
       </Part>
@@ -489,54 +490,54 @@ export function Motion() {
 /* ───────── applications ───────── */
 
 type Pin = { x: number; y: number; text: string };
-type App = { name: string; where: string; src: string; w: number; h: number; alt: string; fill: string; shape?: "phone" | "email"; pins: Pin[] };
+type App = { name: string; where: string; screen: ReactNode; fill: string; shape?: "phone" | "email"; pins: Pin[] };
 
 const APPS: App[] = [
-  { name: "Home page", where: "Website, desktop", src: "/brand/guide/home.webp", w: 1920, h: 1200, fill: "#EEF0EE", alt: "Taskeni’s home page: a dark panel with the headline, a phone and a board", pins: [
+  { name: "Home page", where: "Website, desktop", screen: <HomePageShot />, fill: "#EEF0EE", pins: [
     { x: 83, y: 3.7, text: "Yellow marks the one button that starts a sign-up." },
     { x: 47, y: 84, text: "The headline is Geist Light at 72 px, white on Ink, over two lines." },
     { x: 71.5, y: 62, text: "A real board fills the panel and runs off its edge." },
   ] },
-  { name: "Home page on a phone", where: "Website, 390 px wide", src: "/brand/guide/phone.webp", w: 860, h: 1861, fill: "#FBF3BF", shape: "phone", alt: "Taskeni’s home page on a phone", pins: [
-    { x: 62, y: 4.6, text: "The mark stands alone when there’s no room for the name." },
-    { x: 90, y: 69, text: "The same headline at 40 px, still over two lines." },
+  { name: "Home page on a phone", where: "Website, 390 px wide", screen: <PhonePageShot />, fill: "#FBF3BF", shape: "phone", pins: [
+    { x: 62, y: 5.2, text: "The mark stands alone when there’s no room for the name." },
+    { x: 90, y: 74, text: "The same headline at 40 px, still over two lines." },
   ] },
-  { name: "A board", where: "App, light theme", src: "/brand/guide/board.webp", w: 1920, h: 1200, fill: "#F7E6DE", alt: "A content calendar board in Taskeni", pins: [
+  { name: "A board", where: "App, light theme", screen: <BoardShot />, fill: "#F7E6DE", pins: [
     { x: 18.6, y: 58.3, text: "Ink fills the page you’re on." },
     { x: 55.5, y: 37.4, text: "Color belongs to labels, dates and board tiles. Surfaces stay sage and white." },
     { x: 67.5, y: 4.3, text: "Taskeni yellow is kept for the logo and Keni AI, so both are easy to find." },
   ] },
-  { name: "The same board in the dark", where: "App, dark theme", src: "/brand/guide/dark.webp", w: 1920, h: 1200, fill: "#1E2120", alt: "The same board in Taskeni’s dark theme", pins: [
+  { name: "The same board in the dark", where: "App, dark theme", screen: <BoardShot theme="dark" />, fill: "#1E2120", pins: [
     { x: 13.4, y: 4.9, text: "The mark and the yellow button don’t change." },
     { x: 93.6, y: 8.4, text: "The main button turns from Ink to near-white." },
     { x: 55.5, y: 37.4, text: "Labels become deep tints with light text." },
   ] },
-  { name: "Keni AI", where: "App, assistant panel", src: "/brand/guide/keni.webp", w: 1920, h: 1200, fill: "#DCEDEF", alt: "The Keni AI panel open beside a board", pins: [
+  { name: "Keni AI", where: "App, assistant panel", screen: <KeniShot />, fill: "#DCEDEF", pins: [
     { x: 78, y: 32.2, text: "Keni AI’s mark leads its own panel." },
     { x: 97.2, y: 38, text: "The first message says what it can do, and that nothing changes until you click Apply." },
   ] },
-  { name: "Sign-in", where: "App, light theme", src: "/brand/guide/signin.webp", w: 1440, h: 1400, fill: "#EEF0EE", alt: "Taskeni’s sign-in page", pins: [
+  { name: "Sign-in", where: "App, light theme", screen: <SignInShot />, fill: "#EEF0EE", pins: [
     { x: 62, y: 7, text: "Mark and wordmark together introduce the product before the form." },
     { x: 54.5, y: 19.6, text: "The title is Geist Light, like every page title." },
     { x: 78.4, y: 81.2, text: "One Ink button finishes the job." },
   ] },
-  { name: "Email", where: "Daily digest", src: "/brand/guide/email.webp", w: 1140, h: 1500, fill: "#E3E7E4", shape: "email", alt: "A Taskeni daily digest email", pins: [
-    { x: 38, y: 7.3, text: "The full logo sits on white above a yellow line." },
-    { x: 60, y: 17.5, text: "Text is in the reader’s system font." },
-    { x: 38, y: 71, text: "One Ink button opens the app." },
+  { name: "Email", where: "Daily digest", screen: <EmailShot />, fill: "#E3E7E4", shape: "email", pins: [
+    { x: 35.8, y: 8, text: "The full logo sits on white above a yellow line." },
+    { x: 61.9, y: 19.3, text: "Text is in the reader’s system font." },
+    { x: 40, y: 72.6, text: "One Ink button opens the app." },
   ] },
 ];
 
 export function Applications() {
   return (
-    <Block id="applications" title="Applications" intro="How the pieces work together in things people already see. Every example is real and shows sample data.">
+    <Block id="applications" title="Applications" intro="How the pieces work together in things people already see. Each one is coded in HTML from the real screen, with sample data.">
       <ol className="bg-apps">
         {APPS.map((a) => (
           <li key={a.name} data-shape={a.shape}>
             <figure>
               <div className="bg-app-art" style={{ background: a.fill }}>
                 <div className="bg-app-pic">
-                  <Img src={a.src} alt={a.alt} w={a.w} h={a.h} />
+                  {a.screen}
                   {a.pins.map((p, i) => <span key={i} className="bg-pin" style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden="true">{i + 1}</span>)}
                 </div>
               </div>
