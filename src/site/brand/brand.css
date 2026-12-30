@@ -5,12 +5,12 @@
  */
 
 /* ───────── opening panel: the logo, then the words, laid out like the home page's hero ───────── */
-.bg-hero { display: flex; flex-direction: column; justify-content: space-between; gap: 56px; box-sizing: border-box; min-height: min(calc(100svh - 82px), 780px); padding: clamp(20px, 3vw, 40px); border-radius: var(--tl-r); background: var(--tl-soft); }
-.bg-hero-art { position: relative; padding-top: clamp(56px, 10vh, 112px); } .bg-hero-touch { width: min(100%, 74vw, 1120px); touch-action: pan-y; cursor: default; } .bg-hero-touch > svg { display: block; width: 100%; height: auto; overflow: visible; } .bg-hero-touch > svg > g { transition: transform 300ms cubic-bezier(.2, .8, .3, 1); } .bg-hero-touch foreignObject { overflow: visible; } .bg-hero-touch foreignObject svg { display: block; }
+.bg-hero { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; box-sizing: border-box; min-height: min(calc(65svh - 53px), 507px); padding: clamp(20px, 3vw, 40px); border-radius: var(--tl-r); background: var(--tl-soft); }
+.bg-hero-art { position: relative; padding-top: clamp(24px, 4.4vh, 40px); } .bg-hero-touch { width: min(100%, 74vw, 1030px, max(480px, 180svh - 550px)); touch-action: pan-y; cursor: default; } .bg-hero-touch > svg { display: block; width: 100%; height: auto; overflow: visible; } .bg-hero-touch > svg > g { transition: transform 300ms cubic-bezier(.2, .8, .3, 1); } .bg-hero-touch foreignObject { overflow: visible; } .bg-hero-touch foreignObject svg { display: block; }
 .bg-hero-pause { position: absolute; right: 0; top: 0; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 6px; background: rgba(30, 33, 32, .06); color: var(--tl-ink); cursor: pointer; } .bg-hero-pause:hover { background: rgba(30, 33, 32, .12); }
 .bg-hero-copy { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
-.bg-hero-copy h1 { margin: 0; max-width: 9ch; }
-.bg-hero-copy p { margin: 0; max-width: 300px; font: 400 16px/1.45 var(--font-core); color: var(--tl-ink-2); }
+.bg-hero-copy h1 { margin: 0; }
+.bg-hero-copy p { flex: 0 1 300px; margin: 0; max-width: 300px; font: 400 16px/1.45 var(--font-core); color: var(--tl-ink-2); }
 
 /* ───────── frame: section list beside the content ───────── */
 .bg-layout { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); width: 100%; max-width: 1360px; margin: 0 auto; box-sizing: border-box; padding: 0 clamp(0px, 1.7vw, 24px); }
@@ -245,9 +245,9 @@
 /* Any touch screen, tablets included. */
 @media (pointer: coarse) { .bg-copy, .bg-seg, .bg-dl, .bg-link, .bg-player .tl-btn, .bg-end .tl-btn { min-height: 44px; } }
 @media (max-width: 640px) {
-  .bg-hero { min-height: calc(100svh - 104px); padding: 20px; gap: 32px; }
-  .bg-hero-touch { width: 100%; } .bg-hero-art { padding-top: 84px; }
-  .bg-hero-copy { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .bg-hero { min-height: calc(65svh - 68px); padding: 20px; gap: 24px; }
+  .bg-hero-touch { width: 100%; } .bg-hero-art { padding-top: 56px; }
+  .bg-hero-copy { flex-direction: column; align-items: flex-start; gap: 12px; } .bg-hero-copy p { flex: none; }
   .bg-body { padding: 0 4px; }
   .bg-open { min-height: 172px; margin-bottom: 12px; padding: 16px; } .bg-h2 { font-size: clamp(46px, 15.4vw, 66px); } .bg-open .bg-intro { font-size: 20px; padding: 0; }
   .bg-tester { grid-template-columns: minmax(0, 1fr); gap: 8px; } .bg-tester-stage { min-height: 270px; } .bg-tester-side { gap: 16px; padding: 16px; } .bg-pick-row button { width: 44px; height: 44px; } .bg-presets button { height: 48px; }
