@@ -321,7 +321,7 @@ function PreferencesPage({ v }) {
           <div style={{ width: '100%' }}><DS.Select style={FULL} value={s.densityValue} options={s.densityOptions} onChange={s.onDensity} /></div>
         </Row>
         <Row label="Start with the sidebar collapsed">
-          <DS.Switch checked={s.railValue} onChange={s.onRail} />
+          <DS.Switch ariaLabel="Start with the sidebar collapsed" checked={s.railValue} onChange={s.onRail} />
         </Row>
       </Section>
     </Stack>
@@ -335,7 +335,7 @@ function NotificationsPage({ v }) {
       <Section id="set-inapp" title="In Taskeni">
         {(s.prefs || []).map((p, i) => (
           <Row key={p.label} first={i === 0} label={p.label} help={p.description}>
-            <DS.Switch checked={p.on} onChange={p.onChange} />
+            <DS.Switch ariaLabel={p.label} checked={p.on} onChange={p.onChange} />
           </Row>
         ))}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', paddingTop: '16px', borderTop: '1px solid var(--border-subtle)' }}>

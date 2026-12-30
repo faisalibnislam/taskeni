@@ -383,7 +383,20 @@ struct BoardTests {
 
     @Test func aCopiedBoardAndAnExportComeBackWhole() async throws {
         let e = await engine(), n = Engine.boardTasks(e.state, demo).count
+        let timed = try #require(Engine.boardTasks(e.state, demo).first).id
+        e.edit { s in
+            s.tasks[timed]?["timeLogs"] = .array([["id": "tl1", "userId": "u1", "minutes": 30, "at": 1]])
+            s.tasks[timed]?["timer"] = ["userId": "u1", "startedAt": 1]
+        }
         let copy = e.duplicateBoard(demo, withTasks: true)
+        // Hours stay on the original, so they aren't counted twice.
+        #expect(e.state.tasks[timed]?.docs("timeLogs").count == 1)
+        #expect(Engine.boardTasks(e.state, copy).allSatisfy { $0.docs("timeLogs").isEmpty && ($0["timer"] ?? .null) == .null })
+        let before = Set(e.state.tasks.keys)
+        e.workDuplicate(timed, toasts: Toasts())
+        let made = try #require(e.state.tasks.values.first { !before.contains($0.id) })
+        #expect(made.docs("timeLogs").isEmpty && (made["timer"] ?? .null) == .null)
+        e.edit { $0.tasks[made.id] = nil }
         #expect(e.state.boards[copy]?.string("name") == "Content calendar (copy)")
         #expect(Engine.boardTasks(e.state, copy).count == n)
         let file = BoardTaskeniFile.export(e.state, board: demo)

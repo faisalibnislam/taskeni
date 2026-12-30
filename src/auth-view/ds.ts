@@ -13,6 +13,7 @@ export const DS = RawDS as unknown as {
   Icon: Loose;
   Input: Loose;
   ProgressBar: Loose;
+  Select: Loose;
   Spinner: Loose;
   Textarea: Loose;
   fieldShellStyle: (o: { size?: "md" | "lg"; focused?: boolean; invalid?: boolean; disabled?: boolean; hover?: boolean }) => CSSProperties;

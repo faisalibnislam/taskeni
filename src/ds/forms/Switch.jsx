@@ -7,6 +7,7 @@ export function Switch({
   description,
   size = 'md',
   disabled = false,
+  ariaLabel,
   onChange,
   style = {},
 }) {
@@ -20,6 +21,7 @@ export function Switch({
       <input
         type="checkbox"
         role="switch"
+        aria-label={ariaLabel}
         checked={on}
         disabled={disabled}
         onChange={(e) => { setInternal(e.target.checked); if (onChange) onChange(e); }}

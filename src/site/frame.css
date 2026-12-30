@@ -85,7 +85,7 @@
 .tl-foot-l > p { margin-top: 10px !important; color: var(--tl-ink-2); font: 400 15px/1.5 var(--font-core); }
 .tl-foot-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .tl-foot-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
-.tl-foot-h { margin-bottom: 14px !important; font: 400 13px/1 var(--font-core); color: var(--tl-ink-3); }
+.tl-foot-h { margin-bottom: 14px !important; font: 400 13px/1 var(--font-core); color: var(--tl-ink-2); }
 .tl-foot-cols li a { display: block; padding: 5px 0; font: 400 15px/1.3 var(--font-core); }
 .tl-foot-cols li a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .tl-foot-word { display: block; width: min(100%, 880px); margin: clamp(48px, 6vw, 96px) 0 32px; }

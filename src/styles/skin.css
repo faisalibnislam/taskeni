@@ -135,12 +135,21 @@
     @keyframes tk-slot { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
     .tkdemonote { display: none; }
     @media (min-width: 1180px) { .tkdemonote { display: inline; } }
-    @media (max-width: 599px) { .tkpage { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); } .tkboard { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } }
+    @media (max-width: 599px) { .tkpage { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); } .tkboard, .tk-tabroom { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; } .tkboard { min-height: 416px !important; } }
     :root[data-size="compact"] .tkpage { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
-    :root[data-size="compact"] .tkboard { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+    :root[data-size="compact"] :is(.tkboard, .tk-tabroom) { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
+    /* The room for the tab bar comes on top of the 320px of cards a board always keeps. */
+    :root[data-size="compact"] .tkboard { min-height: 416px !important; }
+    /* The top bar and the phone's tab bar float over the page, so whatever is scrolled into view (the
+       keyboard's next control, the next task with J and K, a new-task box) stops clear of them. */
+    .tk-shell main > .tkscroll { scroll-padding: 80px 0 16px; }
+    @media (max-width: 599px) { .tk-shell main > .tkscroll { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
+    :root[data-size="compact"] .tk-shell main > .tkscroll { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 
 /* Page and board titles: wrap long words instead of overflowing narrow screens. */
 h1, [title="Rename board"] { overflow-wrap: anywhere; }
+/* Cards and the open task: a pasted link breaks onto the next line instead of being cut off. */
+[data-card] article, .tk-task-body { overflow-wrap: break-word; }
 
 /* ================= Dark Sage =================
    Not an inversion: green-grey near-black grounds (#121514 page, #1A1E1C cards, #0E100F wells),

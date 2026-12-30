@@ -461,6 +461,22 @@ export default defineSchema({
     // snoozedBy is set by the service layer; the wake-up job (jobs.wakeSnoozed) clears both.
     snoozedUntil: v.optional(v.union(v.string(), v.null())),
     snoozedBy: v.optional(v.union(v.string(), v.null())),
+    // "Needs client approval" (src/shared/approval.ts). The service sets ids and times and allows only
+    // the steps in convex/lib/approval.ts.
+    clientApproval: v.optional(
+      v.union(
+        v.null(),
+        v.object({
+          id: v.string(),
+          state: v.union(v.literal("waiting"), v.literal("approved"), v.literal("changes_requested")),
+          message: v.string(),
+          requestedBy: v.string(),
+          requestedAt: v.number(),
+          answeredAt: v.optional(v.number()),
+          answeredBy: v.optional(v.string()),
+        }),
+      ),
+    ),
   })
     .index("by_cid", ["cid"])
     .index("by_ws", ["wsId"])
@@ -470,6 +486,7 @@ export default defineSchema({
     .index("by_board_and_listId_and_order", ["boardId", "listId", "order"])
     .index("by_series", ["seriesId"])
     .index("by_ws_and_key", ["wsId", "key"])
+    .index("by_wsId_and_clientApproval_state", ["wsId", "clientApproval.state"])
     .index("by_deleted", ["deletedAt"])
     .searchIndex("search_title", { searchField: "title", filterFields: ["wsId"] })
     .searchIndex("search_description", { searchField: "description", filterFields: ["wsId"] }),
@@ -580,12 +597,12 @@ export default defineSchema({
     .index("by_hash", ["hash"])
     .index("by_user", ["userId"]),
 
-  /* Client keys of tasks created through the REST API (iOS/Mac apps, scripts), so a create retried
+  /* Client keys of tasks (and boards, keyed "board <key>") created through the REST API (iOS/Mac apps, scripts), so a create retried
      after a lost response returns the task it already made instead of a second one. Kept 7 days. */
   createKeys: defineTable({
     userId: v.id("users"),
     key: v.string(),
-    taskId: v.string(), // the task's cid
+    taskId: v.string(), // the cid of the task or board
     at: v.number(),
   })
     .index("by_userId_and_key", ["userId", "key"])
@@ -601,6 +618,28 @@ export default defineSchema({
     .index("by_userId_and_batchId", ["userId", "batchId"])
     .index("by_at", ["at"]),
 
+  /* A service's "Connect, Allow" request while the person decides (convex/connectApps.ts): the parts the
+     OAuth component keeps to itself. Nothing secret: the challenge is a hash. Minutes, then pruned. */
+  connectRequests: defineTable({
+    requestId: v.string(),
+    codeChallenge: v.string(),
+    state: v.optional(v.string()),
+    decided: v.optional(v.union(v.literal("approved"), v.literal("denied"))),
+    expiresAt: v.number(),
+  })
+    .index("by_requestId", ["requestId"])
+    .index("by_expiresAt", ["expiresAt"]),
+
+  /* Another service's own id for a board (POST /api/v1/boards `reference`), e.g. a client's id there.
+     Kept off the board, which every app and guest reads. One per board; several boards may share one. */
+  boardReferences: defineTable({
+    wsId: v.string(),
+    boardId: v.string(),
+    reference: v.string(),
+  })
+    .index("by_boardId", ["boardId"])
+    .index("by_wsId_and_reference", ["wsId", "reference"]),
+
   /* Outgoing webhooks per workspace, signed with HMAC-SHA256. */
   webhooks: defineTable({
     wsId: v.string(),
@@ -610,7 +649,27 @@ export default defineSchema({
     active: v.boolean(),
     createdBy: v.string(),
     createdAt: v.number(),
-  }).index("by_ws", ["wsId"]),
+    // Set when an API token registered it (POST /api/v1/webhooks): it goes when the token does, and
+    // hears only about boards the token's person can see (convex/lib/webhookAccess.ts).
+    tokenId: v.optional(v.id("apiTokens")),
+    // Or when a connected app did ("Connect, Allow", convex/connectApps.ts): its grant in the MCP component.
+    grantId: v.optional(v.string()),
+  })
+    .index("by_ws", ["wsId"])
+    .index("by_tokenId", ["tokenId"])
+    .index("by_grantId", ["grantId"]),
+
+  /* A number per task that only goes up, so receivers of webhooks can drop a late one
+     (convex/lib/timeEntries.ts). Kept off the task: the apps never see it. timeN is the number of
+     the last change to the task's time entries; missing when they haven't changed. */
+  taskVersions: defineTable({
+    wsId: v.string(),
+    taskId: v.string(),
+    n: v.number(),
+    timeN: v.optional(v.number()),
+  })
+    .index("by_taskId", ["taskId"])
+    .index("by_wsId_and_timeN", ["wsId", "timeN"]),
 
   webhookDeliveries: defineTable({
     wsId: v.string(),

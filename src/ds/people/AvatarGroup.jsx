@@ -11,7 +11,8 @@ export function AvatarGroup({ members = [], size = 'md', max = 4, overlap = 7, s
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', ...style }}>
       {shown.map((m, i) => (
-        <Avatar key={m.name + i} {...m} size={size} ring style={{ marginLeft: i === 0 ? 0 : -overlap, zIndex: shown.length - i }} />
+        // Only what draws the face: a member also carries `id` and `role` (a job title), which aren't HTML attributes here.
+        <Avatar key={m.name + i} name={m.name} src={m.src} color={m.color} icon={m.icon} presence={m.presence} size={size} ring style={{ marginLeft: i === 0 ? 0 : -overlap, zIndex: shown.length - i }} />
       ))}
       {rest > 0 ? (
         <span style={{

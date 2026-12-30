@@ -849,7 +849,7 @@ function TeamInsightsCard({ v }) {
 
         <InsightTile title="Velocity" note="Completed per week" noteIcon="chart-column">
           <Headline value={thisWeek} caption={'this week · ' + (diff > 0 ? diff + ' above' : diff < 0 ? -diff + ' below' : 'level with') + ' the 8-week average'} />
-          <div role="img" aria-label={'Completed per week: ' + weeks.map((w) => w.done.length).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 92, marginTop: 12 }}>
+          <div role="group" aria-label={'Completed per week: ' + weeks.map((w) => w.done.length).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 92, marginTop: 12 }}>
             {weeks.map((w, i) => (
               <button className="tk-tile" key={i} type="button" disabled={!w.done.length} onClick={() => show('Completed in the week of ' + w.label, w.done)} title={w.done.length + ' completed, week of ' + w.label}
                 style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', cursor: w.done.length ? 'pointer' : 'default' }}>
@@ -1093,7 +1093,7 @@ function DeepDiveCard({ v }) {
       <div style={{ display: 'grid', gap: 16, marginTop: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gridAutoRows: '1fr' }}>
 
         <InsightTile title="Throughput by person" note="Weekly" noteIcon="users">
-          <div role="img" aria-label="Completed per week by person" style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 120, marginTop: 4 }}>
+          <div role="group" aria-label="Completed per week by person" style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 120, marginTop: 4 }}>
             {cols.map((c, i) => (
               <span key={i} title={c.n + ' completed, week of ' + c.w.label + (c.n ? ': ' + c.seg.filter((x) => x.tasks.length).map((x) => x.s.name + ' ' + x.tasks.length).join(', ') : '')}
                 style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'stretch', gap: 2 }}>
@@ -1283,7 +1283,7 @@ function SignalsCard({ v }) {
         </InsightTile>
         <InsightTile title="When work gets done" note="Last 8 weeks" noteIcon="calendar">
           <Headline value={busiest || '—'} caption={sg.totalDone ? 'busiest day · ' + weekend + '% done on weekends · ' + sg.totalDone.toLocaleString() + ' completed' : 'nothing completed in 8 weeks'} />
-          <div role="img" aria-label={'Completed by weekday: ' + WEEKDAYS.map((d, i) => d + ' ' + sg.days[i]).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flex: 1, minHeight: 110, marginTop: 12 }}>
+          <div role="group" aria-label={'Completed by weekday: ' + WEEKDAYS.map((d, i) => d + ' ' + sg.days[i]).join(', ')} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flex: 1, minHeight: 110, marginTop: 12 }}>
             {sg.days.map((n, i) => (
               <button className="tk-tile" key={i} type="button" disabled={!n} onClick={() => show('Completed on ' + WEEKDAYS[i] + 's, last 8 weeks', sg.dayTasks[i])} title={n + ' completed on ' + WEEKDAYS[i] + 's'}
                 style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', cursor: n ? 'pointer' : 'default' }}>

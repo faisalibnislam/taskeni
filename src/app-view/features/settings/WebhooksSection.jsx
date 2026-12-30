@@ -7,7 +7,7 @@ import { BrandIcon } from './BrandIcon';
 import { Section, Note, SecretBox, Eyebrow, relDate } from '../ui';
 import { Actions, CodeBlock, Loading, Meta, run, useConfirm } from './shared';
 
-const DESCRIPTION = 'Send task and comment events to your own service as signed JSON. Failed deliveries retry for about 15 hours.';
+const DESCRIPTION = 'Send task, comment and time events to your own service as signed JSON. Failed deliveries retry for about 15 hours.';
 const STATUS_TONE = { ok: 'green', pending: 'yellow', failed: 'red' };
 const SIGNATURE_DOC = 'Taskeni-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">';
 
@@ -25,7 +25,7 @@ export function WebhooksSection({ v, wsId, canManage }) {
       actions={<DS.Button variant="secondary" size="sm" iconLeft="plus" disabled={!data || data.hooks.length >= 10} onClick={() => setAdding(true)}>Add webhook</DS.Button>}
     >
       {data === undefined ? <Loading /> : data.hooks.length === 0 ? (
-        <DS.EmptyState icon="link" title="No webhooks yet" description="Add one to get a POST request when tasks or comments change." />
+        <DS.EmptyState icon="link" title="No webhooks yet" description="Add one to get a POST request when tasks, comments or logged time change." />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {data.hooks.map((h) => <WebhookCard key={h.id} v={v} hook={h} />)}
@@ -71,7 +71,7 @@ function WebhookCard({ v, hook }) {
       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
           <div style={{ font: 'var(--weight-medium) var(--text-sm)/1.35 var(--font-core)', overflowWrap: 'anywhere' }}>{hook.url}</div>
-          <Meta style={{ marginTop: '2px' }}>Secret {hook.secretHint} · added {relDate(hook.createdAt)}</Meta>
+          <Meta style={{ marginTop: '2px' }}>Secret {hook.secretHint} · added {relDate(hook.createdAt)}{hook.token ? ' by the API token ' + hook.token : hook.app ? ' by ' + hook.app : ''}</Meta>
         </div>
         <DS.Switch
           size="sm"

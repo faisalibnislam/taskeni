@@ -32,7 +32,7 @@ export function AiSection({ v }) {
         />
         {status.canManage && status.allowance !== null ? (
           <div style={{ maxWidth: '420px' }}>
-            <DS.ProgressBar value={Math.min(status.used, status.allowance)} max={Math.max(1, status.allowance)} tone={status.used >= status.allowance ? 'warning' : 'accent'} size="sm" />
+            <DS.ProgressBar ariaLabel="Keni AI credits used" value={Math.min(status.used, status.allowance)} max={Math.max(1, status.allowance)} tone={status.used >= status.allowance ? 'warning' : 'accent'} size="sm" />
             <Meta style={{ marginTop: '8px' }}>
               {fmt(status.used)} of {fmt(status.allowance)} Keni AI credits used this month on the {status.planName} plan
               {status.topup > 0 ? ` · ${fmt(status.topup)} top-up credits left` : ''}

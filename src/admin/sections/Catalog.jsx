@@ -99,7 +99,7 @@ function PlanEditor({ plan, min }) {
       description={`Cost per member a month: ${fmtUsd(plan.costPerMember)} (Keni AI allowance ${fmtUsd(cost.ai)}, hosting and email ${fmtUsd(cost.convex + cost.vercel + cost.email)}, free users and fixed costs ${fmtUsd(cost.freeShare + cost.fixed)}${cost.extras ? `, support ${fmtUsd(cost.extras)}` : ''}).`}
       actions={<Synced at={plan.polarSyncedAt} error={plan.polarError} exists={!!(plan.polarMonth && plan.polarYear)} />}
     >
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 6, font: 'var(--type-meta)', color: 'var(--text-secondary)' }}>
           Monthly, per member
           <DS.Input value={monthly} onChange={(e) => setMonthly(e.target.value)} inputMode="decimal" />

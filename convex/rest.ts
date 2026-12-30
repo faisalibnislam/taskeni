@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { httpAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { ActionCtx } from "./_generated/server";
-import { internal } from "./_generated/api";
+import { components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { requireRole, requireViewer } from "./lib/viewer";
 import { randomToken, sha256Hex } from "./lib/random";
@@ -9,6 +9,7 @@ import { limits } from "./lib/limits";
 import { audit } from "./lib/audit";
 import { briefingFacts } from "./mobile";
 import { revokeWithDevices } from "./devices";
+import { BOARD_TEMPLATES } from "../src/shared/core";
 
 /*
  * Public REST API v1 with personal access tokens.
@@ -51,7 +52,19 @@ import { revokeWithDevices } from "./devices";
  *   POST   /api/v1/tasks/:task/nudge         notify whoever has the task
  *   GET    /api/v1/team/people/:user/notes   your 1:1 notes about someone; POST { body } adds one
  *   PATCH  /api/v1/team/notes/:note          { body }          DELETE removes it
+ *   GET    /api/v1/board-templates           the built-in templates
+ *   POST   /api/v1/boards                    { template, name, description?, visibility?, reference? }  a board from a template
+ *   GET    /api/v1/boards?reference=…        the boards made with that reference
+ *   GET    /api/v1/time-entries?since=&cursor=&limit=   time logged on the boards I can see (not for guests)
+ *   GET    /api/v1/approvals?cursor=         tasks waiting for a client's approval (not for guests)
+ *   POST   /api/v1/tasks/:task/approval      { message? }      ask for client approval; DELETE withdraws it
+ *   POST   /api/v1/tasks/:task/approval/answer { approval, answer, name?, comment? }  the client's answer, kept as a comment
+ *   GET    /api/v1/webhooks                  the webhooks this token added, and the events there are
+ *   POST   /api/v1/webhooks                  { url, events }   adds one; the signing secret is in the answer, once
+ *   DELETE /api/v1/webhooks/:id              removes one this token added
  *
+ * docs/API.md describes the ones made for other services. Those can also connect with "Connect, Allow"
+ * (convex/connectApps.ts): their access token (mcp_at_…) works here like a tk_ token.
  * Every call runs through convex/agent.ts — the same permission checks as the web app.
  */
 
@@ -144,10 +157,19 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra } });
 const fail = (status: number, message: string, extra?: Record<string, string>) => json({ error: { message } }, status, extra);
 
-type Auth = { tokenId: string; userId: Id<"users">; wsId: string; scope: "read" | "write" };
+/** `app` is set for a connected app; its tokenId is the connection's id, not an apiTokens row. */
+type Auth = { tokenId: string; userId: Id<"users">; wsId: string; scope: "read" | "write"; app?: true };
 
 async function auth(ctx: ActionCtx, req: Request): Promise<Auth | Response> {
   const header = req.headers.get("authorization") || "";
+  const connected = /^Bearer\s+(mcp_at_[A-Za-z0-9_-]+)$/.exec(header.trim());
+  if (connected) {
+    const who = await ctx.runQuery(internal.connectApps.authenticate, { hash: await sha256Hex(connected[1]), now: Date.now() });
+    if (!who) return fail(401, "That access is invalid, has expired or was removed.", { "WWW-Authenticate": 'Bearer error="invalid_token"' });
+    const { grantId, stale, ...rest } = who;
+    if (stale) await ctx.runMutation(components.mcp.tokens.touch, { grantId });
+    return { tokenId: grantId, ...rest, app: true };
+  }
   const m = /^Bearer\s+(tk_[A-Za-z0-9_-]+)$/.exec(header.trim());
   if (!m) return fail(401, "Send a personal access token: Authorization: Bearer tk_…", { "WWW-Authenticate": "Bearer" });
   const who = await ctx.runQuery(internal.rest.authenticate, { hash: await sha256Hex(m[1]) });
@@ -183,6 +205,14 @@ export const handle = httpAction(async (ctx, req) => {
   const base = { userId: who.userId, tokenWs: who.wsId };
   try {
     const [a, b, c] = parts;
+    if (who.app) {
+      if (req.method === "POST" && a === "token" && b === "revoke" && !c) {
+        await ctx.runMutation(components.mcp.grants.revoke, { userId: who.userId, grantId: who.tokenId });
+        return json({ ok: true });
+      }
+      // Push registrations belong to our own apps, and 1:1 notes only to the person who wrote them.
+      if (a === "devices" || (a === "team" && (b === "notes" || parts[3] === "notes"))) return fail(403, "Connected apps can't use this.");
+    }
     if (req.method === "GET" && a === "me" && !b) return json(await ctx.runQuery(internal.rest.me, { userId: who.userId, wsId: who.wsId }));
     // The native apps (convex/devices.ts). provider: "apns" or "fcm"; unsent, Android means FCM and anything else APNs.
     if (req.method === "POST" && a === "devices" && b === "push" && !c) {
@@ -285,7 +315,19 @@ export const handle = httpAction(async (ctx, req) => {
       if (req.method === "PATCH") return json(await ctx.runMutation(internal.mobile.updateTeamNote, { ...app, note: c, body: str((await body(req)).body) ?? "" }));
       if (req.method === "DELETE") return json(await ctx.runMutation(internal.mobile.removeTeamNote, { ...app, note: c }));
     }
-    if (req.method === "GET" && a === "boards" && !b) return json(await ctx.runQuery(internal.agent.listBoards, base));
+    if (req.method === "GET" && a === "boards" && !b) return json(await ctx.runQuery(internal.agent.listBoards, { ...base, reference: url.searchParams.get("reference") ?? undefined }));
+    if (req.method === "POST" && a === "boards" && !b) {
+      const p = await body(req);
+      return json(await ctx.runMutation(internal.agent.createBoard, {
+        ...base, source: "api", template: str(p.template) ?? "", name: str(p.name) ?? "", description: str(p.description), visibility: str(p.visibility),
+        // A client's id elsewhere may well be a number.
+        reference: typeof p.reference === "number" ? String(p.reference) : str(p.reference),
+        clientKey: str(p.client_key) ?? req.headers.get("idempotency-key") ?? undefined,
+      }), 201);
+    }
+    if (req.method === "GET" && a === "board-templates" && !b) {
+      return json({ templates: BOARD_TEMPLATES.map((t) => ({ id: t.id, name: t.name, description: t.description, lists: t.lists, labels: t.labels.map(([n]) => n), tasks: t.tasks.map(([, title]) => title) })) });
+    }
     if (req.method === "GET" && a === "boards" && b && c === "summary") return json(await ctx.runQuery(internal.agent.getBoardSummary, { ...base, board: b, now: Date.now() }));
     if (a === "tasks" && !b) {
       if (req.method === "GET") {
@@ -332,8 +374,38 @@ export const handle = httpAction(async (ctx, req) => {
       const p = await body(req);
       return json(await ctx.runMutation(internal.agent.addComment, { ...base, source: "api", task: b, body: str(p.body) ?? "" }), 201);
     }
+    if (req.method === "GET" && a === "time-entries" && !b) {
+      const whole = (k: string) => {
+        const raw = url.searchParams.get(k);
+        if (raw === null) return undefined;
+        if (!/^\d{1,15}$/.test(raw)) throw new ConvexError(`"${k}" is a whole number.`);
+        return Number(raw);
+      };
+      return json(await ctx.runQuery(internal.timeEntries.list, { ...app, cursor: url.searchParams.get("cursor") || null, limit: whole("limit") ?? 100, since: whole("since") }));
+    }
+    if (req.method === "GET" && a === "approvals" && !b) return json(await ctx.runQuery(internal.approvals.list, { ...app, cursor: url.searchParams.get("cursor") || null }));
+    if (a === "tasks" && b && c === "approval") {
+      const d = parts[3];
+      if (req.method === "DELETE" && !d) return json(await ctx.runMutation(internal.approvals.withdraw, { ...app, task: b }));
+      if (req.method === "POST" && !d) return json(await ctx.runMutation(internal.approvals.request, { ...app, task: b, message: str((await body(req)).message) ?? "" }), 201);
+      if (req.method === "POST" && d === "answer" && !parts[4]) {
+        const p = await body(req);
+        return json(await ctx.runMutation(internal.approvals.answer, { ...app, task: b, approval: str(p.approval) ?? "", answer: str(p.answer) ?? "", name: str(p.name) ?? "", comment: str(p.comment) ?? "" }));
+      }
+    }
+    if (a === "webhooks") {
+      const key = who.app ? { grantId: who.tokenId, userId: who.userId, wsId: who.wsId } : { tokenId: who.tokenId as Id<"apiTokens"> };
+      if (req.method === "GET" && !b) return json(await ctx.runQuery(internal.webhooks.keyList, { key }));
+      if (req.method === "POST" && !b) {
+        const p = await body(req);
+        return json(await ctx.runMutation(internal.webhooks.keyCreate, { key, url: str(p.url) ?? "", events: strs(p.events) ?? [] }), 201);
+      }
+      if (req.method === "DELETE" && b && !c) return json(await ctx.runMutation(internal.webhooks.keyRemove, { key, id: b }));
+    }
     return fail(404, "No such endpoint. See /api/v1 in the Taskeni docs (Settings → API & agents → REST API).");
   } catch (e) {
+    const told = e instanceof ConvexError ? (e.data as { status?: number; message?: string } | string) : null;
+    if (told && typeof told === "object" && told.status && told.message) return fail(told.status, told.message);
     const msg = e instanceof ConvexError ? (typeof e.data === "string" ? e.data : "Request failed.") : "Something went wrong.";
     if (!(e instanceof ConvexError)) console.error(e);
     return fail(e instanceof ConvexError ? (/^No (task|board|one)/.test(msg) ? 404 : 400) : 500, msg);

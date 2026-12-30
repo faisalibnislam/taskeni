@@ -1,7 +1,7 @@
 import React from 'react';
 
 /** Linear progress bar. Accent fill by default; `tone` switches to a semantic color. */
-export function ProgressBar({ value = 0, max = 100, tone = 'accent', size = 'md', label, showValue = false, style = {} }) {
+export function ProgressBar({ value = 0, max = 100, tone = 'accent', size = 'md', label, ariaLabel, showValue = false, style = {} }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   const fills = {
     accent: 'var(--accent-primary)', success: 'var(--state-success)',
@@ -18,7 +18,7 @@ export function ProgressBar({ value = 0, max = 100, tone = 'accent', size = 'md'
           {showValue ? <span style={{ font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{Math.round(pct)}%</span> : null}
         </div>
       ) : null}
-      <div role="progressbar" aria-valuenow={value} aria-valuemax={max} style={{
+      <div role="progressbar" aria-label={ariaLabel || (typeof label === 'string' ? label : 'Progress')} aria-valuenow={value} aria-valuemax={max} style={{
         height: h, borderRadius: 'var(--radius-pill)', background: 'var(--surface-muted)',
         boxShadow: 'var(--shadow-inset-track)', overflow: 'hidden',
       }}>

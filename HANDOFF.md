@@ -2,7 +2,7 @@
 
 > Read this first if you are a Claude (or any agent) picking this project up, on this Mac or another one. Then read CLAUDE.md / AGENTS.md. Keep this file current: after every change to the project, update "Current state", "Next steps" and "Change log", and commit it.
 
-Last updated: 2026-12-24 · Written on: Faisal's MacBook Pro M5
+Last updated: 2026-12-27 · Written on: Faisal's MacBook Pro M5
 
 ## 1. What this is
 
@@ -256,9 +256,32 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 - Site copy follows `docs/site-brief.md` and `docs/marketing/brand-review.md`: plain and specific, no invented social proof. Prices come from `src/shared/plans.ts`.
 - Global conventions (from the user's global CLAUDE.md): team `7K32QQ2FX8`, automatic signing, minimum OS 26, ask before any App Store Connect upload or submission.
 
-## 9. Current state (as of 2026-12-27)
+## 9. Current state (as of 2026-12-30)
 
-**Release 1.7.09 (Big Update, "Drag dates on the timeline, and a tidier web app", 2026-12-27; owner: "Release a big update", then "Release it").** Commit and tag `v1.7.09` = `d08332b`, live on Vercel `dpl_srtbekiHfZaeEyDkwwKWoTJsujZB`; taskeni.app/changelog shows it and 29 interaction checks pass on the live demo. Covers the web UI and function pass and the sign-out and takeover fixes since 1.6.09. All of that code was already live; the release adds the version and the changelog entry. The desktop apps show the web app. The iPhone and iPad app has no changes since build 937, so it needs no upload.
+**Connect and Allow for the REST API (on `main` since 2026-12-28; PR #6, merge `eee7a5a`; Vercel reports the deploy succeeded; no version change).** The Crossway session asked for it, so nobody pastes a key.
+- *How:* the agents' OAuth server (`@convex-dev/mcp`) also gives access for `<site>/api/v1` (`convex/connectApps.ts`). The Allow page asks which workspace and whether it may write. The component can't store a workspace, so it is kept in the grant's scopes as `workspace:<id>` (`convex/lib/connectedApps.ts`). Agents' tokens and API access don't open each other's door; `tk_` keys are unchanged.
+- *Data:* one new table, `connectRequests` (kept for minutes), and an optional `webhooks.grantId`. No migration.
+- *Checked:* `convex/connectApps.test.ts`, and the whole journey in a browser against a local backend. The reference is in `docs/API.md`.
+
+**API for Crossway (live since 2026-12-27; PR #4, merge `d4986e7`, Vercel `dpl_3maAhJDgSmpce2Wi8uzpQuZvUT25`; owner: "Release it"; web and backend only, no version change).** The Crossway session asked for it on the owner's behalf; its rules are in the Crossway repo, `docs/CONNECTIONS.md`. Ours are in `docs/API.md`.
+- *Part 1, the connection (done):* `GET /api/v1/time-entries`; the `time.changed` webhook event; `version` on every webhook event except `ping`; `GET`, `POST` and `DELETE /api/v1/webhooks` for a token's own webhooks. New tables `taskVersions` and an optional `webhooks.tokenId`; nothing to migrate. No change to the task record the iOS, Mac and Android apps read.
+- *Part 2, a board from a template (done):* `GET /api/v1/board-templates`, `POST /api/v1/boards` with a `reference`, and `GET /api/v1/boards?reference=`. References are in their own table (`boardReferences`), so the board record is unchanged too.
+- *Part 3, client approval (done):* a task can wait for a client (`tasks.clientApproval`, rules in `convex/lib/approval.ts`). Ask from a task's menu; the answer comes by API as a comment, or is recorded by hand. New `task.approval` event and `GET /api/v1/approvals`; what they send is safe to show a client. **The task record the apps sync gains one optional field, `clientApproval`.** The iOS, Mac and Android apps don't show it yet.
+- *Copies start with no time* (owner: "Fix copied hours"): duplicating a task, or a board with its tasks, no longer copies time entries or a running timer, on the web and in the iPhone app. Hours copied earlier stay, and iPhone builds from before this still copy them.
+- *Known and left alone:* webhooks added in Settings hear about private boards.
+- *Checked live:* the API answers 401 without a key, the site and app pages load, no function errors in the log. *Not yet checked live:* saving a task and a webhook delivery (needs a signed-in person).
+- *Undoing it:* once `tasks.clientApproval` or `webhooks.tokenId` hold data, the old schema refuses those rows. Clear them first, or keep the two fields and roll back only the code.
+- *iPhone app:* the copied-hours fix is on `main` but ships only with the next iOS build.
+- *Checked* with `convex/connect.test.ts` and against a real local backend with a receiver that failed the first delivery.
+
+**Web UI polish (2026-12-27, on `main`, owner: "Push and Deploy to main and make it live"; live as `3080e11`, Vercel `dpl_72CaT3NvYmz8WPQ2dxUyrfownLQw`; after 1.7.09, no version change).** Owner: polish the whole web UI while keeping its design. 273 of 328 compared screens are pixel-identical to before.
+- *Fixed:* on phones the new-task box and the end of a board were under the tab bar (`.tkboard` padding lost to inline padding); one failed query took down the whole app (`features/ScreenBoundary.jsx` now keeps it inside the screen); an unknown board link showed an empty board; tables sort from the keyboard; the sign-up error scrolls into view; J/K focus stays clear of the top bar; long links wrap in cards and tasks; admin tables and price fields fit.
+- *Rules now in code:* a new board view needs the `tk-tabroom` class (or `.tkboard`) for phone clearance; `Popover` takes `label` when it has no `title`; `Switch`, `Checkbox` and `ProgressBar` take `ariaLabel`; don't spread a member onto `Avatar` (its `role` is a job title).
+- *Checks:* 1,025 unit tests, types, lint (0 errors, 56 warnings) and `next build` pass; 28 browser checks pass in Chromium, WebKit and Firefox. **Not tried:** real devices, member and guest roles, a valid client share page, drag and drop, offline, and anything needing Google, Apple, Slack, GitHub, Polar or Gemini.
+- *Follow-up (owner: "Fix the small click targets and faded text"; live as `2c7bf67`, Vercel `dpl_C6aopXeGC8Ra3Kuvib3zdMEzLQWm`):* links in Activities, Team › Today and the calendar are at least 24px to click (`tk-link24` in `hover.css` for one-line links; calendar rows are 24px; Activities links were 23.5px in that deploy and are 24.5px since the next one); finished calendar tasks and the home page's stage chips lost their fade. Still under 24px: the thin segments in Team › Insights › Throughput by person, whose height is the data.
+- *Report and screenshots:* `.claude/ui-polish-screens/REPORT.md` in that worktree (git-ignored).
+
+**Release 1.7.09 (Big Update, "Drag dates on the timeline, and a tidier web app", 2026-12-27; owner: "Release a big update", then "Release it").** Commit and tag `v1.7.09` = `d08332b`, Vercel `dpl_srtbekiHfZaeEyDkwwKWoTJsujZB`; taskeni.app/changelog shows it and 29 interaction checks passed on the live demo. Covers the web UI and function pass and the sign-out and takeover fixes since 1.6.09. All of that code was already live; the release adds the version and the changelog entry. The desktop apps show the web app. The iPhone and iPad app has no changes since build 937, so it needs no upload.
 
 **A Google or Apple takeover ends everything the earlier person had (2026-12-25, on `main`; owner: "Fix it", then "Push to main"; live as `f6b9fd1`, Vercel `dpl_Ctg5EHHrNo4j93VkwXk4fmXFMc3q`; no version change).** When Google or Apple confirms an email somebody else signed up with and never confirmed, `endEarlierAccess` in `convex/auth.ts` now also ends their connected AI agents and agent keys, calendar feed link, two-step verification (it would have locked the owner out) and every other sign-in method on the account. `endAllSessions` (`convex/lib/accountDeletion.ts`, also used by the admin panel) ends every session, not the oldest 200. Accounts with a confirmed email are untouched. Tests in `convex/device_signout.test.ts`; not tried with a real Google or Apple account.
 
@@ -366,6 +389,8 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 ## 10. Next steps / open work
 
 - **GitHub Actions doesn't start any jobs (owner):** "recent account payments have failed or your spending limit needs to be increased". The Windows and Linux desktop workflows failed for this reason on 1.6.09 and 1.7.09, before running any code. Fix it in GitHub › Settings › Billing & plans, then rerun runs 52034867154 (Windows) and 52034867178 (Linux).
+**API for Crossway:** save a task and send a webhook test on production once. The iOS and Android apps could show client approval, and tasks copied before 2026-12-27 may still carry copied hours (owner's decision).
+
 - **Home page Security and closing screenshots (2026-12-06, on branch `claude/competent-wu-bb7953`, not on `main`).** Waiting for the owner's go-ahead to push to `main` (which deploys taskeni.app).
 - **Variant B site (live).** Not done: real customer quotes or logos (the home page has room for them), a Lighthouse pass on the new home page, and a look at the phone menu on real devices. `landing/home/team-tour.jsx` is no longer imported anywhere (the sitemap still lists it as a source of the team-monitoring page); it can go with that sitemap line.
 
@@ -445,6 +470,15 @@ TEST_RUNNER_TASKENI_TOKEN=tk_… xcodebuild test -project Taskeni.xcodeproj -sch
 
 ## 12. Change log
 
+- 2026-12-28 — **Connect and Allow for the REST API** (PR #6, merged and deployed): a service gets access to one workspace without a pasted key. Settings lists it under Connected agents and apps.
+- 2026-12-27 — **Sign-in library updated, `@convex-dev/auth` 0.0.96 → 0.0.101** (PR #5, merged and deployed), for the critical advisories GHSA-8294-qrgq-r2pw (passwords could be guessed without a limit through sign-up) and GHSA-hmvv-g278-4x95 (reset codes could be guessed). Both reproduced on 0.0.96 and blocked now; `convex/signin_limits.test.ts`. No data change, nobody is signed out, saved passwords still work. Stay on 0.0.x: 2.x is a different library.
+- 2026-12-27 — **API for Crossway released** (owner: "Release it"): PR #4 merged into `main` and deployed, web and backend. Production dry run clean; 6 indexes and 2 tables added, nothing removed.
+- 2026-12-27 — **Copied tasks start with no logged time** (owner: "Fix copied hours"; `claude/crossway-api`, not pushed): web and iPhone app, for a task and for a whole board.
+- 2026-12-27 — **API for Crossway, part 3** (same branch, not pushed): "needs client approval" on a task, in the app and by API, with its own event.
+- 2026-12-27 — **API for Crossway, part 2** (same branch, not pushed): boards from a template by API, with a `reference`.
+- 2026-12-27 — **API for Crossway, part 1** (branch `claude/crossway-api`, not pushed): time entries by API, `time.changed` events, an event order, webhooks managed by token, `docs/API.md`, and `devSeed:seedApi` / `devSeed:logTime` for local testing.
+- 2026-12-27 — **24px click targets and darker faint text** (owner: "Fix the small click targets and faded text"): Activities, Team › Today, the board calendar, the home page's stage chips. No axe target-size or contrast results left on those app screens.
+- 2026-12-27 — **Web UI polish** (owner: polish the entire web UI while preserving its design): phone tab bar clearance, a per-screen error boundary, missing-board screen, keyboard sorting, names and roles for screen readers, long-text wrapping, admin layout. 5 new tests. Pushed to `main` on the owner's go-ahead.
 - 2026-12-27 — **1.7.09 released** (Big Update, owner: "Release a big update", "Release it"). Commit and tag `v1.7.09` = `d08332b`, pushed; web and backend deployed. No native app builds. 1,020 tests, types, lint and `next build` pass. Gotcha: a fresh worktree has no `.env.local`, so `next build` needs `NEXT_PUBLIC_CONVEX_URL` set, or it stops with "No address provided to ConvexReactClient".
 - 2026-12-25 — **"Forgot password" on an account whose email was never confirmed ends all earlier access** (owner: "Yes, end it all"): API tokens, AI agents, calendar feed, two-step verification and other sign-in methods, as with Google and Apple. 2 new tests in `convex/device_signout.test.ts`. See Current state.
 - 2026-12-25 — **Google or Apple takeover ends the earlier person's AI agents, calendar feed, two-step verification and other sign-in methods**, and "every session" means every one. `claude/gallant-shannon-fffe28` merged in: the live code kept; its Apple sign-in tests, an ownership test, the `docs/CROSS_PLATFORM.md` update and the audit wording ("1 linked device") taken. See Current state.

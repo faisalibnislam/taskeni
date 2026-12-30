@@ -9,10 +9,10 @@ export function TaskEvent({ title, tone = 'melon', time, done = false, onClick, 
       display: 'flex', alignItems: 'center', gap: 4, width: '100%', padding: '3px 8px',
       border: 'none', borderRadius: 'var(--radius-sm)', background: bg, color: fg,
       font: 'var(--weight-medium) var(--text-2xs)/1.3 var(--font-core)', textAlign: 'left',
-      cursor: 'pointer', overflow: 'hidden', opacity: done ? 0.8 : 1, ...style,
+      cursor: 'pointer', overflow: 'hidden', ...style,
     }}>
       <span style={{ width: 5, height: 5, flex: '0 0 auto', borderRadius: '50%', background: dot }} />
-      {time ? <span style={{ flex: '0 0 auto', opacity: 0.75 }}>{time}</span> : null}
+      {time ? <span style={{ flex: '0 0 auto' }}>{time}</span> : null}
       <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: done ? 'line-through' : 'none' }}>{title}</span>
     </button>
   );

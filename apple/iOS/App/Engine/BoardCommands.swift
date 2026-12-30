@@ -177,6 +177,8 @@ extension Engine {
                 c["checklists"] = Engine.freshChecklists(t, keepDone: true)
                 c["attachments"] = Engine.freshAttachments(t)
                 c["coverAttachmentId"] = .null; c["seriesId"] = .null; c["occurrenceDate"] = .null
+                // Logged time, a running timer and a client's approval stay on the original.
+                c["timeLogs"] = .array([]); c["timer"] = .null; c["clientApproval"] = .null
                 s.tasks[cid] = c
                 s.taskOrder[cid] = next
                 next += 1

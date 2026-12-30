@@ -35,6 +35,9 @@ function slots(step, from, to) {
   return out;
 }
 
+/** The month's days in rows of seven, so a screen reader hears weeks (a grid needs its rows). */
+const weeksOf = (cells) => Array.from({ length: Math.ceil(cells.length / 7) }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+
 /**
  * Pick a date (and optionally a time) inside a Popover. One panel: quick picks, the month (one
  * header, arrows on the right), and — when `onTime` is given — a time column beside it. The footer
@@ -93,22 +96,25 @@ export function DatePicker({ value = null, today, shortcuts = true, onSelect, on
             {Array.from({ length: 7 }, (_, i) => DOW[(i + start) % 7][0]).map((w, i) => (
               <span key={i} aria-hidden="true" style={{ textAlign: 'center', padding: '0 0 8px', font: 'var(--type-label-sm)', color: 'var(--text-tertiary)' }}>{w}</span>
             ))}
-            {cells.map((c) => {
+            {weeksOf(cells).map((week) => (
+            <div key={week[0].iso} role="row" style={{ display: 'contents' }}>
+            {week.map((c) => {
               const on = value === c.iso;
               const isToday = now === c.iso;
               return (
-                <button key={c.iso} type="button" role="gridcell" aria-selected={on} aria-label={c.iso + (isToday ? ', today' : '')} onClick={() => pick(c.iso)}
+                <button key={c.iso} type="button" role="gridcell" aria-selected={on} aria-label={DOW[parse(c.iso).getDay()] + ', ' + short(c.iso) + ', ' + parse(c.iso).getFullYear() + (isToday ? ', today' : '')} onClick={() => pick(c.iso)}
                   className={on ? undefined : 'tkhb'}
                   style={{
                     height: 34, border: 'none', borderRadius: 'var(--radius-md)', cursor: 'pointer',
                     background: on ? 'var(--text-primary)' : 'transparent',
                     color: on ? 'var(--surface-default)' : c.outside ? 'var(--text-tertiary)' : 'var(--text-primary)',
                     font: (on || isToday ? 'var(--weight-semibold, 600)' : 'var(--weight-regular)') + ' var(--text-sm)/1 var(--font-core)',
-                    opacity: c.outside && !on ? 0.7 : 1,
                     boxShadow: isToday && !on ? 'inset 0 0 0 1.5px var(--text-primary)' : 'none',
                   }}><span style={{ fontVariantNumeric: 'tabular-nums' }}>{c.d}</span></button>
               );
             })}
+            </div>
+            ))}
           </div>
         </div>
         {withTime ? (

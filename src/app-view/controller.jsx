@@ -33,6 +33,7 @@ import { tasksToCsv, csvToTaskDrafts } from '@/shared/csv';
 import { timeZoneOptions, guessTimeZone } from '@/shared/timezones';
 import { daysInList, isUntouched, staleChip } from '@/shared/stale';
 import { isSnoozed } from '@/shared/snooze';
+import { APPROVAL_ICONS, APPROVAL_LABELS } from '@/shared/approval';
 import { aggregate, fmtMinutes, fmtNumber, fmtSource, numberSources, rollup } from '@/shared/numbers';
 import { computeFormulas, formulaProblem } from '@/shared/formula';
 import { planOf } from '@/shared/plans';
@@ -453,7 +454,9 @@ export default class TaskeniApp extends React.Component {
     copy.checklists = (t.checklists || []).map((c) => ({ id: T.uid('cl'), title: c.title, items: c.items.map((i) => ({ id: T.uid('ci'), text: i.text, done: false })) }));
     copy.attachments = (t.attachments || []).map((a) => Object.assign({}, a, { id: T.uid('f') }));
     copy.coverAttachmentId = null;
-    copy.done = false; copy.completedAt = null;
+    copy.done = false; copy.completedAt = null; copy.clientApproval = null;
+    // Time was spent on the original: a copy starts at zero, with no timer running.
+    copy.timeLogs = []; copy.timer = null;
     copy.seriesId = null; copy.occurrenceDate = null;
     copy.order = this.endOf(t.listId);
     this.S.tasks[copy.id] = copy;
@@ -987,6 +990,7 @@ export default class TaskeniApp extends React.Component {
         c.attachments = (t.attachments || []).map((a) => Object.assign({}, a, { id: T.uid('f') }));
         c.coverAttachmentId = null;
         c.seriesId = null; c.occurrenceDate = null;
+        c.timeLogs = []; c.timer = null; c.clientApproval = null; // as in duplicateTask
         this.S.tasks[c.id] = c;
       });
     }
@@ -1475,6 +1479,7 @@ export default class TaskeniApp extends React.Component {
     const idle = staleChip(t, list, now);
     const chips = idle ? [{ icon: 'clock', text: idle, title: 'In ' + list.name + ' for ' + daysInList(t, now) + ' days. This list flags tasks idle for more than ' + list.staleDays + (list.staleDays === 1 ? ' day.' : ' days.') }] : [];
     if (isSnoozed(t, today)) chips.unshift({ icon: 'moon', text: 'Until ' + T.fmtShort(t.snoozedUntil), title: 'Snoozed until ' + T.fmtLong(t.snoozedUntil) + '. It comes back to the board then.' });
+    if (t.clientApproval) chips.unshift({ icon: APPROVAL_ICONS[t.clientApproval.state], text: APPROVAL_LABELS[t.clientApproval.state], title: t.clientApproval.answeredBy ? 'Answered by ' + t.clientApproval.answeredBy : undefined });
     // One task on several boards: a placed card names its home board; the home card says where else it shows.
     if (t._placement) chips.push(homeChip(this.homeNameOf(t)));
     else {
@@ -1527,6 +1532,9 @@ export default class TaskeniApp extends React.Component {
       isSnoozed(t, this.S.demoDate)
         ? { label: 'Unsnooze (until ' + this.T.fmtShort(t.snoozedUntil) + ')', icon: 'moon', onSelect: () => FX.setSnooze(this, [t.id], null) }
         : { label: 'Snooze until…', icon: 'moon', onSelect: fx('snooze') },
+      ...(!FX.canAskClient(this, t) ? [] : t.clientApproval && t.clientApproval.state === 'waiting'
+        ? [{ label: 'Withdraw client approval', icon: 'x', onSelect: () => FX.clearApproval(this, t.id) }]
+        : [{ label: 'Ask for client approval…', icon: 'circle-check', onSelect: fx('approval') }]),
       { label: 'Duplicate', icon: 'copy', onSelect: () => this.duplicateTask(t.id) },
       { label: 'Save as template', icon: 'layout-grid', onSelect: () => this.saveTemplate(t) },
       { label: 'Copy link', icon: 'link', onSelect: () => this.copyLink(t) },
@@ -2915,7 +2923,7 @@ export default class TaskeniApp extends React.Component {
         bg: selected ? 'var(--surface-accent-subtle)' : outside ? 'var(--surface-subtle)' : 'var(--surface-default)',
         bd: selected ? 'var(--border-accent)' : today ? 'var(--border-accent)' : 'var(--border-subtle)',
         numBg: today ? 'var(--surface-inverse)' : 'transparent',
-        numColor: today ? 'var(--text-inverse)' : outside ? 'var(--text-placeholder)' : 'var(--text-secondary)',
+        numColor: today ? 'var(--text-inverse)' : outside ? 'var(--text-tertiary)' : 'var(--text-secondary)',
         addLabel: 'Add a task on ' + T.fmtLong(iso),
         onSelect: () => this.setUI({ calSelected: iso }),
         onAdd: () => this.quickTaskOn(b, iso),
@@ -3739,7 +3747,8 @@ export default class TaskeniApp extends React.Component {
       const myTasks = T.visibleTasks(S, me.id).filter((t) => (t.assigneeIds || []).indexOf(me.id) >= 0 && !isSnoozed(t, S.demoDate));
       const unread = this.inboxUnread();
       const board = r.name === 'board' ? S.boards[r.boardId] : null;
-      const canSee = board ? T.canSeeBoard(S, board, me.id) : true;
+      // A board that isn't here (deleted, or a wrong link) gets the "no longer exists" screen.
+      const canSee = board ? T.canSeeBoard(S, board, me.id) : r.name !== 'board';
 
       const collapsed = S.prefs.sidebarTouched ? !!S.prefs.sidebarCollapsed : isTablet;
       const myRole = T.roleOf(S, me.id);

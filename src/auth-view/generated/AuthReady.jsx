@@ -19,7 +19,7 @@ export default function AuthReady({ v }) {
               {v.auth?.subtitle}
             </p>
             {v.auth?.hasError ? (
-              <div role="alert" style={{ marginBottom: "16px", padding: "10px 12px", borderRadius: "8px", background: "var(--surface-danger-subtle)", color: "var(--text-danger)", font: "var(--type-body-sm)", textWrap: "pretty" }}>
+              <div id="auth-error" role="alert" style={{ scrollMargin: "16px", marginBottom: "16px", padding: "10px 12px", borderRadius: "8px", background: "var(--surface-danger-subtle)", color: "var(--text-danger)", font: "var(--type-body-sm)", textWrap: "pretty" }}>
                 {v.auth?.error}
               </div>
             ) : null}

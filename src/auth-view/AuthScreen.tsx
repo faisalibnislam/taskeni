@@ -197,6 +197,12 @@ export default function AuthScreen({ initialStep = "signin", inviteToken }: { in
     postNative({ type: "authError", message: error });
   }, [error]);
 
+  // The message sits above the form and the button below it: on a short screen, bring the message back
+  // into view each time a try ends with one.
+  useEffect(() => {
+    if (error && !busy) document.getElementById("auth-error")?.scrollIntoView({ block: "nearest" });
+  }, [error, busy]);
+
   const v = useMemo(() => {
     const set = (key: keyof typeof form) => (e: { target: { value: string } }) => {
       setForm((f) => ({ ...f, [key]: e.target.value }));

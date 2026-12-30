@@ -32,7 +32,7 @@ export function TaskListRow({
           <Icon name="grip-vertical" size={14} color="var(--sage-500)" />
         </span>
       ) : null}
-      <Checkbox checked={done} onChange={onToggle} size="sm" />
+      <Checkbox checked={done} onChange={onToggle} size="sm" ariaLabel={'Mark complete: ' + title} />
       {/* The dot keeps its place when there's no priority, so every title starts on the same line. */}
       <span style={{ display: 'inline-flex', justifyContent: 'center', width: 8, flex: '0 0 auto' }}>
         {priority ? <PriorityBadge level={priority} variant="dot" showLabel={false} /> : null}

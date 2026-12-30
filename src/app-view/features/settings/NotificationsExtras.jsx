@@ -64,7 +64,7 @@ export function DesktopSection({ v }) {
   return (
     <Section title="Desktop notifications" description="When you’re mentioned, assigned or something is due.">
       <SettingRow first label="Send desktop notifications" >
-        <DS.Switch checked={on} onChange={set} />
+        <DS.Switch ariaLabel="Send desktop notifications" checked={on} onChange={set} />
       </SettingRow>
       {on ? (
         <SettingRow label="This browser" >

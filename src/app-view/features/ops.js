@@ -91,6 +91,35 @@ export function setSnooze(app, ids, iso) {
   finish(app, iso ? what + ' snoozed until ' + app.T.fmtShort(iso) : what + ' unsnoozed');
 }
 
+/* Client approval (src/shared/approval). The server sets the request's id and times; these are provisional. */
+export function canAskClient(app, t) {
+  const ws = app.S.workspaces[app.S.currentWorkspaceId];
+  const role = ws && ws.roles ? ws.roles[app.S.session.userId] : null;
+  return !!t && !t.homeHidden && !!role && role !== 'guest';
+}
+export function askClient(app, id, message) {
+  const [t] = tasksOf(app, [id]);
+  if (!canAskClient(app, t)) return;
+  t.clientApproval = { id: app.T.uid('ap'), state: 'waiting', message: message.trim(), requestedBy: app.S.session.userId, requestedAt: Date.now() };
+  stamp(app, t, 'asked for client approval');
+  finish(app, 'Waiting for client approval');
+}
+export function answerApproval(app, id, state) {
+  const [t] = tasksOf(app, [id]);
+  if (!canAskClient(app, t) || !t.clientApproval || t.clientApproval.state !== 'waiting') return;
+  t.clientApproval = { ...t.clientApproval, state, answeredAt: Date.now() };
+  stamp(app, t, state === 'approved' ? 'recorded the client’s approval' : 'recorded that the client wants changes');
+  finish(app, state === 'approved' ? 'Client approval recorded' : 'Client changes recorded');
+}
+export function clearApproval(app, id) {
+  const [t] = tasksOf(app, [id]);
+  if (!canAskClient(app, t) || !t.clientApproval) return;
+  const waiting = t.clientApproval.state === 'waiting';
+  t.clientApproval = null;
+  stamp(app, t, waiting ? 'withdrew the client approval request' : 'cleared the client’s answer');
+  finish(app, waiting ? 'Request withdrawn' : 'Client’s answer cleared');
+}
+
 export function setPriority(app, ids, priority) {
   for (const t of tasksOf(app, ids)) { t.priority = priority; stamp(app, t, 'set priority to ' + priority); }
   finish(app, 'Priority set to ' + (priority === 'none' ? 'none' : priority));

@@ -182,7 +182,7 @@ function Shell({ email }) {
         </aside>
         <main style={{ flex: 1, minWidth: 0, padding: '24px clamp(16px, 3vw, 36px) 48px' }}>
           <div className="tk-admin-top">
-            <DS.Button variant="secondary" size="sm" iconLeft="list" onClick={() => setMenuOpen((x) => !x)}>Menu</DS.Button>
+            <DS.Button variant="secondary" size="sm" iconLeft="list" aria-expanded={menuOpen} onClick={() => setMenuOpen((x) => !x)}>Menu</DS.Button>
           </div>
           <div style={{ maxWidth: 1180, margin: '0 auto' }}>
             <Component rest={path.slice(1)} />
@@ -193,9 +193,11 @@ function Shell({ email }) {
         .tk-admin-top { display: none; margin-bottom: 12px; }
         @media (max-width: 860px) {
           .tk-admin-top { display: block; }
-          .tk-admin-side { position: fixed !important; z-index: 50; left: 0; top: 0; transform: translateX(-100%); transition: transform .2s ease; box-shadow: var(--shadow-lg); }
-          .tk-admin-side[data-open] { transform: none; }
+          .tk-admin-side { position: fixed !important; z-index: 50; left: 0; top: 0; transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility .2s; box-shadow: var(--shadow-lg); }
+          .tk-admin-side[data-open] { transform: none; visibility: visible; }
         }
+        /* On a phone the columns keep a readable width and the table scrolls sideways, instead of breaking names and emails every few letters. */
+        @media (max-width: 640px) { .tk-admin-table { min-width: calc(var(--cols) * 136px); } .tk-admin-table td { overflow-wrap: normal !important; } }
       `}</style>
     </NavContext.Provider>
   );

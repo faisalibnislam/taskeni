@@ -95,7 +95,7 @@ export default function TaskOpen({ v }) {
                     </DS.Popover>
                   </DS.PropertyRow>
                   <DS.PropertyRow icon="calendar-days" label="Due date" id="tf-due">
-                    <DS.Popover width="440px" align="start" trigger={v.task?.dueTrigger}>
+                    <DS.Popover width="440px" align="start" label="Due date" trigger={v.task?.dueTrigger}>
                       <DS.DatePicker value={v.task?.dueISO} today={v.task?.todayISO} time={v.task?.dueTimeLabel} onTime={v.task?.onDueTime} emptyLabel="No due date" onSelect={v.task?.onDuePick} onClear={v.task?.onDueClear} />
                     </DS.Popover>
                   </DS.PropertyRow>
@@ -103,7 +103,7 @@ export default function TaskOpen({ v }) {
                     <DS.DropdownMenu onSelect={v.menuSelect} align="left" width="190px" items={v.task?.priorityMenu} trigger={v.task?.priorityTrigger} />
                   </DS.PropertyRow>
                   <DS.PropertyRow icon="calendar" label="Start date">
-                    <DS.Popover width="300px" align="start" trigger={v.task?.startTrigger}>
+                    <DS.Popover width="300px" align="start" label="Start date" trigger={v.task?.startTrigger}>
                       <DS.DatePicker value={v.task?.startISO} today={v.task?.todayISO} shortcuts={false} emptyLabel="No start date" onSelect={v.task?.onStartPick} onClear={v.task?.onStartClear} />
                     </DS.Popover>
                   </DS.PropertyRow>
@@ -116,7 +116,7 @@ export default function TaskOpen({ v }) {
                         </div>
                       ) : null}
                       {(v.task?.labelRows || []).length ? (
-                        <div style={{ display: "flex", flexDirection: "column", gap: "1px", maxHeight: "232px", overflowY: "auto", margin: "-4px" }} className={"tkscroll"}>
+                        <div role="menu" aria-label="Labels" style={{ display: "flex", flexDirection: "column", gap: "1px", maxHeight: "232px", overflowY: "auto", margin: "-4px" }} className={"tkscroll"}>
                           {(v.task?.labelRows || []).map((l) => (
                             <button key={l.id} type="button" role="menuitemcheckbox" aria-checked={l.selected} onClick={l.onToggle} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "8px 8px", border: "none", borderRadius: "var(--radius-md)", background: l.bg, textAlign: "left", cursor: "pointer", transition: "var(--transition-control)" }} className={"tkhl"}>
                               <span style={{ flex: "1", minWidth: "0" }}>
@@ -225,7 +225,7 @@ export default function TaskOpen({ v }) {
                         </span>
                       </div>
                       {v.task?.hasSubs ? (
-                        <DS.ProgressBar value={v.task?.subDone} max={v.task?.subTotal} size="sm" style={{ marginBottom: "12px" }} />
+                        <DS.ProgressBar ariaLabel="Subtasks done" value={v.task?.subDone} max={v.task?.subTotal} size="sm" style={{ marginBottom: "12px" }} />
                       ) : null}
                       <div style={{ display: "flex", flexDirection: "column", borderRadius: "var(--radius-lg)", border: "1px solid var(--border-subtle)", overflow: "hidden" }}>
                         {(v.task?.subtasks || []).map((st, i0) => (
@@ -298,7 +298,7 @@ export default function TaskOpen({ v }) {
                                   </>
                                 ) : null}
                               </div>
-                              <DS.ProgressBar value={cl.doneCount} max={cl.total} size="sm" />
+                              <DS.ProgressBar ariaLabel="Checklist items done" value={cl.doneCount} max={cl.total} size="sm" />
                               <div style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "12px" }}>
                                 {(cl.items || []).map((it, i1) => (
                                   <Fragment key={it != null && typeof it === 'object' && (it.id ?? it.key) != null ? String(it.id ?? it.key) + ':' + i1 : i1}>
@@ -459,7 +459,7 @@ export default function TaskOpen({ v }) {
                         </DS.Button>
                       </div>
                       {v.task?.hasEstimate ? (
-                        <DS.ProgressBar value={v.task?.timePct} />
+                        <DS.ProgressBar ariaLabel="Time tracked, percent of the estimate" value={v.task?.timePct} />
                       ) : null}
                       {(v.task?.timeLogs || []).map((lg, i0) => (
                         <Fragment key={lg != null && typeof lg === 'object' && (lg.id ?? lg.key) != null ? String(lg.id ?? lg.key) + ':' + i0 : i0}>
