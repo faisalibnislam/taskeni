@@ -102,6 +102,9 @@
 .bs-keni-f { padding: 13px 14px 16px; border-top: 1px solid var(--b-line); } .bs-keni-f > div { height: 65px; box-sizing: border-box; padding: 11px 12px; border: 1px solid var(--b-ink); border-radius: 6px; box-shadow: 0 0 0 3px rgba(207, 118, 86, .45); color: var(--b-ph); }
 .bs-keni-f > span { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--b-ink3); } .bs-keni-f b { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 4px; background: var(--b-main); color: var(--b-onmain); font: 500 13px/1 var(--font-core); opacity: .5; }
 
+.bs-solo { position: relative; width: 400px; height: 580px; } .bs-solo .bs-keni { inset: 0; width: auto; }
+.bs-solo-tabs { display: inline-block; background: none; } .bs-solo-tabs .bs-tabs { margin: 0; }
+
 /* ───────── Home ───────── */
 .bs-home { display: grid; grid-template-columns: 310px 421px 353px; gap: 16px; margin-top: 26px; } .bs-home-2 { grid-template-columns: 550px 550px; margin-top: 16px; }
 .bs-tile { position: relative; box-sizing: border-box; height: 460px; padding: 16px 20px; border: 1px solid var(--b-line); border-radius: 8px; background: var(--b-card); overflow: hidden; } .bs-home-2 .bs-tile { height: 275px; padding-top: 13px; } .bs-tile-h small { position: absolute; left: 20px; top: 40px; font: 400 12px/17px var(--font-core); letter-spacing: 0; text-transform: none; color: var(--b-ink3); } .bs-tile-h > svg { color: var(--b-ink3); }

@@ -12,11 +12,11 @@ import "@/styles/keni.css";
 
 /** `round` is how long a state shows before it repeats or gives way: the app's own time plus a rest. */
 const STATES = [
-  { id: "hi", label: "Hello", round: 2000, when: "The Keni AI panel opens. The squares wave once." },
-  { id: "idle", label: "Idle", round: 3800, when: "Keni AI is ready. The squares breathe in turn, 3.2 seconds a breath." },
-  { id: "think", label: "Thinking", round: 3600, when: "A request is running. The squares trade sizes every 0.4 seconds." },
-  { id: "ok", label: "Done", round: 1800, when: "The request worked. The squares hop and turn, and the stair flashes." },
-  { id: "no", label: "Couldn’t do it", round: 1600, when: "The request failed. The mark shakes its head." },
+  { id: "hi", label: "Hello", round: 2000, when: "The panel opens" },
+  { id: "idle", label: "Idle", round: 3800, when: "Ready" },
+  { id: "think", label: "Thinking", round: 3600, when: "A request is running" },
+  { id: "ok", label: "Done", round: 1800, when: "The request worked" },
+  { id: "no", label: "Couldn’t do it", round: 1600, when: "The request failed" },
 ] as const;
 
 export function KeniMotion() {

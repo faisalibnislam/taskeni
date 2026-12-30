@@ -23,20 +23,20 @@ const SKIN = "src/styles/skin.css";
 const TAILOR = "src/site/landing/tailor/tailor.css";
 
 export const BRAND_COLORS: Color[] = [
-  { name: "Yellow", hex: "#F8E77F", token: "--tl-sun", from: FRAME, role: "The logo tile, Start free, Keni AI and the website footer. Text on it is always Ink." },
-  { name: "Ink", hex: "#1E2120", token: "--tl-ink", from: FRAME, role: "Text, the main button in the app, and dark panels on the website." },
-  { name: "Sage", hex: "#EEF0EE", token: "--surface-page", from: SKIN, role: "The app’s background, and the panels on website pages." },
-  { name: "White", hex: "#FFFFFF", token: "--surface-default", from: SKIN, role: "Cards in the app, and the page behind the website’s panels." },
+  { name: "Yellow", hex: "#F8E77F", token: "--tl-sun", from: FRAME, role: "Logo, sign-up, Keni AI. Always with Ink text." },
+  { name: "Ink", hex: "#1E2120", token: "--tl-ink", from: FRAME, role: "Text and main buttons" },
+  { name: "Sage", hex: "#EEF0EE", token: "--surface-page", from: SKIN, role: "Backgrounds and panels" },
+  { name: "White", hex: "#FFFFFF", token: "--surface-default", from: SKIN, role: "Cards and pages" },
 ];
 
 export const SUPPORT_COLORS: Color[] = [
-  { name: "Muted sage", hex: "#E3E7E4", token: "--surface-muted", from: SKIN, role: "Board columns, view switches and chips." },
-  { name: "Sidebar sage", hex: "#D6DBD7", token: "--surface-default", from: SKIN, role: "The app’s sidebar in the light theme." },
-  { name: "Deep sage", hex: "#C3CBC5", token: "--tk-hero", from: SKIN, role: "The At a glance panel on Home in the app." },
-  { name: "Soft yellow", hex: "#FBF3BF", token: ".tl-card-sun", from: TAILOR, role: "Large website panels behind product screens." },
-  { name: "Soft blue", hex: "#DCEDEF", token: ".tl-card-blue", from: TAILOR, role: "Large website panels behind product screens." },
-  { name: "Blush", hex: "#F7E6DE", token: "--tl-blush", from: FRAME, role: "The closing panel on the home page, and selected text." },
-  { name: "Terracotta", hex: "#CF7656", token: "--red-500", from: SKIN, role: "Highlights such as the focus glow. It never colors text." },
+  { name: "Muted sage", hex: "#E3E7E4", token: "--surface-muted", from: SKIN, role: "Board columns" },
+  { name: "Sidebar sage", hex: "#D6DBD7", token: "--surface-default", from: SKIN, role: "App sidebar" },
+  { name: "Deep sage", hex: "#C3CBC5", token: "--tk-hero", from: SKIN, role: "Home panel" },
+  { name: "Soft yellow", hex: "#FBF3BF", token: ".tl-card-sun", from: TAILOR, role: "Website panel" },
+  { name: "Soft blue", hex: "#DCEDEF", token: ".tl-card-blue", from: TAILOR, role: "Website panel" },
+  { name: "Blush", hex: "#F7E6DE", token: "--tl-blush", from: FRAME, role: "Website panel" },
+  { name: "Terracotta", hex: "#CF7656", token: "--red-500", from: SKIN, role: "Highlights, never text" },
 ];
 
 export const CHART_COLORS: Color[] = [
@@ -53,10 +53,10 @@ export type Status = { name: string; use: string; fgToken: string; bgToken: stri
 
 /** Colors that carry a meaning in the app. They aren't brand colors. */
 export const STATUS_COLORS: Status[] = [
-  { name: "Success", use: "Done, saved, visible to the workspace", fgToken: "--text-success", bgToken: "--surface-success-subtle", light: { fg: "#4F6A2E", bg: "#EEF4E6" }, dark: { fg: "#B5D38C", bg: "#1D2519" } },
-  { name: "Information", use: "Neutral notices", fgToken: "--text-info", bgToken: "--surface-info-subtle", light: { fg: "#36707A", bg: "#EAF3F4" }, dark: { fg: "#9FD0D5", bg: "#162527" } },
+  { name: "Success", use: "Done", fgToken: "--text-success", bgToken: "--surface-success-subtle", light: { fg: "#4F6A2E", bg: "#EEF4E6" }, dark: { fg: "#B5D38C", bg: "#1D2519" } },
+  { name: "Information", use: "Notices", fgToken: "--text-info", bgToken: "--surface-info-subtle", light: { fg: "#36707A", bg: "#EAF3F4" }, dark: { fg: "#9FD0D5", bg: "#162527" } },
   { name: "Warning", use: "Due soon", fgToken: "--text-warning", bgToken: "--surface-warning-subtle", light: { fg: "#7A5A12", bg: "#F8F1DF" }, dark: { fg: "#E3C987", bg: "#2A2414" } },
-  { name: "Error", use: "Overdue, failed, can’t be undone", fgToken: "--text-danger", bgToken: "--surface-danger-subtle", light: { fg: "#A23F28", bg: "#FBEDE8" }, dark: { fg: "#F2AE97", bg: "#2E1D17" } },
+  { name: "Error", use: "Overdue or failed", fgToken: "--text-danger", bgToken: "--surface-danger-subtle", light: { fg: "#A23F28", bg: "#FBEDE8" }, dark: { fg: "#F2AE97", bg: "#2E1D17" } },
 ];
 
 export const THEME_COLORS: { name: string; token: string; light: string; dark: string }[] = [

@@ -190,6 +190,12 @@ export const KeniShot = () => (
   <Fit w={1440} h={900} label="The Keni AI panel open beside a board"><App active="Content calendar" saved keni><Board docked /></App></Fit>
 );
 
+/** Keni AI's panel alone. */
+export const KeniPanelShot = () => <Fit w={400} h={580} label="The Keni AI panel"><div className="bs-solo" data-bs="light"><KeniPanel /></div></Fit>;
+export const IPhoneShot = () => <Fit w={300} h={620} label="Taskeni on iPhone"><PhoneScreen /></Fit>;
+/** The board's view switch at full size. */
+export const ViewTabs = () => <span className="bs-solo-tabs" data-bs="light"><Tabs /></span>;
+
 /* ───────── the app's Home ───────── */
 
 const WEEK: [string, string, number, string][] = [["Today", "30", 1, "#1E2120"], ["Thu", "31", 4, "#A9D0D4"], ["Fri", "1", 1, "#A9D0D4"], ["Sat", "2", 1, "#B4BCB6"], ["Sun", "3", 0, ""], ["Mon", "4", 0, ""], ["Tue", "5", 0, ""]];
