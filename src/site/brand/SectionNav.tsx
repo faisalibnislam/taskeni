@@ -8,10 +8,23 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/site/ui";
 import { SECTIONS } from "./data";
+import { stairAt } from "./logoMotion";
+
+/** How much of the guide has been read, drawn as the mark's stair being climbed. */
+function Progress({ p, size }: { p: number; size: number }) {
+  return (
+    <svg className="bg-climb" width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
+      <rect width="512" height="512" rx="117.16" fill="#F8E77F" />
+      {stairAt(1).map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} fill="#EBD86B" />)}
+      {stairAt(p).map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} fill="#000" />)}
+    </svg>
+  );
+}
 
 /** The section being read: the last heading that has passed the upper third of the window. */
 function useCurrentSection() {
   const [current, setCurrent] = useState<string>(SECTIONS[0].id);
+  const [read, setRead] = useState(0);
   useEffect(() => {
     let queued = 0;
     const update = () => {
@@ -24,6 +37,8 @@ function useCurrentSection() {
         if (atEnd || (top !== undefined && top <= line)) id = s.id;
       }
       setCurrent(id);
+      const body = document.querySelector(".bg-body")?.getBoundingClientRect();
+      if (body) setRead(Math.round(Math.min(1, Math.max(0, (line - body.top) / (body.height - window.innerHeight + line))) * 200) / 200);
     };
     const queue = () => { if (!queued) queued = requestAnimationFrame(update); };
     update();
@@ -31,11 +46,11 @@ function useCurrentSection() {
     window.addEventListener("resize", queue);
     return () => { cancelAnimationFrame(queued); window.removeEventListener("scroll", queue); window.removeEventListener("resize", queue); };
   }, []);
-  return current;
+  return { current, read };
 }
 
 export function SectionNav() {
-  const current = useCurrentSection();
+  const { current, read } = useCurrentSection();
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -52,7 +67,7 @@ export function SectionNav() {
   // The browser follows the link; then the keyboard and screen reader continue from that heading.
   const go = (id: string) => {
     setOpen(false);
-    setTimeout(() => document.getElementById(id)?.focus({ preventScroll: true }), 0);
+    setTimeout(() => document.getElementById(`${id}-title`)?.focus({ preventScroll: true }), 0);
   };
   const links = SECTIONS.map((s) => (
     <li key={s.id}><a href={`#${s.id}`} aria-current={current === s.id ? "location" : undefined} onClick={() => go(s.id)}>{s.label}</a></li>
@@ -60,10 +75,10 @@ export function SectionNav() {
   const label = SECTIONS.find((s) => s.id === current)?.label;
   return (
     <>
-      <nav className="bg-rail" aria-label="Brand guidelines sections"><ul>{links}</ul></nav>
+      <nav className="bg-rail" aria-label="Brand guidelines sections"><Progress p={read} size={52} /><ul>{links}</ul></nav>
       <div className="bg-jump" ref={menu}>
         <button ref={button} type="button" className="bg-jump-btn" aria-expanded={open} aria-controls="bg-jump-list" onClick={() => setOpen(!open)}>
-          <span><span className="bg-jump-pre">Jump to section</span> <b>{label}</b></span>
+          <Progress p={read} size={28} /><span><span className="bg-jump-pre">Jump to section</span> <b>{label}</b></span>
           <Icon name="chevron-down" size={16} />
         </button>
         <nav id="bg-jump-list" className="bg-jump-list" aria-label="Jump to section" hidden={!open}><ul>{links}</ul></nav>

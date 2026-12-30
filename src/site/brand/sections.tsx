@@ -8,10 +8,12 @@ import { BOARD_COLORS } from "@/shared/boardColors";
 import { Icon } from "@/site/ui";
 import { LOGO_ART } from "./art";
 import { CopyLink, CopyValue } from "./Copy";
-import { BRAND_COLORS, CHART_COLORS, CONTRAST_PAIRS, ratioText, rgb, SUPPORT_COLORS } from "./data";
+import { BRAND_COLORS, CHART_COLORS, rgb, SUPPORT_COLORS } from "./data";
 import { KeniMotion } from "./KeniMotion";
-import { ShortPlayer, SignaturePlayer } from "./LogoReveal";
+import { LogoStudio, ShortPlayer } from "./LogoReveal";
 import { Measured } from "./Measured";
+import { Billboard, BusinessCard, Desk, Shelf } from "./Merch";
+import { IconPicker, PairTester, ThemeWipe, TimingRace, TypeTester } from "./Play";
 import { BoardShot, DashboardShot, EmailShot, HomePageShot, IPhoneShot, KeniPanelShot, KeniShot, LogoPlace, PhonePageShot, SignInShot, ViewTabs } from "./Screens";
 import { Swipe } from "./Swipe";
 import { ThemePanel } from "./ThemePanel";
@@ -24,14 +26,16 @@ export function Img({ src, alt, w, h, eager, ...rest }: { src: string; alt: stri
   return <img src={src} alt={alt} width={w} height={h} loading={eager ? undefined : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" {...rest} />;
 }
 
+/** The color each chapter opens in. */
+const OPENERS: Record<string, string> = { overview: "#EEF0EE", voice: "#1E2120", logo: "#F8E77F", colors: "#F7E6DE", typography: "#DCEDEF", "visual-language": "#FBF3BF", motion: "#1E2120", applications: "#C3CBC5", merchandise: "#F8E77F" };
+
 function Block({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
   return (
-    <section className="bg-section" aria-labelledby={id}>
-      <div className="bg-head">
-        <h2 id={id} tabIndex={-1} className="bg-h2">{title}</h2>
-        <CopyLink id={id} label={title} />
+    <section className="bg-section" aria-labelledby={`${id}-title`}>
+      <div id={id} className="bg-open" style={{ background: OPENERS[id] }} data-dark={OPENERS[id] === "#1E2120" ? "" : undefined}>
+        <div className="bg-head">{intro ? <p className="bg-intro">{intro}</p> : <span />}<CopyLink id={id} label={title} /></div>
+        <h2 id={`${id}-title`} tabIndex={-1} className="bg-h2"><span>{title}</span></h2>
       </div>
-      {intro ? <p className="bg-intro">{intro}</p> : null}
       {children}
     </section>
   );
@@ -54,7 +58,7 @@ const Tags = ({ items }: { items: string[] }) => <ul className="bg-tags">{items.
 export function Overview() {
   return (
     <Block id="overview" title="Overview">
-      <p className="bg-statement">Taskeni shows your team where each piece of work stands: who’s on it, what’s next, and when it ships.</p>
+      <p className="bg-statement">Taskeni shows your team where each piece of work stands: <span>who’s on it,</span> <span>what’s next,</span> <span>and when it ships.</span></p>
       <Swipe as="ul" className="bg-trio" label="What Taskeni is">
         <li><div style={{ background: "#FBF3BF" }}><BoardShot /></div><h3 className="bg-h3">Taskeni</h3><p>One set of tasks, five views</p></li>
         <li><div style={{ background: "#DCEDEF" }} data-crop="keni"><KeniPanelShot /></div><h3 className="bg-h3">Keni AI</h3><p>The assistant that asks before it acts</p></li>
@@ -247,13 +251,11 @@ export function Colors() {
         </ul>
       </Part>
 
-      <Part title="Together" note="Contrast ratios. Body text needs 4.5:1.">
-        <ul className="bg-pairs">
-          {CONTRAST_PAIRS.map((p) => <li key={p.where}><div style={{ background: p.bg, color: p.fg }}>{p.sample}</div><span><b>{p.where}</b><span>{ratioText(p.fg, p.bg)}</span></span></li>)}
-        </ul>
-      </Part>
+      <Part title="Try a pair"><PairTester /></Part>
 
-      <Part title="App themes and status"><ThemePanel /></Part>
+      <Part title="Light to dark" note="Drag across."><ThemeWipe light={<BoardShot />} dark={<BoardShot theme="dark" />} /></Part>
+
+      <Part title="Themes and status"><ThemePanel /></Part>
 
       <Part title="Charts">
         <ul className="bg-chart" aria-label="Chart colors">
@@ -300,12 +302,7 @@ const FACES = [
 export function Typography() {
   return (
     <Block id="typography" title="Typography" intro="One typeface. Light when large, regular when small.">
-      <div className="bg-geist">
-        <p aria-hidden="true">Geist</p>
-        <ul>
-          {([[300, "Light"], [400, "Regular"], [500, "Medium"]] as const).map(([w, n]) => <li key={w} style={{ fontWeight: w }}>{n} {w}</li>)}
-        </ul>
-      </div>
+      <TypeTester />
       <Part title="Website"><Specimens rows={SITE_TYPE} /></Part>
       <Part title="App"><Specimens rows={APP_TYPE} /></Part>
       <Part title="Which face, where">
@@ -326,15 +323,7 @@ export function VisualLanguage() {
   return (
     <Block id="visual-language" title="Visual language" intro="Flat panels, small corners, thin icons.">
       <Part title="Icons" note="Lucide, 1.5 line on a 24 grid.">
-        <div className="bg-iconry">
-          <div className="bg-paper">
-            <svg viewBox="-1 -1 26 26" className="bg-icon-grid" role="img" aria-label="The calendar icon on its 24-unit grid">
-              {Array.from({ length: 25 }, (_, i) => <g key={i} className={i % 12 ? undefined : "bg-major"}><line x1={i} x2={i} y1={0} y2={24} /><line y1={i} y2={i} x1={0} x2={24} /></g>)}
-              <svg width="24" height="24"><Icon name="calendar-days" size={24} color="#1E2120" /></svg>
-            </svg>
-          </div>
-          <ul>{ICON_SET.map(([n, l]) => <li key={n}><Icon name={n} size={28} />{l}</li>)}</ul>
-        </div>
+        <IconPicker icons={ICON_SET} />
       </Part>
 
       <Part title="Corners and spacing">
@@ -380,12 +369,12 @@ const TIMES: [string, number][] = [["Press and hover", 140], ["Menu", 200], ["Di
 export function Motion() {
   return (
     <Block id="motion" title="Motion" intro="Quick, with a soft landing.">
-      <Part title="Signature reveal"><SignaturePlayer art={LOGO_ART} /><Tags items={["1.9 seconds", "Videos and talks", "New, made for this guide"]} /></Part>
-      <Part title="Short reveal"><ShortPlayer art={{ ...LOGO_ART, letters: [] }} /><Tags items={["0.6 seconds", "Small places", "New, made for this guide"]} /></Part>
+      <Part title="Full logo"><LogoStudio art={LOGO_ART} /><Tags items={["Videos, talks, launch pages", "New, made for this guide"]} /></Part>
+      <Part title="Mark alone"><ShortPlayer art={LOGO_ART} /><Tags items={["0.6 seconds", "Small places", "New, made for this guide"]} /></Part>
       <Part title="Keni AI’s mark"><KeniMotion /><Tags items={["In the app today"]} /></Part>
       <Part title="Timing">
         <div className="bg-timing">
-          <ul>{TIMES.map(([n, ms]) => <li key={n}><b>{n}</b><i style={{ width: `${(ms / 320) * 100}%` }} /><span>{ms} ms</span></li>)}</ul>
+          <TimingRace times={TIMES} />
           <figure>
             <svg viewBox="-6 -6 112 112" role="img" aria-label="The standard easing curve: fast out, soft landing"><path className="bg-ease-g" d="M0 0V100H100" /><path className="bg-ease" d="M0 100C20 20 30 0 100 0" /></svg>
             <figcaption><CopyValue value="cubic-bezier(.2, .8, .3, 1)" what="standard easing" /></figcaption>
@@ -458,6 +447,20 @@ export function Applications() {
           </li>
         ))}
       </ol>
+    </Block>
+  );
+}
+
+/* ───────── merchandise ───────── */
+
+export function Merchandise() {
+  return (
+    <Block id="merchandise" title="Merchandise" intro="Tap anything to change its color.">
+      <Shelf />
+      <Part title="Business card"><BusinessCard /></Part>
+      <Part title="Stationery"><Desk /></Part>
+      <Part title="Out in the street"><Billboard /></Part>
+      <Tags items={["Concepts, made for this guide"]} />
     </Block>
   );
 }

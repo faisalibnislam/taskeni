@@ -12,6 +12,7 @@ export const SECTIONS = [
   { id: "visual-language", label: "Visual language" },
   { id: "motion", label: "Motion" },
   { id: "applications", label: "Applications" },
+  { id: "merchandise", label: "Merchandise" },
 ] as const;
 
 /* ───────── color ───────── */

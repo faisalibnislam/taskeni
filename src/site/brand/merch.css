@@ -1,0 +1,61 @@
+/* Taskeni on things (Merch.tsx). Everything under .bm-*. */
+.bm-tones { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.bm-tone { display: inline-flex; align-items: center; gap: 8px; } .bm-tone i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(125, 133, 127, .6); }
+.bm-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.bm-shelf li { position: relative; min-width: 0; height: 400px; border-radius: 8px; overflow: hidden; color: #1E2120; } .bm-shelf li[data-dark] { color: #FFFFFF; }
+.bm-shelf li:nth-child(1), .bm-shelf li:nth-child(2) { grid-column: span 2; height: 580px; }
+.bm-shelf button { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 0 0 24px; border: 0; background: none; cursor: pointer; }
+.bm-shelf button:focus-visible { outline-offset: -4px; outline-color: currentColor; box-shadow: none; border-radius: 8px; }
+.bm-name { position: absolute; left: 20px; bottom: 16px; font: 500 15px/1.3 var(--font-core); pointer-events: none; }
+.bm-item { position: relative; display: block; max-height: 88%; isolation: isolate; filter: drop-shadow(0 26px 28px rgba(30, 33, 32, .22)); transition: transform 420ms cubic-bezier(.2, .8, .3, 1); }
+.bm-shelf li[data-item="tote"] .bm-item, .bm-shelf li[data-item="bottle"] .bm-item { width: auto !important; height: 88%; }
+.bm-item > span { position: absolute; } .bm-item img { display: block; width: 100%; height: auto; }
+.bm-dye { inset: .6px; -webkit-mask: var(--cut) center / 100% 100% no-repeat; mask: var(--cut) center / 100% 100% no-repeat; transition: background-color 380ms cubic-bezier(.2, .8, .3, 1); }
+.bm-shade { inset: 0; mix-blend-mode: multiply; } .bm-shine { inset: 0; mix-blend-mode: screen; opacity: 0; transition: opacity 380ms; }
+/* On Ink, shading alone goes flat, so a little of the photo's light comes back. */
+.bm-item[data-tone="ink"] .bm-shine { opacity: .1; }
+.bm-logo { transform: translate(-50%, -50%); } .bm-logo svg { display: block; width: 100%; height: auto; }
+.bm-onink { display: flex; align-items: center; gap: 4.5%; } .bm-onink img { width: 28% !important; } .bm-onink i { flex: 1; aspect-ratio: 1294 / 301; background: #EEF2EF; -webkit-mask: url(/brand/taskeni-wordmark.svg) center / contain no-repeat; mask: url(/brand/taskeni-wordmark.svg) center / contain no-repeat; }
+.bm-hint { display: inline-flex; align-items: center; gap: 6px; font: 400 14px/1.3 var(--font-core); color: var(--tl-ink-2); }
+
+/* ───────── business card ───────── */
+.bm-cards { position: relative; display: flex; align-items: center; justify-content: center; height: 520px; border-radius: 8px; background: #C3CBC5; perspective: 1400px; } .bm-cards .bm-hint { position: absolute; left: 20px; bottom: 16px; color: #1E2120; }
+.bm-card3d { position: relative; width: min(62%, 500px); aspect-ratio: 85 / 55; padding: 0; border: 0; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform 620ms cubic-bezier(.2, .8, .3, 1); }
+.bm-cards::before { content: ""; position: absolute; width: min(56%, 450px); aspect-ratio: 85 / 52; margin-top: 44px; border-radius: 10px; background: rgba(30, 33, 32, .42); filter: blur(28px); }
+.bm-face { position: absolute; inset: 0; z-index: 1; display: flex; box-sizing: border-box; border-radius: 8px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.bm-front { align-items: center; justify-content: center; background: #F8E77F; } .bm-front img { width: 60%; height: auto; }
+.bm-back { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 8%; background: #FFFFFF; transform: rotateY(180deg); text-align: left; color: #1E2120; }
+.bm-who { display: flex; flex-direction: column; gap: 4px; font: 400 clamp(13px, 1.4vw, 17px)/1.3 var(--font-core); color: #4F5652; } .bm-who b { font: 300 clamp(24px, 3.2vw, 40px)/1 var(--font-display); letter-spacing: -.04em; color: #1E2120; }
+.bm-card-foot { display: flex; align-items: center; justify-content: space-between; align-self: stretch; font: 400 clamp(13px, 1.4vw, 17px)/1 var(--font-core); } .bm-card-foot img { width: 13%; height: auto; }
+
+/* ───────── desk ───────── */
+.bm-desk-wrap { position: relative; } .bm-desk { position: relative; height: clamp(420px, 56vw, 700px); border-radius: 8px; background: #1E2120; overflow: hidden; }
+.bm-hint-desk, .bm-tidy { position: absolute; z-index: 20; left: 20px; bottom: 16px; color: #BFC6C1; pointer-events: none; } .bm-tidy { left: auto; right: 16px; border: 0; background: #FFFFFF; color: #1E2120; pointer-events: auto; cursor: pointer; }
+.bm-piece { position: absolute; padding: 0; border: 0; background: none; cursor: grab; text-align: left; transform: rotate(var(--r)); transition: transform 260ms cubic-bezier(.2, .8, .3, 1), filter 260ms; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .35)); container-type: inline-size; user-select: none; -webkit-user-select: none; }
+.bm-piece > span { display: block; position: relative; } .bm-piece img, .bm-piece svg { display: block; width: 100%; height: auto; }
+@media (hover: hover) { .bm-piece:hover { transform: rotate(0) scale(1.02); } }
+.bm-piece[data-held] { cursor: grabbing; transform: rotate(0) scale(1.05); filter: drop-shadow(0 26px 30px rgba(0, 0, 0, .5)); }
+.bm-piece:focus-visible { outline: 2px solid #F8E77F; outline-offset: 4px; box-shadow: none; }
+.bm-letter { aspect-ratio: 210 / 285; box-sizing: border-box; padding: 9cqw; background: #FFFFFF; } .bm-letter img { width: 38%; margin-bottom: 14cqw; } .bm-letter i { display: block; height: 1.6cqw; margin-bottom: 3.4cqw; border-radius: 1px; background: #D8DDD9; } .bm-letter small { position: absolute; left: 9cqw; bottom: 8cqw; font: 400 3.6cqw/1 var(--font-core); color: #4F5652; }
+.bm-envelope { aspect-ratio: 220 / 110; box-sizing: border-box; padding: 6cqw; background: #EEF0EE; } .bm-envelope img { width: 30%; } .bm-envelope i { position: absolute; right: 6cqw; top: 6cqw; width: 11cqw; height: 13cqw; border-radius: 1px; background: #F8E77F; }
+.bm-notebook { display: flex !important; align-items: center; justify-content: center; aspect-ratio: 148 / 205; border-radius: 2cqw 4cqw 4cqw 2cqw; background: linear-gradient(90deg, rgba(30, 33, 32, .16) 0 5%, transparent 7%), #F8E77F; } .bm-notebook svg { width: 42%; } .bm-notebook i { position: absolute; right: 9cqw; top: 0; bottom: 0; width: 3.4cqw; background: #1E2120; }
+.bm-badge > i { display: block; width: 14cqw; height: 34cqw; margin: 0 auto -5cqw; background: #F8E77F; } .bm-badge > span { display: flex; flex-direction: column; align-items: flex-start; box-sizing: border-box; aspect-ratio: 54 / 78; padding: 11cqw; border-radius: 6cqw; background: #FFFFFF; font: 400 8.5cqw/1.3 var(--font-core); color: #4F5652; } .bm-badge > span img { width: 30%; margin-bottom: auto; } .bm-badge b { font: 300 24cqw/1.05 var(--font-display); letter-spacing: -.05em; color: #1E2120; }
+.bm-pen { height: 5.4cqw; border-radius: 3cqw; background: linear-gradient(#FFFFFF33, transparent 40%, #0000002e), #F8E77F; } .bm-pen::before { content: ""; position: absolute; right: -6cqw; top: 0; border: 2.7cqw solid transparent; border-left: 7cqw solid #EEF0EE; border-right: 0; } .bm-pen i { position: absolute; left: 4cqw; top: -1cqw; width: 22cqw; height: 1.6cqw; border-radius: 1cqw; background: #1E2120; } .bm-pen img { position: absolute; left: 46%; top: 24%; width: 14%; }
+.bm-sticker { padding: 7cqw; border-radius: 28cqw; background: #FFFFFF; } .bm-sticker-w { border-radius: 8cqw; background: #F8E77F; padding: 9cqw; box-shadow: 0 0 0 3cqw #FFFFFF; }
+
+/* ───────── billboard ───────── */
+.bm-street { position: relative; height: clamp(360px, 52vw, 640px); border-radius: 8px; background: linear-gradient(#DCEDEF 0 78%, #C3CBC5 78%); overflow: hidden; }
+.bm-board { position: absolute; z-index: 1; left: 9%; right: 9%; top: 11%; height: 54%; display: flex; align-items: flex-end; justify-content: space-between; gap: 5%; box-sizing: border-box; padding: 3.2%; border-radius: 4px; background: #F8E77F; box-shadow: 0 0 0 6px #1E2120, 0 34px 40px -14px rgba(30, 33, 32, .35); } .bm-board p { align-self: flex-start; font: 300 clamp(26px, 5.4vw, 80px)/1 var(--font-display); letter-spacing: -.045em; color: #1E2120; white-space: nowrap; } .bm-board img { width: 20%; height: auto; }
+.bm-street > i { position: absolute; top: 60%; bottom: 14%; left: 28%; width: 1.6%; background: #1E2120; } .bm-street > i + i { left: auto; right: 28%; }
+
+@media (max-width: 1099px) { .bm-shelf li { height: 340px; } .bm-shelf li:nth-child(1), .bm-shelf li:nth-child(2) { height: 440px; } }
+@media (max-width: 640px) {
+  .bm-tones { gap: 4px; margin-bottom: 12px; } .bm-tones .bg-seg { padding: 0 8px; font-size: 13px; } .bm-tone { gap: 5px; }
+  .bm-shelf { grid-template-columns: 1fr 1fr; gap: 8px; } .bm-shelf li, .bm-shelf li:nth-child(1), .bm-shelf li:nth-child(2) { grid-column: auto; height: 224px; } .bm-shelf li:nth-child(1) { grid-column: 1 / -1; height: 360px; } .bm-shelf li:nth-child(6) { grid-column: 1 / -1; height: 300px; } .bm-shelf li:nth-child(6) .bm-item { width: 58% !important; }
+  .bm-name { left: 14px; bottom: 10px; font-size: 14px; } .bm-item { filter: drop-shadow(0 14px 14px rgba(30, 33, 32, .22)); }
+  .bm-cards { height: 300px; } .bm-card3d { width: 76%; }
+  .bm-desk { height: 430px; margin-inline: -16px; border-radius: 0; } .bm-hint-desk { display: none; }
+  .bm-piece[aria-label="Letterhead"] { width: 46% !important; } .bm-piece[aria-label="Envelope"] { width: 52% !important; margin-left: -6%; } .bm-piece[aria-label="Notebook"] { width: 36% !important; margin-left: -4%; } .bm-piece[aria-label="Event badge"] { width: 25% !important; } .bm-piece[aria-label="Pen"] { width: 42% !important; margin-left: -8%; } .bm-piece[aria-label*="sticker"] { width: 16% !important; margin-left: -4%; } .bm-piece[aria-label="Name sticker"] { width: 28% !important; margin-left: 0; }
+  .bm-street { height: 270px; margin-inline: -16px; border-radius: 0; } .bm-board { left: 7%; right: 7%; height: 50%; padding: 5%; } .bm-board p { font-size: 27px; } .bm-board img { width: 24%; }
+}
+@media (prefers-reduced-motion: reduce) { .bm-item, .bm-dye, .bm-shine, .bm-card3d, .bm-piece { transition: none; } }

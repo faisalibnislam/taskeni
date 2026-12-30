@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { groupArt } from "./artParse";
 import { BRAND_COLORS, CHART_COLORS, contrast, CONTRAST_PAIRS, ratioText, rgb, STATUS_COLORS, SUPPORT_COLORS, THEME_COLORS } from "./data";
-import { DURATION, HOLD, inLoop, LEGS, LETTERS, pose, roundLength, STAIR } from "./logoMotion";
+import { DURATION, FULL_REVEALS, HOLD, inLoop, LEGS, LETTERS, pose, roundLength, STAIR, stairAt } from "./logoMotion";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const skin = read("src/styles/skin.css");
@@ -59,27 +59,40 @@ describe("logo motion", () => {
     for (const l of LEGS) expect(l.dir === "across" ? l.h : l.w).toBeCloseTo(STAIR.line, 1);
   });
 
-  it("starts empty, never goes backwards, and ends on the plain logo", () => {
-    for (const name of ["signature", "short"] as const) {
-      expect(pose(name, 0)!.stair.every((r) => r.w * r.h < 1e-9)).toBe(true);
+  it("climbs without ever going backwards", () => {
+    for (const name of ["climb", "staircase", "unfold", "short"] as const) {
+      expect(pose(name, 0)!.stair.every((r) => r.w * r.h < 1e-9), name).toBe(true);
       let shown = 0;
       for (let ms = 0; ms < DURATION[name]; ms += 10) {
-        const p = pose(name, ms)!;
-        const area = p.stair.reduce((n, r) => n + r.w * r.h, 0);
+        const area = pose(name, ms)!.stair.reduce((n, r) => n + r.w * r.h, 0);
         expect(area).toBeGreaterThanOrEqual(shown - 1e-6);
         shown = area;
       }
+    }
+  });
+
+  it("lands every reveal on the plain logo, with no jump at the end", () => {
+    for (const name of [...FULL_REVEALS, "short"] as const) {
       const last = pose(name, DURATION[name] - 1)!;
-      LEGS.forEach((l, i) => expect(last.stair[i].w * last.stair[i].h).toBeGreaterThan(l.w * l.h * 0.995));
-      if (name === "signature") for (const dy of last.letters) expect(dy).toBeLessThan(0.5);
+      LEGS.forEach((l, i) => expect(last.stair[i].w * last.stair[i].h, name).toBeGreaterThan(l.w * l.h * 0.995));
+      expect([last.tile, Math.round(last.markX)], name).toEqual([1, 0]);
+      for (const dy of last.runs ?? []) expect(dy, name).toBeLessThan(0.5);
+      for (const l of last.letters) expect(Math.abs(l.x) + Math.abs(l.y) + (1 - l.o), name).toBeLessThan(0.5);
       expect(pose(name, DURATION[name])).toBeNull();
     }
+  });
+
+  it("measures reading progress along the stair", () => {
+    const area = (p: number) => stairAt(p).reduce((n, r) => n + r.w * r.h, 0);
+    expect(area(0)).toBe(0);
+    expect(area(0.5)).toBeGreaterThan(area(0.25));
+    expect(area(2)).toBe(area(1));
   });
 });
 
 describe("looping", () => {
   it("holds the finished logo, then fades it before the next round", () => {
-    for (const name of ["signature", "short"] as const) {
+    for (const name of [...FULL_REVEALS, "short"] as const) {
       expect(inLoop(name, 300)).toEqual({ ms: 300, opacity: 1 });
       expect(inLoop(name, DURATION[name] + HOLD[name])).toEqual({ ms: DURATION[name], opacity: 1 });
       expect(inLoop(name, roundLength(name))).toEqual({ ms: DURATION[name], opacity: 0 });
